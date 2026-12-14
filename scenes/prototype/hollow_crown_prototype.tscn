@@ -1,0 +1,6 @@
+﻿[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/prototype/hollow_crown_prototype.gd" id="1"]
+
+[node name="HollowCrownPrototype" type="Node3D"]
+script = ExtResource("1")
