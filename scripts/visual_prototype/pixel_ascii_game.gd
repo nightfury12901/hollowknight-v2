@@ -2,7 +2,7 @@ extends Control
 
 class Crosshair extends Control:
 	# Crisp pixel-art reticle: integer-aligned rects with a dark outline so it reads on any background.
-	# Follows the mouse. Turns red and closes into brackets when aim assist has a target.
+	# Fixed at screen centre. Turns red and closes into brackets when aim assist has a target.
 	var locked := false:
 		set(value):
 			if value != locked:
@@ -16,7 +16,7 @@ class Crosshair extends Control:
 		var u := maxi(1, roundi(size.y / 720.0))
 		var t := float(u + 1)
 		var half := floorf(t * 0.5)
-		var c := get_local_mouse_position().floor() # the reticle IS the cursor: it sits on the ground point attacks aim at
+		var c := (size * 0.5).floor() # over-the-shoulder camera: the reticle is fixed at screen centre and is where every attack aims
 		var gap := float((3 if locked else 5) * u)
 		var arm := float(7 * u)
 		var rects: Array[Rect2] = [
@@ -108,9 +108,18 @@ const ENEMY_MAX_HEALTH := 150.0
 # Camera and aiming: a high-angle action-RPG follow camera (see the reference clip). The OS cursor is hidden and the
 # crosshair is drawn at the mouse. Every attack, cast and dash is aimed at the ground point under the cursor (a ray
 # from the cursor against the ground plane), so the crosshair, the aim point and the effect always agree.
-const CAMERA_PITCH := 1.0
-const CAMERA_DISTANCE := 11.5
-const CAMERA_FOV := 38.0
+# Over-the-shoulder third-person camera (God of War / Spider-Man style): the mouse is captured and turns the camera,
+# the camera sits behind Kael and offset to his right shoulder, and the crosshair is fixed at screen centre.
+const CAMERA_PITCH := 0.16
+const CAMERA_DISTANCE := 3.6
+const CAMERA_FOV := 62.0
+const CAMERA_MIN_DISTANCE := 2.0
+const CAMERA_MAX_DISTANCE := 6.0
+const CAMERA_SHOULDER := 0.9 # metres to the right of Kael
+const CAMERA_LIFT := 0.25 # metres above the pivot
+const CAMERA_PIVOT_HEIGHT := 1.55 # pivot is around Kael's head/shoulders
+const CAMERA_PITCH_MIN := -0.55 # looking up
+const CAMERA_PITCH_MAX := 1.05 # looking down
 const GROUND_PLANE_Y := 0.0
 const AIM_MAX_RANGE := 18.0
 const AIM_ASSIST_FRACTION := 0.07 # of render height; the cursor must be almost on the sentinel to snap to it
@@ -281,13 +290,13 @@ func _ready() -> void:
 	_build_hud()
 	_build_pause_menu()
 	_update_hud()
-	Input.mouse_mode = Input.MOUSE_MODE_CONFINED_HIDDEN
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--selftest":
 			_run_selftest()
 		if arg.begins_with("--preset="):
 			apply_ascii_preset(int(arg.get_slice("=", 1)), false)
-	_show_message("WASD MOVE | MOUSE AIM | LMB SLASH x3 COMBO | HOLD LMB WHIRLWIND | SHIFT+LMB BLINK | RMB ARCANE | E STORM | Q BOOMERANG | R WAVE | X GRAVITY | Z VOID | SPACE DODGE | MMB-DRAG ORBIT | WHEEL ZOOM")
+	_show_message("WASD MOVE | MOUSE LOOK/AIM | LMB SLASH x3 COMBO | HOLD LMB WHIRLWIND | SHIFT+LMB BLINK | RMB ARCANE | E STORM | Q BOOMERANG | R WAVE | X GRAVITY | Z VOID | SPACE DODGE | WHEEL ZOOM")
 	set_process(true)
 	set_physics_process(true)
 
@@ -1305,7 +1314,7 @@ func _toggle_pause() -> void:
 	if is_paused:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	else:
-		Input.mouse_mode = Input.MOUSE_MODE_CONFINED_HIDDEN
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _resume_game() -> void:
 	_toggle_pause()
@@ -1330,8 +1339,6 @@ func _process(delta: float) -> void:
 	enemy_stun = maxf(0.0, enemy_stun - delta)
 	hurt_flash = maxf(0.0, hurt_flash - delta)
 	player_iframes = maxf(0.0, player_iframes - delta)
-	if cam_orbiting and not Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE):
-		cam_orbiting = false
 	for skill in cd.keys():
 		cd[skill] = maxf(0.0, float(cd[skill]) - delta)
 	# Holding LMB turns into a whirlwind. Re-checking the real button state avoids a stuck hold after pausing.
@@ -1379,17 +1386,16 @@ func _input(event: InputEvent) -> void:
 					_sword_attack()
 			else:
 				lmb_down = false
-		elif event.button_index == MOUSE_BUTTON_MIDDLE:
-			cam_orbiting = event.pressed
 		elif event.pressed:
 			if event.button_index == MOUSE_BUTTON_RIGHT:
 				_cast_arcane()
 			elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
-				camera_distance = maxf(7.0, camera_distance - 0.8)
+				camera_distance = maxf(CAMERA_MIN_DISTANCE, camera_distance - 0.4)
 			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-				camera_distance = minf(20.0, camera_distance + 0.8)
-	elif event is InputEventMouseMotion and cam_orbiting:
+				camera_distance = minf(CAMERA_MAX_DISTANCE, camera_distance + 0.4)
+	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		camera_yaw -= event.relative.x * MOUSE_SENSITIVITY
+		camera_pitch = clampf(camera_pitch + event.relative.y * MOUSE_SENSITIVITY, CAMERA_PITCH_MIN, CAMERA_PITCH_MAX)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_SPACE:
@@ -1480,15 +1486,8 @@ func _face_direction(direction: Vector3, delta: float, snap: bool = false) -> vo
 		player.rotation.y = lerp_angle(player.rotation.y, target_yaw, 1.0 - exp(-delta * 14.0))
 
 func _mouse_viewport_position() -> Vector2:
-	var visible_rect := get_viewport().get_visible_rect()
-	if visible_rect.size.x <= 0.0 or visible_rect.size.y <= 0.0:
-		return Vector2(render_viewport.size) * 0.5
-	var mouse_position := get_viewport().get_mouse_position() - visible_rect.position
-	var normalized := Vector2(
-		mouse_position.x / visible_rect.size.x,
-		mouse_position.y / visible_rect.size.y
-	)
-	return normalized * Vector2(render_viewport.size)
+	# The mouse is captured, so the aim point is the crosshair: the centre of the render viewport.
+	return Vector2(render_viewport.size) * 0.5
 
 func _enemy_aim_assisted() -> bool:
 	# Light magnetism: only when the cursor is practically on the sentinel, so it never overrides a deliberate aim.
@@ -1519,9 +1518,13 @@ func _mouse_ground_point() -> Vector3:
 		return Vector3(enemy.global_position.x, 0.0, enemy.global_position.z)
 	var point := _mouse_ray_ground()
 	if point == Vector3.INF:
-		var forward := -player.global_transform.basis.z
+		# Looking at/above the horizon: aim far along the camera's facing direction.
+		var forward := -camera.global_transform.basis.z
 		forward.y = 0.0
-		return player.global_position + forward.normalized() * 6.0
+		if forward.length_squared() < 0.0001:
+			forward = -player.global_transform.basis.z
+			forward.y = 0.0
+		return player.global_position + forward.normalized() * AIM_MAX_RANGE
 	var flat := Vector3(point.x - player.global_position.x, 0.0, point.z - player.global_position.z)
 	if flat.length() > AIM_MAX_RANGE:
 		point = player.global_position + flat.normalized() * AIM_MAX_RANGE
@@ -1537,29 +1540,39 @@ func _get_direct_space_state() -> PhysicsDirectSpaceState3D:
 	return world.direct_space_state
 
 func _update_camera(delta: float) -> void:
-	# High-angle action-RPG camera: it follows Kael, the cursor aims on the ground, nothing is captured.
+	# Over-the-shoulder camera: pivot at Kael's shoulders, camera behind and to his right, looking straight along
+	# the mouse-look direction so the screen-centre crosshair is exactly where attacks land.
 	if not is_instance_valid(player) or not is_instance_valid(camera):
 		return
-	var smooth := 1.0 - exp(-delta * 18.0)
-	view_yaw = lerp_angle(view_yaw, camera_yaw, smooth)
-	view_pitch = lerpf(view_pitch, camera_pitch, smooth)
-	var focus := player.global_position + Vector3.UP * 0.4
+	view_yaw = camera_yaw
+	view_pitch = camera_pitch
+	var focus := player.global_position + Vector3.UP * CAMERA_PIVOT_HEIGHT
 	if delta >= 0.5:
 		cam_focus = focus
 	else:
-		cam_focus = cam_focus.lerp(focus, 1.0 - exp(-delta * 16.0))
-	var horizontal_distance := camera_distance * cos(view_pitch)
-	var offset := Vector3(
-		sin(view_yaw) * horizontal_distance,
-		camera_distance * sin(view_pitch),
-		cos(view_yaw) * horizontal_distance
-	)
+		cam_focus = cam_focus.lerp(focus, 1.0 - exp(-delta * 30.0))
+	var cam_basis := Basis.from_euler(Vector3(-view_pitch, view_yaw, 0.0))
+	var desired := cam_focus + cam_basis * Vector3(CAMERA_SHOULDER, CAMERA_LIFT, camera_distance)
+	# Pull the camera in when a wall, tree or rock is between it and Kael, so it never clips into the scenery.
+	var space := _get_direct_space_state()
+	if space != null:
+		var query := PhysicsRayQueryParameters3D.create(cam_focus, desired)
+		var exclude: Array[RID] = []
+		if player is CollisionObject3D:
+			exclude.append(player.get_rid())
+		if is_instance_valid(enemy) and enemy is CollisionObject3D:
+			exclude.append(enemy.get_rid())
+		query.exclude = exclude
+		var hit := space.intersect_ray(query)
+		if not hit.is_empty():
+			var to_hit: Vector3 = hit["position"] - cam_focus
+			desired = cam_focus + to_hit.normalized() * maxf(0.6, to_hit.length() - 0.25)
+	desired.y = maxf(desired.y, 0.25) # never dip under the ground
 	var shake_offset := Vector3.ZERO
 	if cam_shake > 0.001:
 		cam_shake = maxf(0.0, cam_shake - delta * 1.8)
 		shake_offset = Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * cam_shake * 0.35
-	camera.global_position = cam_focus + offset + shake_offset
-	camera.look_at(cam_focus, Vector3.UP)
+	camera.global_transform = Transform3D(cam_basis, desired + shake_offset)
 
 func _feet(node: Node3D) -> Vector3:
 	return Vector3(node.global_position.x, 0.05, node.global_position.z)
