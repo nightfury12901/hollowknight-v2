@@ -219,7 +219,9 @@ var crosshair_node: Crosshair
 var aim_locked := false
 var push_vel := Vector3.ZERO
 var player_iframes := 0.0
+const KAEL_GLB_PATH := "res://dark knight 3d model.glb"
 var kael_visual: Node3D
+var kael_body: Node3D
 var kael_leg_l: Node3D
 var kael_leg_r: Node3D
 var kael_cloak: Node3D
@@ -227,6 +229,11 @@ var kael_scarf: Node3D
 var kael_flame: Node3D
 var kael_time := 0.0
 var walk_phase := 0.0
+var kael_action := ""
+var kael_action_t := 0.0
+var kael_action_dur := 0.0
+var kael_swing_sign := 1.0
+var kael_whirl_t := 0.0
 var enemy_visual: Node3D
 var enemy_stone_mat: StandardMaterial3D
 var enemy_state := ENEMY_CHASE
@@ -919,6 +926,43 @@ func _glow_ring(parent: Node3D, inner: float, outer: float, position: Vector3, m
 	ring.scale = squash
 	return ring
 
+func _load_kael_glb() -> Node3D:
+	if ResourceLoader.exists(KAEL_GLB_PATH, "PackedScene"):
+		var packed := load(KAEL_GLB_PATH) as PackedScene
+		if packed != null:
+			var inst := packed.instantiate() as Node3D
+			if inst != null:
+				return inst
+	if not FileAccess.file_exists(KAEL_GLB_PATH):
+		return null
+	var bytes := FileAccess.get_file_as_bytes(KAEL_GLB_PATH)
+	if bytes.is_empty():
+		return null
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	if doc.append_from_buffer(bytes, "", state) != OK:
+		return null
+	return doc.generate_scene(state)
+
+func _tune_kael_glb_materials(root: Node3D) -> void:
+	for child in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := child as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for surf in mi.mesh.get_surface_count():
+			var base_mat := mi.get_active_material(surf)
+			if base_mat is StandardMaterial3D:
+				var m := (base_mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+				# Lower full-metal darkness so scene lights + ASCII edge glyphs read armor & cloak folds clearly.
+				m.metallic = 0.25
+				m.roughness = 0.56
+				m.albedo_color = Color(1.42, 1.48, 1.62)
+				m.emission_enabled = true
+				m.emission = Color("#3b78bd")
+				m.emission_energy_multiplier = 0.26
+				mi.set_surface_override_material(surf, m)
+
 func _build_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Kael"
@@ -930,98 +974,73 @@ func _build_player() -> void:
 	collision.shape = capsule
 	player.add_child(collision)
 
-	# Pale spectral swordsman: ice-white robe, wide conical hat with a glowing halo, glowing sash, blue-flame blade.
-	var robe := _mat(Color("#c4d4ee"), 0.9, 0.0, Color("#2a4a80"), 0.35)
-	robe.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var robe_dark := _mat(Color("#6578a6"), 0.9, 0.0, Color("#1c3366"), 0.3)
-	robe_dark.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var cloth := _mat(Color("#8fa3cc"), 0.92)
-	var wrap := _mat(Color("#3a4a78"), 0.92)
-	var plate := _mat(Color("#dbe6fa"), 0.3, 0.5)
-	var void_face := _mat(Color("#070a14"), 0.9)
 	var glow := _mat(Color("#7ee0ff"), 0.2, 0.0, Color("#4fd0ff"), 4.2)
 	var glow_soft := StandardMaterial3D.new()
 	glow_soft.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	glow_soft.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glow_soft.albedo_color = Color(0.35, 0.8, 1.0, 0.55)
+	var wrap := _mat(Color("#3a4a78"), 0.92)
 
+	# Feet-anchored visual pivot so walking lean, slash twists, and squash/stretch pivot from the floor.
 	kael_visual = Node3D.new()
 	kael_visual.name = "KaelModel"
+	kael_visual.position = Vector3(0.0, -0.90, 0.0)
 	player.add_child(kael_visual)
-	var visual := kael_visual
 
-	# Legs (wide hakama-style trousers, mostly hidden by the robe) on hip pivots so they swing when running.
-	for side in [-1.0, 1.0]:
-		var pivot := Node3D.new()
-		pivot.position = Vector3(side * 0.12, -0.26, 0.0)
-		visual.add_child(pivot)
-		_limb(pivot, Vector3(0.0, 0.0, 0.0), Vector3(0.0, -0.3, -0.03), 0.11, 0.09, cloth, 6)
-		_limb(pivot, Vector3(0.0, -0.3, -0.03), Vector3(0.0, -0.56, 0.02), 0.09, 0.065, wrap, 6)
-		_box(pivot, Vector3(0.14, 0.1, 0.3), Vector3(0.0, -0.58, -0.06), wrap)
-		_box(pivot, Vector3(0.15, 0.03, 0.32), Vector3(0.0, -0.64, -0.06), glow_soft)
-		if side < 0.0:
-			kael_leg_l = pivot
-		else:
-			kael_leg_r = pivot
+	kael_body = Node3D.new()
+	kael_body.name = "KaelBody"
+	kael_visual.add_child(kael_body)
 
-	# Torso: kimono-style wrap with a V collar and a glowing sash ring at the waist.
-	_box(visual, Vector3(0.34, 0.2, 0.22), Vector3(0.0, -0.02, 0.0), cloth)
-	_box(visual, Vector3(0.4, 0.32, 0.24), Vector3(0.0, 0.2, 0.0), robe)
-	_box(visual, Vector3(0.05, 0.3, 0.03), Vector3(-0.07, 0.24, -0.135), glow, Vector3(0.0, 0.0, -18.0))
-	_box(visual, Vector3(0.05, 0.3, 0.03), Vector3(0.07, 0.24, -0.135), glow, Vector3(0.0, 0.0, 18.0))
-	_box(visual, Vector3(0.52, 0.08, 0.28), Vector3(0.0, 0.38, 0.0), robe)
-	_glow_ring(visual, 0.18, 0.225, Vector3(0.0, -0.1, 0.0), glow, Vector3(1.0, 0.7, 0.85))
-	_box(visual, Vector3(0.07, 0.34, 0.025), Vector3(0.1, -0.28, -0.13), glow_soft, Vector3(0.0, 0.0, 5.0))
+	var glb_scene := _load_kael_glb()
+	if glb_scene != null:
+		glb_scene.name = "DarkKnightMesh"
+		glb_scene.scale = Vector3(1.85, 1.85, 1.85)
+		glb_scene.rotation.y = PI # GLB faces +Z; rotate PI so Kael faces -Z forward away from the camera.
+		_tune_kael_glb_materials(glb_scene)
+		kael_body.add_child(glb_scene)
+	else:
+		# Fallback procedural mesh if the GLB file is missing.
+		var robe := _mat(Color("#c4d4ee"), 0.9, 0.0, Color("#2a4a80"), 0.35)
+		robe.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var robe_dark := _mat(Color("#6578a6"), 0.9, 0.0, Color("#1c3366"), 0.3)
+		robe_dark.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var cloth := _mat(Color("#8fa3cc"), 0.92)
+		var void_face := _mat(Color("#070a14"), 0.9)
+		var visual := Node3D.new()
+		visual.position = Vector3(0.0, 0.90, 0.0)
+		kael_body.add_child(visual)
+		for side in [-1.0, 1.0]:
+			var pivot := Node3D.new()
+			pivot.position = Vector3(side * 0.12, -0.26, 0.0)
+			visual.add_child(pivot)
+			_limb(pivot, Vector3(0.0, 0.0, 0.0), Vector3(0.0, -0.3, -0.03), 0.11, 0.09, cloth, 6)
+			_limb(pivot, Vector3(0.0, -0.3, -0.03), Vector3(0.0, -0.56, 0.02), 0.09, 0.065, wrap, 6)
+			_box(pivot, Vector3(0.14, 0.1, 0.3), Vector3(0.0, -0.58, -0.06), wrap)
+			if side < 0.0:
+				kael_leg_l = pivot
+			else:
+				kael_leg_r = pivot
+		_box(visual, Vector3(0.4, 0.32, 0.24), Vector3(0.0, 0.2, 0.0), robe)
+		var head := _part(visual, SphereMesh.new(), void_face, Vector3(0.0, 0.6, -0.01))
+		(head.mesh as SphereMesh).radius = 0.14
+		(head.mesh as SphereMesh).height = 0.28
+		var hat := _part(visual, CylinderMesh.new(), robe_dark, Vector3(0.0, 0.86, 0.0))
+		(hat.mesh as CylinderMesh).top_radius = 0.03
+		(hat.mesh as CylinderMesh).bottom_radius = 0.46
+		(hat.mesh as CylinderMesh).height = 0.22
+		kael_scarf = Node3D.new()
+		kael_scarf.position = Vector3(0.1, 0.46, 0.12)
+		visual.add_child(kael_scarf)
+		kael_cloak = Node3D.new()
+		kael_cloak.position = Vector3(0.0, 0.44, 0.13)
+		visual.add_child(kael_cloak)
 
-	# Soft shoulders and wide sleeves; the sword arm is bent forward.
-	for side in [-1.0, 1.0]:
-		var shoulder := _part(visual, SphereMesh.new(), robe, Vector3(side * 0.3, 0.38, 0.0))
-		(shoulder.mesh as SphereMesh).radius = 0.14
-		(shoulder.mesh as SphereMesh).height = 0.24
-	_limb(visual, Vector3(-0.3, 0.34, 0.0), Vector3(-0.38, 0.0, -0.04), 0.07, 0.1, robe, 6)
-	_box(visual, Vector3(0.09, 0.09, 0.09), Vector3(-0.38, -0.1, -0.08), plate)
-	_limb(visual, Vector3(0.3, 0.34, 0.0), Vector3(0.4, 0.1, -0.12), 0.07, 0.08, robe, 6)
-	_limb(visual, Vector3(0.4, 0.1, -0.12), Vector3(0.34, 0.02, -0.32), 0.08, 0.11, robe, 6)
-	_box(visual, Vector3(0.09, 0.09, 0.09), Vector3(0.34, 0.0, -0.34), plate)
-
-	# Head: a dark empty face with two cyan eyes under a wide conical hat; a glowing halo rings the brim.
-	var head := _part(visual, SphereMesh.new(), void_face, Vector3(0.0, 0.6, -0.01))
-	(head.mesh as SphereMesh).radius = 0.14
-	(head.mesh as SphereMesh).height = 0.28
-	for side in [-1.0, 1.0]:
-		_box(visual, Vector3(0.05, 0.025, 0.02), Vector3(side * 0.05, 0.62, -0.14), glow)
-	var hat := _part(visual, CylinderMesh.new(), robe_dark, Vector3(0.0, 0.86, 0.0))
-	(hat.mesh as CylinderMesh).top_radius = 0.03
-	(hat.mesh as CylinderMesh).bottom_radius = 0.46
-	(hat.mesh as CylinderMesh).height = 0.22
-	(hat.mesh as CylinderMesh).radial_segments = 14
-	(hat.mesh as CylinderMesh).rings = 1
-	var brim := _glow_ring(visual, 0.435, 0.475, Vector3(0.0, 0.75, 0.0), glow, Vector3(1.0, 0.6, 1.0))
-	brim.name = "HatHalo"
-	_part(visual, SphereMesh.new(), glow, Vector3(0.0, 0.98, 0.0)).scale = Vector3(0.05, 0.05, 0.05)
-	_box(visual, Vector3(0.22, 0.12, 0.18), Vector3(0.0, 0.5, -0.02), wrap)
-
-	# Ragged back robe and front skirt (same torn-hem mesh), plus a trailing glowing ribbon.
-	kael_scarf = Node3D.new()
-	kael_scarf.position = Vector3(0.1, 0.46, 0.12)
-	visual.add_child(kael_scarf)
-	_box(kael_scarf, Vector3(0.07, 0.55, 0.02), Vector3(0.0, -0.27, 0.02), glow)
-	kael_cloak = Node3D.new()
-	kael_cloak.position = Vector3(0.0, 0.44, 0.13)
-	visual.add_child(kael_cloak)
-	var back_robe := _part(kael_cloak, _cloak_mesh(0.27, 0.5, 1.26, 0.02, 0.26, 0.24), robe, Vector3.ZERO)
-	back_robe.name = "BackRobe"
-	_box(kael_cloak, Vector3(0.03, 0.55, 0.012), Vector3(0.0, -0.45, 0.17), glow, Vector3(-10.0, 0.0, 0.0))
-	var skirt := _part(visual, _cloak_mesh(0.2, 0.36, 0.66, 0.1, 0.22, 0.14), robe_dark, Vector3(0.0, -0.1, 0.0))
-	skirt.rotation.y = PI
-	skirt.name = "FrontSkirt"
-
-	# Varynth: a blue-flame blade. Emissive core, a flickering flame sheath and its own light.
+	# Varynth: a blue-flame blade attached to Kael's body so it moves with his lean, strides, and swings.
 	sword_pivot = Node3D.new()
 	sword_pivot.name = "VarynthPivot"
-	sword_pivot.position = Vector3(0.36, 0.0, -0.34)
+	sword_pivot.position = Vector3(0.38, 0.92, -0.30)
 	sword_pivot.rotation.x = -0.32
-	player.add_child(sword_pivot)
+	kael_body.add_child(sword_pivot)
 	var steel := _mat(Color("#bfeeff"), 0.15, 0.0, Color("#4fd0ff"), 2.4)
 	var gold := _mat(Color("#8fa6d8"), 0.3, 0.8)
 	var grip := _part(sword_pivot, CylinderMesh.new(), wrap, Vector3(0.0, 0.0, 0.0))
@@ -1068,12 +1087,18 @@ func _build_player() -> void:
 
 	kael_light = OmniLight3D.new()
 	kael_light.name = "KaelRimLight"
-	kael_light.light_color = Color("#7fd8ff")
-	kael_light.light_energy = 1.4
-	kael_light.omni_range = 6.0
-	kael_light.position = Vector3(0.0, 1.2, 0.6)
+	kael_light.light_color = Color("#8fe2ff")
+	kael_light.light_energy = 2.0
+	kael_light.omni_range = 6.5
+	kael_light.position = Vector3(0.0, 1.35, 0.85)
 	player.add_child(kael_light)
 	world_root.add_child(player)
+
+func _trigger_kael_action(action: String, dur: float, swing_sign: float = 1.0) -> void:
+	kael_action = action
+	kael_action_t = 0.0
+	kael_action_dur = dur
+	kael_swing_sign = swing_sign
 
 func _animate_kael(delta: float, speed_ratio: float) -> void:
 	if not is_instance_valid(kael_visual):
@@ -1084,17 +1109,114 @@ func _animate_kael(delta: float, speed_ratio: float) -> void:
 	var run := clampf(speed_ratio, 0.0, 1.7)
 	var moving := run > 0.08
 	if moving:
-		walk_phase += delta * (5.0 + run * 6.0)
-	var swing := sin(walk_phase) * 0.75 * minf(run, 1.0) if moving else 0.0
-	var ease_k := 1.0 - exp(-delta * 14.0)
-	kael_leg_l.rotation.x = lerpf(kael_leg_l.rotation.x, swing, ease_k)
-	kael_leg_r.rotation.x = lerpf(kael_leg_r.rotation.x, -swing, ease_k)
-	var bob := absf(sin(walk_phase)) * 0.04 * minf(run, 1.0) if moving else sin(kael_time * 1.8) * 0.01
-	kael_visual.position.y = lerpf(kael_visual.position.y, bob, ease_k)
-	var cloak_target := -0.06 - minf(run, 1.2) * 0.3 + sin(kael_time * 1.7) * 0.035
-	kael_cloak.rotation.x = lerpf(kael_cloak.rotation.x, cloak_target, 1.0 - exp(-delta * 7.0))
-	kael_cloak.rotation.z = sin(kael_time * 1.3 + walk_phase * 0.5) * 0.03 * (0.4 + run)
-	kael_scarf.rotation.x = lerpf(kael_scarf.rotation.x, -0.15 - minf(run, 1.2) * 0.9 + sin(kael_time * 3.1) * 0.08, 1.0 - exp(-delta * 9.0))
+		walk_phase += delta * (6.2 + run * 6.5)
+	var ease_k := 1.0 - exp(-delta * 16.0)
+
+	# Base locomotion (idle breathing or stride bob / sway / forward lean)
+	var target_y := absf(sin(walk_phase)) * 0.075 * minf(run, 1.25) if moving else 0.0
+	var target_rx := -0.15 * minf(run, 1.35) if moving else 0.0
+	var target_ry := cos(walk_phase) * 0.09 * minf(run, 1.1) if moving else 0.0
+	var target_rz := sin(walk_phase) * 0.065 * minf(run, 1.1) if moving else sin(kael_time * 1.4) * 0.018
+	var target_scale := Vector3(1.0, 1.0 + (0.016 * sin(kael_time * 2.2) if not moving else 0.0), 1.0)
+	var sw_rx := -0.32 + (sin(walk_phase) * 0.08 * minf(run, 1.0) if moving else sin(kael_time * 2.0) * 0.03)
+	var sw_rz := 0.0
+
+	# Procedural action overrides for hitting, combo slam, whirlwind, casting, dodge, and hurt
+	if kael_whirl_t > 0.0:
+		kael_whirl_t = maxf(0.0, kael_whirl_t - delta)
+		target_rx = -0.20
+		target_rz = 0.08
+		target_scale = Vector3(1.06, 0.94, 1.06)
+		sw_rx = 0.0
+		sw_rz = 0.15
+	elif kael_action != "":
+		kael_action_t += delta
+		var p := clampf(kael_action_t / maxf(kael_action_dur, 0.01), 0.0, 1.0)
+		if p >= 1.0:
+			kael_action = ""
+		else:
+			match kael_action:
+				"slash":
+					# Quick windup -> sharp twist & lunge -> settle
+					if p < 0.25:
+						var u := p / 0.25
+						target_ry = lerpf(0.0, kael_swing_sign * 0.52, u)
+						target_rx = lerpf(0.0, 0.10, u)
+						target_scale = Vector3(1.03, 0.95, 1.03)
+					elif p < 0.60:
+						var u := (p - 0.25) / 0.35
+						target_ry = lerpf(kael_swing_sign * 0.52, -kael_swing_sign * 0.58, u)
+						target_rx = -0.24
+						target_rz = -kael_swing_sign * 0.14
+						target_y += sin(u * PI) * 0.07
+						target_scale = Vector3(0.95, 1.05, 1.08)
+					else:
+						var u := (p - 0.60) / 0.40
+						target_ry = lerpf(-kael_swing_sign * 0.58, 0.0, u)
+						target_rx = lerpf(-0.24, 0.0, u)
+						target_rz = lerpf(-kael_swing_sign * 0.14, 0.0, u)
+				"combo":
+					# Heavy coiled windup -> overhead slam at ~0.88s (COMBO_IMPACT_FRAME = 40 @ 45fps) -> follow-through
+					if p < 0.55:
+						var u := p / 0.55
+						target_rx = lerpf(0.0, 0.24, u)
+						target_ry = lerpf(0.0, 0.72, u)
+						target_scale = Vector3(1.05, lerpf(1.0, 0.90, u), 1.05)
+						sw_rx = lerpf(-0.32, 1.25, u)
+					elif p < 0.78:
+						var u := (p - 0.55) / 0.23
+						target_rx = lerpf(0.24, -0.34, u)
+						target_ry = lerpf(0.72, -0.62, u)
+						target_y += sin(u * PI) * 0.14
+						target_scale = Vector3(1.08, 0.92, 1.08)
+						sw_rx = lerpf(1.25, -0.65, u)
+					else:
+						var u := (p - 0.78) / 0.22
+						target_rx = lerpf(-0.34, 0.0, u)
+						target_ry = lerpf(-0.62, 0.0, u)
+						sw_rx = lerpf(-0.65, -0.32, u)
+				"cast":
+					var arc := sin(p * PI)
+					target_rx = 0.16 * arc
+					target_y += 0.08 * arc
+					target_scale = Vector3(1.0 - 0.04 * arc, 1.0 + 0.05 * arc, 1.0 - 0.04 * arc)
+					sw_rx = -0.32 + 0.85 * arc
+				"dodge":
+					var arc := sin(p * PI)
+					target_rx = -0.32 * arc
+					target_y += 0.05 * arc
+					target_scale = Vector3(1.0 - 0.06 * arc, 1.0 - 0.10 * arc, 1.0 + 0.14 * arc)
+				"hurt":
+					var arc := sin(p * PI)
+					target_rx = 0.28 * arc
+					target_rz = 0.12 * sin(p * TAU)
+					target_scale = Vector3(1.06 * arc + (1.0 - arc), 1.0 - 0.08 * arc, 1.06 * arc + (1.0 - arc))
+
+	if is_instance_valid(kael_body):
+		kael_body.position.y = lerpf(kael_body.position.y, target_y, ease_k)
+		kael_body.rotation.x = lerpf(kael_body.rotation.x, target_rx, ease_k)
+		kael_body.rotation.y = lerpf(kael_body.rotation.y, target_ry, ease_k)
+		kael_body.rotation.z = lerpf(kael_body.rotation.z, target_rz, ease_k)
+		kael_body.scale = kael_body.scale.lerp(target_scale, ease_k)
+
+	if is_instance_valid(sword_pivot) and attack_cooldown <= 0.05 and kael_action != "slash" and kael_action != "combo":
+		sword_pivot.rotation.x = lerpf(sword_pivot.rotation.x, sw_rx, ease_k)
+		sword_pivot.rotation.z = lerpf(sword_pivot.rotation.z, sw_rz, ease_k)
+		if kael_whirl_t > 0.0:
+			sword_pivot.rotation.y = lerpf(sword_pivot.rotation.y, -1.35, ease_k)
+		else:
+			sword_pivot.rotation.y = lerpf(sword_pivot.rotation.y, 0.0, ease_k)
+
+	# Fallback limb/cloak animation if procedural fallback is active
+	if is_instance_valid(kael_leg_l) and is_instance_valid(kael_leg_r):
+		var swing := sin(walk_phase) * 0.75 * minf(run, 1.0) if moving else 0.0
+		kael_leg_l.rotation.x = lerpf(kael_leg_l.rotation.x, swing, ease_k)
+		kael_leg_r.rotation.x = lerpf(kael_leg_r.rotation.x, -swing, ease_k)
+	if is_instance_valid(kael_cloak) and is_instance_valid(kael_scarf):
+		var cloak_target := -0.06 - minf(run, 1.2) * 0.3 + sin(kael_time * 1.7) * 0.035
+		kael_cloak.rotation.x = lerpf(kael_cloak.rotation.x, cloak_target, 1.0 - exp(-delta * 7.0))
+		kael_cloak.rotation.z = sin(kael_time * 1.3 + walk_phase * 0.5) * 0.03 * (0.4 + run)
+		kael_scarf.rotation.x = lerpf(kael_scarf.rotation.x, -0.15 - minf(run, 1.2) * 0.9 + sin(kael_time * 3.1) * 0.08, 1.0 - exp(-delta * 9.0))
 
 func _part(parent: Node3D, mesh: Mesh, material: Material, position: Vector3) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
@@ -1581,6 +1703,7 @@ func _start_cooldown(skill: String) -> void:
 func _cast_pose() -> void:
 	_face_direction(_aim_direction(), 0.0, true)
 	magic_cooldown = 0.6
+	_trigger_kael_action("cast", 0.42)
 
 func _aim_target(min_range: float, max_range: float) -> Vector3:
 	var point := _mouse_ground_point()
@@ -1611,6 +1734,7 @@ func _sword_attack() -> void:
 		return
 	attack_cooldown = 0.42
 	var swing := 1.2 if combo_index % 2 == 1 else -1.2
+	_trigger_kael_action("slash", 0.38, 1.0 if swing > 0.0 else -1.0)
 	var tween := create_tween()
 	tween.tween_property(sword_pivot, "rotation:y", swing, 0.10)
 	tween.tween_property(sword_pivot, "rotation:y", -swing * 0.8, 0.12)
@@ -1631,6 +1755,7 @@ func _cast_combo_finisher() -> void:
 	combo_window = 0.0
 	combo_index = 0
 	var forward := -player.global_transform.basis.z
+	_trigger_kael_action("combo", 1.15)
 	var tween := create_tween()
 	tween.tween_property(sword_pivot, "rotation:y", 2.4, 0.18)
 	tween.tween_property(sword_pivot, "rotation:y", -1.4, 0.2)
@@ -1644,6 +1769,7 @@ func _cast_whirlwind() -> void:
 		return
 	_start_cooldown("whirl")
 	attack_cooldown = 0.6
+	kael_whirl_t = 1.05
 	var feet := _feet(player)
 	_fx_spawn("whirl", feet, feet, {"tick": 0})
 	_show_message("WHIRLWIND")
@@ -1779,6 +1905,7 @@ func _dodge() -> void:
 		return
 	dodge_time = 0.24
 	dodge_cooldown = 0.72
+	_trigger_kael_action("dodge", 0.26)
 	var direction := Vector3(player.velocity.x, 0.0, player.velocity.z).normalized()
 	if direction.length_squared() < 0.01:
 		direction = -player.global_transform.basis.z
@@ -2002,6 +2129,7 @@ func _damage_player(amount: float, from_direction: Vector3 = Vector3.ZERO) -> vo
 	player_health = maxf(0.0, player_health - amount)
 	hurt_flash = 0.25
 	player_iframes = PLAYER_IFRAMES
+	_trigger_kael_action("hurt", 0.28)
 	cam_shake = maxf(cam_shake, 0.5)
 	var knock := Vector3(from_direction.x, 0.0, from_direction.z)
 	if knock.length() > 0.01:
