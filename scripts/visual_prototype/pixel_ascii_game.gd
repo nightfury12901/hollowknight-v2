@@ -41,35 +41,6 @@ class Crosshair extends Control:
 		for r in rects:
 			draw_rect(r, fill)
 
-class FxLayer extends Control:
-	# Draws pixel-art FX frames straight to the screen AFTER the ASCII pass so they keep their
-	# authored look: nearest filtering, integer scale, additive glow. A second instance with linear
-	# filtering, a larger scale and low alpha draws a soft bloom halo behind the sharp one.
-	var items: Array = []
-	var scale_mul := 1.0
-	var alpha_mul := 1.0
-
-	func _init(linear: bool = false) -> void:
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if linear else CanvasItem.TEXTURE_FILTER_NEAREST
-		var add_material := CanvasItemMaterial.new()
-		add_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		material = add_material
-
-	func _draw() -> void:
-		for entry in items:
-			var d: Dictionary = entry
-			var tex: Texture2D = d["tex"]
-			var pos: Vector2 = d["pos"]
-			var anchor: Vector2 = d["anchor"]
-			var frame_size: Vector2 = d["size"]
-			var src: Rect2 = d["src"]
-			var s: float = float(d["scale"]) * scale_mul
-			var sx: float = -s if bool(d["flip"]) else s
-			var sy: float = -s if bool(d.get("flipy", false)) else s
-			draw_set_transform(pos, float(d["angle"]), Vector2(sx, sy))
-			draw_texture_rect_region(tex, Rect2(-anchor, frame_size), src, Color(1.0, 1.0, 1.0, float(d["alpha"]) * alpha_mul))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
 class FloaterLayer extends Control:
 	# Floating damage / status numbers.
 	var items: Array = []
@@ -121,6 +92,7 @@ const CAMERA_PIVOT_HEIGHT := 1.55 # pivot is around Kael's head/shoulders
 const CAMERA_PITCH_MIN := -0.55 # looking up
 const CAMERA_PITCH_MAX := 1.05 # looking down
 const GROUND_PLANE_Y := 0.0
+const Fx3D := preload("res://scripts/visual_prototype/fx3d.gd")
 const AIM_MAX_RANGE := 18.0
 const AIM_ASSIST_FRACTION := 0.07 # of render height; the cursor must be almost on the sentinel to snap to it
 
@@ -128,20 +100,24 @@ const AIM_ASSIST_FRACTION := 0.07 # of render height; the cursor must be almost 
 # w/h = frame size, n = frame count, mpp = metres per sprite pixel, anchor = the pixel that is pinned to
 # the world point (the caster pivot for "dir" effects, the impact point for "static" ones). "track"
 # effects move along the ground from origin to target following their baked flight path ("p" per frame).
+# FX timing table. Every effect is now REAL 3D (see fx3d.gd): ribbons, particles, ground rings and lights that live in the
+# 3D viewport so the ASCII pass processes them. This table only keeps the TIMELINE (frames @ fps), the light envelope
+# (0-99 x le) and, for travelling skills, the progress curve p[] that the gameplay hit checks use.
 const FX := {
-	"slash": {"path": "res://assets/fx/fx_slash.png", "w": 136, "h": 104, "n": 24, "fps": 45, "mpp": 0.028, "anchor": Vector2(44, 92), "mode": "dir", "lift": 0.0, "light": Color("#000000"), "le": 0.0, "env": [26, 85, 99, 93, 85, 70, 49, 33, 18, 9, 6, 5, 4, 3, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0]},
-	"combo": {"path": "res://assets/fx/fx_combo.png", "w": 264, "h": 150, "n": 90, "fps": 45, "mpp": 0.036, "anchor": Vector2(120, 120), "mode": "static", "lift": 0.0, "light": Color("#ff9a50"), "le": 3.0, "env": [0, 53, 60, 59, 54, 45, 34, 22, 13, 7, 4, 2, 2, 1, 1, 1, 26, 30, 27, 24, 78, 74, 58, 47, 37, 27, 18, 12, 8, 6, 4, 3, 11, 11, 9, 13, 11, 9, 18, 22, 31, 45, 99, 85, 75, 70, 62, 61, 60, 56, 57, 54, 54, 53, 53, 50, 50, 50, 50, 49, 48, 47, 47, 46, 44, 42, 39, 36, 33, 31, 28, 26, 23, 20, 17, 13, 11, 9, 7, 5, 4, 3, 2, 1, 0, 0, 0, 0, 0, 0]},
-	"whirl": {"path": "res://assets/fx/fx_whirl.png", "w": 264, "h": 110, "n": 48, "fps": 36, "mpp": 0.032, "anchor": Vector2(140, 88), "mode": "static", "lift": 0.0, "light": Color("#6fe8d8"), "le": 2.5, "env": [0, 8, 10, 21, 26, 29, 72, 54, 57, 44, 45, 42, 37, 99, 79, 69, 54, 47, 48, 42, 40, 87, 62, 51, 39, 29, 20, 13, 9, 7, 4, 3, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
-	"blink": {"path": "res://assets/fx/fx_blink.png", "w": 330, "h": 160, "n": 60, "fps": 60, "mpp": 0.032, "anchor": Vector2(214, 108), "mode": "dir", "lift": 0.0, "light": Color("#bfe0ff"), "le": 3.0, "env": [0, 9, 15, 20, 27, 19, 14, 8, 6, 4, 11, 17, 21, 27, 20, 14, 9, 6, 5, 13, 10, 23, 23, 30, 22, 15, 10, 7, 5, 3, 12, 9, 15, 10, 35, 99, 92, 79, 68, 55, 42, 30, 21, 15, 9, 6, 4, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
-	"boomerang": {"path": "res://assets/fx/fx_boomerang.png", "w": 300, "h": 140, "n": 58, "fps": 36, "mpp": 0.045, "anchor": Vector2(0, 0), "mode": "track", "lift": 1.0, "light": Color("#9fd0ff"), "le": 1.5, "env": [0, 24, 16, 19, 20, 18, 25, 22, 20, 99, 72, 53, 34, 30, 30, 26, 33, 28, 25, 23, 25, 29, 94, 74, 48, 36, 37, 32, 30, 26, 28, 34, 23, 15, 8, 4, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "cx": [91, 95, 103, 116, 128, 142, 154, 165, 175, 183, 190, 195, 202, 207, 212, 215, 216, 216, 213, 211, 206, 198, 191, 183, 175, 164, 153, 140, 129, 116, 104, 95, 92, 91, 89, 87, 85, 86, 86, 86, 86, 86, 86, 86, 86, 86, 86, 86, 86, 86, 86, 86, 86, 86, 86, 86, 86, 86], "cy": [86, 86, 87, 87, 88, 87, 88, 88, 88, 88, 87, 86, 85, 84, 84, 83, 82, 82, 82, 80, 79, 80, 81, 82, 81, 81, 81, 82, 84, 86, 87, 87, 88, 88, 88, 90, 91, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92, 92], "p": [0.038, 0.068, 0.132, 0.228, 0.325, 0.427, 0.522, 0.606, 0.683, 0.743, 0.802, 0.838, 0.888, 0.932, 0.971, 0.995, 0.999, 0.996, 0.98, 0.958, 0.92, 0.863, 0.808, 0.746, 0.684, 0.599, 0.513, 0.419, 0.329, 0.228, 0.136, 0.072, 0.042, 0.042, 0.022, 0.008, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
-	"wave": {"path": "res://assets/fx/fx_wave.png", "w": 320, "h": 136, "n": 57, "fps": 40, "mpp": 0.055, "anchor": Vector2(0, 0), "mode": "track", "lift": 0.9, "light": Color("#aee0ff"), "le": 3.0, "env": [0, 0, 1, 1, 2, 2, 3, 4, 5, 6, 7, 9, 9, 11, 12, 13, 13, 13, 13, 20, 15, 14, 14, 14, 14, 13, 26, 46, 48, 41, 32, 25, 20, 16, 14, 14, 14, 14, 99, 79, 61, 45, 34, 25, 18, 12, 9, 6, 4, 3, 2, 2, 2, 1, 1, 1, 0], "cx": [76, 75, 75, 72, 70, 67, 66, 66, 66, 66, 65, 65, 66, 66, 66, 66, 66, 66, 66, 65, 65, 58, 53, 46, 44, 54, 71, 88, 95, 98, 104, 114, 126, 140, 154, 166, 176, 191, 202, 210, 211, 212, 214, 216, 217, 219, 220, 222, 220, 217, 213, 211, 210, 209, 208, 208, 208], "cy": [65, 65, 67, 68, 69, 68, 67, 66, 66, 67, 67, 67, 67, 66, 66, 65, 64, 64, 65, 64, 65, 61, 59, 56, 55, 58, 67, 77, 84, 84, 84, 84, 84, 84, 83, 82, 82, 81, 79, 78, 78, 78, 78, 78, 79, 79, 78, 78, 78, 78, 79, 79, 80, 80, 80, 80, 80], "p": [0.072, 0.066, 0.064, 0.048, 0.031, 0.012, 0.007, 0.006, 0.006, 0.005, 0.003, 0.003, 0.004, 0.007, 0.007, 0.007, 0.005, 0.007, 0.005, 0.003, 0, 0, 0, 0, 0, 0, 0.037, 0.15, 0.199, 0.218, 0.258, 0.318, 0.4, 0.491, 0.581, 0.658, 0.729, 0.824, 0.898, 0.951, 0.956, 0.964, 0.973, 0.984, 0.995, 1, 1, 1, 1, 0.996, 0.97, 0.957, 0.945, 0.941, 0.937, 0.935, 0.935]},
-	"gravity": {"path": "res://assets/fx/fx_gravity.png", "w": 330, "h": 200, "n": 90, "fps": 36, "mpp": 0.03, "anchor": Vector2(210, 148), "mode": "static", "lift": 0.0, "light": Color("#9a5cff"), "le": 4.0, "env": [0, 1, 2, 4, 5, 7, 8, 10, 11, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 12, 12, 12, 13, 13, 12, 12, 12, 12, 12, 13, 13, 12, 12, 13, 12, 12, 9, 8, 5, 99, 81, 72, 65, 60, 56, 53, 49, 45, 41, 38, 35, 33, 30, 29, 27, 26, 25, 23, 21, 22, 22, 21, 21, 20, 18, 17, 15, 12, 9, 6, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
-	"void": {"path": "res://assets/fx/fx_void.png", "w": 300, "h": 190, "n": 91, "fps": 36, "mpp": 0.032, "anchor": Vector2(0, 0), "mode": "track", "lift": 1.2, "light": Color("#7a4cff"), "le": 4.0, "env": [0, 3, 7, 11, 16, 20, 24, 29, 34, 37, 42, 45, 45, 44, 45, 45, 47, 50, 55, 61, 68, 63, 57, 54, 52, 52, 52, 51, 50, 50, 50, 50, 49, 49, 48, 48, 47, 59, 62, 62, 61, 58, 59, 59, 62, 57, 51, 47, 49, 56, 54, 51, 47, 46, 45, 45, 37, 29, 25, 23, 23, 18, 15, 15, 14, 14, 14, 14, 99, 88, 77, 64, 51, 40, 31, 22, 16, 12, 9, 7, 6, 4, 3, 0, 0, 0, 0, 0, 0, 0, 0], "cx": [78, 78, 79, 79, 79, 79, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 81, 82, 85, 89, 95, 101, 108, 115, 123, 131, 140, 148, 157, 165, 172, 180, 186, 193, 198, 202, 204, 204, 204, 204, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205, 206, 206, 206, 206, 206, 206, 206, 205, 205, 205, 205, 205, 205, 205, 205, 205, 206, 206, 205, 205, 205, 205, 205, 205, 205, 205, 205, 205], "cy": [83, 84, 85, 85, 86, 86, 86, 86, 86, 86, 86, 86, 86, 86, 86, 85, 85, 86, 86, 86, 85, 85, 84, 84, 84, 84, 84, 84, 85, 85, 85, 85, 85, 85, 86, 86, 87, 89, 91, 92, 92, 93, 94, 95, 96, 97, 97, 98, 99, 100, 100, 100, 100, 99, 99, 98, 98, 98, 98, 98, 99, 99, 99, 99, 99, 99, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 99, 100, 100, 100, 100, 99, 99, 99, 99, 99, 99, 99, 99, 99], "p": [0, 0.002, 0.006, 0.009, 0.01, 0.01, 0.012, 0.014, 0.017, 0.017, 0.017, 0.018, 0.019, 0.018, 0.018, 0.017, 0.019, 0.019, 0.02, 0.025, 0.035, 0.057, 0.089, 0.131, 0.181, 0.233, 0.291, 0.353, 0.42, 0.488, 0.555, 0.619, 0.682, 0.743, 0.8, 0.853, 0.905, 0.943, 0.975, 0.988, 0.995, 0.996, 0.996, 1, 1, 1, 1, 1, 0.998, 0.998, 0.997, 0.997, 0.998, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.998, 1, 1, 1, 1, 1, 1, 1, 0.997, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999]},
-	"arcane": {"path": "res://assets/fx/fx_arcane.png", "w": 240, "h": 116, "n": 54, "fps": 36, "mpp": 0.034, "anchor": Vector2(0, 0), "mode": "track", "lift": 1.0, "light": Color("#b070ff"), "le": 3.0, "env": [1, 2, 10, 8, 7, 17, 16, 15, 24, 22, 22, 31, 30, 29, 38, 38, 38, 38, 39, 40, 41, 42, 43, 44, 83, 69, 99, 79, 64, 93, 73, 60, 47, 83, 63, 49, 38, 66, 49, 36, 25, 17, 11, 7, 4, 3, 2, 1, 0, 0, 0, 0, 0, 0], "cx": [44, 44, 48, 51, 54, 55, 56, 57, 58, 59, 61, 63, 66, 68, 70, 72, 76, 81, 87, 92, 98, 105, 112, 127, 140, 153, 156, 158, 160, 162, 165, 164, 167, 170, 173, 173, 175, 177, 178, 178, 179, 179, 179, 178, 178, 179, 178, 180, 182, 185, 185, 185, 185, 185], "cy": [64, 63, 62, 60, 59, 59, 60, 60, 60, 60, 60, 61, 62, 62, 62, 62, 62, 61, 61, 61, 61, 61, 61, 61, 61, 61, 61, 61, 62, 62, 62, 62, 62, 61, 62, 62, 62, 62, 62, 61, 62, 62, 63, 63, 63, 63, 61, 56, 53, 50, 50, 50, 50, 50], "p": [0.002, 0.003, 0.032, 0.061, 0.085, 0.097, 0.103, 0.111, 0.123, 0.133, 0.149, 0.167, 0.187, 0.204, 0.22, 0.237, 0.278, 0.322, 0.368, 0.416, 0.468, 0.524, 0.584, 0.718, 0.824, 0.942, 0.963, 0.987, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
-	"hitflash": {"path": "res://assets/fx/fx_hitflash.png", "w": 80, "h": 64, "n": 16, "fps": 30, "mpp": 0.035, "anchor": Vector2(40, 54), "mode": "static", "lift": 0.0, "light": Color("#000000"), "le": 0.0, "env": [99, 83, 40, 31, 15, 22, 20, 18, 15, 15, 15, 0, 0, 0, 0, 0]},
-	"levelup": {"path": "res://assets/fx/fx_levelup.png", "w": 176, "h": 138, "n": 97, "fps": 30, "mpp": 0.028, "anchor": Vector2(88, 114), "mode": "static", "lift": 0.0, "light": Color("#ffd060"), "le": 3.0, "env": [0, 4, 7, 11, 15, 16, 18, 17, 17, 99, 93, 87, 82, 78, 75, 71, 71, 68, 66, 66, 68, 65, 63, 60, 61, 59, 59, 58, 55, 54, 51, 47, 54, 50, 44, 38, 36, 34, 32, 32, 30, 29, 29, 29, 29, 28, 27, 28, 30, 31, 31, 31, 30, 28, 27, 26, 25, 25, 25, 26, 26, 26, 27, 27, 28, 27, 27, 26, 26, 25, 24, 25, 23, 19, 19, 15, 15, 14, 11, 8, 8, 5, 3, 2, 2, 2, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1]},
-	"soul": {"path": "res://assets/fx/fx_soul.png", "w": 96, "h": 140, "n": 97, "fps": 30, "mpp": 0.034, "anchor": Vector2(48, 126), "mode": "static", "lift": 0.0, "light": Color("#9fd8ff"), "le": 2.0, "env": [2, 2, 4, 6, 8, 11, 13, 15, 18, 20, 20, 99, 92, 79, 77, 76, 70, 66, 61, 59, 55, 53, 50, 49, 48, 47, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43, 43, 42, 42, 43, 42, 42, 42, 42, 42, 42, 41, 42, 41, 41, 41, 41, 41, 41, 40, 40, 39, 38, 37, 35, 35, 33, 30, 28, 26, 25, 22, 19, 18, 18, 19, 20, 21, 22, 22, 22, 21, 20, 19, 18, 17, 16, 14, 12, 10, 9, 6, 5, 3, 2, 1, 0, 0, 0, 0]},
-	"storm": {"path": "res://assets/fx/sword_blade_storm.png", "w": 340, "h": 214, "n": 94, "fps": 30, "mpp": 0.028, "anchor": Vector2(219, 172), "mode": "static", "lift": 0.0, "light": Color("#9fd0ff"), "le": 6.0, "env": [0, 0, 2, 3, 5, 6, 7, 8, 9, 9, 9, 9, 9, 9, 9, 9, 10, 10, 12, 12, 12, 18, 17, 16, 17, 19, 18, 19, 22, 21, 23, 21, 21, 23, 22, 21, 23, 21, 23, 21, 20, 18, 17, 22, 22, 22, 22, 21, 40, 96, 89, 84, 80, 76, 73, 70, 67, 62, 97, 99, 92, 84, 73, 65, 55, 49, 43, 36, 31, 28, 24, 21, 18, 14, 9, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+	"slash": {"n": 24, "fps": 45, "mode": "dir", "le": 1.8, "env": [26, 85, 99, 93, 85, 70, 49, 33, 18, 9, 6, 5, 4, 3, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0]},
+	"combo": {"n": 90, "fps": 45, "mode": "static", "le": 3.0, "env": [0, 53, 60, 59, 54, 45, 34, 22, 13, 7, 4, 2, 2, 1, 1, 1, 26, 30, 27, 24, 78, 74, 58, 47, 37, 27, 18, 12, 8, 6, 4, 3, 11, 11, 9, 13, 11, 9, 18, 22, 31, 45, 99, 85, 75, 70, 62, 61, 60, 56, 57, 54, 54, 53, 53, 50, 50, 50, 50, 49, 48, 47, 47, 46, 44, 42, 39, 36, 33, 31, 28, 26, 23, 20, 17, 13, 11, 9, 7, 5, 4, 3, 2, 1, 0, 0, 0, 0, 0, 0]},
+	"whirl": {"n": 48, "fps": 36, "mode": "static", "le": 2.5, "env": [0, 8, 10, 21, 26, 29, 72, 54, 57, 44, 45, 42, 37, 99, 79, 69, 54, 47, 48, 42, 40, 87, 62, 51, 39, 29, 20, 13, 9, 7, 4, 3, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+	"blink": {"n": 60, "fps": 60, "mode": "dir", "le": 3.0, "env": [0, 9, 15, 20, 27, 19, 14, 8, 6, 4, 11, 17, 21, 27, 20, 14, 9, 6, 5, 13, 10, 23, 23, 30, 22, 15, 10, 7, 5, 3, 12, 9, 15, 10, 35, 99, 92, 79, 68, 55, 42, 30, 21, 15, 9, 6, 4, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+	"boomerang": {"n": 58, "fps": 36, "mode": "track", "le": 1.5, "env": [0, 24, 16, 19, 20, 18, 25, 22, 20, 99, 72, 53, 34, 30, 30, 26, 33, 28, 25, 23, 25, 29, 94, 74, 48, 36, 37, 32, 30, 26, 28, 34, 23, 15, 8, 4, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "p": [0.038, 0.068, 0.132, 0.228, 0.325, 0.427, 0.522, 0.606, 0.683, 0.743, 0.802, 0.838, 0.888, 0.932, 0.971, 0.995, 0.999, 0.996, 0.98, 0.958, 0.92, 0.863, 0.808, 0.746, 0.684, 0.599, 0.513, 0.419, 0.329, 0.228, 0.136, 0.072, 0.042, 0.042, 0.022, 0.008, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+	"wave": {"n": 57, "fps": 40, "mode": "track", "le": 3.0, "env": [0, 0, 1, 1, 2, 2, 3, 4, 5, 6, 7, 9, 9, 11, 12, 13, 13, 13, 13, 20, 15, 14, 14, 14, 14, 13, 26, 46, 48, 41, 32, 25, 20, 16, 14, 14, 14, 14, 99, 79, 61, 45, 34, 25, 18, 12, 9, 6, 4, 3, 2, 2, 2, 1, 1, 1, 0], "p": [0.072, 0.066, 0.064, 0.048, 0.031, 0.012, 0.007, 0.006, 0.006, 0.005, 0.003, 0.003, 0.004, 0.007, 0.007, 0.007, 0.005, 0.007, 0.005, 0.003, 0, 0, 0, 0, 0, 0, 0.037, 0.15, 0.199, 0.218, 0.258, 0.318, 0.4, 0.491, 0.581, 0.658, 0.729, 0.824, 0.898, 0.951, 0.956, 0.964, 0.973, 0.984, 0.995, 1, 1, 1, 1, 0.996, 0.97, 0.957, 0.945, 0.941, 0.937, 0.935, 0.935]},
+	"gravity": {"n": 90, "fps": 36, "mode": "static", "le": 4.0, "env": [0, 1, 2, 4, 5, 7, 8, 10, 11, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 12, 12, 12, 13, 13, 12, 12, 12, 12, 12, 13, 13, 12, 12, 13, 12, 12, 9, 8, 5, 99, 81, 72, 65, 60, 56, 53, 49, 45, 41, 38, 35, 33, 30, 29, 27, 26, 25, 23, 21, 22, 22, 21, 21, 20, 18, 17, 15, 12, 9, 6, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+	"void": {"n": 91, "fps": 36, "mode": "track", "le": 4.0, "env": [0, 3, 7, 11, 16, 20, 24, 29, 34, 37, 42, 45, 45, 44, 45, 45, 47, 50, 55, 61, 68, 63, 57, 54, 52, 52, 52, 51, 50, 50, 50, 50, 49, 49, 48, 48, 47, 59, 62, 62, 61, 58, 59, 59, 62, 57, 51, 47, 49, 56, 54, 51, 47, 46, 45, 45, 37, 29, 25, 23, 23, 18, 15, 15, 14, 14, 14, 14, 99, 88, 77, 64, 51, 40, 31, 22, 16, 12, 9, 7, 6, 4, 3, 0, 0, 0, 0, 0, 0, 0, 0], "p": [0, 0.002, 0.006, 0.009, 0.01, 0.01, 0.012, 0.014, 0.017, 0.017, 0.017, 0.018, 0.019, 0.018, 0.018, 0.017, 0.019, 0.019, 0.02, 0.025, 0.035, 0.057, 0.089, 0.131, 0.181, 0.233, 0.291, 0.353, 0.42, 0.488, 0.555, 0.619, 0.682, 0.743, 0.8, 0.853, 0.905, 0.943, 0.975, 0.988, 0.995, 0.996, 0.996, 1, 1, 1, 1, 1, 0.998, 0.998, 0.997, 0.997, 0.998, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.998, 1, 1, 1, 1, 1, 1, 1, 0.997, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999]},
+	"arcane": {"n": 54, "fps": 36, "mode": "track", "le": 3.0, "env": [1, 2, 10, 8, 7, 17, 16, 15, 24, 22, 22, 31, 30, 29, 38, 38, 38, 38, 39, 40, 41, 42, 43, 44, 83, 69, 99, 79, 64, 93, 73, 60, 47, 83, 63, 49, 38, 66, 49, 36, 25, 17, 11, 7, 4, 3, 2, 1, 0, 0, 0, 0, 0, 0], "p": [0.002, 0.003, 0.032, 0.061, 0.085, 0.097, 0.103, 0.111, 0.123, 0.133, 0.149, 0.167, 0.187, 0.204, 0.22, 0.237, 0.278, 0.322, 0.368, 0.416, 0.468, 0.524, 0.584, 0.718, 0.824, 0.942, 0.963, 0.987, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]},
+	"hitflash": {"n": 16, "fps": 30, "mode": "static", "le": 2.4, "env": [99, 83, 40, 31, 15, 22, 20, 18, 15, 15, 15, 0, 0, 0, 0, 0]},
+	"levelup": {"n": 97, "fps": 30, "mode": "static", "le": 3.0, "env": [0, 4, 7, 11, 15, 16, 18, 17, 17, 99, 93, 87, 82, 78, 75, 71, 71, 68, 66, 66, 68, 65, 63, 60, 61, 59, 59, 58, 55, 54, 51, 47, 54, 50, 44, 38, 36, 34, 32, 32, 30, 29, 29, 29, 29, 28, 27, 28, 30, 31, 31, 31, 30, 28, 27, 26, 25, 25, 25, 26, 26, 26, 27, 27, 28, 27, 27, 26, 26, 25, 24, 25, 23, 19, 19, 15, 15, 14, 11, 8, 8, 5, 3, 2, 2, 2, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1]},
+	"soul": {"n": 97, "fps": 30, "mode": "static", "le": 2.0, "env": [2, 2, 4, 6, 8, 11, 13, 15, 18, 20, 20, 99, 92, 79, 77, 76, 70, 66, 61, 59, 55, 53, 50, 49, 48, 47, 44, 44, 44, 44, 44, 44, 44, 44, 43, 43, 43, 43, 43, 42, 42, 43, 42, 42, 42, 42, 42, 42, 41, 42, 41, 41, 41, 41, 41, 41, 40, 40, 39, 38, 37, 35, 35, 33, 30, 28, 26, 25, 22, 19, 18, 18, 19, 20, 21, 22, 22, 22, 21, 20, 19, 18, 17, 16, 14, 12, 10, 9, 6, 5, 3, 2, 1, 0, 0, 0, 0]},
+	"storm": {"n": 94, "fps": 30, "mode": "static", "le": 6.0, "env": [0, 0, 2, 3, 5, 6, 7, 8, 9, 9, 9, 9, 9, 9, 9, 9, 10, 10, 12, 12, 12, 18, 17, 16, 17, 19, 18, 19, 22, 21, 23, 21, 21, 23, 22, 21, 23, 21, 23, 21, 20, 18, 17, 22, 22, 22, 22, 21, 40, 96, 89, 84, 80, 76, 73, 70, 67, 62, 97, 99, 92, 84, 73, 65, 55, 49, 43, 36, 31, 28, 24, 21, 18, 14, 9, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+	"slam": {"n": 24, "fps": 30, "mode": "static", "le": 4.0, "env": [99, 92, 74, 54, 38, 27, 19, 14, 10, 7, 5, 4, 3, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]},
 }
 
 # --- Skill tuning ------------------------------------------------------------------------------------
@@ -234,10 +210,8 @@ var enemy_attack_cooldown := 0.0
 
 var projectiles: Array[Dictionary] = []
 var transient_effects: Array[Dictionary] = []
-var fx_textures: Dictionary = {}
 var fx_instances: Array[Dictionary] = []
-var fx_layer: FxLayer
-var fx_glow_layer: FxLayer
+var fx3d: Fx3D
 var floater_layer: FloaterLayer
 var floaters: Array[Dictionary] = []
 var cd: Dictionary = {}
@@ -258,8 +232,7 @@ var enemy_stone_mat: StandardMaterial3D
 var enemy_state := ENEMY_CHASE
 var enemy_state_t := 0.0
 var enemy_strike_dir := Vector3(0.0, 0.0, 1.0)
-var telegraph: MeshInstance3D
-var telegraph_fill: MeshInstance3D
+var telegraph: Node3D
 
 var player_max_health := 100.0
 var level := 1
@@ -383,6 +356,23 @@ func _build_world() -> void:
 	_build_player()
 	_build_enemy()
 	_build_camera()
+	_build_fx3d()
+
+func _build_fx3d() -> void:
+	fx3d = Fx3D.new()
+	fx3d.name = "Fx3D"
+	fx3d.camera = camera
+	fx3d.space_provider = Callable(self, "_get_direct_space_state")
+	fx3d.exclude_provider = Callable(self, "_fx_ray_exclude")
+	world_root.add_child(fx3d)
+
+func _fx_ray_exclude() -> Array[RID]:
+	var out: Array[RID] = []
+	if is_instance_valid(player):
+		out.append(player.get_rid())
+	if is_instance_valid(enemy):
+		out.append(enemy.get_rid())
+	return out
 
 func _build_lighting() -> void:
 	var environment := WorldEnvironment.new()
@@ -1208,18 +1198,6 @@ func _build_hud() -> void:
 	cooldown_label.add_theme_font_size_override("font_size", 11)
 	cooldown_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(cooldown_label)
-	fx_glow_layer = FxLayer.new(true)
-	fx_glow_layer.name = "FxGlowLayer"
-	fx_glow_layer.scale_mul = 1.8
-	fx_glow_layer.alpha_mul = 0.2
-	fx_glow_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	fx_glow_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(fx_glow_layer)
-	fx_layer = FxLayer.new(false)
-	fx_layer.name = "FxPixelLayer"
-	fx_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	fx_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(fx_layer)
 	floater_layer = FloaterLayer.new()
 	floater_layer.name = "FloaterLayer"
 	floater_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1759,13 +1737,30 @@ func _cast_void_orb() -> void:
 	_fx_spawn("void", _feet(player), target)
 	_show_message("VOID ORB")
 
+# Travelling skills stop at walls and props instead of passing through them.
+func _clip_projectile(from: Vector3, dir: Vector3, range_m: float) -> Dictionary:
+	var flat := Vector3(dir.x, 0.0, dir.z).normalized()
+	var end := from + flat * range_m
+	var out := {"end": end, "normal": Vector3.ZERO, "point": end}
+	if not is_instance_valid(fx3d):
+		return out
+	var a := from + Vector3(0.0, 1.0, 0.0)
+	var hit: Dictionary = fx3d.ray_clip(a, a + flat * range_m)
+	if bool(hit["hit"]):
+		var hp: Vector3 = hit["point"]
+		out["point"] = Vector3(hp.x, 0.5, hp.z)
+		out["end"] = Vector3(hp.x, from.y, hp.z) - flat * 0.2
+		out["normal"] = hit["normal"]
+	return out
+
 func _cast_boomerang() -> void:
 	if not _skill_ready("boomerang"):
 		return
 	_start_cooldown("boomerang")
 	_cast_pose()
 	var from := _feet(player)
-	_fx_spawn("boomerang", from, from + _aim_direction() * BOOMERANG_RANGE)
+	var clip := _clip_projectile(from, _aim_direction(), BOOMERANG_RANGE)
+	_fx_spawn("boomerang", from, clip["end"] as Vector3, {"wall_n": clip["normal"], "wall_pt": clip["point"]})
 	_show_message("SWORD BOOMERANG")
 
 func _cast_energy_wave() -> void:
@@ -1775,7 +1770,8 @@ func _cast_energy_wave() -> void:
 	_cast_pose()
 	attack_cooldown = 0.5
 	var from := _feet(player)
-	_fx_spawn("wave", from, from + _aim_direction() * WAVE_RANGE)
+	var clip := _clip_projectile(from, _aim_direction(), WAVE_RANGE)
+	_fx_spawn("wave", from, clip["end"] as Vector3, {"wall_n": clip["normal"], "wall_pt": clip["point"]})
 	_show_message("ENERGY WAVE")
 
 func _dodge() -> void:
@@ -1792,54 +1788,51 @@ func _dodge() -> void:
 
 # --- Pixel FX runtime ------------------------------------------------------------------------------------
 
-func _fx_texture(key: String) -> Texture2D:
-	if fx_textures.has(key):
-		return fx_textures[key]
-	var path: String = FX[key]["path"]
-	var tex: Texture2D = null
-	if ResourceLoader.exists(path):
-		tex = load(path) as Texture2D
-	if tex == null:
-		var image := Image.load_from_file(ProjectSettings.globalize_path(path))
-		if image != null:
-			tex = ImageTexture.create_from_image(image)
-	if tex == null:
-		push_warning("FX sheet missing: " + path)
-	fx_textures[key] = tex
-	return tex
+func _fx_impact_time(key: String) -> float:
+	var def: Dictionary = FX[key]
+	var f := float(def["fps"])
+	match key:
+		"storm", "gravity", "arcane", "void":
+			return float(IMPACT_FRAME[key]) / f
+		"combo":
+			return float(COMBO_IMPACT_FRAME) / f
+		"blink":
+			return float(BLINK_BURST_FRAME) / f
+	return float(def["n"]) / f
 
 func _fx_spawn(key: String, origin: Vector3, target: Vector3 = Vector3.INF, options: Dictionary = {}) -> Dictionary:
-	if _fx_texture(key) == null or not is_instance_valid(world_root):
+	if not FX.has(key) or not is_instance_valid(world_root) or not is_instance_valid(fx3d):
 		return {}
 	var def: Dictionary = FX[key]
+	var tgt := origin if target == Vector3.INF else target
+	var flat := tgt - origin
+	flat.y = 0.0
 	var inst := {
-		"key": key, "kind": key, "t": 0.0, "origin": origin,
-		"target": origin if target == Vector3.INF else target,
-		"flip": false, "mpp": float(def["mpp"]), "follow": "", "hit": false, "homing": false, "tick": 0, "light": null,
+		"key": key, "kind": key, "t": 0.0, "origin": origin, "target": tgt,
+		"follow": "", "hit": false, "homing": false, "tick": 0,
+		"fps": float(def["fps"]), "le": float(def["le"]), "env": def["env"],
+		"dir": flat.normalized() if flat.length() > 0.01 else Vector3(0.0, 0.0, -1.0),
+		"impact": _fx_impact_time(key),
 	}
+	if def.has("p"):
+		inst["p"] = def["p"]
 	for option_key in options.keys():
 		inst[option_key] = options[option_key]
-	if float(def["le"]) > 0.0:
-		var light := OmniLight3D.new()
-		light.light_color = def["light"]
-		light.omni_range = 8.0
-		light.light_energy = 0.0
-		world_root.add_child(light)
-		inst["light"] = light
+	fx3d.spawn_rig(inst)
 	fx_instances.append(inst)
 	return inst
 
 func _fx_free(inst: Dictionary) -> void:
-	var light := inst.get("light") as OmniLight3D
-	if light != null and is_instance_valid(light):
-		light.queue_free()
+	if is_instance_valid(fx3d):
+		fx3d.free_rig(inst)
 
 func _update_fx(delta: float) -> void:
-	if not is_instance_valid(fx_layer) or not is_instance_valid(camera):
+	if not is_instance_valid(camera):
 		return
-	var draws: Array = []
 	var display_size := get_viewport().get_visible_rect().size
 	var render_size := Vector2(render_viewport.size)
+	if is_instance_valid(fx3d):
+		fx3d.tick(delta)
 	for i in range(fx_instances.size() - 1, -1, -1):
 		var inst: Dictionary = fx_instances[i]
 		var key: String = inst["key"]
@@ -1851,13 +1844,8 @@ func _update_fx(delta: float) -> void:
 			fx_instances.remove_at(i)
 			continue
 		_fx_logic(inst, frame, delta)
-		var item := _fx_item(inst, frame, display_size, render_size)
-		if not item.is_empty():
-			draws.append(item)
-	fx_layer.items = draws
-	fx_layer.queue_redraw()
-	fx_glow_layer.items = draws
-	fx_glow_layer.queue_redraw()
+		if is_instance_valid(fx3d):
+			fx3d.update_rig(inst, frame, delta)
 	_update_floaters(delta, display_size, render_size)
 
 func _fx_world_point(inst: Dictionary, frame: int) -> Vector3:
@@ -1915,11 +1903,6 @@ func _fx_logic(inst: Dictionary, frame: int, delta: float) -> void:
 				var dest: Vector3 = inst["dest"]
 				if _enemy_within(dest, BLINK_BURST_RADIUS):
 					_damage_enemy(BLINK_BURST_DAMAGE, "BLINK BURST")
-	var light := inst.get("light") as OmniLight3D
-	if light != null and is_instance_valid(light):
-		var envelope: Array = FX[inst["key"]]["env"]
-		light.global_position = _fx_world_point(inst, frame) + Vector3.UP * 1.2
-		light.light_energy = float(envelope[frame]) / 99.0 * float(FX[inst["key"]]["le"])
 
 func _fx_logic_impact(inst: Dictionary, kind: String, frame: int, delta: float) -> void:
 	var impact: int = IMPACT_FRAME[kind]
@@ -1966,47 +1949,6 @@ func _fx_logic_projectile(inst: Dictionary, kind: String, frame: int) -> void:
 			inst[flag] = true
 			_damage_enemy(BOOMERANG_DAMAGE, "SWORD BOOMERANG")
 
-func _fx_screen_angle(origin: Vector3, target: Vector3, lift: float) -> float:
-	var dir := Vector3(target.x - origin.x, 0.0, target.z - origin.z)
-	if dir.length_squared() < 0.01:
-		return -PI * 0.5
-	var from := origin + Vector3.UP * lift
-	var delta := camera.unproject_position(from + dir.normalized() * 3.0) - camera.unproject_position(from)
-	if delta.length() < 2.0:
-		return -PI * 0.5
-	return delta.angle()
-
-func _fx_item(inst: Dictionary, frame: int, display_size: Vector2, render_size: Vector2) -> Dictionary:
-	var key: String = inst["key"]
-	var def: Dictionary = FX[key]
-	var tex := _fx_texture(key)
-	var mode: String = def["mode"]
-	var lift: float = def["lift"]
-	var anchor: Vector2 = def["anchor"]
-	var angle := 0.0
-	var flip := bool(inst["flip"])
-	if mode == "track":
-		anchor = Vector2(float((def["cx"] as Array)[frame]), float((def["cy"] as Array)[frame]))
-	if mode != "static":
-		angle = _fx_screen_angle(inst["origin"], inst["target"], lift)
-		if cos(angle) < 0.0:
-			flip = true
-			angle += PI
-	var world := _fx_world_point(inst, frame) + Vector3.UP * lift
-	if camera.is_position_behind(world):
-		return {}
-	var depth := (world - camera.global_position).dot(-camera.global_transform.basis.z)
-	if depth < 0.5:
-		return {}
-	var px_per_metre := display_size.y / (2.0 * depth * tan(deg_to_rad(camera.fov * 0.5)))
-	var pixel_scale := maxf(1.0, snappedf(px_per_metre * float(inst["mpp"]), 0.5))
-	var screen_pos := (camera.unproject_position(world) * (display_size / render_size)).round()
-	var frame_w: int = def["w"]
-	var frame_h: int = def["h"]
-	var columns := maxi(1, int(tex.get_width()) / frame_w)
-	var src := Rect2(float((frame % columns) * frame_w), float((frame / columns) * frame_h), float(frame_w), float(frame_h))
-	return {"tex": tex, "pos": screen_pos, "anchor": anchor, "size": Vector2(frame_w, frame_h), "src": src, "scale": pixel_scale, "angle": angle, "flip": flip, "flipy": bool(inst.get("flipy", false)), "alpha": 1.0}
-
 func _add_floater(world: Vector3, text: String, color: Color, font_size: int = 18) -> void:
 	floaters.append({"world": world, "text": text, "color": color, "size": font_size, "t": 0.0, "life": 1.1})
 
@@ -2040,7 +1982,8 @@ func _damage_enemy(amount: float, message: String) -> void:
 	var push := Vector3(enemy.global_position.x - player.global_position.x, 0.0, enemy.global_position.z - player.global_position.z)
 	if push.length() > 0.01:
 		enemy.move_and_collide(push.normalized() * 0.22)
-	_fx_spawn("hitflash", _feet(enemy), _feet(enemy), {"follow": "enemy", "mpp": 0.043})
+	var hit_pal := "corrupt" if message.begins_with("ARCANE") or message.begins_with("GRAVITY") or message.begins_with("VOID") else "kael"
+	_fx_spawn("hitflash", _feet(enemy), _feet(enemy), {"follow": "enemy", "size": 1.1, "pal": hit_pal})
 	_add_floater(enemy.global_position + Vector3.UP * 1.9, str(roundi(dealt)), Color("#ffe9a8"), 22 if dealt >= 40.0 else 18)
 	_show_message(message + "  -" + str(roundi(dealt)))
 	if enemy_health <= 0.0:
@@ -2063,7 +2006,7 @@ func _damage_player(amount: float, from_direction: Vector3 = Vector3.ZERO) -> vo
 	var knock := Vector3(from_direction.x, 0.0, from_direction.z)
 	if knock.length() > 0.01:
 		push_vel = knock.normalized() * 9.0
-	_fx_spawn("hitflash", _feet(player), _feet(player), {"follow": "player", "mpp": 0.034})
+	_fx_spawn("hitflash", _feet(player), _feet(player), {"follow": "player", "size": 0.85})
 	_add_floater(player.global_position + Vector3.UP * 2.1, "-" + str(roundi(amount)), Color("#ff7a7a"), 20)
 	_show_message("THE SENTINEL STRIKES  -" + str(roundi(amount)) + " HP")
 	if player_health <= 0.0:
@@ -2153,41 +2096,20 @@ func _respawn_enemy() -> void:
 	_show_message("ANOTHER SENTINEL STIRS IN THE DARK")
 
 func _ensure_telegraph() -> void:
-	if is_instance_valid(telegraph) or not is_instance_valid(world_root):
+	if is_instance_valid(telegraph) or not is_instance_valid(fx3d):
 		return
-	telegraph = MeshInstance3D.new()
-	telegraph.name = "SentinelStrikeZone"
-	var zone := BoxMesh.new()
-	zone.size = Vector3(ENEMY_STRIKE_WIDTH, 0.03, ENEMY_STRIKE_LENGTH)
-	telegraph.mesh = zone
-	var outline := StandardMaterial3D.new()
-	outline.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	outline.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	outline.albedo_color = Color(1.0, 0.3, 0.2, 0.22)
-	telegraph.material_override = outline
-	telegraph.visible = false
-	world_root.add_child(telegraph)
-	telegraph_fill = MeshInstance3D.new()
-	telegraph_fill.mesh = zone
-	var fill := StandardMaterial3D.new()
-	fill.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fill.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	fill.albedo_color = Color(1.0, 0.16, 0.1, 0.62)
-	telegraph_fill.material_override = fill
-	telegraph.add_child(telegraph_fill)
+	telegraph = fx3d.make_telegraph(ENEMY_STRIKE_WIDTH, ENEMY_STRIKE_LENGTH)
 
 func _set_telegraph(active: bool, direction: Vector3 = Vector3.FORWARD, ramp: float = 0.0) -> void:
 	if not is_instance_valid(telegraph):
 		return
-	telegraph.visible = active
 	if not active or not is_instance_valid(enemy):
+		telegraph.visible = false
 		return
-	var centre := Vector3(enemy.global_position.x, 0.1, enemy.global_position.z) + direction * (ENEMY_STRIKE_START + ENEMY_STRIKE_LENGTH * 0.5)
+	var centre := Vector3(enemy.global_position.x, 0.0, enemy.global_position.z) + direction * (ENEMY_STRIKE_START + ENEMY_STRIKE_LENGTH * 0.5)
 	telegraph.global_position = centre
 	telegraph.rotation = Vector3(0.0, atan2(-direction.x, -direction.z), 0.0)
-	var r := clampf(ramp, 0.02, 1.0)
-	telegraph_fill.scale = Vector3(1.0, 1.6, r)
-	telegraph_fill.position = Vector3(0.0, 0.02, ENEMY_STRIKE_LENGTH * 0.5 * (1.0 - r))
+	fx3d.set_telegraph(telegraph, true, ramp)
 
 func _player_in_strike_zone() -> bool:
 	var rel := Vector3(player.global_position.x - enemy.global_position.x, 0.0, player.global_position.z - enemy.global_position.z)
@@ -2264,7 +2186,7 @@ func _update_enemy(delta: float) -> void:
 			enemy.velocity = Vector3.ZERO
 			_set_telegraph(false)
 			var slam := _feet(enemy) + enemy_strike_dir * (ENEMY_STRIKE_START + ENEMY_STRIKE_LENGTH * 0.45)
-			_fx_spawn("hitflash", slam, slam, {"mpp": 0.07})
+			_fx_spawn("slam", slam, slam)
 			cam_shake = maxf(cam_shake, 0.35)
 			if _player_in_strike_zone():
 				_damage_player(ENEMY_ATTACK_DAMAGE, enemy_strike_dir)
