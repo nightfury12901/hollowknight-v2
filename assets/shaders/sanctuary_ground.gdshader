@@ -5,11 +5,13 @@ render_mode cull_back;
 // and edge darkening. Replaces a flat-coloured plane plus thousands of grass blades.
 // Path and arena constants match _path_x() and the arena centre in pixel_ascii_game.gd.
 
-uniform vec3 turf_dark : source_color = vec3(0.05, 0.14, 0.11);
-uniform vec3 turf_light : source_color = vec3(0.13, 0.3, 0.2);
-uniform vec3 moss_tint : source_color = vec3(0.07, 0.17, 0.13);
-uniform vec3 earth : source_color = vec3(0.15, 0.115, 0.085);
-uniform vec3 flagstone : source_color = vec3(0.16, 0.19, 0.25);
+// Dark, near-neutral palette: the ASCII pass then draws only sparse, dim glyphs on the ground.
+uniform vec3 turf_dark : source_color = vec3(0.012, 0.018, 0.02);
+uniform vec3 turf_light : source_color = vec3(0.04, 0.052, 0.058);
+uniform vec3 moss_tint : source_color = vec3(0.02, 0.032, 0.03);
+uniform vec3 earth : source_color = vec3(0.045, 0.042, 0.04);
+uniform vec3 flagstone : source_color = vec3(0.07, 0.08, 0.1);
+uniform float ground_dim : hint_range(0.0, 1.0) = 0.8;   // overall extra darkening of the ground
 uniform vec2 arena_center = vec2(3.0, -5.0);
 uniform float arena_radius = 5.4;
 
@@ -61,7 +63,7 @@ void fragment() {
 	col *= 0.62 + 0.8 * smoothstep(0.25, 0.85, fine);
 	// Sparse pale-green tufts catch the light, like the reference's yellow-green highlights.
 	float tuft = smoothstep(0.74, 0.9, fbm(p * 0.9 + 40.0)) * smoothstep(0.45, 0.8, blade_b);
-	col = mix(col, vec3(0.34, 0.42, 0.2), tuft * 0.55);
+	col = mix(col, vec3(0.09, 0.11, 0.09), tuft * 0.4);
 
 	// Worn earth along the winding path from the gate to the hall steps.
 	float path_x = sin(p.y * 0.22) * 0.9;
@@ -88,6 +90,7 @@ void fragment() {
 	// Darken toward the courtyard edges so the middle ground carries the light.
 	float edge = smoothstep(13.0, 27.0, length(p - vec2(0.0, -2.0)));
 	col *= 1.0 - edge * 0.6;
+	col *= 1.0 - ground_dim * 0.5;
 
 	ALBEDO = col;
 	ROUGHNESS = 1.0;
