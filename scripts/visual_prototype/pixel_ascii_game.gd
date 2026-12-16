@@ -71,6 +71,50 @@ class HudBar extends Control:
 		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * ratio, size.y)), fill_color)
 		draw_rect(Rect2(Vector2.ZERO, size), Color("#51465a"), false, 1.0)
 
+# --- Kael procedural animation tunables (all feed assets/shaders/kael_skin.gdshader) ---------------------
+# Angles are radians. "Model units" are GLB units: the model is 1.0 tall (1.85 m in the world, see KAEL_GLB_SCALE).
+@export_group("Kael Walk / Stride")
+@export var kael_stride_base_speed := 6.2 ## stride phase speed (rad/s) when barely moving
+@export var kael_stride_speed_per_run := 6.5 ## extra phase speed per unit of speed ratio (sprint = ~1.45)
+@export var kael_leg_swing_walk := 0.55 ## hip swing amplitude, walking
+@export var kael_leg_swing_run := 0.95 ## hip swing amplitude, sprinting (Shift / dodge)
+@export var kael_arm_swing_walk := 0.45 ## arm swing amplitude, walking (opposite to the legs)
+@export var kael_arm_swing_run := 0.80 ## arm swing amplitude, sprinting
+@export var kael_foot_lift := 0.035 ## foot lift while stepping (model units)
+@export var kael_sprint_lean := 0.16 ## forward lean at full sprint
+@export var kael_walk_lean := 0.03 ## forward lean while walking
+@export var kael_bob_height := 0.018 ## up/down bob amplitude (model units)
+@export var kael_breath_amount := 0.012 ## idle breathing (chest scale)
+@export_group("Kael Cloak")
+@export var kael_cloak_trail := 0.10 ## how far the hem trails behind the motion (model units)
+@export var kael_cloak_flutter := 0.012 ## hem flutter while moving
+@export var kael_cloak_idle_flutter := 0.006 ## hem flutter at idle
+@export var kael_cloak_walk_sway := 0.012 ## extra hem swish locked to the stride
+@export_group("Kael Attack Arms")
+@export var kael_sword_arm_windup := 0.75 ## sword arm pulls back this far at the start of a slash
+@export var kael_sword_arm_swing := 1.35 ## sword arm swings forward this far during a slash
+@export var kael_combo_arm_raise := 1.7 ## both arms raised overhead for the combo finisher
+@export var kael_dodge_arm_pull := 0.8 ## both arms pulled back during a dodge
+@export_group("Kael Easing")
+@export var kael_ease_rate := 10.0 ## k in lerp(a, b, 1 - exp(-delta * k)) for stride / lean / bob
+@export var kael_action_ease_rate := 22.0 ## same, for attack / dodge arm poses
+@export var kael_trail_ease_rate := 5.0 ## same, for the cloak trail
+@export_group("Kael Skin Pivots (mesh space, model is 1.0 tall, faces +Z)")
+@export var kael_center_x := 0.01 ## body centre line, legs split here
+@export var kael_hip_height := 0.33
+@export var kael_hip_z := 0.07
+@export var kael_shoulder_height := 0.74
+@export var kael_shoulder_x := 0.17
+@export var kael_shoulder_z := 0.09
+@export var kael_arm_split_x := 0.15 ## |x - centre| beyond which vertices count as arm
+@export var kael_cloak_top := 0.55 ## cloak weight fades to nothing at this height
+@export_group("Kael Glow")
+@export var kael_rim_light_energy := 0.4
+@export var kael_rim_light_range := 2.8
+@export var kael_blade_light_energy := 0.39 ## was 1.3 (cut by 70 %)
+@export var kael_blade_light_range := 2.5
+@export_group("")
+
 const RENDER_SIZE := Vector2i(960, 540)
 const GLYPH_ASPECT := 0.667
 const PLAYER_SPEED := 6.0
@@ -234,6 +278,26 @@ var kael_action_t := 0.0
 var kael_action_dur := 0.0
 var kael_swing_sign := 1.0
 var kael_whirl_t := 0.0
+const KAEL_SKIN_SHADER_PATH := "res://assets/shaders/kael_skin.gdshader"
+const KAEL_GLB_SCALE := 1.85
+const KAEL_SWORD_REST_POS := Vector3(0.38, 0.92, -0.30)
+var kael_skin_mats: Array[ShaderMaterial] = []
+# Eased skin pose values (see _animate_kael); the shader never sees raw targets.
+var kk_leg := 0.0
+var kk_arm := 0.0
+var kk_lift := 0.0
+var kk_bob_amp := 0.0
+var kk_lean := 0.0
+var kk_breath := 0.0
+var kk_flutter := 0.0
+var kk_sway := 0.0
+var kk_arm_scale_a := 1.0
+var kk_arm_scale_b := 1.0
+var kk_pitch_a := 0.0
+var kk_pitch_b := 0.0
+var kk_splay_a := 0.0
+var kk_splay_b := 0.0
+var kk_trail := Vector2.ZERO
 var enemy_visual: Node3D
 var enemy_stone_mat: StandardMaterial3D
 var enemy_state := ENEMY_CHASE
@@ -385,18 +449,18 @@ func _build_lighting() -> void:
 	var environment := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("#0a1322")
+	env.background_color = Color("#010206") # near-black
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#566a8e")
-	env.ambient_light_energy = 0.62
+	env.ambient_light_color = Color("#4a5160")
+	env.ambient_light_energy = 0.26 # was 0.62
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
-	env.fog_light_color = Color("#0a1322")
+	env.fog_light_color = Color("#010206")
 	env.fog_density = 0.024
 	env.glow_enabled = true
-	env.glow_intensity = 0.5
+	env.glow_intensity = 0.15 # was 0.5
 	env.glow_strength = 0.9
-	env.glow_bloom = 0.08
+	env.glow_bloom = 0.0 # was 0.08
 	environment.environment = env
 	world_root.add_child(environment)
 
@@ -419,8 +483,8 @@ func _build_lighting() -> void:
 	world_root.add_child(amber)
 	var cyan := OmniLight3D.new()
 	cyan.name = "SanctuaryGlow"
-	cyan.light_color = Color("#5fd8ff")
-	cyan.light_energy = 1.1
+	cyan.light_color = Color("#8da0c0")
+	cyan.light_energy = 0.5
 	cyan.omni_range = 9.0
 	cyan.position = Vector3(-9.0, 3.5, -5.0)
 	world_root.add_child(cyan)
@@ -500,8 +564,8 @@ func _build_ground() -> void:
 	world_root.add_child(ground)
 
 	# Stone path from the entrance to the hall steps, with moss-tinged slabs.
-	var slab_a := _stone(Color("#363d4d"), 0.35)
-	var slab_b := _stone(Color("#38483f"), 0.6)
+	var slab_a := _stone(Color("#262b37"), 0.35)
+	var slab_b := _stone(Color("#252d2b"), 0.6)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var z := 14.0
@@ -530,7 +594,7 @@ func _add_roof(center: Vector3, width_x: float, depth_z: float, rise: float, mat
 	world_root.add_child(roof)
 
 func _build_lantern(position: Vector3, energy: float = 1.5) -> void:
-	var stone := _stone(Color("#5e6678"), 0.3, 0.0, 3.0)
+	var stone := _stone(Color("#3a404e"), 0.3, 0.0, 3.0)
 	var glow := _mat(Color("#ffb347"), 0.4, 0.0, Color("#ffa030"), 3.2)
 	_add_box(world_root, Vector3(0.55, 0.28, 0.55), position + Vector3(0.0, 0.14, 0.0), stone)
 	_add_cylinder(world_root, 0.12, 0.85, position + Vector3(0.0, 0.7, 0.0), stone)
@@ -551,8 +615,8 @@ func _build_lantern(position: Vector3, energy: float = 1.5) -> void:
 	world_root.add_child(light)
 
 func _build_gravestone(position: Vector3, yaw: float, height: float) -> void:
-	var stone := _stone(Color("#4f586b"), 0.55, 0.0, 3.0)
-	var moss := _mat(Color("#2c4a36"), 1.0)
+	var stone := _stone(Color("#343a49"), 0.55, 0.0, 3.0)
+	var moss := _mat(Color("#1f2d27"), 1.0)
 	_add_box(world_root, Vector3(0.6, height, 0.2), position + Vector3(0.0, height * 0.5, 0.0), stone, true, yaw)
 	var cap := MeshInstance3D.new()
 	var cap_mesh := PrismMesh.new()
@@ -566,16 +630,16 @@ func _build_gravestone(position: Vector3, yaw: float, height: float) -> void:
 	patch.name = "Moss"
 
 func _build_architecture() -> void:
-	var wall := _stone(Color("#413f52"), 0.45, 0.62, 1.2)
-	var wood := _mat(Color("#4a2e26"), 0.9)
-	var slate := _roof_material(Color("#1c2540"), Color("#3a4a74"))
-	var ridge := _mat(Color("#4a5a82"), 0.8)
-	var window_glow := _mat(Color("#ffb04a"), 0.5, 0.0, Color("#ff9a2e"), 2.6)
+	var wall := _stone(Color("#2a2f3c"), 0.45, 0.62, 1.2)
+	var wood := _mat(Color("#2b2829"), 0.9)
+	var slate := _roof_material(Color("#141824"), Color("#272f42"))
+	var ridge := _mat(Color("#30384c"), 0.8)
+	var window_glow := _mat(Color("#ffb04a"), 0.5, 0.0, Color("#ff9a2e"), 1.6)
 	var hall_z := -18.0
 	# Hall: raised plinth, steps, walls with lit windows, wooden pillars, tiered tile roofs.
-	_add_box(world_root, Vector3(18.0, 0.5, 10.0), Vector3(0.0, 0.25, hall_z), _stone(Color("#4a5163"), 0.4, 0.25))
-	_add_box(world_root, Vector3(5.5, 0.22, 1.4), Vector3(0.0, 0.11, -12.4), _stone(Color("#5d6578"), 0.25))
-	_add_box(world_root, Vector3(5.0, 0.42, 1.0), Vector3(0.0, 0.21, -13.1), _stone(Color("#5d6578"), 0.25))
+	_add_box(world_root, Vector3(18.0, 0.5, 10.0), Vector3(0.0, 0.25, hall_z), _stone(Color("#323847"), 0.4, 0.25))
+	_add_box(world_root, Vector3(5.5, 0.22, 1.4), Vector3(0.0, 0.11, -12.4), _stone(Color("#414757"), 0.25))
+	_add_box(world_root, Vector3(5.0, 0.42, 1.0), Vector3(0.0, 0.21, -13.1), _stone(Color("#414757"), 0.25))
 	_add_box(world_root, Vector3(16.0, 3.6, 0.6), Vector3(0.0, 2.3, hall_z - 4.4), wall)
 	for side in [-1.0, 1.0]:
 		_add_box(world_root, Vector3(0.6, 3.6, 8.8), Vector3(side * 7.8, 2.3, hall_z), wall)
@@ -611,7 +675,7 @@ func _build_architecture() -> void:
 		_build_gravestone(Vector3(g.x, 0.0, g.y), g.z, g.w)
 
 	# Low boundary wall keeps the courtyard enclosed and dark at its edges.
-	var edge := _stone(Color("#323b50"), 0.55, 0.4, 1.0)
+	var edge := _stone(Color("#232834"), 0.55, 0.4, 1.0)
 	_add_box(world_root, Vector3(50.0, 1.1, 0.8), Vector3(0.0, 0.55, 24.0), edge)
 	_add_box(world_root, Vector3(0.8, 1.1, 50.0), Vector3(-25.0, 0.55, 0.0), edge)
 	_add_box(world_root, Vector3(0.8, 1.1, 50.0), Vector3(25.0, 0.55, 0.0), edge)
@@ -640,7 +704,7 @@ func _add_cylinder(parent: Node3D, radius: float, height: float, position: Vecto
 func _build_tree(position: Vector3, canopy_radius: float, tint: Color, seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var bark := _mat(Color("#3a2d2a"), 0.95)
+	var bark := _mat(Color("#26282e"), 0.95)
 	var trunk := MeshInstance3D.new()
 	var trunk_mesh := CylinderMesh.new()
 	trunk_mesh.top_radius = 0.16
@@ -675,7 +739,7 @@ func _build_tree(position: Vector3, canopy_radius: float, tint: Color, seed_valu
 	# Hanging leaves: thin tapered blades in a loose canopy.
 	var leaf_mesh := PrismMesh.new()
 	leaf_mesh.size = Vector3(0.18, 0.85, 0.01)
-	var leaf_material := _mat(Color.WHITE, 0.8, 0.0, tint, 0.3)
+	var leaf_material := _mat(Color.WHITE, 0.8, 0.0, tint, 0.05)
 	leaf_material.vertex_color_use_as_albedo = true
 	leaf_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var multimesh := MultiMesh.new()
@@ -707,10 +771,10 @@ func _build_vegetation() -> void:
 	patch_noise.seed = 4
 	patch_noise.frequency = 0.07
 	var blade := PrismMesh.new()
-	blade.size = Vector3(0.06, 1.0, 0.01)
-	var grass_material := _mat(Color.WHITE, 1.0)
-	grass_material.vertex_color_use_as_albedo = true
-	grass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	blade.size = Vector3(0.035, 1.0, 0.01) # thin blades
+	# Wind-swaying blades: colour is passed per instance as MultiMesh custom data (see grass_sway.gdshader).
+	var grass_material := ShaderMaterial.new()
+	grass_material.shader = load("res://assets/shaders/grass_sway.gdshader") as Shader
 	var anchors: Array[Vector3] = [
 		Vector3(-6.5, 0.0, 3.0), Vector3(8.6, 0.0, 5.2), Vector3(-8.3, 0.0, -9.8), Vector3(-10.5, 0.0, -5.0),
 		Vector3(7.4, 0.0, -9.0), Vector3(-13.0, 0.0, 1.0), Vector3(12.5, 0.0, -2.0), Vector3(1.0, 0.0, 14.5),
@@ -746,22 +810,22 @@ func _build_vegetation() -> void:
 			var bx := x + rng.randf_range(-0.14, 0.14)
 			var bz := z + rng.randf_range(-0.14, 0.14)
 			var h := height * rng.randf_range(0.7, 1.15)
-			var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)) * Basis(Vector3.RIGHT, rng.randf_range(-0.3, 0.3))
+			var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)) * Basis(Vector3.RIGHT, rng.randf_range(-0.6, 0.6)) # slanted
 			basis = basis.scaled(Vector3(rng.randf_range(0.9, 1.3), h, 1.0))
 			transforms.append(Transform3D(basis, Vector3(bx, h * 0.5, bz)))
 			var tone := rng.randf_range(0.75, 1.1)
 			if rng.randf() < 0.14:
-				colors.append(Color(0.46 * tone, 0.55 * tone, 0.2 * tone))
+				colors.append(Color(0.26 * tone, 0.34 * tone, 0.16 * tone))
 			else:
-				colors.append(Color(0.1 * tone, rng.randf_range(0.28, 0.4) * tone, 0.16 * tone))
+				colors.append(Color(0.1 * tone, rng.randf_range(0.24, 0.34) * tone, 0.13 * tone))
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.use_colors = true
+	multimesh.use_custom_data = true
 	multimesh.mesh = blade
 	multimesh.instance_count = transforms.size()
 	for i in range(transforms.size()):
 		multimesh.set_instance_transform(i, transforms[i])
-		multimesh.set_instance_color(i, colors[i])
+		multimesh.set_instance_custom_data(i, colors[i])
 	var grass := MultiMeshInstance3D.new()
 	grass.name = "InstancedGrass"
 	grass.multimesh = multimesh
@@ -770,17 +834,17 @@ func _build_vegetation() -> void:
 	world_root.add_child(grass)
 
 	# Landmark teal tree beside the path, darker trees framing the edges.
-	_build_tree(Vector3(-10.5, 0.0, -5.0), 3.6, Color("#3fb8a8"), 3)
-	_build_tree(Vector3(-17.0, 0.0, 8.0), 3.0, Color("#1f5f66"), 5)
-	_build_tree(Vector3(16.0, 0.0, 12.0), 3.2, Color("#1f5f66"), 9)
-	_build_tree(Vector3(17.5, 0.0, -9.0), 3.0, Color("#256b66"), 11)
+	_build_tree(Vector3(-10.5, 0.0, -5.0), 3.6, Color("#4a5a6e"), 3)
+	_build_tree(Vector3(-17.0, 0.0, 8.0), 3.0, Color("#2c3a48"), 5)
+	_build_tree(Vector3(16.0, 0.0, 12.0), 3.2, Color("#2c3a48"), 9)
+	_build_tree(Vector3(17.5, 0.0, -9.0), 3.0, Color("#2f3f4d"), 11)
 
 
 func _build_path_dressing() -> void:
 	# Kerb stones along the path and two broken pillars give the middle ground structure.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 33
-	var kerb_material := _stone(Color("#4d5568"), 0.5, 0.0, 4.0)
+	var kerb_material := _stone(Color("#333948"), 0.5, 0.0, 4.0)
 	var kerb_mesh := BoxMesh.new()
 	kerb_mesh.size = Vector3(0.34, 0.2, 0.34)
 	var kerb_transforms: Array[Transform3D] = []
@@ -804,7 +868,7 @@ func _build_path_dressing() -> void:
 	kerbs.material_override = kerb_material
 	world_root.add_child(kerbs)
 
-	var pillar_material := _stone(Color("#555d70"), 0.5, 0.5, 1.5)
+	var pillar_material := _stone(Color("#373d4c"), 0.5, 0.5, 1.5)
 	for pillar in [Vector4(-4.8, -8.4, 1.9, 0.0), Vector4(9.6, -1.4, 1.2, 0.5)]:
 		var base := Vector3(pillar.x, 0.0, pillar.y)
 		_add_cylinder(world_root, 0.46, pillar.z, base + Vector3(0.0, pillar.z * 0.5, 0.0), pillar_material)
@@ -837,7 +901,7 @@ func _build_fireflies() -> void:
 	world_root.add_child(fireflies)
 
 func _build_crystals() -> void:
-	var crystal_material := _mat(Color("#2a5a78"), 0.24, 0.18, Color("#40d0ff"), 2.2)
+	var crystal_material := _mat(Color("#2a5a78"), 0.24, 0.18, Color("#40d0ff"), 1.0)
 	for position in [Vector3(-8.2, 0.7, -3.6), Vector3(-9.0, 0.5, -7.0), Vector3(12.0, 0.6, -14.0)]:
 		var crystal := MeshInstance3D.new()
 		var mesh := PrismMesh.new()
@@ -850,7 +914,7 @@ func _build_crystals() -> void:
 		var light := OmniLight3D.new()
 		light.position = position
 		light.light_color = Color("#50d8ff")
-		light.light_energy = 0.8
+		light.light_energy = 0.4
 		light.omni_range = 5.0
 		world_root.add_child(light)
 
@@ -945,23 +1009,36 @@ func _load_kael_glb() -> Node3D:
 	return doc.generate_scene(state)
 
 func _tune_kael_glb_materials(root: Node3D) -> void:
+	# The GLB is one static mesh. Its StandardMaterial3D is swapped for kael_skin.gdshader, which keeps the
+	# same textures but deforms the vertices (legs, arms, hem, body) and tones the albedo down to <= 0.7 grey.
+	var skin_shader := load(KAEL_SKIN_SHADER_PATH) as Shader
+	kael_skin_mats.clear()
 	for child in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := child as MeshInstance3D
 		if mi.mesh == null:
 			continue
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mi.extra_cull_margin = 0.5 # vertices move in the shader, so the static AABB is not exact
 		for surf in mi.mesh.get_surface_count():
 			var base_mat := mi.get_active_material(surf)
 			if base_mat is StandardMaterial3D:
-				var m := (base_mat as StandardMaterial3D).duplicate() as StandardMaterial3D
-				# Lower full-metal darkness so scene lights + ASCII edge glyphs read armor & cloak folds clearly.
-				m.metallic = 0.25
-				m.roughness = 0.56
-				m.albedo_color = Color(1.42, 1.48, 1.62)
-				m.emission_enabled = true
-				m.emission = Color("#3b78bd")
-				m.emission_energy_multiplier = 0.26
-				mi.set_surface_override_material(surf, m)
+				var src := base_mat as StandardMaterial3D
+				if skin_shader != null and src.albedo_texture != null:
+					var sm := ShaderMaterial.new()
+					sm.shader = skin_shader
+					sm.set_shader_parameter("albedo_tex", src.albedo_texture)
+					if src.normal_texture != null:
+						sm.set_shader_parameter("normal_tex", src.normal_texture)
+					mi.set_surface_override_material(surf, sm)
+					kael_skin_mats.append(sm)
+				else:
+					# Fallback (shader or texture missing): static material, same grey / no-emission rules.
+					var m := src.duplicate() as StandardMaterial3D
+					m.metallic = 0.2
+					m.roughness = 0.6
+					m.albedo_color = Color(0.7, 0.7, 0.7)
+					m.emission_enabled = false
+					mi.set_surface_override_material(surf, m)
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
@@ -974,11 +1051,7 @@ func _build_player() -> void:
 	collision.shape = capsule
 	player.add_child(collision)
 
-	var glow := _mat(Color("#7ee0ff"), 0.2, 0.0, Color("#4fd0ff"), 4.2)
-	var glow_soft := StandardMaterial3D.new()
-	glow_soft.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow_soft.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glow_soft.albedo_color = Color(0.35, 0.8, 1.0, 0.55)
+	var glow := _mat(Color("#7ee0ff"), 0.2, 0.0, Color("#4fd0ff"), 1.0)
 	var wrap := _mat(Color("#3a4a78"), 0.92)
 
 	# Feet-anchored visual pivot so walking lean, slash twists, and squash/stretch pivot from the floor.
@@ -1041,7 +1114,7 @@ func _build_player() -> void:
 	sword_pivot.position = Vector3(0.38, 0.92, -0.30)
 	sword_pivot.rotation.x = -0.32
 	kael_body.add_child(sword_pivot)
-	var steel := _mat(Color("#bfeeff"), 0.15, 0.0, Color("#4fd0ff"), 2.4)
+	var steel := _mat(Color("#9fb4c0"), 0.2, 0.3, Color("#4fd0ff"), 0.5) # blade: thin edge glow only
 	var gold := _mat(Color("#8fa6d8"), 0.3, 0.8)
 	var grip := _part(sword_pivot, CylinderMesh.new(), wrap, Vector3(0.0, 0.0, 0.0))
 	(grip.mesh as CylinderMesh).top_radius = 0.025
@@ -1067,29 +1140,25 @@ func _build_player() -> void:
 	flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	flame_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	flame_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	flame_mat.albedo_color = Color(0.25, 0.7, 1.0, 0.5)
+	flame_mat.albedo_color = Color(0.35, 0.75, 1.0, 0.3)
 	var flame_box := BoxMesh.new()
-	flame_box.size = Vector3(0.2, 0.12, 1.25)
+	flame_box.size = Vector3(0.035, 0.05, 1.22) # thin edge, not a fat aura
 	_part(kael_flame, flame_box, flame_mat, Vector3.ZERO)
 	for i in range(5):
-		var tongue := _part(kael_flame, PrismMesh.new(), flame_mat, Vector3(0.0, 0.1, -0.5 + float(i) * 0.25))
-		(tongue.mesh as PrismMesh).size = Vector3(0.1, 0.24 - float(i % 2) * 0.08, 0.1)
+		var tongue := _part(kael_flame, PrismMesh.new(), flame_mat, Vector3(0.0, 0.03, -0.5 + float(i) * 0.25))
+		(tongue.mesh as PrismMesh).size = Vector3(0.03, 0.09 - float(i % 2) * 0.03, 0.04)
 	var blade_light := OmniLight3D.new()
 	blade_light.light_color = Color("#6fd0ff")
-	blade_light.light_energy = 1.3
-	blade_light.omni_range = 4.0
+	blade_light.light_energy = kael_blade_light_energy
+	blade_light.omni_range = kael_blade_light_range
 	blade_light.position = Vector3(0.0, 0.1, -0.7)
 	sword_pivot.add_child(blade_light)
-
-	# Glowing ring on the ground under Kael (stays level, does not bob with the body).
-	var ground_ring := _glow_ring(player, 0.52, 0.58, Vector3(0.0, -0.86, 0.0), glow_soft, Vector3(1.0, 0.25, 1.0))
-	ground_ring.name = "GroundRing"
 
 	kael_light = OmniLight3D.new()
 	kael_light.name = "KaelRimLight"
 	kael_light.light_color = Color("#8fe2ff")
-	kael_light.light_energy = 2.0
-	kael_light.omni_range = 6.5
+	kael_light.light_energy = kael_rim_light_energy
+	kael_light.omni_range = kael_rim_light_range
 	kael_light.position = Vector3(0.0, 1.35, 0.85)
 	player.add_child(kael_light)
 	world_root.add_child(player)
@@ -1108,18 +1177,42 @@ func _animate_kael(delta: float, speed_ratio: float) -> void:
 		kael_flame.scale = Vector3(1.0 + 0.18 * sin(kael_time * 23.0), 1.0 + 0.2 * sin(kael_time * 31.0 + 1.0), 1.0 + 0.05 * sin(kael_time * 17.0))
 	var run := clampf(speed_ratio, 0.0, 1.7)
 	var moving := run > 0.08
+	var sprint := clampf((run - 1.05) / 0.4, 0.0, 1.0) # 0 = walking .. 1 = Shift sprint / dodge
+	var gait := minf(run, 1.0) # fades the stride out at very low speed
 	if moving:
-		walk_phase += delta * (6.2 + run * 6.5)
-	var ease_k := 1.0 - exp(-delta * 16.0)
+		walk_phase = fposmod(walk_phase + delta * (kael_stride_base_speed + run * kael_stride_speed_per_run), TAU)
+	var ease_k := 1.0 - exp(-delta * 16.0) # action-driven body twist
+	var pose_k := 1.0 - exp(-delta * kael_ease_rate) # stride / lean / bob
+	var action_k := 1.0 - exp(-delta * kael_action_ease_rate) # arm poses
+	var trail_k := 1.0 - exp(-delta * kael_trail_ease_rate)
 
-	# Base locomotion (idle breathing or stride bob / sway / forward lean)
-	var target_y := absf(sin(walk_phase)) * 0.075 * minf(run, 1.25) if moving else 0.0
-	var target_rx := -0.15 * minf(run, 1.35) if moving else 0.0
-	var target_ry := cos(walk_phase) * 0.09 * minf(run, 1.1) if moving else 0.0
-	var target_rz := sin(walk_phase) * 0.065 * minf(run, 1.1) if moving else sin(kael_time * 1.4) * 0.018
-	var target_scale := Vector3(1.0, 1.0 + (0.016 * sin(kael_time * 2.2) if not moving else 0.0), 1.0)
+	# --- Locomotion is now done by kael_skin.gdshader (legs, arms, hem, bob, lean, breathing).
+	# The old whole-body walk rotation / idle scale hack is gone: the body node is only moved by actions below.
+	var target_y := 0.0
+	var target_rx := 0.0
+	var target_ry := 0.0
+	var target_rz := 0.0
+	var target_scale := Vector3.ONE
 	var sw_rx := -0.32 + (sin(walk_phase) * 0.08 * minf(run, 1.0) if moving else sin(kael_time * 2.0) * 0.03)
 	var sw_rz := 0.0
+
+	# Skin pose targets for locomotion.
+	var leg_t := lerpf(kael_leg_swing_walk, kael_leg_swing_run, sprint) * gait if moving else 0.0
+	var arm_t := lerpf(kael_arm_swing_walk, kael_arm_swing_run, sprint) * gait if moving else 0.0
+	var lift_t := kael_foot_lift * (1.0 + 0.6 * sprint) * gait if moving else 0.0
+	var bob_t := kael_bob_height * minf(run, 1.25) if moving else 0.0
+	var lean_t := (kael_walk_lean * (1.0 - sprint) + kael_sprint_lean * sprint) * gait if moving else 0.0
+	var breath_t := kael_breath_amount * (0.3 if moving else 1.0)
+	var flutter_t := lerpf(kael_cloak_idle_flutter, kael_cloak_flutter, gait if moving else 0.0)
+	var sway_t := kael_cloak_walk_sway * gait if moving else 0.0
+	# Sword-side arm (model side B) stays in a guard pose while an attack is cooling down.
+	var guard := clampf(attack_cooldown / 0.4, 0.0, 1.0)
+	var scale_a_t := 1.0
+	var scale_b_t := 1.0 - 0.8 * guard
+	var pitch_a_t := 0.0
+	var pitch_b_t := 0.45 * guard
+	var splay_a_t := 0.0
+	var splay_b_t := 0.0
 
 	# Procedural action overrides for hitting, combo slam, whirlwind, casting, dodge, and hurt
 	if kael_whirl_t > 0.0:
@@ -1129,6 +1222,12 @@ func _animate_kael(delta: float, speed_ratio: float) -> void:
 		target_scale = Vector3(1.06, 0.94, 1.06)
 		sw_rx = 0.0
 		sw_rz = 0.15
+		scale_a_t = 0.0
+		scale_b_t = 0.0
+		pitch_a_t = 0.2
+		pitch_b_t = 0.5
+		splay_a_t = 0.9
+		splay_b_t = 0.9
 	elif kael_action != "":
 		kael_action_t += delta
 		var p := clampf(kael_action_t / maxf(kael_action_dur, 0.01), 0.0, 1.0)
@@ -1137,12 +1236,16 @@ func _animate_kael(delta: float, speed_ratio: float) -> void:
 		else:
 			match kael_action:
 				"slash":
-					# Quick windup -> sharp twist & lunge -> settle
+					# Quick windup -> sharp twist & lunge -> settle. The sword arm pulls back, swings through, returns.
+					scale_a_t = 0.3
+					scale_b_t = 0.0
 					if p < 0.25:
 						var u := p / 0.25
 						target_ry = lerpf(0.0, kael_swing_sign * 0.52, u)
 						target_rx = lerpf(0.0, 0.10, u)
 						target_scale = Vector3(1.03, 0.95, 1.03)
+						pitch_b_t = lerpf(0.0, -kael_sword_arm_windup, u)
+						pitch_a_t = lerpf(0.0, 0.3, u)
 					elif p < 0.60:
 						var u := (p - 0.25) / 0.35
 						target_ry = lerpf(kael_swing_sign * 0.52, -kael_swing_sign * 0.58, u)
@@ -1150,19 +1253,28 @@ func _animate_kael(delta: float, speed_ratio: float) -> void:
 						target_rz = -kael_swing_sign * 0.14
 						target_y += sin(u * PI) * 0.07
 						target_scale = Vector3(0.95, 1.05, 1.08)
+						pitch_b_t = lerpf(-kael_sword_arm_windup, kael_sword_arm_swing, u)
+						pitch_a_t = lerpf(0.3, -0.35, u)
+						splay_b_t = 0.35 * sin(u * PI)
 					else:
 						var u := (p - 0.60) / 0.40
 						target_ry = lerpf(-kael_swing_sign * 0.58, 0.0, u)
 						target_rx = lerpf(-0.24, 0.0, u)
 						target_rz = lerpf(-kael_swing_sign * 0.14, 0.0, u)
+						pitch_b_t = lerpf(kael_sword_arm_swing, 0.0, u)
+						pitch_a_t = lerpf(-0.35, 0.0, u)
 				"combo":
 					# Heavy coiled windup -> overhead slam at ~0.88s (COMBO_IMPACT_FRAME = 40 @ 45fps) -> follow-through
+					scale_a_t = 0.0
+					scale_b_t = 0.0
 					if p < 0.55:
 						var u := p / 0.55
 						target_rx = lerpf(0.0, 0.24, u)
 						target_ry = lerpf(0.0, 0.72, u)
 						target_scale = Vector3(1.05, lerpf(1.0, 0.90, u), 1.05)
 						sw_rx = lerpf(-0.32, 1.25, u)
+						pitch_b_t = lerpf(0.0, kael_combo_arm_raise, u)
+						pitch_a_t = lerpf(0.0, kael_combo_arm_raise * 0.85, u)
 					elif p < 0.78:
 						var u := (p - 0.55) / 0.23
 						target_rx = lerpf(0.24, -0.34, u)
@@ -1170,27 +1282,47 @@ func _animate_kael(delta: float, speed_ratio: float) -> void:
 						target_y += sin(u * PI) * 0.14
 						target_scale = Vector3(1.08, 0.92, 1.08)
 						sw_rx = lerpf(1.25, -0.65, u)
+						pitch_b_t = lerpf(kael_combo_arm_raise, 0.35, u)
+						pitch_a_t = lerpf(kael_combo_arm_raise * 0.85, 0.3, u)
 					else:
 						var u := (p - 0.78) / 0.22
 						target_rx = lerpf(-0.34, 0.0, u)
 						target_ry = lerpf(-0.62, 0.0, u)
 						sw_rx = lerpf(-0.65, -0.32, u)
+						pitch_b_t = lerpf(0.35, 0.0, u)
+						pitch_a_t = lerpf(0.3, 0.0, u)
 				"cast":
 					var arc := sin(p * PI)
 					target_rx = 0.16 * arc
 					target_y += 0.08 * arc
 					target_scale = Vector3(1.0 - 0.04 * arc, 1.0 + 0.05 * arc, 1.0 - 0.04 * arc)
 					sw_rx = -0.32 + 0.85 * arc
+					scale_a_t = 0.2
+					scale_b_t = 0.0
+					pitch_a_t = 1.1 * arc
+					pitch_b_t = 1.1 * arc
+					splay_a_t = 0.2 * arc
+					splay_b_t = 0.2 * arc
 				"dodge":
 					var arc := sin(p * PI)
 					target_rx = -0.32 * arc
 					target_y += 0.05 * arc
 					target_scale = Vector3(1.0 - 0.06 * arc, 1.0 - 0.10 * arc, 1.0 + 0.14 * arc)
+					scale_a_t = 0.0
+					scale_b_t = 0.0
+					pitch_a_t = -kael_dodge_arm_pull * arc
+					pitch_b_t = -kael_dodge_arm_pull * arc
+					splay_a_t = 0.1 * arc
+					splay_b_t = 0.1 * arc
 				"hurt":
 					var arc := sin(p * PI)
 					target_rx = 0.28 * arc
 					target_rz = 0.12 * sin(p * TAU)
 					target_scale = Vector3(1.06 * arc + (1.0 - arc), 1.0 - 0.08 * arc, 1.06 * arc + (1.0 - arc))
+					pitch_a_t = -0.3 * arc
+					pitch_b_t = -0.3 * arc
+					splay_a_t = 0.35 * arc
+					splay_b_t = 0.35 * arc
 
 	if is_instance_valid(kael_body):
 		kael_body.position.y = lerpf(kael_body.position.y, target_y, ease_k)
@@ -1207,6 +1339,35 @@ func _animate_kael(delta: float, speed_ratio: float) -> void:
 		else:
 			sword_pivot.rotation.y = lerpf(sword_pivot.rotation.y, 0.0, ease_k)
 
+	# --- Ease every skin value (no snapping) and push it to the shader ---
+	kk_leg = lerpf(kk_leg, leg_t, pose_k)
+	kk_arm = lerpf(kk_arm, arm_t, pose_k)
+	kk_lift = lerpf(kk_lift, lift_t, pose_k)
+	kk_bob_amp = lerpf(kk_bob_amp, bob_t, pose_k)
+	kk_lean = lerpf(kk_lean, lean_t, pose_k)
+	kk_breath = lerpf(kk_breath, breath_t, pose_k)
+	kk_flutter = lerpf(kk_flutter, flutter_t, pose_k)
+	kk_sway = lerpf(kk_sway, sway_t, pose_k)
+	kk_arm_scale_a = lerpf(kk_arm_scale_a, scale_a_t, action_k)
+	kk_arm_scale_b = lerpf(kk_arm_scale_b, scale_b_t, action_k)
+	kk_pitch_a = lerpf(kk_pitch_a, pitch_a_t, action_k)
+	kk_pitch_b = lerpf(kk_pitch_b, pitch_b_t, action_k)
+	kk_splay_a = lerpf(kk_splay_a, splay_a_t, action_k)
+	kk_splay_b = lerpf(kk_splay_b, splay_b_t, action_k)
+	# The hem trails opposite to the motion. Velocity is taken into model space: the GLB node is turned by PI, so x and z flip.
+	var trail_t := Vector2.ZERO
+	if is_instance_valid(player):
+		var lv: Vector3 = player.global_transform.basis.inverse() * Vector3(player.velocity.x, 0.0, player.velocity.z)
+		var mv := Vector2(-lv.x, -lv.z) / PLAYER_SPEED
+		trail_t = -mv.limit_length(1.6) * kael_cloak_trail
+	kk_trail = kk_trail.lerp(trail_t, trail_k)
+	var bob_now := absf(sin(walk_phase)) * kk_bob_amp
+	_push_kael_skin(bob_now)
+
+	# The sword is parented to the body node, not the mesh, so it gets the same lean / bob the shader gives the mesh.
+	if is_instance_valid(sword_pivot):
+		sword_pivot.position = Basis(Vector3.RIGHT, -kk_lean) * KAEL_SWORD_REST_POS + Vector3(0.0, bob_now * KAEL_GLB_SCALE, 0.0)
+
 	# Fallback limb/cloak animation if procedural fallback is active
 	if is_instance_valid(kael_leg_l) and is_instance_valid(kael_leg_r):
 		var swing := sin(walk_phase) * 0.75 * minf(run, 1.0) if moving else 0.0
@@ -1217,6 +1378,34 @@ func _animate_kael(delta: float, speed_ratio: float) -> void:
 		kael_cloak.rotation.x = lerpf(kael_cloak.rotation.x, cloak_target, 1.0 - exp(-delta * 7.0))
 		kael_cloak.rotation.z = sin(kael_time * 1.3 + walk_phase * 0.5) * 0.03 * (0.4 + run)
 		kael_scarf.rotation.x = lerpf(kael_scarf.rotation.x, -0.15 - minf(run, 1.2) * 0.9 + sin(kael_time * 3.1) * 0.08, 1.0 - exp(-delta * 9.0))
+
+func _push_kael_skin(bob_now: float) -> void:
+	for m in kael_skin_mats:
+		m.set_shader_parameter("time_s", kael_time)
+		m.set_shader_parameter("walk_phase", walk_phase)
+		m.set_shader_parameter("leg_swing", kk_leg)
+		m.set_shader_parameter("arm_swing", kk_arm)
+		m.set_shader_parameter("arm_walk_scale_a", kk_arm_scale_a)
+		m.set_shader_parameter("arm_walk_scale_b", kk_arm_scale_b)
+		m.set_shader_parameter("arm_pitch_a", kk_pitch_a)
+		m.set_shader_parameter("arm_pitch_b", kk_pitch_b)
+		m.set_shader_parameter("arm_splay_a", kk_splay_a)
+		m.set_shader_parameter("arm_splay_b", kk_splay_b)
+		m.set_shader_parameter("foot_lift", kk_lift)
+		m.set_shader_parameter("bob", bob_now)
+		m.set_shader_parameter("lean", kk_lean)
+		m.set_shader_parameter("breath", kk_breath)
+		m.set_shader_parameter("hem_trail", kk_trail)
+		m.set_shader_parameter("hem_flutter", kk_flutter)
+		m.set_shader_parameter("hem_walk_sway", kk_sway)
+		m.set_shader_parameter("center_x", kael_center_x)
+		m.set_shader_parameter("hip_y", kael_hip_height)
+		m.set_shader_parameter("hip_z", kael_hip_z)
+		m.set_shader_parameter("shoulder_y", kael_shoulder_height)
+		m.set_shader_parameter("shoulder_x", kael_shoulder_x)
+		m.set_shader_parameter("shoulder_z", kael_shoulder_z)
+		m.set_shader_parameter("arm_split_x", kael_arm_split_x)
+		m.set_shader_parameter("cloak_top_y", kael_cloak_top)
 
 func _part(parent: Node3D, mesh: Mesh, material: Material, position: Vector3) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
