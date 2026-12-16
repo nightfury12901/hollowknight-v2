@@ -109,10 +109,10 @@ class HudBar extends Control:
 @export var kael_arm_split_x := 0.15 ## |x - centre| beyond which vertices count as arm
 @export var kael_cloak_top := 0.55 ## cloak weight fades to nothing at this height
 @export_group("Kael Glow")
-@export var kael_rim_light_energy := 0.4
-@export var kael_rim_light_range := 2.8
-@export var kael_blade_light_energy := 0.39 ## was 1.3 (cut by 70 %)
-@export var kael_blade_light_range := 2.5
+@export var kael_rim_light_energy := 0.95
+@export var kael_rim_light_range := 3.8
+@export var kael_blade_light_energy := 0.52
+@export var kael_blade_light_range := 2.8
 @export_group("")
 
 const RENDER_SIZE := Vector2i(960, 540)
@@ -451,24 +451,24 @@ func _build_lighting() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("#010206") # near-black
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#4a5160")
-	env.ambient_light_energy = 0.26 # was 0.62
+	env.ambient_light_color = Color("#566075")
+	env.ambient_light_energy = 0.40
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
-	env.fog_light_color = Color("#010206")
-	env.fog_density = 0.024
+	env.fog_light_color = Color("#02040a")
+	env.fog_density = 0.022
 	env.glow_enabled = true
-	env.glow_intensity = 0.15 # was 0.5
+	env.glow_intensity = 0.22
 	env.glow_strength = 0.9
-	env.glow_bloom = 0.0 # was 0.08
+	env.glow_bloom = 0.0
 	environment.environment = env
 	world_root.add_child(environment)
 
 	var moonlight := DirectionalLight3D.new()
 	moonlight.name = "Moonlight"
 	moonlight.rotation_degrees = Vector3(-46.0, -38.0, 0.0)
-	moonlight.light_color = Color("#b7c6f0")
-	moonlight.light_energy = 1.15
+	moonlight.light_color = Color("#c8d6ff")
+	moonlight.light_energy = 1.45
 	moonlight.shadow_enabled = true
 	moonlight.directional_shadow_max_distance = 38.0
 	world_root.add_child(moonlight)
@@ -630,16 +630,16 @@ func _build_gravestone(position: Vector3, yaw: float, height: float) -> void:
 	patch.name = "Moss"
 
 func _build_architecture() -> void:
-	var wall := _stone(Color("#2a2f3c"), 0.45, 0.62, 1.2)
-	var wood := _mat(Color("#2b2829"), 0.9)
-	var slate := _roof_material(Color("#141824"), Color("#272f42"))
-	var ridge := _mat(Color("#30384c"), 0.8)
+	var wall := _stone(Color("#384052"), 0.42, 0.62, 1.2)
+	var wood := _mat(Color("#333138"), 0.9)
+	var slate := _roof_material(Color("#1d2336"), Color("#5c6882"))
+	var ridge := _mat(Color("#8d99b3"), 0.72)
 	var window_glow := _mat(Color("#ffb04a"), 0.5, 0.0, Color("#ff9a2e"), 1.6)
 	var hall_z := -18.0
 	# Hall: raised plinth, steps, walls with lit windows, wooden pillars, tiered tile roofs.
-	_add_box(world_root, Vector3(18.0, 0.5, 10.0), Vector3(0.0, 0.25, hall_z), _stone(Color("#323847"), 0.4, 0.25))
-	_add_box(world_root, Vector3(5.5, 0.22, 1.4), Vector3(0.0, 0.11, -12.4), _stone(Color("#414757"), 0.25))
-	_add_box(world_root, Vector3(5.0, 0.42, 1.0), Vector3(0.0, 0.21, -13.1), _stone(Color("#414757"), 0.25))
+	_add_box(world_root, Vector3(18.0, 0.5, 10.0), Vector3(0.0, 0.25, hall_z), _stone(Color("#444d60"), 0.35, 0.25))
+	_add_box(world_root, Vector3(5.5, 0.22, 1.4), Vector3(0.0, 0.11, -12.4), _stone(Color("#566078"), 0.25))
+	_add_box(world_root, Vector3(5.0, 0.42, 1.0), Vector3(0.0, 0.21, -13.1), _stone(Color("#566078"), 0.25))
 	_add_box(world_root, Vector3(16.0, 3.6, 0.6), Vector3(0.0, 2.3, hall_z - 4.4), wall)
 	for side in [-1.0, 1.0]:
 		_add_box(world_root, Vector3(0.6, 3.6, 8.8), Vector3(side * 7.8, 2.3, hall_z), wall)
@@ -763,15 +763,15 @@ func _build_tree(position: Vector3, canopy_radius: float, tint: Color, seed_valu
 	world_root.add_child(leaves)
 
 func _build_vegetation() -> void:
-	# Grass lives in a few deliberate clusters (boundary, gravestones, tree roots, path edges),
-	# so the ground shader and the stonework stay readable instead of being buried in blades.
+	# Tapered grass blades in deliberate clusters (boundary, gravestones, tree roots, path edges),
+	# blending cleanly with the mossy ground shader without obscuring stonework.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 21
 	var patch_noise := FastNoiseLite.new()
 	patch_noise.seed = 4
 	patch_noise.frequency = 0.07
 	var blade := PrismMesh.new()
-	blade.size = Vector3(0.035, 1.0, 0.01) # thin blades
+	blade.size = Vector3(0.055, 1.0, 0.01)
 	# Wind-swaying blades: colour is passed per instance as MultiMesh custom data (see grass_sway.gdshader).
 	var grass_material := ShaderMaterial.new()
 	grass_material.shader = load("res://assets/shaders/grass_sway.gdshader") as Shader
@@ -802,7 +802,7 @@ func _build_vegetation() -> void:
 			continue
 		if patch_noise.get_noise_2d(x, z) < -0.2 and not near_anchor:
 			continue
-		var height := rng.randf_range(0.3, 0.62)
+		var height := rng.randf_range(0.32, 0.65)
 		if at_edge:
 			height *= 1.2
 		var tuft := rng.randi_range(3, 5)
@@ -810,14 +810,14 @@ func _build_vegetation() -> void:
 			var bx := x + rng.randf_range(-0.14, 0.14)
 			var bz := z + rng.randf_range(-0.14, 0.14)
 			var h := height * rng.randf_range(0.7, 1.15)
-			var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)) * Basis(Vector3.RIGHT, rng.randf_range(-0.6, 0.6)) # slanted
+			var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)) * Basis(Vector3.RIGHT, rng.randf_range(-0.45, 0.45))
 			basis = basis.scaled(Vector3(rng.randf_range(0.9, 1.3), h, 1.0))
 			transforms.append(Transform3D(basis, Vector3(bx, h * 0.5, bz)))
-			var tone := rng.randf_range(0.75, 1.1)
-			if rng.randf() < 0.14:
-				colors.append(Color(0.26 * tone, 0.34 * tone, 0.16 * tone))
+			var tone := rng.randf_range(0.85, 1.2)
+			if rng.randf() < 0.18:
+				colors.append(Color(0.28 * tone, 0.38 * tone, 0.18 * tone))
 			else:
-				colors.append(Color(0.1 * tone, rng.randf_range(0.24, 0.34) * tone, 0.13 * tone))
+				colors.append(Color(0.12 * tone, rng.randf_range(0.28, 0.38) * tone, 0.16 * tone))
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_custom_data = true
@@ -1484,7 +1484,7 @@ func _build_hud() -> void:
 	var panel := ColorRect.new()
 	panel.position = Vector2(14.0, 14.0)
 	panel.size = Vector2(370.0, 186.0)
-	panel.color = Color(0.015, 0.02, 0.035, 0.82)
+	panel.color = Color(0.015, 0.02, 0.035, 0.54)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(panel)
 	hud_label = Label.new()
