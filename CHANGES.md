@@ -1,5 +1,13 @@
 # CHANGES: Kael procedural animation, glow cut, grey-white ASCII look
 
+## Follow-up: character and lighting retune
+
+The latest prototype changes disable vertex-level limb deformation for the unrigged GLB and return locomotion to a
+subtle whole-body gait. `kael_skin.gdshader` remains responsible for the surface appearance and glints; the detailed
+vertex-pose notes below describe the earlier experiment and no longer match the active animation path. The sword,
+environment lighting, grass placement, and effect glow were also retuned. Treat the current script and shader defaults as
+the source of truth for those values.
+
 > **Read this first: nothing here has been run in Godot.**
 > The environment I worked in had no Godot binary and no network, so I could not launch the project,
 > compile the shaders or take screenshots. Everything below was written against the code and checked by
