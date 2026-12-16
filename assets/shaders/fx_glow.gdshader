@@ -68,11 +68,10 @@ void fragment() {
 	a = clamp(a * COLOR.a * alpha, 0.0, 1.0);
 	float thr = mix(0.5, bayer4(floor(FRAGCOORD.xy / max(dither_scale, 1.0))), dither_amt);
 	float q = floor(a * steps + thr) / steps;
-	float core = step(1.0 - core_width * 0.65, across) * step(0.55, a);
+	float core = step(1.0 - core_width * 0.6, across) * step(0.5, a);
 	if (rim_outline > 0.0) {
-		float rim_band = step(0.10, across) * (1.0 - step(0.24, across)) * step(0.22, a);
-		core = max(core, rim_band * rim_outline);
-		q = max(q, rim_band * rim_outline * 0.85);
+		float rim_band = step(0.10, across) * (1.0 - step(0.22, across)) * step(0.25, a);
+		core = max(core, rim_band * rim_outline * 0.55);
 	}
 	ALBEDO = mix(tint, core_tint, clamp(core, 0.0, 1.0)) * energy;
 	ALPHA = clamp(q, 0.0, 1.0);
