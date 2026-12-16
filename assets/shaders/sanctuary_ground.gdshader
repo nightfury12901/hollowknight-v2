@@ -5,13 +5,13 @@ render_mode cull_back;
 // and edge darkening. Replaces a flat-coloured plane plus thousands of grass blades.
 // Path and arena constants match _path_x() and the arena centre in pixel_ascii_game.gd.
 
-// Dark, near-neutral palette: the ASCII pass then draws only sparse, dim glyphs on the ground.
-uniform vec3 turf_dark : source_color = vec3(0.012, 0.018, 0.02);
-uniform vec3 turf_light : source_color = vec3(0.04, 0.052, 0.058);
-uniform vec3 moss_tint : source_color = vec3(0.02, 0.032, 0.03);
-uniform vec3 earth : source_color = vec3(0.045, 0.042, 0.04);
-uniform vec3 flagstone : source_color = vec3(0.07, 0.08, 0.1);
-uniform float ground_dim : hint_range(0.0, 1.0) = 0.8;   // overall extra darkening of the ground
+// Ground palette: readable mossy sanctuary turf + dark earth path + stone arena.
+uniform vec3 turf_dark : source_color = vec3(0.045, 0.085, 0.065);
+uniform vec3 turf_light : source_color = vec3(0.11, 0.19, 0.125);
+uniform vec3 moss_tint : source_color = vec3(0.075, 0.145, 0.095);
+uniform vec3 earth : source_color = vec3(0.11, 0.10, 0.085);
+uniform vec3 flagstone : source_color = vec3(0.16, 0.18, 0.22);
+uniform float ground_dim : hint_range(0.0, 1.0) = 0.0;
 uniform vec2 arena_center = vec2(3.0, -5.0);
 uniform float arena_radius = 5.4;
 
