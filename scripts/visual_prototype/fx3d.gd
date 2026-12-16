@@ -671,20 +671,20 @@ func _b_slash(inst: Dictionary, rig: Dictionary) -> void:
 	arm.rotation.z = 0.42
 	arm.scale.x = mirror
 	n["arm"] = arm
-	n["outer"] = _mi(arm, _arc_sheet(1.15, 2.42, -1.45, 1.45, 30), _glow(pal, 1.55, {"head": 0.0, "trail": 0.65, "rim_outline": 0.95, "glitch": 0.4}))
-	n["inner"] = _mi(arm, _arc_sheet(1.92, 2.22, -1.45, 1.45, 30), _glow(pal, 2.1, {"head": 0.0, "trail": 0.42, "core_width": 0.9, "rim_outline": 0.8}))
-	n["fin"] = _mi(arm, _wall_arc(2.42, 1.45, 0.34, 24), _glow(pal, 1.65, {"profile": 1, "head": 0.0, "trail": 0.5, "core_width": 0.5, "rim_outline": 0.8}))
+	n["outer"] = _mi(arm, _arc_sheet(1.15, 2.4, -1.45, 1.45, 30), _glow(pal, 1.45, {"head": 0.0, "trail": 0.65, "rim_outline": 0.45}))
+	n["inner"] = _mi(arm, _arc_sheet(1.92, 2.20, -1.45, 1.45, 30), _glow(pal, 1.85, {"head": 0.0, "trail": 0.42, "core_width": 0.85}))
+	n["fin"] = _mi(arm, _wall_arc(2.4, 1.45, 0.3, 24), _glow(pal, 1.4, {"profile": 1, "head": 0.0, "trail": 0.5, "core_width": 0.45}))
 	var echo_arm := Node3D.new()
 	root.add_child(echo_arm)
 	echo_arm.position = Vector3(0.0, 1.08, 0.0)
 	echo_arm.rotation.z = 0.28
 	echo_arm.scale.x = mirror
-	n["echo"] = _mi(echo_arm, _arc_sheet(1.38, 2.28, -1.45, 1.45, 24), _glow(pal, 1.15, {"head": 0.0, "trail": 0.5, "dither_amt": 0.95, "steps": 3.0, "glitch": 0.55}))
+	n["echo"] = _mi(echo_arm, _arc_sheet(1.38, 2.25, -1.45, 1.45, 24), _glow(pal, 1.0, {"head": 0.0, "trail": 0.48, "dither_amt": 0.9, "steps": 3.0}))
 	var gm := Node3D.new()
 	root.add_child(gm)
 	gm.scale.x = mirror
-	n["ground"] = _mi(gm, _arc_sheet(1.45, 2.45, -1.45, 1.45, 24), _glow(pal, 1.1, {"head": 0.0, "trail": 0.72, "rim_outline": 0.7}), Vector3(0.0, GROUND_Y, 0.0))
-	n["tip"] = _glint_quad(arm, pal["b"] as Color, 1.1, 4, 2.5)
+	n["ground"] = _mi(gm, _arc_sheet(1.45, 2.4, -1.45, 1.45, 24), _glow(pal, 0.95, {"head": 0.0, "trail": 0.7}), Vector3(0.0, GROUND_Y, 0.0))
+	n["tip"] = _glint_quad(arm, pal["b"] as Color, 0.52, 4, 1.8)
 	n["sparks"] = _parts(root, {"amount": 32, "life": 0.42, "one_shot": false, "emitting": false, "vmin": 1.0, "vmax": 3.8, "grav": Vector3(0, -3.0, 0),
 		"damp": 2.4, "size_min": 0.09, "size_max": 0.16, "core": pal["b"], "tint": pal["a"], "pos": root.global_position + Vector3(0, 1, 0)})
 	n["embers"] = _parts(root, {"amount": 14, "life": 0.55, "one_shot": false, "emitting": false, "vmin": 2.4, "vmax": 5.2, "grav": Vector3(0, -1.2, 0),
@@ -731,25 +731,25 @@ func _b_combo(inst: Dictionary, rig: Dictionary) -> void:
 	var sz := Vector2(7.6, 7.6)
 	n["rune"] = _ground_plane(root, sz, _ground_mat(pal, 1.15, {"radius": 0.87, "ring_w": 0.04, "ticks": 36.0, "tick_amt": 0.8, "spokes": 8.0}))
 	n["focus"] = _ground_plane(root, sz, _ground_mat(pal, 1.6, {"radius": 0.8, "ring_w": 0.05, "ticks": 0.0}), GROUND_Y + 0.01)
-	var fwall := _mi(root, _open_cylinder(20), _glow(pal, 1.3, {"profile": 1, "core_width": 0.35, "steps": 3.0, "glitch": 0.55}))
+	var fwall := _mi(root, _open_cylinder(20), _glow(pal, 1.1, {"profile": 1, "core_width": 0.3, "steps": 3.0}))
 	fwall.position.y = GROUND_Y
 	n["fwall"] = fwall
 	var chop := Node3D.new()
 	root.add_child(chop)
 	chop.position = Vector3(0.0, 0.25, 2.3)
 	chop.rotation = Vector3(0.0, 0.24, PI * 0.5 - 0.32)
-	n["chop"] = _mi(chop, _arc_sheet(1.65, 2.75, 0.08, 2.95, 34), _glow(pal, 1.85, {"head": 0.0, "trail": 0.48, "reverse": 1.0, "rim_outline": 0.9, "glitch": 0.35}))
-	n["chop2"] = _mi(chop, _arc_sheet(2.22, 2.52, 0.08, 2.95, 34), _glow(pal, 2.2, {"head": 0.0, "trail": 0.34, "reverse": 1.0, "core_width": 1.0}))
+	n["chop"] = _mi(chop, _arc_sheet(1.65, 2.7, 0.08, 2.95, 34), _glow(pal, 1.65, {"head": 0.0, "trail": 0.48, "reverse": 1.0, "rim_outline": 0.45}))
+	n["chop2"] = _mi(chop, _arc_sheet(2.22, 2.48, 0.08, 2.95, 34), _glow(pal, 1.95, {"head": 0.0, "trail": 0.34, "reverse": 1.0, "core_width": 0.95}))
 	var cwall := Node3D.new()
 	root.add_child(cwall)
 	cwall.position = Vector3(0.0, 0.2, 1.3)
-	n["cwall"] = _mi(cwall, _wall_arc(1.75, 0.72, 2.2, 20), _glow(pal, 1.75, {"profile": 2, "head": 0.0, "trail": 0.45, "core_width": 0.45, "rim_outline": 0.9, "glitch": 0.4}))
-	n["wglint"] = _glint_quad(root, pal["b"] as Color, 1.4, 4, 2.4)
-	(n["wglint"] as MeshInstance3D).position = Vector3(0.0, 2.35, 1.2)
-	n["crown"] = _mi(root, _spike_crown(14, 0.3, 0.35), _glow(pal, 1.8, {"profile": 1, "core_width": 0.45, "steps": 3.0, "rim_outline": 0.7}))
+	n["cwall"] = _mi(cwall, _wall_arc(1.75, 0.72, 1.8, 20), _glow(pal, 1.5, {"profile": 2, "head": 0.0, "trail": 0.45, "core_width": 0.4, "rim_outline": 0.45}))
+	n["wglint"] = _glint_quad(root, pal["b"] as Color, 0.62, 4, 1.8)
+	(n["wglint"] as MeshInstance3D).position = Vector3(0.0, 2.2, 1.2)
+	n["crown"] = _mi(root, _spike_crown(12, 0.26, 0.35), _glow(pal, 1.45, {"profile": 1, "core_width": 0.35, "steps": 3.0, "rim_outline": 0.4}))
 	(n["crown"] as MeshInstance3D).visible = false
-	var flare := _mi(root, _cross_streak(0.45, 3.8), _mat("res://assets/shaders/fx_particle.gdshader", {"shape": 3, "billboard": false, "energy": 2.4, "tint": pal["b"]}))
-	flare.position = Vector3(0.0, 1.9, 0.0)
+	var flare := _mi(root, _cross_streak(0.28, 2.4), _mat("res://assets/shaders/fx_particle.gdshader", {"shape": 3, "billboard": false, "energy": 1.8, "tint": pal["b"]}))
+	flare.position = Vector3(0.0, 1.25, 0.0)
 	flare.visible = false
 	n["flare"] = flare
 	n["sw"] = _shock_make(root, pal, 3.3, 0.6, 0.38, 0.78, 28, imp, 1.75, 10.0)
@@ -804,7 +804,7 @@ func _u_combo(inst: Dictionary, rig: Dictionary, _dt: float) -> void:
 		var ck := (t - imp) / 0.42
 		crown.visible = true
 		var cr := lerpf(0.8, 3.25, _ease_out(ck))
-		crown.scale = Vector3(cr, lerpf(1.7, 0.25, ck), cr)
+		crown.scale = Vector3(cr, lerpf(0.95, 0.18, ck), cr)
 		crown.position.y = GROUND_Y
 		_sp(crown.material_override, "alpha", 1.0 - smoothstep(0.2, 1.0, ck))
 		flare.visible = t < imp + 0.18
@@ -837,19 +837,19 @@ func _b_whirl(inst: Dictionary, rig: Dictionary) -> void:
 		root.add_child(fan)
 		fan.position = Vector3(0.0, 0.35 + 0.42 * float(i), 0.0)
 		fan.rotation.x = (float(i) - 1.0) * 0.12
-		var mat_s := _glow(pal, 1.6, {"head": 1.0, "trail": 0.78, "reverse": 1.0, "rim_outline": 0.85, "glitch": 0.35})
+		var mat_s := _glow(pal, 1.45, {"head": 1.0, "trail": 0.78, "reverse": 1.0, "rim_outline": 0.4})
 		var sheet := _mi(fan, _arc_sheet(1.7 + 0.1 * float(i), 3.05 - 0.12 * float(i), 0.0, 1.95, 22), mat_s)
-		var mat_w := _glow(pal, 1.5, {"profile": 1, "head": 1.0, "trail": 0.72, "reverse": 1.0, "core_width": 0.45, "rim_outline": 0.85})
-		var wall := _mi(fan, _wall_arc(3.02 - 0.12 * float(i), 0.9, 0.42, 16), mat_w)
+		var mat_w := _glow(pal, 1.35, {"profile": 1, "head": 1.0, "trail": 0.72, "reverse": 1.0, "core_width": 0.4, "rim_outline": 0.4})
+		var wall := _mi(fan, _wall_arc(3.02 - 0.12 * float(i), 0.9, 0.36, 16), mat_w)
 		wall.rotation.y = -0.95
-		var swd := _mi(fan, _sword_mesh(1.35, 0.22), _glow(pal, 2.0, {"profile": 0, "core_width": 0.55, "rim_outline": 0.8}))
+		var swd := _mi(fan, _sword_mesh(1.25, 0.2), _glow(pal, 1.7, {"profile": 0, "core_width": 0.5, "rim_outline": 0.45}))
 		swd.position = Vector3(0.0, 0.12, -(2.75 - 0.1 * float(i)))
 		swd.rotation = Vector3(0.0, 0.0, PI * 0.5)
-		var gl := _glint_quad(fan, pal["b"] as Color, 0.75, 4, 2.2)
+		var gl := _glint_quad(fan, pal["b"] as Color, 0.45, 4, 1.7)
 		gl.position = Vector3(0.65, 0.12, -(2.75 - 0.1 * float(i)))
 		fans.append({"node": fan, "mats": [mat_s, mat_w, swd.material_override], "glint": gl, "ph": TAU * float(i) / 3.0})
 	n["fans"] = fans
-	var core_cyl := _mi(root, _open_cylinder(20), _glow(pal, 1.25, {"profile": 1, "core_width": 0.35, "glitch": 0.65, "crackle": 0.5}))
+	var core_cyl := _mi(root, _open_cylinder(20), _glow(pal, 1.05, {"profile": 1, "core_width": 0.3, "crackle": 0.4}))
 	core_cyl.scale = Vector3(1.5, 0.65, 1.5)
 	core_cyl.position.y = GROUND_Y
 	n["core_cyl"] = core_cyl
@@ -917,19 +917,19 @@ func _b_blink(inst: Dictionary, rig: Dictionary) -> void:
 		var energy := 1.6
 		if key == "core":
 			energy = 2.25
-		var mat := _glow(pal, energy, {"core_width": 0.85 if key == "core" else 0.4, "rim_outline": 0.85, "glitch": 0.45})
+		var mat := _glow(pal, energy, {"core_width": 0.8 if key == "core" else 0.4, "rim_outline": 0.45})
 		_mi(root, im, mat)
 		meshes[key] = mat
 		if key == "sheet":
-			_ribbon(im, pts, 1.05, 0.55, 0)
+			_ribbon(im, pts, 0.95, 0.5, 0)
 		elif key == "core":
-			_ribbon(im, pts, 0.36, 0.14, 0)
+			_ribbon(im, pts, 0.32, 0.12, 0)
 		else:
-			_ribbon(im, gpts, 1.05, 0.55, 2)
+			_ribbon(im, gpts, 0.95, 0.5, 2)
 	n["mats"] = meshes
 	var path_glints: Array = []
 	for i in 3:
-		var g := _glint_quad(root, pal["b"] as Color, 1.15 - 0.15 * float(i), 4, 2.4)
+		var g := _glint_quad(root, pal["b"] as Color, 0.62 - 0.08 * float(i), 4, 1.8)
 		g.global_position = from.lerp(dest, 0.25 + 0.25 * float(i)) + Vector3(0.0, 0.95, 0.0)
 		path_glints.append(g)
 	n["path_glints"] = path_glints
@@ -937,7 +937,7 @@ func _b_blink(inst: Dictionary, rig: Dictionary) -> void:
 	root.add_child(vn)
 	vn.global_position = from
 	n["vanish"] = _shock_make(vn, pal, 1.7, 0.35, 0.34, 0.75, 20, 0.0, 1.6)
-	var dep_echo := _mi(vn, _kael_echo_mesh(), _glow(pal, 1.65, {"profile": 2, "core_width": 0.45, "steps": 3.0, "glitch": 0.7, "dither_amt": 0.9}))
+	var dep_echo := _mi(vn, _kael_echo_mesh(), _glow(pal, 1.4, {"profile": 2, "core_width": 0.4, "steps": 3.0, "dither_amt": 0.9}))
 	dep_echo.rotation.y = yaw
 	n["dep_echo"] = dep_echo
 	_parts(vn, {"amount": 18, "life": 0.55, "dir": Vector3.UP, "spread": 45.0, "vmin": 2.2, "vmax": 5.5, "grav": Vector3(0, -1.5, 0),
@@ -947,16 +947,16 @@ func _b_blink(inst: Dictionary, rig: Dictionary) -> void:
 	dn.global_position = dest
 	n["dnode"] = dn
 	n["focus"] = _ground_plane(dn, Vector2(6.4, 6.4), _ground_mat(pal, 1.6, {"radius": 0.8, "ring_w": 0.055, "ticks": 16.0}), GROUND_Y + 0.01)
-	var dcol := _mi(dn, _open_cylinder(18), _glow(pal, 1.5, {"profile": 1, "core_width": 0.4, "steps": 3.0, "glitch": 0.6}))
+	var dcol := _mi(dn, _open_cylinder(18), _glow(pal, 1.3, {"profile": 1, "core_width": 0.35, "steps": 3.0}))
 	dcol.position.y = GROUND_Y
 	n["dcol"] = dcol
-	var arr_echo := _mi(dn, _kael_echo_mesh(), _glow(pal, 2.1, {"profile": 2, "core_width": 0.65, "steps": 3.0, "glitch": 0.4}))
+	var arr_echo := _mi(dn, _kael_echo_mesh(), _glow(pal, 1.65, {"profile": 2, "core_width": 0.5, "steps": 3.0}))
 	arr_echo.rotation.y = yaw
 	arr_echo.visible = false
 	n["arr_echo"] = arr_echo
-	n["crown"] = _mi(dn, _spike_crown(12, 0.3, 0.38), _glow(pal, 1.85, {"profile": 1, "core_width": 0.5, "steps": 3.0, "rim_outline": 0.7}))
+	n["crown"] = _mi(dn, _spike_crown(12, 0.26, 0.35), _glow(pal, 1.5, {"profile": 1, "core_width": 0.4, "steps": 3.0, "rim_outline": 0.4}))
 	(n["crown"] as MeshInstance3D).visible = false
-	var aflare := _glint_quad(dn, pal["b"] as Color, 3.2, 4, 2.5)
+	var aflare := _glint_quad(dn, pal["b"] as Color, 1.15, 4, 1.8)
 	aflare.position = Vector3(0.0, 1.0, 0.0)
 	aflare.visible = false
 	n["aflare"] = aflare
@@ -1160,9 +1160,9 @@ func _b_storm(inst: Dictionary, rig: Dictionary) -> void:
 	n["field"] = _ground_plane(root, Vector2(7.4, 7.4), _ground_mat(pal, 1.3, {"radius": 0.89, "ring_w": 0.05, "ticks": 40.0, "inner_rings": 3.0, "fill": 0.12, "spokes": 8.0}))
 	n["sw"] = _shock_make(root, pal, 3.2, 0.6, 0.42, 0.85, 28, imp, 1.8, 12.0)
 	n["sw2"] = _shock_make(root, pal, 2.0, 0.3, 0.32, 0.45, 20, imp + 0.06, 1.4)
-	n["crown"] = _mi(root, _spike_crown(14, 0.28, 0.35), _glow(pal, 1.75, {"profile": 1, "core_width": 0.45, "steps": 3.0, "rim_outline": 0.8}))
+	n["crown"] = _mi(root, _spike_crown(14, 0.25, 0.35), _glow(pal, 1.45, {"profile": 1, "core_width": 0.38, "steps": 3.0, "rim_outline": 0.4}))
 	(n["crown"] as MeshInstance3D).visible = false
-	var col := _mi(root, _open_cylinder(16), _glow(pal, 1.35, {"profile": 1, "core_width": 0.3, "steps": 3.0, "glitch": 0.78, "crackle": 0.75, "alpha": 0.0}))
+	var col := _mi(root, _open_cylinder(16), _glow(pal, 1.2, {"profile": 1, "core_width": 0.3, "steps": 3.0, "crackle": 0.55, "alpha": 0.0}))
 	col.scale = Vector3(1.1, 4.6, 1.1)
 	col.position.y = GROUND_Y
 	n["col"] = col
@@ -1233,7 +1233,7 @@ func _u_storm(inst: Dictionary, rig: Dictionary, _dt: float) -> void:
 		var ck := (t - imp) / 0.45
 		crown.visible = true
 		var cr := lerpf(0.8, 3.2, _ease_out(ck))
-		crown.scale = Vector3(cr, lerpf(1.9, 0.3, ck), cr)
+		crown.scale = Vector3(cr, lerpf(1.15, 0.2, ck), cr)
 		crown.position.y = GROUND_Y
 		_sp(crown.material_override, "alpha", 1.0 - smoothstep(0.2, 1.0, ck))
 	else:
@@ -1266,13 +1266,13 @@ func _b_gravity(inst: Dictionary, rig: Dictionary) -> void:
 	n["inward"] = _ground_plane(root, Vector2(7.8, 7.8), _ground_mat(pal, 1.3, {"radius": 0.85, "ring_w": 0.055, "ticks": 12.0}), GROUND_Y + 0.01)
 	var slab := _ground_plane(root, Vector2(7.6, 7.6), _ground_mat(pal, 1.35, {"radius": 0.84, "ring_w": 0.065, "ticks": 24.0, "fill": 0.22, "spokes": 6.0}), 3.2)
 	n["slab"] = slab
-	var curtain := _mi(root, _open_cylinder(6), _glow(pal, 1.15, {"profile": 1, "core_width": 0.22, "steps": 3.0, "rim_outline": 0.75, "glitch": 0.55}), Vector3(0, 2.1, 0))
+	var curtain := _mi(root, _open_cylinder(6), _glow(pal, 1.15, {"profile": 1, "core_width": 0.25, "steps": 3.0, "rim_outline": 0.45}), Vector3(0, 2.1, 0))
 	curtain.scale = Vector3(3.2, 1.05, 3.2)
 	n["curtain"] = curtain
-	var beams := _mi(root, _open_cylinder(6), _glow(pal, 0.75, {"profile": 0, "core_width": 0.2, "steps": 3.0, "glitch": 0.85, "crackle": 0.75}), Vector3(0, GROUND_Y, 0))
+	var beams := _mi(root, _open_cylinder(6), _glow(pal, 0.75, {"profile": 0, "core_width": 0.2, "steps": 3.0, "crackle": 0.55}), Vector3(0, GROUND_Y, 0))
 	beams.scale = Vector3(3.3, 3.2, 3.3)
 	n["beams"] = beams
-	n["crown"] = _mi(root, _spike_crown(12, 0.32, 0.38), _glow(pal, 1.5, {"profile": 1, "core_width": 0.35, "steps": 3.0, "rim_outline": 0.75}))
+	n["crown"] = _mi(root, _spike_crown(12, 0.28, 0.35), _glow(pal, 1.4, {"profile": 1, "core_width": 0.35, "steps": 3.0, "rim_outline": 0.4}))
 	(n["crown"] as MeshInstance3D).visible = false
 	n["sw"] = _shock_make(root, pal, 3.4, 0.8, 0.44, 0.85, 6, imp, 1.55, 6.0)
 	n["sw2"] = _shock_make(root, pal, 2.2, 0.4, 0.34, 0.45, 6, imp + 0.06, 1.3)
@@ -1374,10 +1374,10 @@ func _b_void(inst: Dictionary, rig: Dictionary) -> void:
 	var disc := Node3D.new()
 	tilt.add_child(disc)
 	n["disc"] = disc
-	n["disc_mat"] = _glow(pal, 2.0, {"head": 1.0, "trail": 0.85, "core_width": 0.55, "crackle": 0.65, "glitch": 0.35, "rim_outline": 0.9})
+	n["disc_mat"] = _glow(pal, 1.75, {"head": 1.0, "trail": 0.85, "core_width": 0.5, "crackle": 0.45, "rim_outline": 0.45})
 	_mi(disc, _arc_sheet(0.68, 1.55, 0.0, TAU - 0.01, 32), n["disc_mat"] as Material)
 	for j in 3:
-		var arm := _mi(disc, _arc_sheet(0.55, 1.85, 0.0, 2.1, 18), _glow(pal, 1.6, {"head": 1.0, "trail": 0.75, "reverse": 1.0, "glitch": 0.45}))
+		var arm := _mi(disc, _arc_sheet(0.55, 1.85, 0.0, 2.1, 18), _glow(pal, 1.4, {"head": 1.0, "trail": 0.75, "reverse": 1.0}))
 		arm.rotation.y = TAU * float(j) / 3.0
 		arm.position.y = 0.04 * float(j - 1)
 	var tilt2 := Node3D.new()
@@ -1386,9 +1386,9 @@ func _b_void(inst: Dictionary, rig: Dictionary) -> void:
 	var disc2 := Node3D.new()
 	tilt2.add_child(disc2)
 	n["disc2"] = disc2
-	n["disc2_mat"] = _glow(pal, 1.75, {"head": 1.0, "trail": 0.8, "core_width": 0.5, "rim_outline": 0.85})
+	n["disc2_mat"] = _glow(pal, 1.5, {"head": 1.0, "trail": 0.8, "core_width": 0.45, "rim_outline": 0.45})
 	_mi(disc2, _arc_sheet(0.58, 1.18, 0.0, TAU - 0.01, 28), n["disc2_mat"] as Material)
-	n["imp_star"] = _glint_quad(orb, pal["b"] as Color, 1.8, 4, 2.8)
+	n["imp_star"] = _glint_quad(orb, pal["b"] as Color, 0.9, 4, 2.0)
 	(n["imp_star"] as MeshInstance3D).visible = false
 	var im := ImmediateMesh.new()
 	n["trail_im"] = im
@@ -1516,8 +1516,8 @@ func _b_boomerang(inst: Dictionary, rig: Dictionary) -> void:
 	for i in 2:
 		var swd := _mi(spin, _sword_mesh(1.8, 0.26), _glow(pal, 2.0, {"profile": 0, "core_width": 0.5, "rim_outline": 0.9}))
 		swd.rotation = Vector3(0.0, TAU * float(i) / 4.0, PI * 0.5)
-	n["ring_spin"] = _mi(spin, _arc_sheet(0.72, 1.15, 0.0, TAU - 0.01, 26), _glow(pal, 1.5, {"head": 1.0, "trail": 0.75, "crackle": 0.55, "glitch": 0.4, "rim_outline": 0.85}))
-	n["glint"] = _glint_quad(holder, pal["b"] as Color, 1.25, 4, 2.4)
+	n["ring_spin"] = _mi(spin, _arc_sheet(0.72, 1.15, 0.0, TAU - 0.01, 26), _glow(pal, 1.35, {"head": 1.0, "trail": 0.75, "crackle": 0.4, "rim_outline": 0.4}))
+	n["glint"] = _glint_quad(holder, pal["b"] as Color, 0.65, 4, 1.8)
 	var im := ImmediateMesh.new()
 	n["im"] = im
 	_mi(root, im, _glow(pal, 1.45, {"core_width": 0.4, "rim_outline": 0.7}))
@@ -1582,10 +1582,10 @@ func _b_wave(inst: Dictionary, rig: Dictionary) -> void:
 	var pal: Dictionary = rig["pal"]
 	var n: Dictionary = rig["n"]
 	root.global_position = Vector3.ZERO
-	n["m_lead"] = _glow(pal, 1.45, {"profile": 2, "end_fade": 0.25, "crackle": 0.7, "glitch": 0.42, "core_width": 0.28, "rim_outline": 0.9})
-	n["m_wing"] = _glow(pal, 1.25, {"profile": 0, "end_fade": 0.3, "crackle": 0.5, "core_width": 0.35, "rim_outline": 0.85})
-	n["m_echo1"] = _glow(pal, 0.75, {"profile": 1, "end_fade": 0.35, "crackle": 0.65, "glitch": 0.72, "dither_amt": 0.95, "steps": 3.0})
-	n["m_echo2"] = _glow(pal, 0.42, {"profile": 1, "end_fade": 0.4, "crackle": 0.75, "glitch": 0.85, "dither_amt": 1.0, "steps": 3.0})
+	n["m_lead"] = _glow(pal, 1.5, {"profile": 2, "end_fade": 0.25, "crackle": 0.5, "core_width": 0.35, "rim_outline": 0.5})
+	n["m_wing"] = _glow(pal, 1.35, {"profile": 0, "end_fade": 0.3, "crackle": 0.35, "core_width": 0.4, "rim_outline": 0.45})
+	n["m_echo1"] = _glow(pal, 0.85, {"profile": 1, "end_fade": 0.35, "crackle": 0.45, "dither_amt": 0.9, "steps": 3.0})
+	n["m_echo2"] = _glow(pal, 0.5, {"profile": 1, "end_fade": 0.4, "crackle": 0.5, "dither_amt": 0.95, "steps": 3.0})
 	var lead := Node3D.new()
 	root.add_child(lead)
 	var wall_m := _mi(lead, _wall_arc(2.0, 1.05, 1.2, 24), n["m_lead"] as Material)
@@ -1693,10 +1693,10 @@ func _b_hit(inst: Dictionary, rig: Dictionary) -> void:
 		"damp": 3.2, "size_min": 0.16, "size_max": 0.26, "core": pal["b"], "tint": pal["a"], "pos": root.global_position, "energy": 2.1})
 	_parts(root, {"amount": 10, "life": 0.36, "dir": Vector3.UP, "spread": 180.0, "vmin": 4.5 * sz, "vmax": 9.0 * sz, "grav": Vector3(0, -5, 0),
 		"damp": 2.2, "size_min": 0.45 * sz, "size_max": 0.8 * sz, "core": pal["b"], "tint": pal["a"], "pos": root.global_position, "streak": true, "energy": 2.2})
-	n["flash"] = _glint_quad(root, pal["b"] as Color, 1.0, 4, 2.7)
-	n["core_d"] = _glint_quad(root, pal["b"] as Color, 1.0, 1, 2.8)
+	n["flash"] = _glint_quad(root, pal["b"] as Color, 0.68, 4, 2.0)
+	n["core_d"] = _glint_quad(root, pal["b"] as Color, 0.65, 1, 2.1)
 	rig["sz"] = sz
-	rig["flash_boost"] = 3.8 * sz
+	rig["flash_boost"] = 2.8 * sz
 
 func _u_hit(inst: Dictionary, rig: Dictionary, _dt: float) -> void:
 	var n: Dictionary = rig["n"]
@@ -1714,12 +1714,12 @@ func _u_hit(inst: Dictionary, rig: Dictionary, _dt: float) -> void:
 	_shock_update(n["sw"] as Dictionary, t)
 	var fl: MeshInstance3D = n["flash"]
 	var cd: MeshInstance3D = n["core_d"]
-	var fk := _sat(t / 0.18)
+	var fk := _sat(t / 0.16)
 	var sz: float = float(rig["sz"])
 	fl.visible = fk < 1.0
-	fl.scale = Vector3.ONE * sz * lerpf(2.3, 0.3, fk)
+	fl.scale = Vector3.ONE * sz * lerpf(1.4, 0.25, fk)
 	cd.visible = t < 0.12
-	cd.scale = Vector3.ONE * sz * lerpf(1.6, 0.2, _sat(t / 0.12))
+	cd.scale = Vector3.ONE * sz * lerpf(1.2, 0.2, _sat(t / 0.12))
 	_lp(rig, root.global_position)
 
 func _b_slam(inst: Dictionary, rig: Dictionary) -> void:
@@ -1729,8 +1729,8 @@ func _b_slam(inst: Dictionary, rig: Dictionary) -> void:
 	var red_pal := {"a": pal["a"], "b": Color("#ff7868")}
 	n["sw"] = _shock_make(root, red_pal, 2.4, 0.45, 0.38, 0.8, 24, 0.0, 1.5, 8.0)
 	n["sw2"] = _shock_make(root, red_pal, 1.35, 0.25, 0.24, 0.4, 16, 0.0, 1.3)
-	n["crown"] = _mi(root, _spike_crown(10, 0.32, 0.35), _glow(red_pal, 1.45, {"profile": 1, "core_width": 0.25, "steps": 3.0, "rim_outline": 0.55}))
-	n["glint"] = _glint_quad(root, Color("#ff7868"), 1.5, 4, 1.9)
+	n["crown"] = _mi(root, _spike_crown(10, 0.28, 0.3), _glow(red_pal, 1.4, {"profile": 1, "core_width": 0.25, "steps": 3.0, "rim_outline": 0.4}))
+	n["glint"] = _glint_quad(root, Color("#ff7868"), 0.85, 4, 1.7)
 	(n["glint"] as MeshInstance3D).position = Vector3(0.0, 0.55, 0.0)
 	var p := root.global_position
 	_parts(root, {"amount": 32, "life": 0.68, "dir": Vector3.UP, "spread": 70.0, "vmin": 3.2, "vmax": 8.5, "grav": Vector3(0, -9.5, 0),
