@@ -16,18 +16,18 @@ render_mode cull_back;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform float normal_strength : hint_range(0.0, 2.0) = 0.6;
-uniform float body_saturation : hint_range(0.0, 1.0) = 0.2;   // 0 = pure grey
-uniform float albedo_gain : hint_range(0.5, 6.0) = 2.4;       // lifts the dark texture before the soft clip
-uniform float albedo_max : hint_range(0.1, 1.0) = 0.7;        // hard ceiling for albedo
-uniform float roughness_value : hint_range(0.0, 1.0) = 0.6;
-uniform float metallic_value : hint_range(0.0, 1.0) = 0.2;
+uniform float body_saturation : hint_range(0.0, 1.0) = 0.45;   // preserves subtle blue/steel character tone
+uniform float albedo_gain : hint_range(0.5, 6.0) = 2.6;
+uniform float albedo_max : hint_range(0.1, 1.0) = 0.85;
+uniform float roughness_value : hint_range(0.0, 1.0) = 0.58;
+uniform float metallic_value : hint_range(0.0, 1.0) = 0.22;
 
 // ---- tiny ice-blue glints (head, hands, hem) -------------------------------------------------
-uniform vec3 glint_color : source_color = vec3(0.45, 0.8, 1.0);
-uniform float glint_energy : hint_range(0.0, 4.0) = 1.2;
-uniform float glint_amount : hint_range(0.0, 0.2) = 0.05;     // fraction of texels that sparkle
-uniform float glint_density = 220.0;                           // sparkle cells across UV space
-uniform float head_glow : hint_range(0.0, 1.0) = 0.22;         // faint glow inside the hood opening
+uniform vec3 glint_color : source_color = vec3(0.45, 0.85, 1.0);
+uniform float glint_energy : hint_range(0.0, 4.0) = 0.9;
+uniform float glint_amount : hint_range(0.0, 0.2) = 0.035;
+uniform float glint_density = 180.0;
+uniform float head_glow : hint_range(0.0, 1.0) = 0.15;
 
 // ---- animation inputs (eased in GDScript) ----------------------------------------------------
 uniform float time_s = 0.0;
