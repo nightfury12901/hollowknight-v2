@@ -280,7 +280,7 @@ var kael_swing_sign := 1.0
 var kael_whirl_t := 0.0
 const KAEL_SKIN_SHADER_PATH := "res://assets/shaders/kael_skin.gdshader"
 const KAEL_GLB_SCALE := 1.85
-const KAEL_SWORD_REST_POS := Vector3(0.38, 0.92, -0.30)
+const KAEL_SWORD_REST_POS := Vector3(0.32, 0.88, -0.24)
 var kael_skin_mats: Array[ShaderMaterial] = []
 # Eased skin pose values (see _animate_kael); the shader never sees raw targets.
 var kk_leg := 0.0
@@ -1108,45 +1108,45 @@ func _build_player() -> void:
 		kael_cloak.position = Vector3(0.0, 0.44, 0.13)
 		visual.add_child(kael_cloak)
 
-	# Varynth: a blue-flame blade attached to Kael's body so it moves with his lean, strides, and swings.
+	# Varynth: sleeker blue-flame blade tucked naturally at Kael's right hand.
 	sword_pivot = Node3D.new()
 	sword_pivot.name = "VarynthPivot"
-	sword_pivot.position = Vector3(0.38, 0.92, -0.30)
-	sword_pivot.rotation.x = -0.32
+	sword_pivot.position = KAEL_SWORD_REST_POS
+	sword_pivot.rotation = Vector3(-0.26, 0.14, 0.0)
 	kael_body.add_child(sword_pivot)
-	var steel := _mat(Color("#9fb4c0"), 0.2, 0.3, Color("#4fd0ff"), 0.5) # blade: thin edge glow only
+	var steel := _mat(Color("#a8dfff"), 0.18, 0.25, Color("#4fd0ff"), 1.35)
 	var gold := _mat(Color("#8fa6d8"), 0.3, 0.8)
 	var grip := _part(sword_pivot, CylinderMesh.new(), wrap, Vector3(0.0, 0.0, 0.0))
-	(grip.mesh as CylinderMesh).top_radius = 0.025
-	(grip.mesh as CylinderMesh).bottom_radius = 0.025
-	(grip.mesh as CylinderMesh).height = 0.26
+	(grip.mesh as CylinderMesh).top_radius = 0.022
+	(grip.mesh as CylinderMesh).bottom_radius = 0.022
+	(grip.mesh as CylinderMesh).height = 0.22
 	grip.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-	var pommel := _part(sword_pivot, SphereMesh.new(), glow, Vector3(0.0, 0.0, 0.15))
-	(pommel.mesh as SphereMesh).radius = 0.045
-	(pommel.mesh as SphereMesh).height = 0.09
-	var guard := _part(sword_pivot, CylinderMesh.new(), gold, Vector3(0.0, 0.0, -0.15))
-	(guard.mesh as CylinderMesh).top_radius = 0.1
-	(guard.mesh as CylinderMesh).bottom_radius = 0.1
-	(guard.mesh as CylinderMesh).height = 0.025
-	var blade := _part(sword_pivot, BoxMesh.new(), steel, Vector3(0.0, 0.0, -0.72))
-	(blade.mesh as BoxMesh).size = Vector3(0.09, 0.03, 1.1)
-	var tip := _part(sword_pivot, PrismMesh.new(), steel, Vector3(0.0, 0.0, -1.32))
-	(tip.mesh as PrismMesh).size = Vector3(0.09, 0.18, 0.03)
+	var pommel := _part(sword_pivot, SphereMesh.new(), glow, Vector3(0.0, 0.0, 0.13))
+	(pommel.mesh as SphereMesh).radius = 0.036
+	(pommel.mesh as SphereMesh).height = 0.072
+	var guard := _part(sword_pivot, CylinderMesh.new(), gold, Vector3(0.0, 0.0, -0.13))
+	(guard.mesh as CylinderMesh).top_radius = 0.085
+	(guard.mesh as CylinderMesh).bottom_radius = 0.085
+	(guard.mesh as CylinderMesh).height = 0.022
+	var blade := _part(sword_pivot, BoxMesh.new(), steel, Vector3(0.0, 0.0, -0.56))
+	(blade.mesh as BoxMesh).size = Vector3(0.065, 0.024, 0.84)
+	var tip := _part(sword_pivot, PrismMesh.new(), steel, Vector3(0.0, 0.0, -1.04))
+	(tip.mesh as PrismMesh).size = Vector3(0.065, 0.15, 0.024)
 	tip.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	kael_flame = Node3D.new()
-	kael_flame.position = Vector3(0.0, 0.0, -0.74)
+	kael_flame.position = Vector3(0.0, 0.0, -0.58)
 	sword_pivot.add_child(kael_flame)
 	var flame_mat := StandardMaterial3D.new()
 	flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	flame_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	flame_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	flame_mat.albedo_color = Color(0.35, 0.75, 1.0, 0.3)
+	flame_mat.albedo_color = Color(0.32, 0.78, 1.0, 0.32)
 	var flame_box := BoxMesh.new()
-	flame_box.size = Vector3(0.035, 0.05, 1.22) # thin edge, not a fat aura
+	flame_box.size = Vector3(0.04, 0.04, 0.92)
 	_part(kael_flame, flame_box, flame_mat, Vector3.ZERO)
-	for i in range(5):
-		var tongue := _part(kael_flame, PrismMesh.new(), flame_mat, Vector3(0.0, 0.03, -0.5 + float(i) * 0.25))
-		(tongue.mesh as PrismMesh).size = Vector3(0.03, 0.09 - float(i % 2) * 0.03, 0.04)
+	for i in range(4):
+		var tongue := _part(kael_flame, PrismMesh.new(), flame_mat, Vector3(0.0, 0.025, -0.36 + float(i) * 0.22))
+		(tongue.mesh as PrismMesh).size = Vector3(0.03, 0.07 - float(i % 2) * 0.02, 0.04)
 	var blade_light := OmniLight3D.new()
 	blade_light.light_color = Color("#6fd0ff")
 	blade_light.light_energy = kael_blade_light_energy
