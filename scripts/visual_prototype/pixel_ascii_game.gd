@@ -1186,31 +1186,27 @@ func _animate_kael(delta: float, speed_ratio: float) -> void:
 	var action_k := 1.0 - exp(-delta * kael_action_ease_rate) # arm poses
 	var trail_k := 1.0 - exp(-delta * kael_trail_ease_rate)
 
-	# --- Locomotion is now done by kael_skin.gdshader (legs, arms, hem, bob, lean, breathing).
-	# The old whole-body walk rotation / idle scale hack is gone: the body node is only moved by actions below.
-	var target_y := 0.0
-	var target_rx := 0.0
-	var target_ry := 0.0
-	var target_rz := 0.0
+	# Clean whole-body locomotion + subtle cloak-hem wind flutter (no aggressive mesh-slicing on unrigged GLB).
+	var target_y := absf(sin(walk_phase)) * 0.065 * gait if moving else 0.0
+	var target_rx := -0.14 * minf(run, 1.25) if moving else 0.0
+	var target_ry := cos(walk_phase) * 0.07 * gait if moving else 0.0
+	var target_rz := sin(walk_phase) * 0.055 * gait if moving else sin(kael_time * 1.4) * 0.014
 	var target_scale := Vector3.ONE
-	var sw_rx := -0.32 + (sin(walk_phase) * 0.08 * minf(run, 1.0) if moving else sin(kael_time * 2.0) * 0.03)
+	var sw_rx := -0.26 + (sin(walk_phase) * 0.08 * gait if moving else sin(kael_time * 2.0) * 0.025)
 	var sw_rz := 0.0
 
-	# Skin pose targets for locomotion.
-	var leg_t := lerpf(kael_leg_swing_walk, kael_leg_swing_run, sprint) * gait if moving else 0.0
-	var arm_t := lerpf(kael_arm_swing_walk, kael_arm_swing_run, sprint) * gait if moving else 0.0
-	var lift_t := kael_foot_lift * (1.0 + 0.6 * sprint) * gait if moving else 0.0
-	var bob_t := kael_bob_height * minf(run, 1.25) if moving else 0.0
-	var lean_t := (kael_walk_lean * (1.0 - sprint) + kael_sprint_lean * sprint) * gait if moving else 0.0
-	var breath_t := kael_breath_amount * (0.3 if moving else 1.0)
-	var flutter_t := lerpf(kael_cloak_idle_flutter, kael_cloak_flutter, gait if moving else 0.0)
-	var sway_t := kael_cloak_walk_sway * gait if moving else 0.0
-	# Sword-side arm (model side B) stays in a guard pose while an attack is cooling down.
-	var guard := clampf(attack_cooldown / 0.4, 0.0, 1.0)
-	var scale_a_t := 1.0
-	var scale_b_t := 1.0 - 0.8 * guard
+	var leg_t := 0.0
+	var arm_t := 0.0
+	var lift_t := 0.0
+	var bob_t := 0.0
+	var lean_t := 0.0
+	var breath_t := 0.0
+	var flutter_t := 0.008 if moving else 0.004
+	var sway_t := 0.008 * gait if moving else 0.0
+	var scale_a_t := 0.0
+	var scale_b_t := 0.0
 	var pitch_a_t := 0.0
-	var pitch_b_t := 0.45 * guard
+	var pitch_b_t := 0.0
 	var splay_a_t := 0.0
 	var splay_b_t := 0.0
 
@@ -1337,40 +1333,33 @@ func _animate_kael(delta: float, speed_ratio: float) -> void:
 		if kael_whirl_t > 0.0:
 			sword_pivot.rotation.y = lerpf(sword_pivot.rotation.y, -1.35, ease_k)
 		else:
-			sword_pivot.rotation.y = lerpf(sword_pivot.rotation.y, 0.0, ease_k)
+			sword_pivot.rotation.y = lerpf(sword_pivot.rotation.y, 0.14, ease_k)
 
-	# --- Ease every skin value (no snapping) and push it to the shader ---
-	kk_leg = lerpf(kk_leg, leg_t, pose_k)
-	kk_arm = lerpf(kk_arm, arm_t, pose_k)
-	kk_lift = lerpf(kk_lift, lift_t, pose_k)
-	kk_bob_amp = lerpf(kk_bob_amp, bob_t, pose_k)
-	kk_lean = lerpf(kk_lean, lean_t, pose_k)
-	kk_breath = lerpf(kk_breath, breath_t, pose_k)
-	kk_flutter = lerpf(kk_flutter, flutter_t, pose_k)
-	kk_sway = lerpf(kk_sway, sway_t, pose_k)
-	kk_arm_scale_a = lerpf(kk_arm_scale_a, scale_a_t, action_k)
-	kk_arm_scale_b = lerpf(kk_arm_scale_b, scale_b_t, action_k)
-	kk_pitch_a = lerpf(kk_pitch_a, pitch_a_t, action_k)
-	kk_pitch_b = lerpf(kk_pitch_b, pitch_b_t, action_k)
-	kk_splay_a = lerpf(kk_splay_a, splay_a_t, action_k)
-	kk_splay_b = lerpf(kk_splay_b, splay_b_t, action_k)
-	# The hem trails opposite to the motion. Velocity is taken into model space: the GLB node is turned by PI, so x and z flip.
+	# --- Ease subtle hem motion and push to skin shader (no limb warping) ---
+	kk_leg = 0.0
+	kk_arm = 0.0
+	kk_lift = 0.0
+	kk_bob_amp = 0.0
+	kk_lean = 0.0
+	kk_breath = 0.0
+	kk_flutter = lerpf(kk_flutter, flutter_t, trail_k)
+	kk_sway = lerpf(kk_sway, sway_t, trail_k)
+	kk_arm_scale_a = 0.0
+	kk_arm_scale_b = 0.0
+	kk_pitch_a = 0.0
+	kk_pitch_b = 0.0
+	kk_splay_a = 0.0
+	kk_splay_b = 0.0
 	var trail_t := Vector2.ZERO
 	if is_instance_valid(player):
 		var lv: Vector3 = player.global_transform.basis.inverse() * Vector3(player.velocity.x, 0.0, player.velocity.z)
 		var mv := Vector2(-lv.x, -lv.z) / PLAYER_SPEED
-		trail_t = -mv.limit_length(1.6) * kael_cloak_trail
+		trail_t = -mv.limit_length(1.2) * (kael_cloak_trail * 0.45)
 	kk_trail = kk_trail.lerp(trail_t, trail_k)
-	var bob_now := absf(sin(walk_phase)) * kk_bob_amp
-	_push_kael_skin(bob_now)
+	_push_kael_skin(0.0)
 
-	# The sword follows Kael's right shoulder pitch/splay as well as body lean/bob so it stays in-hand during attacks.
 	if is_instance_valid(sword_pivot):
-		var shoulder_pos := Vector3(0.30, 1.37, -0.17)
-		var hand_off := KAEL_SWORD_REST_POS - shoulder_pos
-		var arm_rot := Basis(Vector3.FORWARD, -kk_splay_b) * Basis(Vector3.RIGHT, kk_pitch_b)
-		var local_sword := shoulder_pos + arm_rot * hand_off
-		sword_pivot.position = Basis(Vector3.RIGHT, -kk_lean) * local_sword + Vector3(0.0, bob_now * KAEL_GLB_SCALE, 0.0)
+		sword_pivot.position = KAEL_SWORD_REST_POS
 
 	# Fallback limb/cloak animation if procedural fallback is active
 	if is_instance_valid(kael_leg_l) and is_instance_valid(kael_leg_r):
