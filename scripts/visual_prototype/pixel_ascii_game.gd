@@ -449,26 +449,26 @@ func _build_lighting() -> void:
 	var environment := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("#010206") # near-black
+	env.background_color = Color("#0a1322")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#566075")
-	env.ambient_light_energy = 0.40
+	env.ambient_light_color = Color("#566a8e")
+	env.ambient_light_energy = 0.62
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
-	env.fog_light_color = Color("#02040a")
+	env.fog_light_color = Color("#0a1322")
 	env.fog_density = 0.022
 	env.glow_enabled = true
-	env.glow_intensity = 0.22
+	env.glow_intensity = 0.45
 	env.glow_strength = 0.9
-	env.glow_bloom = 0.0
+	env.glow_bloom = 0.06
 	environment.environment = env
 	world_root.add_child(environment)
 
 	var moonlight := DirectionalLight3D.new()
 	moonlight.name = "Moonlight"
 	moonlight.rotation_degrees = Vector3(-46.0, -38.0, 0.0)
-	moonlight.light_color = Color("#c8d6ff")
-	moonlight.light_energy = 1.45
+	moonlight.light_color = Color("#b7c6f0")
+	moonlight.light_energy = 1.35
 	moonlight.shadow_enabled = true
 	moonlight.directional_shadow_max_distance = 38.0
 	world_root.add_child(moonlight)
@@ -477,15 +477,15 @@ func _build_lighting() -> void:
 	var amber := OmniLight3D.new()
 	amber.name = "AmberBrazier"
 	amber.light_color = Color("#ffb060")
-	amber.light_energy = 1.0
-	amber.omni_range = 8.0
+	amber.light_energy = 1.15
+	amber.omni_range = 8.5
 	amber.position = Vector3(3.0, 2.5, -5.0)
 	world_root.add_child(amber)
 	var cyan := OmniLight3D.new()
 	cyan.name = "SanctuaryGlow"
-	cyan.light_color = Color("#8da0c0")
-	cyan.light_energy = 0.5
-	cyan.omni_range = 9.0
+	cyan.light_color = Color("#5fd8ff")
+	cyan.light_energy = 1.0
+	cyan.omni_range = 9.5
 	cyan.position = Vector3(-9.0, 3.5, -5.0)
 	world_root.add_child(cyan)
 
@@ -763,61 +763,63 @@ func _build_tree(position: Vector3, canopy_radius: float, tint: Color, seed_valu
 	world_root.add_child(leaves)
 
 func _build_vegetation() -> void:
-	# Tapered grass blades in deliberate clusters (boundary, gravestones, tree roots, path edges),
-	# blending cleanly with the mossy ground shader without obscuring stonework.
+	# Grass blades flanking the stone path, gravestones, tree roots, and courtyard edges,
+	# blending cleanly with the mossy ground shader while keeping the path & inner arena clear.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 21
 	var patch_noise := FastNoiseLite.new()
 	patch_noise.seed = 4
-	patch_noise.frequency = 0.07
+	patch_noise.frequency = 0.08
 	var blade := PrismMesh.new()
-	blade.size = Vector3(0.055, 1.0, 0.01)
+	blade.size = Vector3(0.06, 1.0, 0.012)
 	# Wind-swaying blades: colour is passed per instance as MultiMesh custom data (see grass_sway.gdshader).
 	var grass_material := ShaderMaterial.new()
 	grass_material.shader = load("res://assets/shaders/grass_sway.gdshader") as Shader
 	var anchors: Array[Vector3] = [
+		Vector3(-2.6, 0.0, 6.2), Vector3(2.8, 0.0, 6.0), Vector3(-3.2, 0.0, 2.2), Vector3(3.2, 0.0, 1.8),
 		Vector3(-6.5, 0.0, 3.0), Vector3(8.6, 0.0, 5.2), Vector3(-8.3, 0.0, -9.8), Vector3(-10.5, 0.0, -5.0),
 		Vector3(7.4, 0.0, -9.0), Vector3(-13.0, 0.0, 1.0), Vector3(12.5, 0.0, -2.0), Vector3(1.0, 0.0, 14.5),
 	]
 	var transforms: Array[Transform3D] = []
 	var colors: Array[Color] = []
 	var attempts := 0
-	while transforms.size() < 2600 and attempts < 30000:
+	while transforms.size() < 3600 and attempts < 40000:
 		attempts += 1
 		var x := rng.randf_range(-23.0, 23.0)
 		var z := rng.randf_range(-23.0, 23.0)
-		if z > -12.5 and z < 15.0 and absf(x - _path_x(z)) < 2.0:
+		if z > -12.5 and z < 15.0 and absf(x - _path_x(z)) < 1.55:
 			continue
-		if Vector2(x - 3.0, z + 5.0).length() < 6.2:
+		if Vector2(x - 3.0, z + 5.0).length() < 4.8:
 			continue
-		if z < -12.0 and absf(x) < 10.0:
+		if z < -12.0 and absf(x) < 9.5:
 			continue
 		var near_anchor := false
 		for anchor in anchors:
-			if Vector2(x - anchor.x, z - anchor.z).length() < 2.6:
+			if Vector2(x - anchor.x, z - anchor.z).length() < 3.0:
 				near_anchor = true
 				break
-		var at_edge := absf(x) > 19.0 or z > 18.0 or z < -21.0
-		if not near_anchor and not at_edge:
+		var near_path := z > -11.5 and z < 14.5 and absf(x - _path_x(z)) < 11.5
+		var at_edge := absf(x) > 18.5 or z > 17.5 or z < -20.5
+		if not near_anchor and not near_path and not at_edge:
 			continue
-		if patch_noise.get_noise_2d(x, z) < -0.2 and not near_anchor:
+		if patch_noise.get_noise_2d(x, z) < -0.22 and not near_anchor:
 			continue
-		var height := rng.randf_range(0.32, 0.65)
+		var height := rng.randf_range(0.38, 0.78)
 		if at_edge:
 			height *= 1.2
 		var tuft := rng.randi_range(3, 5)
 		for blade_index in range(tuft):
-			var bx := x + rng.randf_range(-0.14, 0.14)
-			var bz := z + rng.randf_range(-0.14, 0.14)
-			var h := height * rng.randf_range(0.7, 1.15)
-			var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)) * Basis(Vector3.RIGHT, rng.randf_range(-0.45, 0.45))
+			var bx := x + rng.randf_range(-0.15, 0.15)
+			var bz := z + rng.randf_range(-0.15, 0.15)
+			var h := height * rng.randf_range(0.75, 1.15)
+			var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)) * Basis(Vector3.RIGHT, rng.randf_range(-0.48, 0.48))
 			basis = basis.scaled(Vector3(rng.randf_range(0.9, 1.3), h, 1.0))
 			transforms.append(Transform3D(basis, Vector3(bx, h * 0.5, bz)))
 			var tone := rng.randf_range(0.85, 1.2)
-			if rng.randf() < 0.18:
-				colors.append(Color(0.28 * tone, 0.38 * tone, 0.18 * tone))
+			if rng.randf() < 0.22:
+				colors.append(Color(0.32 * tone, 0.50 * tone, 0.22 * tone))
 			else:
-				colors.append(Color(0.12 * tone, rng.randf_range(0.28, 0.38) * tone, 0.16 * tone))
+				colors.append(Color(0.18 * tone, rng.randf_range(0.38, 0.52) * tone, 0.20 * tone))
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_custom_data = true
@@ -834,10 +836,10 @@ func _build_vegetation() -> void:
 	world_root.add_child(grass)
 
 	# Landmark teal tree beside the path, darker trees framing the edges.
-	_build_tree(Vector3(-10.5, 0.0, -5.0), 3.6, Color("#4a5a6e"), 3)
-	_build_tree(Vector3(-17.0, 0.0, 8.0), 3.0, Color("#2c3a48"), 5)
-	_build_tree(Vector3(16.0, 0.0, 12.0), 3.2, Color("#2c3a48"), 9)
-	_build_tree(Vector3(17.5, 0.0, -9.0), 3.0, Color("#2f3f4d"), 11)
+	_build_tree(Vector3(-10.5, 0.0, -5.0), 3.6, Color("#56b8b0"), 3)
+	_build_tree(Vector3(-17.0, 0.0, 8.0), 3.0, Color("#2f6870"), 5)
+	_build_tree(Vector3(16.0, 0.0, 12.0), 3.2, Color("#2f6870"), 9)
+	_build_tree(Vector3(17.5, 0.0, -9.0), 3.0, Color("#357678"), 11)
 
 
 func _build_path_dressing() -> void:
