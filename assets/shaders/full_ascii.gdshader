@@ -16,21 +16,21 @@ uniform vec2 cell_px = vec2(6.0, 9.0);
 uniform vec2 atlas_grid = vec2(16.0, 5.0);
 uniform vec2 glyph_texels = vec2(8.0, 12.0);
 uniform float glyph_count = 70.0;
-uniform vec3 background_color : source_color = vec3(0.003, 0.004, 0.007); // near-black
+uniform vec3 background_color : source_color = vec3(0.012, 0.016, 0.026);
 
 uniform float effect_strength : hint_range(0.0, 1.0) = 1.0;
 uniform float brightness : hint_range(-0.5, 0.5) = 0.02;
 uniform float contrast : hint_range(0.5, 2.5) = 1.12;
 uniform float gamma : hint_range(0.4, 2.0) = 1.0;
 uniform float color_intensity : hint_range(0.0, 2.0) = 1.1;
-uniform float saturation : hint_range(0.0, 2.0) = 0.3;          // base: ink is mostly grey-white
-uniform float accent_saturation : hint_range(0.0, 2.0) = 1.15;  // bright blue glints keep their colour
-uniform float grass_saturation : hint_range(0.0, 2.0) = 0.85;   // grass keeps (muted) colour
-uniform vec3 ink_floor : source_color = vec3(0.006, 0.007, 0.01); // minimum ink colour on lit glyphs
-// Dim block of random scrolling letters in the top-right corner (0 = off).
-uniform float scroll_text_strength : hint_range(0.0, 1.0) = 0.3;
-uniform vec4 scroll_text_rect = vec4(0.70, 0.0, 1.0, 0.30);     // x0, y0, x1, y1 in screen UV
-uniform float scroll_text_fade : hint_range(0.01, 0.3) = 0.07;  // edge fade width in screen UV
+uniform float saturation : hint_range(0.0, 2.0) = 1.15;
+uniform float accent_saturation : hint_range(0.0, 2.0) = 1.2;
+uniform float grass_saturation : hint_range(0.0, 2.0) = 1.15;
+uniform vec3 ink_floor : source_color = vec3(0.02, 0.03, 0.045);
+// Optional block of random scrolling letters in the top-right corner (0 = off).
+uniform float scroll_text_strength : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 scroll_text_rect = vec4(0.68, 0.0, 1.0, 0.34);     // x0, y0, x1, y1 in screen UV
+uniform float scroll_text_fade : hint_range(0.01, 0.3) = 0.06;  // edge fade width in screen UV
 uniform float scroll_text_speed : hint_range(0.0, 4.0) = 1.0;
 uniform float scroll_text_first_glyph = 32.0;                    // atlas index of the first letter
 uniform float scroll_text_glyph_count = 30.0;                    // letters/digits/# etc. in the atlas
@@ -118,10 +118,13 @@ void fragment() {
 	float a = clamp(texture(glyph_atlas, glyph_uv).a * ink_gain, 0.0, 1.0);
 
 	float gray = luma(rgb);
-	// Selective saturation: grey-white by default, colour only for bright blue accents and grass.
-	float blue_accent = smoothstep(0.08, 0.25, rgb.b - max(rgb.r, rgb.g * 0.85)) * smoothstep(0.25, 0.5, rgb.b);
-	float grass = smoothstep(0.015, 0.06, rgb.g - max(rgb.r, rgb.b));
-	float sat = max(mix(saturation, accent_saturation, blue_accent), mix(saturation, grass_saturation, grass));
+	// Selective saturation: grey-white by default, colour only for bright cyan/violet/red FX accents and grass.
+	float blue_accent = smoothstep(0.07, 0.22, rgb.b - max(rgb.r, rgb.g * 0.85)) * smoothstep(0.20, 0.45, rgb.b);
+	float violet_accent = smoothstep(0.06, 0.20, (rgb.r + rgb.b) * 0.5 - rgb.g) * smoothstep(0.22, 0.48, rgb.b);
+	float danger_accent = smoothstep(0.08, 0.22, rgb.r - max(rgb.g, rgb.b)) * smoothstep(0.22, 0.45, rgb.r);
+	float grass = smoothstep(0.005, 0.032, rgb.g - max(rgb.r, rgb.b));
+	float fx_mask = max(blue_accent, max(violet_accent, danger_accent));
+	float sat = max(mix(saturation, accent_saturation, fx_mask), mix(saturation, grass_saturation, grass));
 	vec3 col = mix(vec3(gray), rgb, sat) * color_intensity;
 	vec3 ink = 1.0 - exp(-(col * ink_boost * 1.7 + glow * col * 1.2));
 	ink = clamp(ink + ink_floor, 0.0, 1.0);
@@ -152,8 +155,8 @@ void fragment() {
 			vec2 sg = vec2(mod(sidx, atlas_grid.x), floor(sidx / atlas_grid.x));
 			vec2 suv = (sg + clamp(local, inset, vec2(1.0) - inset)) / atlas_grid;
 			float sa = clamp(texture(glyph_atlas, suv).a * ink_gain, 0.0, 1.0);
-			float lum = 0.35 + 0.65 * hash21(sc + 23.0);
-			vec3 tc = vec3(0.50, 0.56, 0.64) * lum * scroll_text_strength * m * on;
+			float lum = 0.45 + 0.55 * hash21(sc + 23.0);
+			vec3 tc = vec3(0.68, 0.72, 0.78) * lum * scroll_text_strength * m * on;
 			ascii = mix(ascii, max(ascii, tc), sa);
 		}
 	}
