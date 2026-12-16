@@ -1364,9 +1364,13 @@ func _animate_kael(delta: float, speed_ratio: float) -> void:
 	var bob_now := absf(sin(walk_phase)) * kk_bob_amp
 	_push_kael_skin(bob_now)
 
-	# The sword is parented to the body node, not the mesh, so it gets the same lean / bob the shader gives the mesh.
+	# The sword follows Kael's right shoulder pitch/splay as well as body lean/bob so it stays in-hand during attacks.
 	if is_instance_valid(sword_pivot):
-		sword_pivot.position = Basis(Vector3.RIGHT, -kk_lean) * KAEL_SWORD_REST_POS + Vector3(0.0, bob_now * KAEL_GLB_SCALE, 0.0)
+		var shoulder_pos := Vector3(0.30, 1.37, -0.17)
+		var hand_off := KAEL_SWORD_REST_POS - shoulder_pos
+		var arm_rot := Basis(Vector3.FORWARD, -kk_splay_b) * Basis(Vector3.RIGHT, kk_pitch_b)
+		var local_sword := shoulder_pos + arm_rot * hand_off
+		sword_pivot.position = Basis(Vector3.RIGHT, -kk_lean) * local_sword + Vector3(0.0, bob_now * KAEL_GLB_SCALE, 0.0)
 
 	# Fallback limb/cloak animation if procedural fallback is active
 	if is_instance_valid(kael_leg_l) and is_instance_valid(kael_leg_r):
