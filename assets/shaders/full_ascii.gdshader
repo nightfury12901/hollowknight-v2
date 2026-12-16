@@ -16,14 +16,24 @@ uniform vec2 cell_px = vec2(6.0, 9.0);
 uniform vec2 atlas_grid = vec2(16.0, 5.0);
 uniform vec2 glyph_texels = vec2(8.0, 12.0);
 uniform float glyph_count = 70.0;
-uniform vec3 background_color : source_color = vec3(0.012, 0.016, 0.026);
+uniform vec3 background_color : source_color = vec3(0.003, 0.004, 0.007); // near-black
 
 uniform float effect_strength : hint_range(0.0, 1.0) = 1.0;
 uniform float brightness : hint_range(-0.5, 0.5) = 0.02;
 uniform float contrast : hint_range(0.5, 2.5) = 1.12;
 uniform float gamma : hint_range(0.4, 2.0) = 1.0;
 uniform float color_intensity : hint_range(0.0, 2.0) = 1.1;
-uniform float saturation : hint_range(0.0, 2.0) = 1.15;
+uniform float saturation : hint_range(0.0, 2.0) = 0.3;          // base: ink is mostly grey-white
+uniform float accent_saturation : hint_range(0.0, 2.0) = 1.15;  // bright blue glints keep their colour
+uniform float grass_saturation : hint_range(0.0, 2.0) = 0.85;   // grass keeps (muted) colour
+uniform vec3 ink_floor : source_color = vec3(0.006, 0.007, 0.01); // minimum ink colour on lit glyphs
+// Dim block of random scrolling letters in the top-right corner (0 = off).
+uniform float scroll_text_strength : hint_range(0.0, 1.0) = 0.3;
+uniform vec4 scroll_text_rect = vec4(0.70, 0.0, 1.0, 0.30);     // x0, y0, x1, y1 in screen UV
+uniform float scroll_text_fade : hint_range(0.01, 0.3) = 0.07;  // edge fade width in screen UV
+uniform float scroll_text_speed : hint_range(0.0, 4.0) = 1.0;
+uniform float scroll_text_first_glyph = 32.0;                    // atlas index of the first letter
+uniform float scroll_text_glyph_count = 30.0;                    // letters/digits/# etc. in the atlas
 uniform float ink_boost : hint_range(0.5, 3.0) = 1.3;
 uniform float ink_gain : hint_range(0.5, 4.0) = 2.4;
 uniform float cell_fill : hint_range(0.0, 1.0) = 0.5;
@@ -40,6 +50,12 @@ const float IDX_DASH = 18.0;       // -
 
 float luma(vec3 c) {
 	return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
 }
 
 void fragment() {
@@ -102,16 +118,45 @@ void fragment() {
 	float a = clamp(texture(glyph_atlas, glyph_uv).a * ink_gain, 0.0, 1.0);
 
 	float gray = luma(rgb);
-	vec3 col = mix(vec3(gray), rgb, saturation) * color_intensity;
+	// Selective saturation: grey-white by default, colour only for bright blue accents and grass.
+	float blue_accent = smoothstep(0.08, 0.25, rgb.b - max(rgb.r, rgb.g * 0.85)) * smoothstep(0.25, 0.5, rgb.b);
+	float grass = smoothstep(0.015, 0.06, rgb.g - max(rgb.r, rgb.b));
+	float sat = max(mix(saturation, accent_saturation, blue_accent), mix(saturation, grass_saturation, grass));
+	vec3 col = mix(vec3(gray), rgb, sat) * color_intensity;
 	vec3 ink = 1.0 - exp(-(col * ink_boost * 1.7 + glow * col * 1.2));
-	ink = clamp(ink + vec3(0.02, 0.03, 0.045), 0.0, 1.0);
+	ink = clamp(ink + ink_floor, 0.0, 1.0);
 
 	// Backing: the smooth source image (no hard per-cell rectangles, so no lattice).
 	vec3 smooth_under = texture(source_texture, UV).rgb;
 	vec3 under = mix(rgb, smooth_under, 0.7);
-	vec3 under_col = mix(vec3(luma(under)), under, saturation) * color_intensity;
+	vec3 under_col = mix(vec3(luma(under)), under, sat) * color_intensity;
 	vec3 fill = under_col * cell_fill * (0.75 + 0.5 * t);
 	vec3 ascii = mix(background_color + fill, ink, a);
+
+	// Dim scrolling letters, top-right, fading out towards every edge of their block.
+	if (scroll_text_strength > 0.001) {
+		vec2 grid = display_size / cell_px;
+		vec2 cuv = (cell + 0.5) / grid;
+		vec2 r0 = scroll_text_rect.xy;
+		vec2 r1 = scroll_text_rect.zw;
+		float f = scroll_text_fade;
+		float m = smoothstep(r0.x, r0.x + f, cuv.x) * (1.0 - smoothstep(r1.x - f * 0.5, r1.x, cuv.x))
+				* smoothstep(r0.y, r0.y + f * 0.5, cuv.y) * (1.0 - smoothstep(r1.y - f, r1.y, cuv.y));
+		if (m > 0.001) {
+			float col_speed = 0.4 + hash21(vec2(cell.x, 3.0)) * 1.6;
+			float row = cell.y + floor(TIME * scroll_text_speed * col_speed * 3.0);
+			vec2 sc = vec2(cell.x, row);
+			float on = step(0.38, hash21(sc * 1.7 + 11.0));
+			float pick = floor(hash21(sc + 5.0) * scroll_text_glyph_count);
+			float sidx = scroll_text_first_glyph + min(pick, scroll_text_glyph_count - 1.0);
+			vec2 sg = vec2(mod(sidx, atlas_grid.x), floor(sidx / atlas_grid.x));
+			vec2 suv = (sg + clamp(local, inset, vec2(1.0) - inset)) / atlas_grid;
+			float sa = clamp(texture(glyph_atlas, suv).a * ink_gain, 0.0, 1.0);
+			float lum = 0.35 + 0.65 * hash21(sc + 23.0);
+			vec3 tc = vec3(0.50, 0.56, 0.64) * lum * scroll_text_strength * m * on;
+			ascii = mix(ascii, max(ascii, tc), sa);
+		}
+	}
 
 	// Soft vignette separates the bright middle ground from the dark foreground and edges.
 	vec2 vuv = UV - vec2(0.5, 0.46);
