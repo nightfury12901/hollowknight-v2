@@ -4,8 +4,8 @@ render_mode cull_back;
 // Weathered stone: tonal variation, masonry courses, and moss that gathers low and in crevices.
 // Used for walls, plinth, gravestones, lanterns, kerb stones and broken pillars.
 
-uniform vec3 base_color : source_color = vec3(0.3, 0.33, 0.4);
-uniform vec3 moss_color : source_color = vec3(0.1, 0.22, 0.14);
+uniform vec3 base_color : source_color = vec3(0.23, 0.26, 0.31);
+uniform vec3 moss_color : source_color = vec3(0.055, 0.09, 0.06);
 uniform float moss_amount : hint_range(0.0, 1.0) = 0.4;
 uniform float noise_scale = 1.6;
 uniform float course_height = 0.0;

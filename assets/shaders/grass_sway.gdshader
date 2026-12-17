@@ -10,8 +10,8 @@ uniform float wind_speed = 1.25;
 uniform vec2 wind_dir = vec2(1.0, 0.35);     // world XZ direction the wind blows towards
 uniform float gust_scale = 0.32;             // spatial size of the gust waves (1 / metres)
 uniform float flutter_strength = 0.035;      // fast per-blade jitter, metres
-uniform float tip_darken = 0.35;             // roots are moderately darker than tips
-uniform float grass_ambient = 0.08;          // subtle floor so distant blades blend with turf without glowing blobs
+uniform float tip_darken = 0.45;             // keep roots shaded while tips remain readable
+uniform float grass_ambient = 0.09;          // preserve muted green blades under low ambient light
 
 varying vec3 blade_col;
 varying float tip;

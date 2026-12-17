@@ -1,5 +1,58 @@
 # CHANGES: Kael procedural animation, glow cut, grey-white ASCII look
 
+## Latest: night sanctuary visual pass (2026-12-17)
+
+This section records the current visual-overhaul pass and supersedes the earlier lighting/grass/ASCII values below.
+The previous “nothing here has been run in Godot” note describes the earlier pass only. During this pass the Godot
+4.8 editor window was present, but the screenshot bridge returned the Codex desktop rather than the game view. No
+before/after game screenshots were captured and this pass is not visually verified. `git diff --check` completed cleanly.
+
+### Implemented
+
+1. **Night lighting and shadows:** background/fog `#020306`, fog density `0.03`, ambient `#2a3340` at `0.16`, moon
+   `#a9b8d8` at `2.2` with rotation `(-34, -52, 0)`, max shadow distance `60`, blur `0.15`, and local warm fill
+   `0.9` / range `4.5`. Cyan fill is now `#8494b0` at `0.2`. Glow is intensity `0.12`, bloom `0`, strength `0.8`,
+   threshold `1.5`. Kael rim light is `0.35` / range `3.2`, and blade light is `0.35` / range `2.5`.
+   Compatibility directional shadows use 4096 resolution and filter quality 2. Soft ground pools
+   were added under trees and the hall.
+2. **Palette and grass:** ground and stone shader defaults were darkened; tree tint is `#1d2f26`; lantern/window
+   emission is `0.8`; crystal lights are subdued and the sentinel purple light is `0.3`. Grass now uses one MultiMesh
+   with an exported `grass_blade_count` target of `50000`, 2–4 blades per tuft, 0.35–0.7 height, noise clumping,
+   brighter muted-green instance colours, clear path/arena/hall zones, and shorter path-edge blades. Wind stays enabled;
+   `tip_darken` is `0.45` and `grass_ambient` is `0.09` so blades remain visible under low ambient light.
+3. **ASCII treatment:** default is FINE at 120 rows. Each preset has color intensity `1.0` and cell fill `0.75`.
+   Shader defaults are saturation `0.35`, accent saturation `1.0`, grass saturation `0.55`, background
+   `(0.004, 0.005, 0.008)`, ink floor `(0.004, 0.005, 0.007)`, vignette `0.5`, grass glyph mask `0.35`, and dark
+   glyph threshold `0.12`. Glyph coverage falls away in dark zones; grass coverage is reduced. Scrolling text is
+   enabled at `0.045`, restricted to sparse columns and rare cells in dark pixels rather than a fixed corner block.
+   Film grain defaults to `0.002`.
+4. **HUD:** panel is 300×116 at 60% opacity with 12 px labels and slim health/target/XP bars. Skill cooldowns are
+   only listed while active. Bottom messages fade after two seconds.
+
+### Files touched in this pass
+
+- `assets/shaders/full_ascii.gdshader`
+- `assets/shaders/grass_sway.gdshader`
+- `assets/shaders/sanctuary_ground.gdshader`
+- `assets/shaders/weathered_stone.gdshader`
+- `assets/shaders/shadow_pool.gdshader` (new)
+- `project.godot`
+- `scripts/visual_prototype/pixel_ascii_game.gd`
+- `CHANGES.md`
+
+The Kael skin shader and camera constants were not edited in this pass. Gameplay, attacks, aiming, cooldown rules,
+and collision code were not intentionally changed. The grass cap/placement, shader compilation, lighting balance,
+and HUD layout still need in-game confirmation. No files were committed or pushed.
+
+### Follow-up from the first in-game preview
+
+The first preview showed a full-screen dotted glyph field and nearly invisible grass. The dots came from applying the
+scrolling-text overlay to every dark screen cell (the dark night background covers most of the frame). Its strength is
+now `0.045`, with scrolling limited to about 1.5% of columns and 4% of cells in those columns. Grain was lowered from
+`0.012` to `0.002`. Ground shader colours were raised to turf dark `(0.025, 0.04, 0.032)`, turf light
+`(0.08, 0.12, 0.085)`, moss `(0.045, 0.075, 0.047)`, and `ground_dim=0.1`; grass instance greens were raised and
+emission increased from `0.04` to `0.09`, to retain the night palette while making the turf visible.
+
 ## Follow-up: character and lighting retune
 
 The latest prototype changes disable vertex-level limb deformation for the unrigged GLB and return locomotion to a

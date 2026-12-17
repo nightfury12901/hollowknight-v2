@@ -6,12 +6,12 @@ render_mode cull_back;
 // Path and arena constants match _path_x() and the arena centre in pixel_ascii_game.gd.
 
 // Ground palette: readable mossy sanctuary turf + dark earth path + stone arena.
-uniform vec3 turf_dark : source_color = vec3(0.045, 0.085, 0.065);
-uniform vec3 turf_light : source_color = vec3(0.11, 0.19, 0.125);
-uniform vec3 moss_tint : source_color = vec3(0.075, 0.145, 0.095);
-uniform vec3 earth : source_color = vec3(0.11, 0.10, 0.085);
-uniform vec3 flagstone : source_color = vec3(0.16, 0.18, 0.22);
-uniform float ground_dim : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 turf_dark : source_color = vec3(0.025, 0.04, 0.032);
+uniform vec3 turf_light : source_color = vec3(0.08, 0.12, 0.085);
+uniform vec3 moss_tint : source_color = vec3(0.045, 0.075, 0.047);
+uniform vec3 earth : source_color = vec3(0.05, 0.046, 0.04);
+uniform vec3 flagstone : source_color = vec3(0.12, 0.14, 0.16);
+uniform float ground_dim : hint_range(0.0, 1.0) = 0.1;
 uniform vec2 arena_center = vec2(3.0, -5.0);
 uniform float arena_radius = 5.4;
 
@@ -63,7 +63,7 @@ void fragment() {
 	col *= 0.62 + 0.8 * smoothstep(0.25, 0.85, fine);
 	// Sparse pale-green tufts catch the light, like the reference's yellow-green highlights.
 	float tuft = smoothstep(0.74, 0.9, fbm(p * 0.9 + 40.0)) * smoothstep(0.45, 0.8, blade_b);
-	col = mix(col, vec3(0.09, 0.11, 0.09), tuft * 0.4);
+	col = mix(col, vec3(0.035, 0.048, 0.036), tuft * 0.28);
 
 	// Worn earth along the winding path from the gate to the hall steps.
 	float path_x = sin(p.y * 0.22) * 0.9;

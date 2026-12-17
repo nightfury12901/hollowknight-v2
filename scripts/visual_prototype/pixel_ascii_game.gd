@@ -76,15 +76,15 @@ class HudBar extends Control:
 @export_group("Kael Walk / Stride")
 @export var kael_stride_base_speed := 6.2 ## stride phase speed (rad/s) when barely moving
 @export var kael_stride_speed_per_run := 6.5 ## extra phase speed per unit of speed ratio (sprint = ~1.45)
-@export var kael_leg_swing_walk := 0.55 ## hip swing amplitude, walking
-@export var kael_leg_swing_run := 0.95 ## hip swing amplitude, sprinting (Shift / dodge)
-@export var kael_arm_swing_walk := 0.45 ## arm swing amplitude, walking (opposite to the legs)
-@export var kael_arm_swing_run := 0.80 ## arm swing amplitude, sprinting
-@export var kael_foot_lift := 0.035 ## foot lift while stepping (model units)
+@export var kael_leg_swing_walk := 0.6 ## hip swing amplitude, walking
+@export var kael_leg_swing_run := 1.0 ## hip swing amplitude, sprinting (Shift / dodge)
+@export var kael_arm_swing_walk := 0.5 ## arm swing amplitude, walking (opposite to the legs)
+@export var kael_arm_swing_run := 0.85 ## arm swing amplitude, sprinting
+@export var kael_foot_lift := 0.05 ## foot lift while stepping (model units)
 @export var kael_sprint_lean := 0.16 ## forward lean at full sprint
 @export var kael_walk_lean := 0.03 ## forward lean while walking
-@export var kael_bob_height := 0.018 ## up/down bob amplitude (model units)
-@export var kael_breath_amount := 0.012 ## idle breathing (chest scale)
+@export var kael_bob_height := 0.012 ## up/down bob amplitude (model units)
+@export var kael_breath_amount := 0.014 ## idle breathing (chest scale)
 @export_group("Kael Cloak")
 @export var kael_cloak_trail := 0.10 ## how far the hem trails behind the motion (model units)
 @export var kael_cloak_flutter := 0.012 ## hem flutter while moving
@@ -102,17 +102,26 @@ class HudBar extends Control:
 @export_group("Kael Skin Pivots (mesh space, model is 1.0 tall, faces +Z)")
 @export var kael_center_x := 0.01 ## body centre line, legs split here
 @export var kael_hip_height := 0.33
-@export var kael_hip_z := 0.07
+@export var kael_hip_z := 0.10
 @export var kael_shoulder_height := 0.74
 @export var kael_shoulder_x := 0.17
 @export var kael_shoulder_z := 0.09
 @export var kael_arm_split_x := 0.15 ## |x - centre| beyond which vertices count as arm
 @export var kael_cloak_top := 0.55 ## cloak weight fades to nothing at this height
 @export_group("Kael Glow")
-@export var kael_rim_light_energy := 0.95
-@export var kael_rim_light_range := 3.8
-@export var kael_blade_light_energy := 0.52
-@export var kael_blade_light_range := 2.8
+@export var kael_rim_light_energy := 0.35
+@export var kael_rim_light_range := 3.2
+@export var kael_blade_light_energy := 0.35
+@export var kael_blade_light_range := 2.5
+@export_group("Night Sanctuary Lighting")
+@export var night_ambient_energy := 0.16
+@export var moonlight_energy := 2.2
+@export var moonlight_shadow_distance := 60.0
+@export var lantern_energy := 0.9
+@export var lantern_range := 4.5
+@export var glow_intensity := 0.12
+@export var glow_threshold := 1.5
+@export var grass_blade_count := 50000
 @export_group("")
 
 const RENDER_SIZE := Vector2i(960, 540)
@@ -324,6 +333,7 @@ var xp_bar: HudBar
 var cooldown_label: Label
 var death_fade: ColorRect
 var hurt_overlay: ColorRect
+var message_timer := 0.0
 
 func _ready() -> void:
 	randomize()
@@ -345,12 +355,12 @@ func _ready() -> void:
 	set_physics_process(true)
 
 const ASCII_PRESETS: Array[Dictionary] = [
-	{"name": "SANCTUARY", "rows": 84, "contrast": 1.12, "brightness": 0.02, "gamma": 1.0, "color_intensity": 1.1, "cell_fill": 0.5, "edge_strength": 1.0, "effect_strength": 1.0},
-	{"name": "COARSE", "rows": 52, "contrast": 1.3, "brightness": 0.04, "gamma": 0.9, "color_intensity": 1.15, "cell_fill": 0.45, "edge_strength": 1.2, "effect_strength": 1.0},
-	{"name": "FINE", "rows": 120, "contrast": 1.1, "brightness": 0.02, "gamma": 1.0, "color_intensity": 1.1, "cell_fill": 0.6, "edge_strength": 0.8, "effect_strength": 1.0},
-	{"name": "PIXEL ONLY", "rows": 84, "contrast": 1.0, "brightness": 0.0, "gamma": 1.0, "color_intensity": 1.0, "cell_fill": 0.5, "edge_strength": 1.0, "effect_strength": 0.0},
+	{"name": "SANCTUARY", "rows": 120, "contrast": 1.12, "brightness": 0.0, "gamma": 1.0, "color_intensity": 1.0, "cell_fill": 0.75, "edge_strength": 1.0, "effect_strength": 1.0},
+	{"name": "COARSE", "rows": 52, "contrast": 1.3, "brightness": 0.0, "gamma": 0.9, "color_intensity": 1.0, "cell_fill": 0.75, "edge_strength": 1.2, "effect_strength": 1.0},
+	{"name": "FINE", "rows": 120, "contrast": 1.1, "brightness": 0.0, "gamma": 1.0, "color_intensity": 1.0, "cell_fill": 0.75, "edge_strength": 0.8, "effect_strength": 1.0},
+	{"name": "PIXEL ONLY", "rows": 120, "contrast": 1.0, "brightness": 0.0, "gamma": 1.0, "color_intensity": 1.0, "cell_fill": 0.75, "edge_strength": 1.0, "effect_strength": 0.0},
 ]
-var ascii_rows := 84
+var ascii_rows := 120
 
 func apply_ascii_preset(index: int, announce: bool = true) -> void:
 	if ascii_material == null:
@@ -407,9 +417,11 @@ func _build_render_pipeline() -> void:
 	shader_material.set_shader_parameter("atlas_grid", Vector2(16.0, 5.0))
 	shader_material.set_shader_parameter("glyph_count", 70.0)
 	shader_material.set_shader_parameter("glyph_texels", Vector2(8.0, 12.0))
+	shader_material.set_shader_parameter("scroll_text_strength", 0.045)
 	display.material = shader_material
 	ascii_material = shader_material
 	add_child(display)
+	apply_ascii_preset(2, false)
 	get_viewport().size_changed.connect(_update_ascii_grid)
 	_update_ascii_grid()
 
@@ -421,6 +433,7 @@ func _build_world() -> void:
 	_build_ground()
 	_build_architecture()
 	_build_vegetation()
+	_build_shadow_pools()
 	_build_path_dressing()
 	_build_fireflies()
 	_build_crystals()
@@ -449,43 +462,45 @@ func _build_lighting() -> void:
 	var environment := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("#0a1322")
+	env.background_color = Color("#020306")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#566a8e")
-	env.ambient_light_energy = 0.62
+	env.ambient_light_color = Color("#2a3340")
+	env.ambient_light_energy = night_ambient_energy
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
-	env.fog_light_color = Color("#0a1322")
-	env.fog_density = 0.022
+	env.fog_light_color = Color("#020306")
+	env.fog_density = 0.03
 	env.glow_enabled = true
-	env.glow_intensity = 0.45
-	env.glow_strength = 0.9
-	env.glow_bloom = 0.06
+	env.glow_intensity = glow_intensity
+	env.glow_strength = 0.8
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = glow_threshold
 	environment.environment = env
 	world_root.add_child(environment)
 
 	var moonlight := DirectionalLight3D.new()
 	moonlight.name = "Moonlight"
-	moonlight.rotation_degrees = Vector3(-46.0, -38.0, 0.0)
-	moonlight.light_color = Color("#b7c6f0")
-	moonlight.light_energy = 1.35
+	moonlight.rotation_degrees = Vector3(-34.0, -52.0, 0.0)
+	moonlight.light_color = Color("#a9b8d8")
+	moonlight.light_energy = moonlight_energy
 	moonlight.shadow_enabled = true
-	moonlight.directional_shadow_max_distance = 38.0
+	moonlight.directional_shadow_max_distance = moonlight_shadow_distance
+	moonlight.shadow_blur = 0.15
 	world_root.add_child(moonlight)
 
 	# Warm amber fill near the combat area and cold cyan sanctuary glow.
 	var amber := OmniLight3D.new()
 	amber.name = "AmberBrazier"
 	amber.light_color = Color("#ffb060")
-	amber.light_energy = 1.15
-	amber.omni_range = 8.5
+	amber.light_energy = 0.9
+	amber.omni_range = 4.5
 	amber.position = Vector3(3.0, 2.5, -5.0)
 	world_root.add_child(amber)
 	var cyan := OmniLight3D.new()
 	cyan.name = "SanctuaryGlow"
-	cyan.light_color = Color("#5fd8ff")
-	cyan.light_energy = 1.0
-	cyan.omni_range = 9.5
+	cyan.light_color = Color("#8494b0")
+	cyan.light_energy = 0.2
+	cyan.omni_range = 6.0
 	cyan.position = Vector3(-9.0, 3.5, -5.0)
 	world_root.add_child(cyan)
 
@@ -593,9 +608,11 @@ func _add_roof(center: Vector3, width_x: float, depth_z: float, rise: float, mat
 	roof.rotation.y = PI * 0.5
 	world_root.add_child(roof)
 
-func _build_lantern(position: Vector3, energy: float = 1.5) -> void:
+func _build_lantern(position: Vector3, energy: float = -1.0) -> void:
+	if energy < 0.0:
+		energy = lantern_energy
 	var stone := _stone(Color("#3a404e"), 0.3, 0.0, 3.0)
-	var glow := _mat(Color("#ffb347"), 0.4, 0.0, Color("#ffa030"), 3.2)
+	var glow := _mat(Color("#ffb060"), 0.4, 0.0, Color("#ff9a4a"), 0.8)
 	_add_box(world_root, Vector3(0.55, 0.28, 0.55), position + Vector3(0.0, 0.14, 0.0), stone)
 	_add_cylinder(world_root, 0.12, 0.85, position + Vector3(0.0, 0.7, 0.0), stone)
 	_add_box(world_root, Vector3(0.5, 0.12, 0.5), position + Vector3(0.0, 1.18, 0.0), stone, false)
@@ -610,7 +627,7 @@ func _build_lantern(position: Vector3, energy: float = 1.5) -> void:
 	var light := OmniLight3D.new()
 	light.light_color = Color("#ffae50")
 	light.light_energy = energy
-	light.omni_range = 6.5
+	light.omni_range = lantern_range
 	light.position = position + Vector3(0.0, 1.5, 0.0)
 	world_root.add_child(light)
 
@@ -630,11 +647,11 @@ func _build_gravestone(position: Vector3, yaw: float, height: float) -> void:
 	patch.name = "Moss"
 
 func _build_architecture() -> void:
-	var wall := _stone(Color("#384052"), 0.42, 0.62, 1.2)
+	var wall := _stone(Color("#3a4250"), 0.42, 0.62, 1.2)
 	var wood := _mat(Color("#333138"), 0.9)
-	var slate := _roof_material(Color("#1d2336"), Color("#5c6882"))
-	var ridge := _mat(Color("#8d99b3"), 0.72)
-	var window_glow := _mat(Color("#ffb04a"), 0.5, 0.0, Color("#ff9a2e"), 1.6)
+	var slate := _roof_material(Color("#11171c"), Color("#273038"))
+	var ridge := _mat(Color("#414a56"), 0.72)
+	var window_glow := _mat(Color("#ffb060"), 0.5, 0.0, Color("#ff9a4a"), 0.8)
 	var hall_z := -18.0
 	# Hall: raised plinth, steps, walls with lit windows, wooden pillars, tiered tile roofs.
 	_add_box(world_root, Vector3(18.0, 0.5, 10.0), Vector3(0.0, 0.25, hall_z), _stone(Color("#444d60"), 0.35, 0.25))
@@ -651,8 +668,8 @@ func _build_architecture() -> void:
 		_add_box(world_root, Vector3(1.4, 1.6, 0.1), Vector3(window_x, 2.6, hall_z - 4.05), window_glow, false)
 	var hall_light := OmniLight3D.new()
 	hall_light.light_color = Color("#ff9d45")
-	hall_light.light_energy = 2.0
-	hall_light.omni_range = 12.0
+	hall_light.light_energy = 0.45
+	hall_light.omni_range = 7.0
 	hall_light.position = Vector3(0.0, 2.4, hall_z + 1.0)
 	world_root.add_child(hall_light)
 	_add_roof(Vector3(0.0, 3.9, hall_z), 20.0, 11.5, 2.3, slate)
@@ -680,6 +697,27 @@ func _build_architecture() -> void:
 	_add_box(world_root, Vector3(0.8, 1.1, 50.0), Vector3(-25.0, 0.55, 0.0), edge)
 	_add_box(world_root, Vector3(0.8, 1.1, 50.0), Vector3(25.0, 0.55, 0.0), edge)
 	_add_box(world_root, Vector3(50.0, 1.1, 0.8), Vector3(0.0, 0.55, -25.0), edge)
+
+func _build_shadow_pools() -> void:
+	# Soft, broad ground contact pools under the tree line and old stonework.
+	var material := ShaderMaterial.new()
+	material.shader = load("res://assets/shaders/shadow_pool.gdshader") as Shader
+	for entry in [
+		[Vector3(-10.5, 0.012, -5.0), Vector2(8.5, 7.0)],
+		[Vector3(-17.0, 0.012, 8.0), Vector2(7.0, 6.0)],
+		[Vector3(16.0, 0.012, 12.0), Vector2(7.5, 6.5)],
+		[Vector3(17.5, 0.012, -9.0), Vector2(7.0, 6.0)],
+		[Vector3(0.0, 0.012, -18.0), Vector2(22.0, 13.0)],
+	]:
+		var pool := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = entry[1]
+		pool.mesh = quad
+		pool.material_override = material
+		pool.position = entry[0]
+		pool.rotation_degrees.x = -90.0
+		pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		world_root.add_child(pool)
 
 func _add_cylinder(parent: Node3D, radius: float, height: float, position: Vector3, material: Material) -> void:
 	var body := StaticBody3D.new()
@@ -759,12 +797,11 @@ func _build_tree(position: Vector3, canopy_radius: float, tint: Color, seed_valu
 	leaves.name = "TreeLeaves"
 	leaves.multimesh = multimesh
 	leaves.material_override = leaf_material
-	leaves.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	leaves.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	world_root.add_child(leaves)
 
 func _build_vegetation() -> void:
-	# Grass blades flanking the stone path, gravestones, tree roots, and courtyard edges,
-	# blending cleanly with the mossy ground shader while keeping the path & inner arena clear.
+	# One muted MultiMesh carpet across the field, with open path, arena, and hall approach.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 21
 	var patch_noise := FastNoiseLite.new()
@@ -775,15 +812,10 @@ func _build_vegetation() -> void:
 	# Wind-swaying blades: colour is passed per instance as MultiMesh custom data (see grass_sway.gdshader).
 	var grass_material := ShaderMaterial.new()
 	grass_material.shader = load("res://assets/shaders/grass_sway.gdshader") as Shader
-	var anchors: Array[Vector3] = [
-		Vector3(-2.6, 0.0, 6.2), Vector3(2.8, 0.0, 6.0), Vector3(-3.2, 0.0, 2.2), Vector3(3.2, 0.0, 1.8),
-		Vector3(-6.5, 0.0, 3.0), Vector3(8.6, 0.0, 5.2), Vector3(-8.3, 0.0, -9.8), Vector3(-10.5, 0.0, -5.0),
-		Vector3(7.4, 0.0, -9.0), Vector3(-13.0, 0.0, 1.0), Vector3(12.5, 0.0, -2.0), Vector3(1.0, 0.0, 14.5),
-	]
 	var transforms: Array[Transform3D] = []
 	var colors: Array[Color] = []
 	var attempts := 0
-	while transforms.size() < 3600 and attempts < 40000:
+	while transforms.size() < grass_blade_count and attempts < 50000:
 		attempts += 1
 		var x := rng.randf_range(-23.0, 23.0)
 		var z := rng.randf_range(-23.0, 23.0)
@@ -793,33 +825,28 @@ func _build_vegetation() -> void:
 			continue
 		if z < -12.0 and absf(x) < 9.5:
 			continue
-		var near_anchor := false
-		for anchor in anchors:
-			if Vector2(x - anchor.x, z - anchor.z).length() < 3.0:
-				near_anchor = true
-				break
-		var near_path := z > -11.5 and z < 14.5 and absf(x - _path_x(z)) < 11.5
 		var at_edge := absf(x) > 18.5 or z > 17.5 or z < -20.5
-		if not near_anchor and not near_path and not at_edge:
+		# Broad coverage clumped by noise, with clear path, arena, and hall zones above.
+		if patch_noise.get_noise_2d(x, z) < -0.38:
 			continue
-		if patch_noise.get_noise_2d(x, z) < -0.22 and not near_anchor:
-			continue
-		var height := rng.randf_range(0.38, 0.78)
+		var height := rng.randf_range(0.35, 0.7)
+		if z > -12.5 and z < 15.0 and absf(x - _path_x(z)) < 2.6:
+			height = rng.randf_range(0.35, 0.46)
 		if at_edge:
-			height *= 1.2
-		var tuft := rng.randi_range(3, 5)
+			height = rng.randf_range(0.48, 0.7)
+		var tuft := rng.randi_range(2, 4)
 		for blade_index in range(tuft):
 			var bx := x + rng.randf_range(-0.15, 0.15)
 			var bz := z + rng.randf_range(-0.15, 0.15)
 			var h := height * rng.randf_range(0.75, 1.15)
-			var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)) * Basis(Vector3.RIGHT, rng.randf_range(-0.48, 0.48))
+			var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)) * Basis(Vector3.RIGHT, rng.randf_range(-0.5, 0.5))
 			basis = basis.scaled(Vector3(rng.randf_range(0.9, 1.3), h, 1.0))
 			transforms.append(Transform3D(basis, Vector3(bx, h * 0.5, bz)))
 			var tone := rng.randf_range(0.85, 1.2)
 			if rng.randf() < 0.22:
-				colors.append(Color(0.32 * tone, 0.50 * tone, 0.22 * tone))
+				colors.append(Color(0.24 * tone, 0.38 * tone, 0.17 * tone))
 			else:
-				colors.append(Color(0.18 * tone, rng.randf_range(0.38, 0.52) * tone, 0.20 * tone))
+				colors.append(Color(0.15 * tone, rng.randf_range(0.27, 0.36) * tone, 0.13 * tone))
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_custom_data = true
@@ -836,10 +863,10 @@ func _build_vegetation() -> void:
 	world_root.add_child(grass)
 
 	# Landmark teal tree beside the path, darker trees framing the edges.
-	_build_tree(Vector3(-10.5, 0.0, -5.0), 3.6, Color("#56b8b0"), 3)
-	_build_tree(Vector3(-17.0, 0.0, 8.0), 3.0, Color("#2f6870"), 5)
-	_build_tree(Vector3(16.0, 0.0, 12.0), 3.2, Color("#2f6870"), 9)
-	_build_tree(Vector3(17.5, 0.0, -9.0), 3.0, Color("#357678"), 11)
+	_build_tree(Vector3(-10.5, 0.0, -5.0), 3.6, Color("#1d2f26"), 3)
+	_build_tree(Vector3(-17.0, 0.0, 8.0), 3.0, Color("#1d2f26"), 5)
+	_build_tree(Vector3(16.0, 0.0, 12.0), 3.2, Color("#1d2f26"), 9)
+	_build_tree(Vector3(17.5, 0.0, -9.0), 3.0, Color("#1d2f26"), 11)
 
 
 func _build_path_dressing() -> void:
@@ -915,9 +942,9 @@ func _build_crystals() -> void:
 		world_root.add_child(crystal)
 		var light := OmniLight3D.new()
 		light.position = position
-		light.light_color = Color("#50d8ff")
-		light.light_energy = 0.4
-		light.omni_range = 5.0
+		light.light_color = Color("#69778f")
+		light.light_energy = 0.12
+		light.omni_range = 3.0
 		world_root.add_child(light)
 
 func _box(parent: Node3D, size: Vector3, position: Vector3, material: Material, rotation_deg: Vector3 = Vector3.ZERO) -> MeshInstance3D:
@@ -1062,6 +1089,32 @@ func _build_player() -> void:
 	kael_visual.position = Vector3(0.0, -0.90, 0.0)
 	player.add_child(kael_visual)
 
+	# Soft contact shadow under the feet: without it a character on dark ground reads as hovering.
+	var shadow_grad := Gradient.new()
+	shadow_grad.set_color(0, Color(0.0, 0.0, 0.0, 0.75))
+	shadow_grad.set_color(1, Color(0.0, 0.0, 0.0, 0.0))
+	var shadow_tex := GradientTexture2D.new()
+	shadow_tex.gradient = shadow_grad
+	shadow_tex.fill = GradientTexture2D.FILL_RADIAL
+	shadow_tex.fill_from = Vector2(0.5, 0.5)
+	shadow_tex.fill_to = Vector2(0.5, 0.0)
+	shadow_tex.width = 64
+	shadow_tex.height = 64
+	var shadow_mat := StandardMaterial3D.new()
+	shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shadow_mat.albedo_texture = shadow_tex
+	shadow_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var shadow_plane := PlaneMesh.new()
+	shadow_plane.size = Vector2(1.5, 1.5)
+	var kael_shadow := MeshInstance3D.new()
+	kael_shadow.name = "KaelContactShadow"
+	kael_shadow.mesh = shadow_plane
+	kael_shadow.material_override = shadow_mat
+	kael_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	kael_shadow.position = Vector3(0.0, -0.885, 0.0)
+	player.add_child(kael_shadow)
+
 	kael_body = Node3D.new()
 	kael_body.name = "KaelBody"
 	kael_visual.add_child(kael_body)
@@ -1189,24 +1242,24 @@ func _animate_kael(delta: float, speed_ratio: float) -> void:
 	var trail_k := 1.0 - exp(-delta * kael_trail_ease_rate)
 
 	# Clean whole-body locomotion + subtle cloak-hem wind flutter (no aggressive mesh-slicing on unrigged GLB).
-	var target_y := absf(sin(walk_phase)) * 0.065 * gait if moving else 0.0
-	var target_rx := -0.14 * minf(run, 1.25) if moving else 0.0
-	var target_ry := cos(walk_phase) * 0.07 * gait if moving else 0.0
-	var target_rz := sin(walk_phase) * 0.055 * gait if moving else sin(kael_time * 1.4) * 0.014
+	var target_y := 0.0 # vertical bob now comes from the planted-foot bob in the skin shader (see bob_now below)
+	var target_rx := -0.12 * minf(run, 1.25) if moving else 0.0
+	var target_ry := cos(walk_phase) * 0.05 * gait if moving else 0.0
+	var target_rz := sin(walk_phase) * 0.03 * gait if moving else sin(kael_time * 1.4) * 0.014
 	var target_scale := Vector3.ONE
 	var sw_rx := -0.26 + (sin(walk_phase) * 0.08 * gait if moving else sin(kael_time * 2.0) * 0.025)
 	var sw_rz := 0.0
 
-	var leg_t := 0.0
-	var arm_t := 0.0
-	var lift_t := 0.0
-	var bob_t := 0.0
-	var lean_t := 0.0
-	var breath_t := 0.0
+	# Real limb motion: the skin shader swings the legs from the hips and the arms from the shoulders.
+	var leg_t := lerpf(kael_leg_swing_walk, kael_leg_swing_run, sprint) * gait if moving else 0.0
+	var arm_t := lerpf(kael_arm_swing_walk, kael_arm_swing_run, sprint) * gait if moving else 0.0
+	var lift_t := kael_foot_lift * (1.0 + 0.6 * sprint) * gait if moving else 0.0
+	var bob_t := kael_bob_height * (1.0 + 0.6 * sprint) * gait if moving else 0.0
+	var breath_t := 0.0 if moving else kael_breath_amount
 	var flutter_t := 0.008 if moving else 0.004
 	var sway_t := 0.008 * gait if moving else 0.0
-	var scale_a_t := 0.0
-	var scale_b_t := 0.0
+	var scale_a_t := 1.0 # off-hand arm swings freely
+	var scale_b_t := 0.25 # sword arm mostly stays with the sword (the sword is not skinned to the arm)
 	var pitch_a_t := 0.0
 	var pitch_b_t := 0.0
 	var splay_a_t := 0.0
@@ -1338,30 +1391,34 @@ func _animate_kael(delta: float, speed_ratio: float) -> void:
 			sword_pivot.rotation.y = lerpf(sword_pivot.rotation.y, 0.14, ease_k)
 
 	# --- Ease subtle hem motion and push to skin shader (no limb warping) ---
-	kk_leg = 0.0
-	kk_arm = 0.0
-	kk_lift = 0.0
-	kk_bob_amp = 0.0
-	kk_lean = 0.0
-	kk_breath = 0.0
+	kk_leg = lerpf(kk_leg, leg_t, pose_k)
+	kk_arm = lerpf(kk_arm, arm_t, pose_k)
+	kk_lift = lerpf(kk_lift, lift_t, pose_k)
+	kk_bob_amp = lerpf(kk_bob_amp, bob_t, pose_k)
+	kk_lean = 0.0 # lean is applied to kael_body (feet-pivoted) so the sword follows it
+	kk_breath = lerpf(kk_breath, breath_t, pose_k)
 	kk_flutter = lerpf(kk_flutter, flutter_t, trail_k)
 	kk_sway = lerpf(kk_sway, sway_t, trail_k)
-	kk_arm_scale_a = 0.0
-	kk_arm_scale_b = 0.0
-	kk_pitch_a = 0.0
-	kk_pitch_b = 0.0
-	kk_splay_a = 0.0
-	kk_splay_b = 0.0
+	kk_arm_scale_a = lerpf(kk_arm_scale_a, scale_a_t, action_k)
+	kk_arm_scale_b = lerpf(kk_arm_scale_b, scale_b_t, action_k)
+	kk_pitch_a = lerpf(kk_pitch_a, pitch_a_t, action_k)
+	kk_pitch_b = lerpf(kk_pitch_b, pitch_b_t, action_k)
+	kk_splay_a = lerpf(kk_splay_a, splay_a_t, action_k)
+	kk_splay_b = lerpf(kk_splay_b, splay_b_t, action_k)
 	var trail_t := Vector2.ZERO
 	if is_instance_valid(player):
 		var lv: Vector3 = player.global_transform.basis.inverse() * Vector3(player.velocity.x, 0.0, player.velocity.z)
 		var mv := Vector2(-lv.x, -lv.z) / PLAYER_SPEED
 		trail_t = -mv.limit_length(1.2) * (kael_cloak_trail * 0.45)
 	kk_trail = kk_trail.lerp(trail_t, trail_k)
-	_push_kael_skin(0.0)
+	# Planted-foot bob: when the legs spread the hips sink so the feet stay on the ground; a small bounce on top.
+	var spread := kk_leg * absf(sin(walk_phase))
+	var bob_now := -kael_hip_height * (1.0 - cos(spread)) * lerpf(0.2, 0.45, sprint) + kk_bob_amp * absf(cos(walk_phase))
+	_push_kael_skin(bob_now)
 
 	if is_instance_valid(sword_pivot):
-		sword_pivot.position = KAEL_SWORD_REST_POS
+		# The sword is not part of the skinned mesh, so it gets the same bob (model units -> world units).
+		sword_pivot.position = KAEL_SWORD_REST_POS + Vector3(0.0, bob_now * KAEL_GLB_SCALE, 0.0)
 
 	# Fallback limb/cloak animation if procedural fallback is active
 	if is_instance_valid(kael_leg_l) and is_instance_valid(kael_leg_r):
@@ -1456,9 +1513,9 @@ func _build_enemy() -> void:
 		(eye.mesh as SphereMesh).radius = 0.05
 		(eye.mesh as SphereMesh).height = 0.1
 	var glow := OmniLight3D.new()
-	glow.light_color = Color("#b050ff")
-	glow.light_energy = 1.2
-	glow.omni_range = 5.0
+	glow.light_color = Color("#755b88")
+	glow.light_energy = 0.3
+	glow.omni_range = 3.0
 	glow.position = Vector3(0.0, 0.8, -0.5)
 	enemy.add_child(glow)
 	world_root.add_child(enemy)
@@ -1474,34 +1531,34 @@ func _build_camera() -> void:
 func _build_hud() -> void:
 	var panel := ColorRect.new()
 	panel.position = Vector2(14.0, 14.0)
-	panel.size = Vector2(370.0, 186.0)
-	panel.color = Color(0.015, 0.02, 0.035, 0.54)
+	panel.size = Vector2(300.0, 116.0)
+	panel.color = Color(0.015, 0.02, 0.035, 0.6)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(panel)
 	hud_label = Label.new()
-	hud_label.position = Vector2(25.0, 20.0)
-	hud_label.size = Vector2(350.0, 60.0)
+	hud_label.position = Vector2(22.0, 20.0)
+	hud_label.size = Vector2(280.0, 42.0)
 	hud_label.add_theme_color_override("font_color", Color("#d9d9e8"))
-	hud_label.add_theme_font_size_override("font_size", 14)
+	hud_label.add_theme_font_size_override("font_size", 12)
 	hud_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hud_label)
-	health_bar = _make_hud_bar(Vector2(25.0, 96.0), Vector2(330.0, 10.0), Color("#a94760"))
+	health_bar = _make_hud_bar(Vector2(22.0, 64.0), Vector2(276.0, 8.0), Color("#a94760"))
 	health_bar.max_value = 100.0
 	health_bar.value = player_health
 	add_child(health_bar)
-	enemy_health_bar = _make_hud_bar(Vector2(25.0, 116.0), Vector2(330.0, 8.0), Color("#8b4aa4"))
+	enemy_health_bar = _make_hud_bar(Vector2(22.0, 78.0), Vector2(276.0, 6.0), Color("#8b4aa4"))
 	enemy_health_bar.max_value = ENEMY_MAX_HEALTH
 	enemy_health_bar.value = enemy_health
 	add_child(enemy_health_bar)
-	xp_bar = _make_hud_bar(Vector2(25.0, 132.0), Vector2(330.0, 6.0), Color("#d9a441"))
+	xp_bar = _make_hud_bar(Vector2(22.0, 90.0), Vector2(276.0, 4.0), Color("#d9a441"))
 	xp_bar.max_value = float(_xp_needed())
 	xp_bar.value = float(xp)
 	add_child(xp_bar)
 	cooldown_label = Label.new()
-	cooldown_label.position = Vector2(25.0, 142.0)
-	cooldown_label.size = Vector2(350.0, 34.0)
+	cooldown_label.position = Vector2(22.0, 98.0)
+	cooldown_label.size = Vector2(276.0, 16.0)
 	cooldown_label.add_theme_color_override("font_color", Color("#9aa3c4"))
-	cooldown_label.add_theme_font_size_override("font_size", 11)
+	cooldown_label.add_theme_font_size_override("font_size", 9)
 	cooldown_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(cooldown_label)
 	floater_layer = FloaterLayer.new()
@@ -1520,7 +1577,7 @@ func _build_hud() -> void:
 	message_label.offset_right = -18.0
 	message_label.offset_bottom = -10.0
 	message_label.add_theme_color_override("font_color", Color("#c4b8d7"))
-	message_label.add_theme_font_size_override("font_size", 13)
+	message_label.add_theme_font_size_override("font_size", 11)
 	message_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(message_label)
 	hurt_overlay = ColorRect.new()
@@ -1614,6 +1671,9 @@ func _return_to_title() -> void:
 func _process(delta: float) -> void:
 	if is_paused:
 		return
+	if is_instance_valid(message_label) and message_timer > 0.0:
+		message_timer = maxf(0.0, message_timer - delta)
+		message_label.modulate.a = minf(1.0, message_timer / 0.6)
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	magic_cooldown = maxf(0.0, magic_cooldown - delta)
 	combo_window = maxf(0.0, combo_window - delta)
@@ -2565,9 +2625,8 @@ func _update_hud() -> void:
 	if not is_instance_valid(hud_label):
 		return
 	var enemy_text := "DEFEATED" if enemy_dead else str(roundi(enemy_health)) + " / " + str(roundi(enemy_max_health))
-	hud_label.text = "THE HOLLOW CROWN  //  THE LAST SANCTUARY\n"
-	hud_label.text += "KAEL  LV " + str(level) + "   VITALITY  " + str(roundi(player_health)) + " / " + str(roundi(player_max_health)) + "\n"
-	hud_label.text += "CORRUPTED SENTINEL   " + enemy_text
+	hud_label.text = "KAEL  LV " + str(level) + "   " + str(roundi(player_health)) + " / " + str(roundi(player_max_health)) + " HP\n"
+	hud_label.text += "SENTINEL  " + enemy_text
 	if is_instance_valid(health_bar):
 		health_bar.max_value = player_max_health
 		health_bar.value = player_health
@@ -2587,16 +2646,17 @@ func _update_hud() -> void:
 		for part in parts:
 			var skill: String = part[1]
 			var left := float(cd.get(skill, 0.0))
-			var state := "ok" if left <= 0.0 else str(snappedf(left, 0.1))
-			if not _skill_unlocked(skill):
-				state = "L" + str(SKILL_UNLOCK_LEVEL[skill])
-			text += str(part[0]) + " " + state + ("\n" if index == 3 else "   ")
+			if left > 0.0 and _skill_unlocked(skill):
+				text += "◆" + str(part[0]) + " " + str(snappedf(left, 0.1)) + "s  "
 			index += 1
 		cooldown_label.text = text
+		cooldown_label.visible = not text.is_empty()
 
 func _show_message(value: String) -> void:
 	if is_instance_valid(message_label):
 		message_label.text = value
+		message_label.modulate.a = 1.0
+		message_timer = 2.0
 
 func _run_selftest() -> void:
 	await get_tree().create_timer(0.6).timeout
