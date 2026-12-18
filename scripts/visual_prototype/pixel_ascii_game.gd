@@ -125,6 +125,7 @@ class HudBar extends Control:
 @export_group("")
 
 const RENDER_SIZE := Vector2i(960, 540)
+const SANCTUARY_ENVIRONMENT_SCRIPT := preload("res://scripts/world/sanctuary_environment.gd")
 const GLYPH_ASPECT := 0.667
 const PLAYER_SPEED := 6.0
 const ENEMY_MAX_HEALTH := 150.0
@@ -430,10 +431,9 @@ func _build_world() -> void:
 	world_root.name = "World"
 	render_viewport.add_child(world_root)
 	_build_lighting()
-	_build_ground()
+	_build_sanctuary_environment()
 	_build_architecture()
-	_build_vegetation()
-	_build_shadow_pools()
+	_build_courtyard_ground_dressing()
 	_build_path_dressing()
 	_build_fireflies()
 	_build_crystals()
@@ -441,6 +441,11 @@ func _build_world() -> void:
 	_build_enemy()
 	_build_camera()
 	_build_fx3d()
+
+func _build_sanctuary_environment() -> void:
+	var sanctuary := SANCTUARY_ENVIRONMENT_SCRIPT.new() as Node3D
+	sanctuary.name = "LastSanctuaryEnvironment"
+	world_root.add_child(sanctuary)
 
 func _build_fx3d() -> void:
 	fx3d = Fx3D.new()
@@ -468,8 +473,8 @@ func _build_lighting() -> void:
 	env.ambient_light_energy = night_ambient_energy
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
-	env.fog_light_color = Color("#020306")
-	env.fog_density = 0.03
+	env.fog_light_color = Color("#252c39")
+	env.fog_density = 0.0075
 	env.glow_enabled = true
 	env.glow_intensity = glow_intensity
 	env.glow_strength = 0.8
@@ -559,26 +564,9 @@ func _add_box(parent: Node3D, size: Vector3, position: Vector3, material: Materi
 func _path_x(z: float) -> float:
 	return sin(z * 0.22) * 0.9
 
-func _build_ground() -> void:
-	var ground := StaticBody3D.new()
-	ground.name = "Ground"
-	var ground_mesh := MeshInstance3D.new()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(90.0, 90.0)
-	ground_mesh.mesh = plane
-	var ground_material := ShaderMaterial.new()
-	ground_material.shader = load("res://assets/shaders/sanctuary_ground.gdshader") as Shader
-	ground_mesh.material_override = ground_material
-	ground.add_child(ground_mesh)
-	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(90.0, 0.5, 90.0)
-	collision.shape = shape
-	collision.position.y = -0.25
-	ground.add_child(collision)
-	world_root.add_child(ground)
-
-	# Stone path from the entrance to the hall steps, with moss-tinged slabs.
+func _build_courtyard_ground_dressing() -> void:
+	# The generated terrain GLB owns the landscape mesh and collision. Keep only the
+	# prototype's local paving so its existing entrance and combat layout still reads.
 	var slab_a := _stone(Color("#262b37"), 0.35)
 	var slab_b := _stone(Color("#252d2b"), 0.6)
 	var rng := RandomNumberGenerator.new()
@@ -1038,8 +1026,8 @@ func _load_kael_glb() -> Node3D:
 	return doc.generate_scene(state)
 
 func _tune_kael_glb_materials(root: Node3D) -> void:
-	# The GLB is one static mesh. Its StandardMaterial3D is swapped for kael_skin.gdshader, which keeps the
-	# same textures but deforms the vertices (legs, arms, hem, body) and tones the albedo down to <= 0.7 grey.
+	# Keep the static GLB and its animation shader, but split its texture into dark armor, maroon cloth,
+	# warm face and near-black hair regions so the ASCII pass preserves character identity.
 	var skin_shader := load(KAEL_SKIN_SHADER_PATH) as Shader
 	kael_skin_mats.clear()
 	for child in root.find_children("*", "MeshInstance3D", true, false):
@@ -1061,11 +1049,11 @@ func _tune_kael_glb_materials(root: Node3D) -> void:
 					mi.set_surface_override_material(surf, sm)
 					kael_skin_mats.append(sm)
 				else:
-					# Fallback (shader or texture missing): static material, same grey / no-emission rules.
+					# Fallback (shader or texture missing): retain a dark steel reading.
 					var m := src.duplicate() as StandardMaterial3D
 					m.metallic = 0.2
 					m.roughness = 0.6
-					m.albedo_color = Color(0.7, 0.7, 0.7)
+					m.albedo_color = Color("#29303d")
 					m.emission_enabled = false
 					mi.set_surface_override_material(surf, m)
 
@@ -1126,6 +1114,7 @@ func _build_player() -> void:
 		glb_scene.rotation.y = PI # GLB faces +Z; rotate PI so Kael faces -Z forward away from the camera.
 		_tune_kael_glb_materials(glb_scene)
 		kael_body.add_child(glb_scene)
+		_add_kael_signature_details()
 	else:
 		# Fallback procedural mesh if the GLB file is missing.
 		var robe := _mat(Color("#c4d4ee"), 0.9, 0.0, Color("#2a4a80"), 0.35)
@@ -1163,14 +1152,14 @@ func _build_player() -> void:
 		kael_cloak.position = Vector3(0.0, 0.44, 0.13)
 		visual.add_child(kael_cloak)
 
-	# Varynth: sleeker blue-flame blade tucked naturally at Kael's right hand.
+	# Varynth: dark steel memory blade with a restrained violet edge and readable profile.
 	sword_pivot = Node3D.new()
 	sword_pivot.name = "VarynthPivot"
 	sword_pivot.position = KAEL_SWORD_REST_POS
 	sword_pivot.rotation = Vector3(-0.26, 0.14, 0.0)
 	kael_body.add_child(sword_pivot)
-	var steel := _mat(Color("#a8dfff"), 0.18, 0.25, Color("#4fd0ff"), 1.35)
-	var gold := _mat(Color("#8fa6d8"), 0.3, 0.8)
+	var steel := _mat(Color("#767489"), 0.3, 0.45, Color("#613b83"), 0.35)
+	var gold := _mat(Color("#8d759a"), 0.35, 0.65)
 	var grip := _part(sword_pivot, CylinderMesh.new(), wrap, Vector3(0.0, 0.0, 0.0))
 	(grip.mesh as CylinderMesh).top_radius = 0.022
 	(grip.mesh as CylinderMesh).bottom_radius = 0.022
@@ -1184,7 +1173,7 @@ func _build_player() -> void:
 	(guard.mesh as CylinderMesh).bottom_radius = 0.085
 	(guard.mesh as CylinderMesh).height = 0.022
 	var blade := _part(sword_pivot, BoxMesh.new(), steel, Vector3(0.0, 0.0, -0.56))
-	(blade.mesh as BoxMesh).size = Vector3(0.065, 0.024, 0.84)
+	(blade.mesh as BoxMesh).size = Vector3(0.085, 0.034, 0.84)
 	var tip := _part(sword_pivot, PrismMesh.new(), steel, Vector3(0.0, 0.0, -1.04))
 	(tip.mesh as PrismMesh).size = Vector3(0.065, 0.15, 0.024)
 	tip.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
@@ -1195,15 +1184,15 @@ func _build_player() -> void:
 	flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	flame_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	flame_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	flame_mat.albedo_color = Color(0.32, 0.78, 1.0, 0.32)
+	flame_mat.albedo_color = Color(0.58, 0.20, 0.86, 0.20)
 	var flame_box := BoxMesh.new()
-	flame_box.size = Vector3(0.04, 0.04, 0.92)
+	flame_box.size = Vector3(0.025, 0.025, 0.88)
 	_part(kael_flame, flame_box, flame_mat, Vector3.ZERO)
 	for i in range(4):
 		var tongue := _part(kael_flame, PrismMesh.new(), flame_mat, Vector3(0.0, 0.025, -0.36 + float(i) * 0.22))
 		(tongue.mesh as PrismMesh).size = Vector3(0.03, 0.07 - float(i % 2) * 0.02, 0.04)
 	var blade_light := OmniLight3D.new()
-	blade_light.light_color = Color("#6fd0ff")
+	blade_light.light_color = Color("#8c46c2")
 	blade_light.light_energy = kael_blade_light_energy
 	blade_light.omni_range = kael_blade_light_range
 	blade_light.position = Vector3(0.0, 0.1, -0.7)
@@ -1211,12 +1200,54 @@ func _build_player() -> void:
 
 	kael_light = OmniLight3D.new()
 	kael_light.name = "KaelRimLight"
-	kael_light.light_color = Color("#8fe2ff")
+	kael_light.light_color = Color("#b18ac9")
 	kael_light.light_energy = kael_rim_light_energy
 	kael_light.omni_range = kael_rim_light_range
 	kael_light.position = Vector3(0.0, 1.35, 0.85)
 	player.add_child(kael_light)
 	world_root.add_child(player)
+
+func _add_kael_signature_details() -> void:
+	# Small, unlit silhouette spikes frame the head so dark hair survives the ASCII downsample.
+	var hair_mat := _mat(Color("#17131e"), 0.82)
+	var hair_root := Node3D.new()
+	hair_root.name = "KaelMessyHair"
+	hair_root.position = Vector3(0.0, 1.57, -0.02)
+	kael_body.add_child(hair_root)
+	for spec in [
+		[Vector3(-0.075, 0.02, -0.012), Vector3(0.12, 0.19, 0.12), Vector3(-18.0, 0.0, -18.0)],
+		[Vector3(-0.025, 0.045, 0.0), Vector3(0.13, 0.22, 0.13), Vector3(-12.0, 0.0, -5.0)],
+		[Vector3(0.035, 0.025, -0.01), Vector3(0.12, 0.18, 0.12), Vector3(-20.0, 0.0, 10.0)],
+		[Vector3(0.085, 0.005, -0.015), Vector3(0.11, 0.16, 0.11), Vector3(-8.0, 0.0, 22.0)],
+		[Vector3(-0.12, -0.02, -0.005), Vector3(0.10, 0.13, 0.11), Vector3(-15.0, 0.0, -34.0)],
+		[Vector3(0.12, -0.025, -0.01), Vector3(0.10, 0.14, 0.11), Vector3(-10.0, 0.0, 34.0)],
+	]:
+		var spike := MeshInstance3D.new()
+		var mesh := PrismMesh.new()
+		mesh.size = spec[1]
+		spike.mesh = mesh
+		spike.material_override = hair_mat
+		spike.position = spec[0]
+		spike.rotation_degrees = spec[2]
+		hair_root.add_child(spike)
+	# A restrained violet chest crystal: flat faces and a dark bezel give it shape without a bloom cloud.
+	var bezel_mat := _mat(Color("#241a2b"), 0.42, 0.25)
+	var bezel := MeshInstance3D.new()
+	var bezel_mesh := BoxMesh.new()
+	bezel_mesh.size = Vector3(0.20, 0.25, 0.055)
+	bezel.mesh = bezel_mesh
+	bezel.material_override = bezel_mat
+	bezel.position = Vector3(0.0, 1.22, -0.21)
+	kael_body.add_child(bezel)
+	var crystal_mat := _mat(Color("#9d55ce"), 0.28, 0.1, Color("#762aa5"), 0.22)
+	var crystal := MeshInstance3D.new()
+	var crystal_mesh := PrismMesh.new()
+	crystal_mesh.size = Vector3(0.105, 0.16, 0.07)
+	crystal.mesh = crystal_mesh
+	crystal.material_override = crystal_mat
+	crystal.position = Vector3(0.0, 1.22, -0.25)
+	crystal.rotation_degrees.z = 45.0
+	kael_body.add_child(crystal)
 
 func _trigger_kael_action(action: String, dur: float, swing_sign: float = 1.0) -> void:
 	kael_action = action

@@ -16,18 +16,23 @@ render_mode cull_back;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform float normal_strength : hint_range(0.0, 2.0) = 0.6;
-uniform float body_saturation : hint_range(0.0, 1.0) = 0.45;   // preserves subtle blue/steel character tone
-uniform float albedo_gain : hint_range(0.5, 6.0) = 2.6;
-uniform float albedo_max : hint_range(0.1, 1.0) = 0.85;
-uniform float roughness_value : hint_range(0.0, 1.0) = 0.58;
-uniform float metallic_value : hint_range(0.0, 1.0) = 0.22;
+uniform float body_saturation : hint_range(0.0, 1.0) = 0.72;
+uniform float albedo_gain : hint_range(0.5, 6.0) = 1.15;
+uniform float albedo_max : hint_range(0.1, 1.0) = 0.48;
+uniform float roughness_value : hint_range(0.0, 1.0) = 0.72;
+uniform float metallic_value : hint_range(0.0, 1.0) = 0.28;
+uniform vec3 armor_tint : source_color = vec3(0.16, 0.19, 0.26);
+uniform vec3 cloak_tint : source_color = vec3(0.31, 0.035, 0.095);
+uniform vec3 skin_tint : source_color = vec3(0.72, 0.40, 0.27);
+uniform vec3 hair_tint : source_color = vec3(0.045, 0.025, 0.055);
+uniform float cloak_saturation : hint_range(0.0, 1.0) = 0.72;
 
 // ---- tiny ice-blue glints (head, hands, hem) -------------------------------------------------
-uniform vec3 glint_color : source_color = vec3(0.45, 0.85, 1.0);
-uniform float glint_energy : hint_range(0.0, 4.0) = 0.9;
-uniform float glint_amount : hint_range(0.0, 0.2) = 0.035;
-uniform float glint_density = 180.0;
-uniform float head_glow : hint_range(0.0, 1.0) = 0.15;
+uniform vec3 glint_color : source_color = vec3(0.58, 0.18, 0.88);
+uniform float glint_energy : hint_range(0.0, 4.0) = 0.55;
+uniform float glint_amount : hint_range(0.0, 0.2) = 0.018;
+uniform float glint_density = 95.0;
+uniform float head_glow : hint_range(0.0, 1.0) = 0.03;
 
 // ---- animation inputs (eased in GDScript) ----------------------------------------------------
 uniform float time_s = 0.0;
@@ -51,7 +56,8 @@ uniform float hem_walk_sway = 0.0;    // model units, extra swish locked to the 
 // ---- pivots / region limits (mesh space, see @export vars in pixel_ascii_game.gd) -----------
 uniform float center_x = 0.01;        // body centre line (legs split here)
 uniform float hip_y = 0.33;           // hip pivot height
-uniform float hip_z = 0.07;
+uniform float hip_z = 0.10;
+uniform float leg_split = 0.06;      // half-width of the zone around the centre line where the robe front stays still
 uniform float shoulder_y = 0.74;      // shoulder pivot height
 uniform float shoulder_x = 0.17;      // shoulder distance from the centre line
 uniform float shoulder_z = 0.09;
@@ -106,14 +112,15 @@ void vertex() {
 	// --- LEGS: hip pivot, alternate swing, small foot lift ---
 	float ls = sin(walk_phase);
 	float lc = cos(walk_phase);
-	float leg_f = mix(-ls, ls, side_a) * leg_swing * leg_w;          // forward angle
+	float leg_sgn = smoothstep(-leg_split, leg_split, dx) * 2.0 - 1.0; // -1 on side B, +1 on side A, 0 on the centre line
+	float leg_f = leg_sgn * ls * leg_swing * leg_w;                  // forward angle
 	mat3 rl = rot_x(-leg_f);
 	vec3 hip = vec3(center_x, hip_y, hip_z);
 	p = hip + rl * (p - hip);
 	n = rl * n;
 	tg = rl * tg;
 	bn = rl * bn;
-	float lift = mix(max(-lc, 0.0), max(lc, 0.0), side_a);
+	float lift = (leg_sgn > 0.0 ? max(lc, 0.0) : max(-lc, 0.0)) * abs(leg_sgn);
 	p.y += lift * foot_lift * leg_w * fall(0.0, 0.28, p0.y);
 
 	// --- ARMS: shoulder pivot, opposite to the legs on the same side ---
@@ -167,16 +174,27 @@ void vertex() {
 void fragment() {
 	vec4 tex = texture(albedo_tex, UV);
 	float l = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
-	vec3 c = mix(vec3(l), tex.rgb, body_saturation) * albedo_gain;
-	ALBEDO = albedo_max * (1.0 - exp(-c));       // soft clip: never brighter than albedo_max
+	float dx = mpos.x - center_x;
+	float back = 1.0 - smoothstep(-0.10, -0.015, mpos.z);
+	float side_cloak = smoothstep(0.15, 0.23, abs(dx)) * smoothstep(0.14, 0.28, mpos.y);
+	float cloak = max(back, side_cloak) * fall(0.22, cloak_top_y, mpos.y);
+	float head = smoothstep(0.72, 0.80, mpos.y);
+	float face = head * smoothstep(0.10, 0.18, mpos.z) * (1.0 - smoothstep(0.09, 0.16, abs(dx)));
+	float hair = head * smoothstep(0.84, 0.92, mpos.y);
+	vec3 armor = mix(armor_tint, tex.rgb, 0.22) * (0.72 + l * 0.40);
+	vec3 cloth = mix(cloak_tint, tex.rgb, 0.20) * (0.78 + l * 0.32);
+	vec3 skin = mix(skin_tint, tex.rgb, 0.30) * (0.75 + l * 0.30);
+	vec3 c = mix(armor, cloth, cloak);
+	c = mix(c, skin, face * 0.86);
+	c = mix(c, hair_tint * (0.65 + l * 0.28), hair);
+	ALBEDO = min(c * albedo_gain, vec3(albedo_max));
 	ROUGHNESS = roughness_value;
 	METALLIC = metallic_value;
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 	NORMAL_MAP_DEPTH = normal_strength;
 
 	// Tiny ice-blue glints only where the reference has them: hood opening, hands, hem edge.
-	float dx = mpos.x - center_x;
-	float head_m = smoothstep(0.82, 0.88, mpos.y) * smoothstep(0.05, 0.11, mpos.z) * (1.0 - smoothstep(0.07, 0.12, abs(dx)));
+	float head_m = smoothstep(0.84, 0.90, mpos.y) * smoothstep(0.04, 0.11, mpos.z) * (1.0 - smoothstep(0.07, 0.12, abs(dx)));
 	float hand_m = smoothstep(arm_split_x + 0.02, arm_split_x + 0.06, abs(dx)) * smoothstep(0.46, 0.50, mpos.y) * fall(0.60, 0.66, mpos.y);
 	float hem_m = fall(0.18, 0.34, mpos.y) * (1.0 - smoothstep(-0.08, -0.03, mpos.z)) ;
 	float mask = max(head_m, max(hand_m, hem_m));

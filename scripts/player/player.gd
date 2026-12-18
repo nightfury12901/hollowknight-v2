@@ -1,4 +1,4 @@
-﻿extends CharacterBody2D
+extends CharacterBody2D
 
 @export var walk_speed: float = 185.0
 @export var sprint_multiplier: float = 1.45

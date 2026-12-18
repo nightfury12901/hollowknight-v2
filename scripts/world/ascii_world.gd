@@ -1,4 +1,4 @@
-﻿extends Node2D
+extends Node2D
 
 const TILE_SIZE := 32
 const MAP_WIDTH := 64

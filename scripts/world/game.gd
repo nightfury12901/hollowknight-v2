@@ -1,4 +1,4 @@
-﻿extends Node2D
+extends Node2D
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 const WORLD_SCRIPT := preload("res://scripts/world/ascii_world.gd")

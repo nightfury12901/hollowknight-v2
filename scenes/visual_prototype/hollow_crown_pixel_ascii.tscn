@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/visual_prototype/kael_rigged_game.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/world/sanctuary/sanctuary_game.gd" id="1"]
 
 [node name="HollowCrownPixelASCII" type="Control"]
 layout_mode = 3
