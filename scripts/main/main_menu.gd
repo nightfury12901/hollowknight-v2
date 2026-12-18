@@ -54,7 +54,10 @@ func _build_interface() -> void:
 	spacer.custom_minimum_size.y = 28
 	column.add_child(spacer)
 
-	_add_button(column, "BEGIN YOUR JOURNEY", _start_game)
+	GameState.use_save_slot("main")
+	if GameState.has_save():
+		_add_button(column, "CONTINUE", _continue_game)
+	_add_button(column, "BEGIN YOUR JOURNEY" if not GameState.has_save() else "NEW GAME", _start_game)
 	_add_button(column, "SETTINGS", _toggle_settings)
 	_add_button(column, "QUIT", _quit_game)
 
@@ -134,6 +137,14 @@ func _panel_style() -> StyleBoxFlat:
 
 
 func _start_game() -> void:
+	# A new journey starts from clean state; the previous save stays on disk (with its .bak)
+	# until the first save of the new game overwrites it.
+	GameState.reset_progress()
+	GameState.continue_requested = false
+	get_tree().change_scene_to_file(GAME_SCENE)
+
+func _continue_game() -> void:
+	GameState.continue_requested = true
 	get_tree().change_scene_to_file(GAME_SCENE)
 
 func _toggle_settings() -> void:
