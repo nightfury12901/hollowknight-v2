@@ -1,0 +1,51 @@
+{
+	"sigil.gatewarden": {
+		"name": "Gatewarden's Sigil",
+		"category": "key",
+		"description": "A bronze disc pried from the Sentinel's broken halo. Seven notches, one filed smooth. The Sanctuary's inner gates still answer it."
+	},
+	"sword.seventh": {
+		"name": "The Seventh Blade",
+		"category": "key",
+		"description": "A narrow Order blade wrapped in shrine cloth. Its maker's mark has been chiselled away, as if someone wanted it forgotten rather than lost."
+	},
+	"insignia.joric": {
+		"name": "Quartermaster's Insignia",
+		"category": "quest",
+		"description": "A tarnished brass seven-point star on a cord. The back is scratched: J. FEN - STORES - THIRD WATCH."
+	},
+	"key.supply_cellar": {
+		"name": "Hospice Cellar Key",
+		"category": "key",
+		"description": "Joric's key. He kept it on his belt for eleven years and never once went back down."
+	},
+	"consumable.ember_draught": {
+		"name": "Ember Draught",
+		"category": "healing",
+		"heal": 45,
+		"description": "Order field remedy: resin, salt and something bitter. Restores 45 health. Press H to drink."
+	},
+	"varynth.oathsteel_fitting": {
+		"name": "Oathsteel Fitting",
+		"category": "varynth",
+		"effect": {"damage_mult": 0.15},
+		"description": "A guard-collar forged for Varynth and never fitted. Locked into the hilt, the blade bites deeper. +15% damage."
+	},
+	"relic.pine_charm": {
+		"name": "Whispering Pine Charm",
+		"category": "relic",
+		"effect": {"cooldown_mult": 0.9},
+		"description": "Resin, knotted thread and a pine seed that never opened. The wind seems to wait for you. Shadow Arts recover 10% faster."
+	},
+	"relic.quartermasters_knot": {
+		"name": "Quartermaster's Knot",
+		"category": "relic",
+		"effect": {"max_health": 20},
+		"description": "A supply-tag knot every Order steward learned first. Joric tied this one for you. +20 maximum health."
+	},
+	"record.ilyra_testimony": {
+		"name": "Ilyra's Testimony",
+		"category": "key",
+		"description": "A slate disc warm to the touch. It holds the Guardian's account of the Order's last night, sealed until you have seen more of the world."
+	}
+}

@@ -1,0 +1,137 @@
+{
+ "approach_waystone": {
+  "title": "Waystone at the Head of the Pass",
+  "place": "The Broken Approach",
+  "text": "WHO CLIMBS THIS ROAD COMES HOME.\n\nBeneath the Order's inscription someone has scratched, much later: 'Not all of us.'\n\nYou do not remember the climb. Your boots are wet with snow that does not fall here. Varynth is at your hip and it is humming, very faintly, as if it recognises the stone."
+ },
+ "dreadspire_seal": {
+  "title": "Avalanche Ice",
+  "place": "The Dreadspire Pass",
+  "text": "The pass north toward the Dreadspire and the Frostbound lands is choked with old blue ice, packed harder than stone. Iron spikes in the rock show where the Order once kept the road open.\n\nVarynth will not cut this. Someone, or something, on the far side would have to break it."
+ },
+ "watchtower_orders": {
+  "title": "Standing Orders, Northern Watchtower",
+  "place": "The Northern Watchtower",
+  "text": "1. The beacon on the Seven-Blade monument is never to go dark.\n2. Any traveller on the north road is to be met at the viaduct, not at the gate.\n3. Report frost on the Dreadspire road to the quartermaster.\n4. Report the Sentinel's patrol if it changes. It has not changed in forty years. Report it anyway."
+ },
+ "watchtower_view": {
+  "title": "The View from the Watchtower",
+  "place": "The Northern Watchtower",
+  "text": "From here the whole Sanctuary lies open.\n\nDue south, the beacon of the Seven-Blade monument burns over the courtyard. Beyond it, the south road runs to a door cut into the far cliff: the Sunken Archive.\n\nTo the WEST, past the squat Bastion, the Whispering Woods climb toward a gorge cut by roots. That is the road to Vareth.\n\nTo the EAST, smoke rises from the Hospice chimney. Past it, an aqueduct spans the ravine, and on the far escarpment a lift tower stands against the Silverspine.\n\nTo the SOUTH-EAST, the ash road vanishes into the cliffs.\n\nBehind you to the NORTH, the Dreadspire."
+ },
+ "maren_1": {
+  "title": "Sister Maren's Note (I)",
+  "place": "The Eastern Hospice",
+  "text": "Third week of the last season.\n\nWe have eleven in the beds and four of them speak in a voice that is not theirs. Joric says it is fever. Joric is a quartermaster; he counts what can be counted.\n\nThe Guardian came down from the Sanctum tonight and sat with them. She did not ask their names. She asked what they had promised, and to whom.\n\nI have hidden the rest of my notes where the Order kept its eyes. Someone should know what we did here."
+ },
+ "maren_2": {
+  "title": "Sister Maren's Note (II)",
+  "place": "The Northern Watchtower",
+  "text": "I climbed the tower to see if the road was clear. It was not. Nothing comes up the north road any more, and nothing goes down.\n\nThe Seventh left her sword in the woods and went into the Archive with the others. Only six came out. They will not say what they sealed down there.\n\nThe Guardian says the Seven will be needed again. She says it as if she has already counted them, and one is missing."
+ },
+ "maren_3": {
+  "title": "Sister Maren's Note (III)",
+  "place": "The Flooded Gallery",
+  "text": "If you are reading this the water has gone down, so the wheel turns again. Good.\n\nI understand now. The voices in the beds were not fever. Each of them had touched the Crown's fragment, the same way the Seventh did, the same way the one who will carry Varynth will.\n\nThe Guardian is not keeping the fragment out. She is keeping it in. When the bearer comes back, and the bearer will come back, Ilyra will ask one question. Answer it honestly.\n\nI am going to sleep now. Tell Joric he counted right."
+ },
+ "courtyard_inscription": {
+  "title": "Inscription on the Seven-Blade Monument",
+  "place": "The Ruined Courtyard",
+  "text": "HERE THE SEVEN STOOD.\nHERE THE SEVEN SWORE.\nWHAT THEY HOLD, THEY HOLD TOGETHER.\nWHAT ONE ABANDONS, ALL WILL ANSWER FOR.\n\nThe beacon above the monument still burns. No one living tends it."
+ },
+ "sentinel_plinth": {
+  "title": "The Sentinel's Empty Plinth",
+  "place": "The Ruined Courtyard",
+  "text": "GATEWARDEN. HOLDS THE SIGIL OF THE INNER GATES. OBEYS THE LAST ORDER GIVEN.\n\nThe plinth is empty. The Sentinel stepped down to carry out its last order and never came back to it. Whoever gave that order did not live to revoke it."
+ },
+ "bastion_watch_log": {
+  "title": "Bastion Watch Log",
+  "place": "The Western Bastion",
+  "text": "Night 211. Shades in the woods again. Scavengers, the old soldiers call them. They pick at whatever the corruption leaves.\n\nNight 214. Quartermaster sealed the armory vault himself and gave the key to no one. He said the door would open for the Seven or not at all. He took his insignia off and left it inside.\n\nNight 215. The quartermaster has gone to the Hospice. He says he is not a soldier any more."
+ },
+ "seven_blades_reliefs": {
+  "title": "The Seven Reliefs of the Armory Vault",
+  "place": "The Western Bastion",
+  "text": "The vault opens when every founder faces the road they kept. The compass in the floor shows where north lies.\n\nARDEN faced the Dreadspire and the cold north road.\nTAMSIN kept watch over the Hospice, between the north and the dawn.\nHESK looked to the sunrise over the Silverspine.\nORREL held the ash road, between the dawn and the noon sun.\nCORVANE guarded the Archive beneath the southern cliff.\nLISS kept the gorge road, where the sun drowns.\nTHE SEVENTH faced the Woods, where her blade was laid to rest. Her hands are empty."
+ },
+ "joric_ledger": {
+  "title": "The Quartermaster's Ledger",
+  "place": "The Armory Vault",
+  "text": "Issued and returned, issued and returned, forty years of it in a careful hand.\n\nThe last page is different:\n'Seven swords issued. Six returned. One left by its bearer at the woodland shrine, by her own choice. I have not recorded it as lost. It is not lost. She knows where it is.'\n\n'Insignia of the Quartermaster: returned by the quartermaster. Reason: no longer fit to hold it.'"
+ },
+ "bastion_armory_ledger": {
+  "title": "Armory Roll",
+  "place": "The Western Bastion",
+  "text": "Spears: 40 (12 serviceable). Shields: 31. Oathsteel fittings: 1, kept in the vault, for the bearer of the Seventh's line only.\n\nNote in the margin: 'Oathsteel takes an edge from whatever the bearer swore. Fit it to the sword of whoever comes back.'"
+ },
+ "woods_shrine_marker": {
+  "title": "A Fallen Waymarker",
+  "place": "The Whispering Woods",
+  "text": "A carved stone lies in the bracken. Its arrow points into a wall of black roots. Beneath the arrow:\n\nTHE SEVENTH PLACE.\n\nNo Order map you have seen records a seventh shrine. The roots look as if they grew there on purpose."
+ },
+ "woods_shrine_plaque": {
+  "title": "Plaque at the Woodland Shrine",
+  "place": "The Woodland Shrine",
+  "text": "THREE WATCHERS KEEP WHAT WAS LEFT HERE.\nTURN THEIR EYES UPON WHAT THEY KEEP,\nAND IT IS YOURS TO CARRY BACK."
+ },
+ "aqueduct_plaque": {
+  "title": "Aqueduct Works Plaque",
+  "place": "The Frozen Aqueduct",
+  "text": "FLOW OF THE HIGH WORKS\n\nThe spring water comes from the EAST and runs WEST along the channel.\n1. HIGH CHANNEL GATE (east end). Set it to the CHANNEL, never to the archive conduit except in drought.\n2. EASTERN SPILLWAY GATE. Send the race on to the wheel; spill to the ravine only in flood.\n3. WHEEL SLUICE (west end). The wheel will not turn on half a race. Open it FULL.\n\nThe wheel drives the ravine lift.\n\nScratched below: 'Ice on the intake again. Break it first.'"
+ },
+ "hospice_cellar_ledger": {
+  "title": "Cellar Stores",
+  "place": "The Hospice Cellar",
+  "text": "Ember draughts: brewed from the hospice embers and ash-root. One will close most wounds a Shade can give.\n\nJoric's hand: 'Keep three back. Someone will come.'"
+ },
+ "aetherion_lift": {
+  "title": "The Silverspine Lift",
+  "place": "The Frozen Aqueduct (east escarpment)",
+  "text": "A counterweighted lift climbs the escarpment toward the Silverspine and the road to Aetherion. The cage is sound, but the counterweight is gone. Its empty cradle is stamped with the foundry mark of Vareth.\n\nWhatever once balanced this lift was made in Vareth. It would have to come back from there."
+ },
+ "ashen_door": {
+  "title": "The Southern Vent Road",
+  "place": "South-east cliffs",
+  "text": "The road to the Ashen Reach goes under the cliffs here. A basalt door seals it, and it is warm to the touch. Light like embers shows through its cracks.\n\nThe seal was made from the far side. Something in the Ashen Reach would have to let the heat out before this door could be opened."
+ },
+ "archive_founding": {
+  "title": "Founding Stone of the Archive",
+  "place": "The Sunken Archive",
+  "text": "WHAT THE ORDER LEARNS, THE ORDER KEEPS.\nWHAT THE ORDER FEARS, THE ORDER KEEPS DEEPER.\n\nThe hall smells of wet stone and old paper. Somewhere ahead, water is dripping into water."
+ },
+ "stacks_catalogue": {
+  "title": "Catalogue of the Stacks",
+  "place": "The Stacks",
+  "text": "Most of the catalogue has rotted. One section is legible:\n\n'Records of the Vigil: bell chamber, beyond the counterweight hall. Records of the Threshold: sealed, opened only by the Vigil rung in its true order.'\n\nA note pinned to it: 'The seam in the central aisle breathes in and out. Cross on the out-breath, or jump.'"
+ },
+ "counterweight_plaque": {
+  "title": "Counterweight Gate",
+  "place": "The Counterweight Hall",
+  "text": "SEVEN SWORE TO HOLD THE GATE.\nONE WENT INTO THE DARK AND DID NOT RETURN.\nSIX STAYED.\nLET THE GATE WEIGH WHAT THEY WEIGHED.\n\nThe stone weights on the pedestals are notched: one, two, three and four. A gauge beside the cage shows the weight the gate feels."
+ },
+ "vigil_mural": {
+  "title": "The Vigil of the Seven",
+  "place": "The Bell Chamber",
+  "text": "A great tablet on the south wall of the bell chamber, its seven verses cut deep and picked out in the colours of the bells. Each verse carries the same carved sign that hangs above one of the seven bells:\n\nI.   The STAR rose first.\nII.  Then they raised the TOWER.\nIII. They swore upon the BLADE.\nIV.  The WAVE broke. They held.\nV.   They lit the FLAME.\nVI.  The ROOT took the fallen.\nVII. Last, the CROWN was hollowed.\n\nBeneath, smaller: \"As they kept it, so ring it.\""
+ },
+ "threshold_record": {
+  "title": "The Threshold Record",
+  "place": "The Hidden Records",
+  "text": "Set down by the Guardian, for the bearer who returns.\n\nThe Hollow Crown was not destroyed. It cannot be. It was broken into fragments, and the Order took one into itself to keep it from the world. The Seventh carried it first. When it began to speak in her voice, she went below the Sanctum and held the stair shut from the inside. The other six sealed the door behind her.\n\nThe fragment did not stay with her. Fragments go where they are carried. One day a bearer will come up the north road with a sword called Varynth and no memory of the climb, and the fragment will be in them.\n\nThe Sanctum door answers to the oath. Each of the Seven laid their shadow upon the star. The eighth ray was broken when the Crown was hollowed. Turn the oath-statues so their blades point to the heart of the star, and their shadows will fall where they swore.\n\nThen come to me. I will ask what you promised."
+ },
+ "archive_roll_of_the_seven": {
+  "title": "Roll of the Seven",
+  "place": "The Hidden Records",
+  "text": "Arden. Tamsin. Hesk. Orrel. Corvane. Liss.\n\nThe seventh name has been scraped off with a knife, carefully, the way you would close the eyes of someone you loved."
+ },
+ "antechamber_inscription": {
+  "title": "Antechamber Inscription",
+  "place": "The Antechamber of Shadows",
+  "text": "SEVEN SHADOWS UPON THE OATH.\nTHE EIGHTH RAY STAYS BROKEN.\nTHE GUARDIAN WAITS WHERE THE SHADOWS MEET."
+ },
+ "depths_seal": {
+  "title": "The Great Floor Seal",
+  "place": "The Guardian's Sanctum",
+  "text": "A disc of bronze and black stone, with seven spokes. Under it, the Order's hidden stair descends into the Hollow Depths.\n\nThe seal is cold. Something far below breathes against it, slow and patient. This was where the Seventh went down.\n\nIt will not open. Not yet."
+ }
+}

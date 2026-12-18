@@ -1,0 +1,63 @@
+{
+	"main.unfinished_vigil": {
+		"title": "The Unfinished Vigil",
+		"type": "main",
+		"start_when": {"always": true},
+		"summary": "Something drew Kael back to the Last Sanctuary, seat of the Order of Seven Blades. The road in is broken and the Order is gone.",
+		"stages": [
+			{"id": "reach_courtyard", "text": "Descend the Broken Approach to the Sanctuary.", "complete_when": {"flag": "zone.courtyard.visited"}},
+			{"id": "defeat_sentinel", "text": "Defeat the Corrupted Sentinel in the courtyard.", "complete_when": {"flag": "boss.sentinel.defeated"}, "journal": "The Sentinel still walks the courtyard, repeating the last order it was given. Its halo carries the gatewarden's seal."},
+			{"id": "find_archive", "text": "Use the Gatewarden's Sigil on the sealed south gate and find the Sunken Archive.", "complete_when": {"flag": "zone.archive.entered"}, "journal": "The Sigil answers the inner gates. The south road runs to a door cut into the cliff: the Sunken Archive."},
+			{"id": "ring_bells", "text": "Ring the Seven-Bell Vigil in the order the mural records.", "complete_when": {"flag": "puzzle.seven_bells.solved"}, "journal": "Seven bells hang beneath the archive. A mural nearby shows the vigil's order, if you read it from the founder's hand."},
+			{"id": "read_record", "text": "Read the record the bells unsealed.", "complete_when": {"flag": "lore.threshold_record"}},
+			{"id": "shadow_oath", "text": "Open the Guardian's door: align the oath-statues' shadows into the Seven Blades.", "complete_when": {"flag": "puzzle.shadow_oath.solved"}, "journal": "The door to the Sanctum shows a seven-pointed star made of shadow. The statues in the antechamber can be turned."},
+			{"id": "face_guardian", "text": "Speak with the Guardian and complete her trial.", "complete_when": {"flag": "npc.ilyra.trial_passed"}},
+			{"id": "ancient_way", "text": "Walk the Ancient Way west toward Vareth.", "complete_when": {"flag": "zone.vareth_gorge.reached"}, "journal": "Ilyra unsealed the Ancient Way. It climbs from the Sanctum to the root-cut gorge, and Vareth beyond."}
+		],
+		"rewards": {"xp": 150, "flags": ["region.sanctuary.complete"]}
+	},
+	"side.quartermasters_ledger": {
+		"title": "The Quartermaster's Ledger",
+		"type": "optional",
+		"start_when": {"flag": "quest.joric.offered"},
+		"summary": "Joric Fen, once the Order's quartermaster, stayed behind in the hospice. He left something in the Western Bastion he cannot bring himself to fetch.",
+		"stages": [
+			{"id": "find_insignia", "text": "Recover Joric's insignia from the Western Bastion armory vault.", "complete_when": {"item": "insignia.joric"}, "journal": "Joric says the armory vault behind the seven sword reliefs held his insignia and his ledger. He says the door wants all seven swords."},
+			{"id": "return_insignia", "text": "Return the insignia to Joric at the Eastern Hospice.", "complete_when": {"flag": "quest.joric.insignia_returned"}}
+		],
+		"rewards": {"xp": 90, "items": {"relic.quartermasters_knot": 1, "key.supply_cellar": 1}}
+	},
+	"side.seventh_place": {
+		"title": "The Shrine of the Seventh Place",
+		"type": "optional",
+		"start_when": {"flag": "lore.woods_shrine_marker"},
+		"summary": "A waymarker in the Whispering Woods points to a shrine no Order map records.",
+		"stages": [
+			{"id": "find_path", "text": "Find the hidden path to the woodland shrine.", "complete_when": {"flag": "path.woods_roots.cut"}, "journal": "Roots have grown over an old path in the woods. Varynth could sever them."},
+			{"id": "align_stones", "text": "Turn the three waystones to face the shrine.", "complete_when": {"flag": "puzzle.woods_stones.solved"}},
+			{"id": "claim", "text": "Take what the shrine kept.", "complete_when": {"item": "sword.seventh"}}
+		],
+		"rewards": {"xp": 70, "items": {"relic.pine_charm": 1}}
+	},
+	"side.frozen_aqueduct": {
+		"title": "The Frozen Aqueduct",
+		"type": "optional",
+		"start_when": {"flag": "lore.aqueduct_plaque"},
+		"summary": "The Order's aqueduct once fed the hospice and the archive cisterns. Ice and a jammed gate have turned the water into the archive's lower gallery.",
+		"stages": [
+			{"id": "gates", "text": "Set the three aqueduct sluice gates so water reaches the waterwheel.", "complete_when": {"flag": "puzzle.aqueduct.solved"}, "journal": "The plaque shows the flow path: high channel, then the eastern spillway, then down to the wheel. Each gate has three positions."},
+			{"id": "lift", "text": "Ride the restored ravine lift.", "complete_when": {"flag": "shortcut.ravine_lift.used"}}
+		],
+		"rewards": {"xp": 80, "items": {"consumable.ember_draught": 2}, "flags": ["shortcut.ravine_lift.active"]}
+	},
+	"side.sister_maren": {
+		"title": "What the Hospice Kept",
+		"type": "optional",
+		"start_when": {"flag": "lore.maren_1"},
+		"summary": "Sister Maren ran the hospice in the Order's final season. Her notes are scattered across the Sanctuary.",
+		"stages": [
+			{"id": "records", "text": "Find Sister Maren's three notes (hospice, watchtower, archive).", "complete_when": {"all": [{"flag": "lore.maren_1"}, {"flag": "lore.maren_2"}, {"flag": "lore.maren_3"}]}}
+		],
+		"rewards": {"xp": 60, "items": {"consumable.ember_draught": 1}}
+	}
+}
