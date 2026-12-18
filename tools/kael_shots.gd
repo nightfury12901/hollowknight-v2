@@ -54,6 +54,9 @@ func _ready() -> void:
 	game.attack_cooldown = 0.95
 	game._trigger_kael_action("combo", 1.15)
 	await _hold("combo", 0.8, 0.0, [0.5, 0.75])
+	await _hold("dodge_settle", 0.25, 0.0, [])
+	game._trigger_kael_action("dodge", 0.28)
+	await _hold("dodging", 0.30, 1.45, [0.10, 0.20])
 	print("KAEL_SHOTS_DONE ", out_dir)
 	get_tree().quit()
 
