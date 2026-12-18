@@ -5,3 +5,19 @@
 .DS_Store
 Thumbs.db
 _repair_backups/
+
+# Local-only working material (kept on disk, not in the repo)
+GameDev-References/
+kael_upper_rig_work/
+kael_rigging_agent_package/
+.agents/
+.claude/
+skills-lock.json
+*.zip
+*.mp4
+*.blend
+*.blend1
+*.log
+__pycache__/
+tools/shots_out/
+tools/sanctuary_phase1/output/
