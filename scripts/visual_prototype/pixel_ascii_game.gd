@@ -1984,8 +1984,7 @@ func _sword_attack() -> void:
 	tween.tween_property(sword_pivot, "rotation:y", -swing * 0.8, 0.12)
 	tween.tween_property(sword_pivot, "rotation:y", 0.0, 0.16)
 	var forward := -player.global_transform.basis.z
-	var slash_origin := _feet(player) + forward * 0.5
-	_fx_spawn("slash", slash_origin, slash_origin + forward * 3.0, {"dest": slash_origin, "flipy": combo_index % 2 == 0})
+	_spawn_slash_fx_after_windup(forward, combo_index % 2 == 0)
 	push_vel += forward * 3.5 # short lunge toward the cursor
 	if not enemy_dead and is_instance_valid(enemy):
 		var to_enemy := enemy.global_position - player.global_position
@@ -1993,6 +1992,15 @@ func _sword_attack() -> void:
 			_damage_enemy(SLASH_DAMAGE + float(combo_index - 1) * 4.0, "SWORD HIT")
 		else:
 			_show_message("The blade cuts through the air. Turn toward your target.")
+
+func _spawn_slash_fx_after_windup(forward: Vector3, mirrored: bool) -> void:
+	# The rig spends the first 0.038 s pulling the sword to the FX arc's start point. Start the
+	# 0.11 s streak sweep there too, so the white leading rim travels with the sword instead of ahead of it.
+	await get_tree().create_timer(0.038).timeout
+	if player_dead or not is_instance_valid(player):
+		return
+	var slash_origin := _feet(player) + forward * 0.5
+	_fx_spawn("slash", slash_origin, slash_origin + forward * 3.0, {"dest": slash_origin, "flipy": mirrored})
 
 func _cast_combo_finisher() -> void:
 	attack_cooldown = 0.95
