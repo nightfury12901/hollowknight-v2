@@ -40,3 +40,6 @@ assets/vareth/textures/**
 # Editor/test leftovers
 *.bak
 *.orig
+
+# Textures unpacked beside the local-only .blend sources
+assets/blender_sources/**/textures/
