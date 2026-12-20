@@ -58,19 +58,19 @@ func prepare(game_node: Node, kit_script) -> void:
 
 ## Moods: deep emerald forest, warm canopy gold, wet violet shadow; each place its own identity.
 const V_MOODS := {
-	"The Root-Cut Gorge: Lower Falls": {"ambient": Color("#7a8c80"), "energy": 1.5, "fog": Color("#2a3a36"), "sun": Color("#ffd9a0"), "sun_energy": 1.4},
-	"The Verdant Approach": {"ambient": Color("#7a9670"), "energy": 1.6, "fog": Color("#30452e"), "sun": Color("#ffe1a8"), "sun_energy": 1.6},
-	"The Whispering Canopy": {"ambient": Color("#6e8c66"), "energy": 1.5, "fog": Color("#24382a"), "sun": Color("#ffd890"), "sun_energy": 1.5},
-	"The River of Returning": {"ambient": Color("#6e9290"), "energy": 1.45, "fog": Color("#26403f"), "sun": Color("#ffe6b8"), "sun_energy": 1.6},
+	"The Root-Cut Gorge: Lower Falls": {"ambient": Color("#76847e"), "energy": 1.3, "fog": Color("#2a3836"), "sun": Color("#ffd9a0"), "sun_energy": 1.4},
+	"The Verdant Approach": {"ambient": Color("#7a937f"), "energy": 1.4, "fog": Color("#34493f"), "sun": Color("#ffe1a8"), "sun_energy": 1.6},
+	"The Whispering Canopy": {"ambient": Color("#71897a"), "energy": 1.35, "fog": Color("#2b4038"), "sun": Color("#ffd890"), "sun_energy": 1.5},
+	"The River of Returning": {"ambient": Color("#6e8a8a"), "energy": 1.3, "fog": Color("#26393a"), "sun": Color("#ffe6b8"), "sun_energy": 1.6},
 	"The Hollow Roots": {"ambient": Color("#6a6458"), "energy": 1.25, "fog": Color("#15140f"), "sun": Color("#000000"), "sun_energy": 0.0},
-	"The Overgrown Aqueduct": {"ambient": Color("#7a8c7c"), "energy": 1.45, "fog": Color("#2c3a32"), "sun": Color("#ffdca0"), "sun_energy": 1.6},
-	"Hearthward": {"ambient": Color("#8a8468"), "energy": 1.5, "fog": Color("#2e3022"), "sun": Color("#ffcc88"), "sun_energy": 1.4},
-	"The Forgotten Grove": {"ambient": Color("#5a6a66"), "energy": 0.95, "fog": Color("#26302e"), "sun": Color("#e8e0c8"), "sun_energy": 1.1},
+	"The Overgrown Aqueduct": {"ambient": Color("#7a8e88"), "energy": 1.3, "fog": Color("#30443e"), "sun": Color("#ffdca0"), "sun_energy": 1.6},
+	"Hearthward": {"ambient": Color("#8a8874"), "energy": 1.3, "fog": Color("#34392e"), "sun": Color("#ffcc88"), "sun_energy": 1.4},
+	"The Forgotten Grove": {"ambient": Color("#5e746c"), "energy": 1.05, "fog": Color("#283832"), "sun": Color("#e8e0c8"), "sun_energy": 1.1},
 	"The Rootbound Sanctum": {"ambient": Color("#5e6a64"), "energy": 1.3, "fog": Color("#111814"), "sun": Color("#000000"), "sun_energy": 0.0},
 	"The Forgotten Archives": {"ambient": Color("#7a6a52"), "energy": 1.3, "fog": Color("#1a1610"), "sun": Color("#000000"), "sun_energy": 0.0},
 	"The Heartwood Descent": {"ambient": Color("#5a4a6a"), "energy": 1.2, "fog": Color("#160f1c"), "sun": Color("#000000"), "sun_energy": 0.0},
 	"The Heartwood Basin": {"ambient": Color("#5c5a6e"), "energy": 1.15, "fog": Color("#1c1826"), "sun": Color("#e8c890"), "sun_energy": 1.0},
-	"The River Road": {"ambient": Color("#6e8c90"), "energy": 1.4, "fog": Color("#26383c"), "sun": Color("#ffe0b0"), "sun_energy": 1.4},
+	"The River Road": {"ambient": Color("#6e8688"), "energy": 1.25, "fog": Color("#263638"), "sun": Color("#ffe0b0"), "sun_energy": 1.4},
 }
 
 func mood_at(p: Vector3) -> Dictionary:
