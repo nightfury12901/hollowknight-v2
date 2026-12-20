@@ -9,6 +9,7 @@ const LIFT_BOTTOM := Vector3(10.0, -24.0, 12.0)
 const RegionScript := preload("res://scripts/world/sanctuary/sanctuary_region.gd")
 const KitScript := preload("res://scripts/world/sanctuary/kit.gd")
 const Monuments := preload("res://scripts/world/sanctuary/monuments.gd")
+const RegionDress := preload("res://scripts/world/sanctuary/region_dress.gd")
 
 var r: RegionScript
 var k: KitScript
@@ -19,6 +20,30 @@ func build() -> void:
 	_build_perimeter()
 	_build_monument()
 	_build_details()
+	_build_oath_statues()
+
+## Four oath-statues ring the Sentinel's ground. In the fight they block its hurled blades (two
+## each, then they topple outward) and the halo-tear shockwave fells two. Once the Sentinel is
+## defeated they lie where they fell.
+func _build_oath_statues() -> void:
+	var c := Vector3(1.0, 0.0, -3.0)
+	var down := GameState.has_flag("boss.sentinel.defeated")
+	for a_deg in [-160.0, -115.0, -65.0, -20.0]:
+		var a := deg_to_rad(a_deg)
+		var out := Vector3(cos(a), 0.0, sin(a))
+		var base := c + out * 9.5
+		base.y = k.gy(base.x, base.z)
+		var pivot := Node3D.new()
+		pivot.position = base + out * 0.8
+		pivot.rotation.y = atan2(out.x, out.z)
+		add_child(pivot)
+		pivot.add_to_group("sentinel_arena_statue")
+		pivot.set_meta("hp", 2)
+		pivot.set_meta("down", down)
+		k.statue(pivot, Vector3(0.0, 0.0, -0.8), 180.0, "lowered", k.m("granite_pale"), 1.35, false, true)
+		k.collider(pivot, Vector3(1.6, 4.2, 1.6), Vector3(0.0, 2.1, -0.8))
+		if down:
+			pivot.rotation_degrees.x = 84.0
 
 func _build_perimeter() -> void:
 	var wall_mat: Material = k.m("granite")
@@ -32,14 +57,26 @@ func _build_perimeter() -> void:
 	]
 	var i := 0
 	for run in runs:
+		var before := get_child_count()
 		k.wall(self, run[0], run[1], 4.2 + float(i % 3) * 0.6, 1.2, wall_mat, 1.6, 100 + i, i % 2 == 0)
+		if RegionDress.on():
+			# Region pass: curtain modules (buttresses, crenels, breaches, snow) over the colliders.
+			RegionDress.hide_new(self, before)
+			var mid: Vector3 = (Vector3(run[0]) + Vector3(run[1])) * 0.5
+			RegionDress.curtain_run(self, run[0], run[1], 4.2 + float(i % 3) * 0.6, Vector3(mid.x, 0.0, mid.z), func(x, z): return k.gy(x, z), 100 + i)
 		i += 1
 	# Corner towers, all broken.
 	for cx in [-s, s]:
 		for cz in [-s, s]:
 			var c := k.seat(Vector3(cx, 0, cz), -0.4)
-			k.box(self, Vector3(5.0, 7.5, 5.0), c + Vector3(0.0, 3.75, 0.0), k.m("granite_dark"))
-			k.box(self, Vector3(5.6, 0.6, 5.6), c + Vector3(0.0, 7.6, 0.0), k.m("granite"), false)
+			var body := k.box(self, Vector3(5.0, 7.5, 5.0), c + Vector3(0.0, 3.75, 0.0), k.m("granite_dark"))
+			var cap := k.box(self, Vector3(5.6, 0.6, 5.6), c + Vector3(0.0, 7.6, 0.0), k.m("granite"), false)
+			# Region kit: Order towers (two ruined, two still crenellated), the box stays as collider.
+			var tk := "sr_tower_5x8b" if cx * cz > 0.0 else "sr_tower_5x8c"
+			if Monuments.SR(tk):
+				body.visible = false
+				cap.visible = false
+				Monuments.place(self, tk, c, 180.0 if cz < 0.0 else 0.0, 1.0)
 			k.rubble(self, c + Vector3(signf(cx) * -3.5, 0.0, signf(cz) * -3.5), 2.5, 6, k.m("rubble"), int(cx + cz) + 300)
 	# Gate arches on the four roads, each with a sign naming where the road leads.
 	var gates := [
@@ -57,8 +94,17 @@ func _build_perimeter() -> void:
 				k.light(self, p + Vector3(side * 7.6, 5.0, -3.6), Color("#3ad8c8"), 0.8, 7.0)
 				k.light(self, p + Vector3(side * 7.6, 5.0, 3.6), Color("#ffc070"), 0.7, 7.0)
 			continue
-		k.arch(self, p, gt[1], 8.0, 6.0, 1.6, k.m("granite_pale"), 1.4)
 		var inward: Vector3 = -Vector3(gt[0]).normalized()
+		if Monuments.SR("sr_road_gate"):
+			# Region kit: a blade-arch gate with an attic; the road's name is cut in its panel.
+			Monuments.place(self, "sr_road_gate", p, gt[1], 1.0)
+			var along := Vector3(1, 0, 0) if is_zero_approx(float(gt[1])) else Vector3(0, 0, 1)
+			for sx in [-1.0, 1.0]:
+				var sz := Vector3(1.7, 6.0, 1.7)
+				k.collider(self, sz, p + along * (sx * 4.8) + Vector3(0.0, 3.0, 0.0))
+			k.sign_text(self, p + Vector3(0.0, 8.65, 0.0) + inward * 0.9, gt[3], gt[2], 40)
+			continue
+		k.arch(self, p, gt[1], 8.0, 6.0, 1.6, k.m("granite_pale"), 1.4)
 		k.sign_text(self, p + Vector3(0.0, 7.6, 0.0) + inward * 0.9, gt[3], gt[2], 40)
 		k.banner(self, p + Vector3(0.0, 6.0, 0.0) + inward * 0.85, gt[1], 3.0, 1.6, k.m("cloth_red"))
 	# Collapsed breaches with rubble spill.
@@ -190,7 +236,13 @@ func _build_storytelling() -> void:
 	for sw in [[Vector3(-18, 0, -6), 30.0, 20.0], [Vector3(-16.5, 0, -8), -50.0, 35.0], [Vector3(18, 0, 6), 70.0, 15.0], [Vector3(5, 0, -26), 10.0, 30.0]]:
 		k.sword_in_ground(self, k.seat(sw[0]), float(sw[1]), float(sw[2]))
 	# Torn banners on the north gate and a fallen one across the paving.
-	k.banner(self, k.seat(Vector3(-12.0, 0.0, -30.0)) + Vector3(0, 6.0, 0), 0.0, 2.2, 1.4, k.m("cloth_red"))
+	# A standard: the banner hangs from a crossbar on an iron pole set in a stone socket (it used
+	# to hang from nothing).
+	var sb := k.seat(Vector3(-12.0, 0.0, -30.0))
+	k.cyl(self, 0.32, 0.4, 0.5, sb + Vector3(0.0, 0.25, -0.12), k.m("granite_dark"), true, 8)
+	k.cyl(self, 0.06, 0.07, 6.7, sb + Vector3(0.0, 3.35, -0.12), k.m("iron"), true, 8)
+	k.sphere(self, 0.12, sb + Vector3(0.0, 6.8, -0.12), k.m("bronze"))
+	k.banner(self, sb + Vector3(0, 6.0, 0), 0.0, 2.2, 1.4, k.m("cloth_red"))
 	k.box(self, Vector3(1.4, 0.04, 3.6), k.seat(Vector3(-10.0, 0.0, -24.0), 0.04), k.m("cloth_red"), false, Vector3(0, 25, 0))
 	# Overturned brazier and spilled bowls of the last rite.
 	k.cyl(self, 0.5, 0.3, 0.7, k.seat(Vector3(6.0, 0.0, 22.5), 0.35), k.m("bronze"), false, 10, Vector3(0, 0, 80))
