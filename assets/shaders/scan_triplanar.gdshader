@@ -34,10 +34,15 @@ uniform vec4 snow_color : source_color = vec4(0.86, 0.9, 0.96, 1.0);
 
 varying vec3 wpos;
 varying vec3 wnrm;
+varying vec4 vcol;
+// Weathering baked into the mesh colour (tools/blender/build_sanctum_v2.py): R = ambient
+// occlusion, G = edge exposure, B = damp. 0 = ignore the colour attribute (meshes without one).
+uniform float vcol_weather = 0.0;
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	vcol = COLOR;
 }
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -136,6 +141,19 @@ void fragment() {
 		}
 	}
 
+	if (vcol_weather > 0.0) {
+		// Worn, paler arrises (broken up so they read as chipped, not painted); darker, damp feet;
+		// baked occlusion in recesses and under mouldings.
+		float chip = smoothstep(0.35, 0.75, fbm(wpos.xy * 4.0 + wpos.zx * 3.0));
+		float wear = clamp(vcol.g * 1.6, 0.0, 1.0) * (0.45 + 0.55 * chip) * vcol_weather;
+		alb = mix(alb, alb * 1.45 + vec3(0.025), wear);
+		float damp = vcol.b * vcol_weather * (0.6 + 0.4 * fbm(wpos.xz * 0.8));
+		alb *= 1.0 - damp * 0.35;
+		rough = mix(rough, rough * 0.7, damp);
+		float occ = mix(1.0, vcol.r, vcol_weather);
+		alb *= occ;
+		ao *= occ;
+	}
 	ALBEDO = alb;
 	ROUGHNESS = rough;
 	AO = ao;
