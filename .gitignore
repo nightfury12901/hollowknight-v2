@@ -43,3 +43,12 @@ assets/vareth/textures/**
 
 # Textures unpacked beside the local-only .blend sources
 assets/blender_sources/**/textures/
+
+# Region-pass raw screenshots (hundreds of MB): the contact sheets and reports are tracked.
+docs/region_pass/before/
+docs/region_pass/after/
+docs/region_pass/pass3_before/
+docs/region_pass/wip/
+docs/region_pass/wip2/
+docs/visual_benchmark/before/
+docs/visual_benchmark/after/
