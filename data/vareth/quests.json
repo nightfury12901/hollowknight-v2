@@ -1,0 +1,603 @@
+{
+	"main.v_living_road": {
+		"title": "The Living Road",
+		"type": "main",
+		"start_when": {
+			"flag": "zone.vareth.gorge"
+		},
+		"summary": "The Ancient Way opened onto Vareth, a kingdom the forest took back. Somewhere ahead, the old road should still reach Hearthward.",
+		"stages": [
+			{
+				"id": "follow_road",
+				"text": "Follow the old road west through the Verdant Approach.",
+				"complete_when": {
+					"flag": "zone.vareth.approach"
+				},
+				"journal": "The road from the falls runs west between trees older than the Order. The paving is lifted, not broken: the roots came up from underneath.",
+				"map": [
+					-225,
+					-4
+				]
+			},
+			{
+				"id": "open_gate",
+				"text": "Open the Rootbound Gate in the Warden Ridge.",
+				"complete_when": {
+					"flag": "puzzle.v_gate.solved"
+				},
+				"journal": "A gate in the ridge, bound by roots. Two mechanism housings, two counterweights. THE ROAD IS OPENED BY TWO HANDS.",
+				"map": [
+					-262,
+					-5
+				]
+			},
+			{
+				"id": "reach_hearthward",
+				"text": "Find Hearthward beyond the ridge.",
+				"complete_when": {
+					"flag": "zone.vareth.hearthward"
+				},
+				"map": [
+					-312,
+					4
+				]
+			},
+			{
+				"id": "meet_nera",
+				"text": "Speak with Nera Vale, the root-warden of Hearthward.",
+				"complete_when": {
+					"flag": "npc.nera.met"
+				},
+				"map": [
+					-312,
+					4
+				]
+			}
+		],
+		"rewards": {
+			"xp": 120,
+			"items": {
+				"material.root_resin": 2
+			}
+		}
+	},
+	"main.v_out_of_balance": {
+		"title": "A Forest Out of Balance",
+		"type": "main",
+		"start_when": {
+			"flag": "npc.nera.met"
+		},
+		"summary": "Nera says the forest is sick from the west: roots blackening, the canopy going quiet. Only the oldest tree can see far enough to say why.",
+		"stages": [
+			{
+				"id": "reach_canopy",
+				"text": "Climb into the Whispering Canopy north of the Approach.",
+				"complete_when": {
+					"flag": "vareth.canopy.reached"
+				},
+				"journal": "Nera: 'Follow the pollen light, never the short way. The canopy tells you which branches will hold.'",
+				"map": [
+					-219,
+					-66
+				]
+			},
+			{
+				"id": "walk_path",
+				"text": "Walk the Canopy's Path to the crown of the Elder Beech.",
+				"complete_when": {
+					"flag": "puzzle.v_canopy.solved"
+				},
+				"map": [
+					-238,
+					-118
+				]
+			},
+			{
+				"id": "report",
+				"text": "Tell Nera what the Elder Beech showed you.",
+				"complete_when": {
+					"flag": "npc.nera.canopy_reported"
+				},
+				"map": [
+					-312,
+					4
+				]
+			}
+		],
+		"rewards": {
+			"xp": 160,
+			"items": {
+				"armor.bark_woven": 1
+			}
+		}
+	},
+	"main.v_river_remembers": {
+		"title": "The River Remembers",
+		"type": "main",
+		"start_when": {
+			"flag": "npc.nera.canopy_reported"
+		},
+		"summary": "The blackness drinks from the west, along the old waterworks. The River of Returning once fed them. Its regulator still stands on the southern terraces.",
+		"stages": [
+			{
+				"id": "find_regulator",
+				"text": "Find the southern regulator on the River of Returning.",
+				"complete_when": {
+					"flag": "vareth.river.regulator_found"
+				},
+				"map": [
+					-299,
+					104
+				]
+			},
+			{
+				"id": "restore",
+				"text": "Set the three sluices the way the river remembers.",
+				"complete_when": {
+					"flag": "puzzle.v_river.solved"
+				},
+				"journal": "A relief by the regulator shows the river's old course. The sluices are carved too: outer gates raised, middle gate shut.",
+				"map": [
+					-299,
+					104
+				]
+			},
+			{
+				"id": "cross",
+				"text": "Cross the river on the risen causeway.",
+				"complete_when": {
+					"flag": "vareth.river.crossed"
+				},
+				"map": [
+					-278,
+					132
+				]
+			}
+		],
+		"rewards": {
+			"xp": 180,
+			"items": {
+				"material.root_resin": 2
+			}
+		}
+	},
+	"main.v_beneath_roots": {
+		"title": "Beneath the Roots",
+		"type": "main",
+		"start_when": {
+			"quest_done": "main.v_river_remembers"
+		},
+		"summary": "Nera's scout Wren went down into the Hollow Roots after a waterworks map and has not come back.",
+		"stages": [
+			{
+				"id": "enter",
+				"text": "Descend into the Hollow Roots through the sinkhole under the Warden Ridge.",
+				"complete_when": {
+					"flag": "zone.vareth.hollow_roots"
+				},
+				"map": [
+					-247,
+					-42
+				]
+			},
+			{
+				"id": "find_wren",
+				"text": "Find Wren in the undercrofts.",
+				"complete_when": {
+					"flag": "npc.wren.found"
+				},
+				"map": [
+					-293,
+					-40
+				]
+			},
+			{
+				"id": "map",
+				"text": "Recover the waterworks map.",
+				"complete_when": {
+					"item": "key.v_waterworks_map"
+				},
+				"map": [
+					-293,
+					-40
+				]
+			},
+			{
+				"id": "return",
+				"text": "Bring the map to Nera in Hearthward.",
+				"complete_when": {
+					"flag": "npc.nera.map_delivered"
+				},
+				"map": [
+					-312,
+					4
+				]
+			}
+		],
+		"rewards": {
+			"xp": 200,
+			"items": {
+				"material.root_resin": 3
+			}
+		}
+	},
+	"main.v_overgrown_oath": {
+		"title": "The Overgrown Oath",
+		"type": "main",
+		"start_when": {
+			"flag": "npc.nera.map_delivered"
+		},
+		"summary": "The Sanctum door is a water lock, dry since the aqueduct choked. Make the aqueduct run again.",
+		"stages": [
+			{
+				"id": "climb",
+				"text": "Climb onto the Overgrown Aqueduct.",
+				"complete_when": {
+					"flag": "vareth.aqueduct.top"
+				},
+				"map": [
+					-350,
+					44
+				]
+			},
+			{
+				"id": "cut",
+				"text": "Clear the root plug in the channel.",
+				"complete_when": {
+					"flag": "puzzle.v_aqueduct.roots_cut"
+				},
+				"map": [
+					-350,
+					70
+				]
+			},
+			{
+				"id": "divert",
+				"text": "Turn the diverter toward the Sanctum.",
+				"complete_when": {
+					"flag": "puzzle.v_aqueduct.diverter"
+				},
+				"map": [
+					-350,
+					90
+				]
+			},
+			{
+				"id": "trough",
+				"text": "Lower the fallen trough across the broken span.",
+				"complete_when": {
+					"flag": "puzzle.v_aqueduct.solved"
+				},
+				"map": [
+					-350,
+					90
+				]
+			},
+			{
+				"id": "oath",
+				"text": "Read the oath carved along the channel.",
+				"complete_when": {
+					"flag": "vareth.oath.read"
+				},
+				"map": [
+					-350,
+					60
+				]
+			}
+		],
+		"rewards": {
+			"xp": 220,
+			"items": {
+				"lore.v_warden_oath": 1
+			}
+		}
+	},
+	"main.v_heart_forest": {
+		"title": "Heart of the Forest",
+		"type": "main",
+		"start_when": {
+			"flag": "puzzle.v_aqueduct.solved"
+		},
+		"summary": "Water fills the Sanctum lock. Beneath the Sanctum the Heartwood Basin holds whatever is drinking Vareth's light.",
+		"stages": [
+			{
+				"id": "enter",
+				"text": "Enter the Rootbound Sanctum.",
+				"complete_when": {
+					"flag": "zone.vareth.sanctum"
+				},
+				"map": [
+					-437,
+					30
+				]
+			},
+			{
+				"id": "seals",
+				"text": "Turn the Three Living Seals to face the living roots.",
+				"complete_when": {
+					"flag": "puzzle.v_seals.solved"
+				},
+				"map": [
+					-452,
+					0
+				]
+			},
+			{
+				"id": "descend",
+				"text": "Descend through the archives toward the Heartwood.",
+				"complete_when": {
+					"flag": "vareth.sanctum.descent"
+				},
+				"map": [
+					-422,
+					-3
+				]
+			},
+			{
+				"id": "align",
+				"text": "Align the Heartwood lenses.",
+				"complete_when": {
+					"flag": "puzzle.v_heartwood.solved"
+				},
+				"map": [
+					-406,
+					-34
+				]
+			},
+			{
+				"id": "monarch",
+				"text": "Face the Rootbound Monarch.",
+				"complete_when": {
+					"flag": "boss.monarch.defeated"
+				},
+				"map": [
+					-440,
+					-40
+				]
+			},
+			{
+				"id": "choose",
+				"text": "Decide what is done with the Monarch's sap core.",
+				"complete_when": {
+					"flag": "boss.monarch.choice_made"
+				},
+				"map": [
+					-440,
+					-40
+				]
+			}
+		],
+		"rewards": {
+			"xp": 400,
+			"items": {
+				"relic.growth": 1
+			}
+		}
+	},
+	"side.v_lost_gatherer": {
+		"title": "The Lost Gatherer",
+		"type": "optional",
+		"start_when": {
+			"flag": "npc.aune.gatherer_asked"
+		},
+		"summary": "Ama Fennick went into the canopy for resin two days ago. Mother Aune is pretending not to watch the north path.",
+		"stages": [
+			{
+				"id": "find",
+				"text": "Find Ama in the Whispering Canopy.",
+				"complete_when": {
+					"flag": "npc.ama.found"
+				},
+				"map": [
+					-243,
+					-91
+				]
+			},
+			{
+				"id": "free",
+				"text": "Lower the scarred root so Ama can climb down.",
+				"complete_when": {
+					"flag": "vareth.ama.freed"
+				},
+				"map": [
+					-243,
+					-91
+				]
+			},
+			{
+				"id": "home",
+				"text": "Tell Mother Aune that Ama is coming home.",
+				"complete_when": {
+					"flag": "npc.aune.gatherer_done"
+				},
+				"map": [
+					-312,
+					4
+				]
+			}
+		],
+		"rewards": {
+			"xp": 90,
+			"items": {
+				"material.root_resin": 3,
+				"consumable.ember_draught": 1
+			}
+		}
+	},
+	"side.v_shrine_roots": {
+		"title": "Roots Around the Shrine",
+		"type": "optional",
+		"start_when": {
+			"flag": "npc.nera.shrine_asked"
+		},
+		"summary": "Hearthward needs the spring under the Forgotten Grove's shrine, but a living root road crosses the basin. Nera will not have it cut.",
+		"stages": [
+			{
+				"id": "reach",
+				"text": "Go to the shrine in the Forgotten Grove.",
+				"complete_when": {
+					"flag": "zone.vareth.grove"
+				},
+				"map": [
+					-415,
+					-120
+				]
+			},
+			{
+				"id": "read",
+				"text": "Read which roots are living road and which are dead growth.",
+				"complete_when": {
+					"flag": "vareth.shrine.read"
+				},
+				"map": [
+					-415,
+					-120
+				]
+			},
+			{
+				"id": "clear",
+				"text": "Clear the spring without cutting the root road.",
+				"complete_when": {
+					"any": [
+						{
+							"flag": "vareth.shrine.cleared"
+						},
+						{
+							"flag": "vareth.shrine.cut_road"
+						}
+					]
+				},
+				"map": [
+					-415,
+					-120
+				]
+			},
+			{
+				"id": "report",
+				"text": "Tell Nera what you did at the shrine.",
+				"complete_when": {
+					"flag": "npc.nera.shrine_done"
+				},
+				"map": [
+					-312,
+					4
+				]
+			}
+		],
+		"rewards": {
+			"xp": 110,
+			"items": {
+				"material.root_resin": 2
+			}
+		}
+	},
+	"side.v_broken_watch": {
+		"title": "The Broken Watch",
+		"type": "optional",
+		"start_when": {
+			"flag": "npc.ketter.asked"
+		},
+		"summary": "Old Ketter kept the beacon on the Approach watch post for thirty years. It has been dark for one. He wants it lit before he cannot climb any more.",
+		"stages": [
+			{
+				"id": "lens",
+				"text": "Find the beacon lens.",
+				"complete_when": {
+					"item": "quest.v_watch_lens"
+				},
+				"map": [
+					-229,
+					-31
+				]
+			},
+			{
+				"id": "chain",
+				"text": "Find the beacon chain.",
+				"complete_when": {
+					"item": "quest.v_watch_chain"
+				},
+				"map": [
+					-229,
+					-31
+				]
+			},
+			{
+				"id": "light",
+				"text": "Relight the beacon on the Approach watch post.",
+				"complete_when": {
+					"flag": "vareth.watch.lit"
+				},
+				"map": [
+					-312,
+					4
+				]
+			},
+			{
+				"id": "tell",
+				"text": "Tell Ketter the watch is kept.",
+				"complete_when": {
+					"flag": "npc.ketter.done"
+				},
+				"map": [
+					-312,
+					4
+				]
+			}
+		],
+		"rewards": {
+			"xp": 100,
+			"items": {
+				"material.root_resin": 1
+			}
+		}
+	},
+	"side.v_debt_hearthward": {
+		"title": "A Debt to Hearthward",
+		"type": "optional",
+		"start_when": {
+			"flag": "npc.hollis.debt_asked"
+		},
+		"summary": "Someone took three sacks of seed from Hearthward's store. Hollis Brack wants them back before planting. The trail leads south toward the river.",
+		"stages": [
+			{
+				"id": "find",
+				"text": "Follow the trail to whoever took the seed.",
+				"complete_when": {
+					"flag": "vareth.poachers.found"
+				},
+				"map": [
+					-296,
+					146
+				]
+			},
+			{
+				"id": "settle",
+				"text": "Settle the debt with the river folk.",
+				"complete_when": {
+					"flag": "vareth.debt.resolved"
+				},
+				"map": [
+					-296,
+					146
+				]
+			},
+			{
+				"id": "report",
+				"text": "Tell Hollis how it was settled.",
+				"complete_when": {
+					"flag": "npc.hollis.debt_done"
+				},
+				"map": [
+					-312,
+					4
+				]
+			}
+		],
+		"rewards": {
+			"xp": 110,
+			"items": {
+				"material.root_resin": 2
+			}
+		}
+	}
+}

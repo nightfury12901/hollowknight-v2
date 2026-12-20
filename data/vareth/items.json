@@ -1,0 +1,12 @@
+{
+	"key.v_gate_gear": {"name": "Warden's Copper Gear", "category": "key", "description": "A toothed copper wheel the size of a shield, green with age. The axle hole is worn smooth on one side only: it turned one way, for a very long time."},
+	"key.v_waterworks_map": {"name": "Waterworks Map", "category": "key", "description": "A copper plate etched with channels, sluices and a domed hall marked with three circles. Someone has scratched a root over the hall, and beside it: KEEP THE ROAD OPEN."},
+	"key.v_sanctum_sigil": {"name": "Sap-Lit Sigil", "category": "key", "description": "A disc of resin with a seed sealed inside it. It is warm, and it brightens when you face west."},
+	"quest.v_watch_lens": {"name": "Beacon Lens", "category": "quest", "description": "A thick disc of green glass in a copper rim, from the Approach watch post. One face is scratched with tally marks: nights the beacon burned."},
+	"quest.v_watch_chain": {"name": "Beacon Chain", "category": "quest", "description": "Six metres of copper chain that once hoisted the watch post's lamp cage. Two links have been mended with bark cord."},
+	"quest.v_seed_stores": {"name": "Hearthward Seed Sacks", "category": "quest", "description": "Three sacks of grain and seed stamped with Hearthward's leaf mark. One has been opened and tied shut again, carefully."},
+	"material.root_resin": {"name": "Root Resin", "category": "material", "description": "Amber sap gathered from wounded roots. Hearthward's healers boil it into salve; its smith uses it to seal joints against the rain."},
+	"armor.bark_woven": {"name": "Bark-Woven Mantle", "category": "armor", "description": "Light armour of layered bark strips stitched on leather, cut for someone who climbs. It turns a glancing blow and smells of rain. (+20 maximum health)", "effect": {"max_health": 20}},
+	"relic.growth": {"name": "Growth Relic", "category": "relic", "description": "A seed from the Monarch's crown, closed around a thread of pale light. Wounds close a little faster while you carry it, as if the body remembers how to grow. (Slow healing out of combat)", "effect": {"regen": 1.0}},
+	"lore.v_warden_oath": {"name": "Rubbing of the Warden's Oath", "category": "lore", "description": "Charcoal on cloth, taken from the aqueduct relief: KEEP THE ROAD OPEN, AND WE WILL KEEP YOU."}
+}
