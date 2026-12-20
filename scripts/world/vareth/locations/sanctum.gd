@@ -82,7 +82,8 @@ func _water_lock() -> void:
 	var door_x := CUT_END - 3.0
 	v.arch(self, "door_frame", Vector3(door_x, S1.y, S1.z), 90.0, 1.0, "mesh")
 	# Mass over the doorway so the cliff face reads as built into.
-	k.box(self, Vector3(4.0, 14.0, 16.0), Vector3(door_x - 1.0, S1.y + 16.0, S1.z), _ws())
+	var mass: MeshInstance3D = k.box(self, Vector3(4.0, 14.0, 16.0), Vector3(door_x - 1.0, S1.y + 16.0, S1.z), _ws())
+	v.wall_run(self, mass, Vector3(door_x - 1.0, S1.y + 9.0, S1.z - 8.0), Vector3(door_x - 1.0, S1.y + 9.0, S1.z + 8.0), 14.0, Vector3(1, 0, 0))
 	r.door(self, "v_sanctum", Vector3(door_x, S1.y, S1.z), 90.0, Vector3(4.2, 6.0, 0.6), v.m("copper"), v.m("slate"), "lift")
 	# The float channel in the sill: dry until the aqueduct runs.
 	k.box(self, Vector3(3.0, 0.5, 6.0), Vector3(door_x + 2.5, S1.y - 0.2, S1.z), v.m("slate"))
@@ -279,10 +280,15 @@ func _archives() -> void:
 		{"side": "e", "center": 0.0, "width": 3.6, "height": 3.6}]
 	k.room(self, S5, Vector3(10.0, 5.0, 10.0), _ws(), v.m("paving"), g5, true, 1.0, _ws())
 	_dress(S5, Vector3(10.0, 5.0, 10.0), g5, false, Color("#ffc070"), [], [])
+	var shelves := not OS.get_cmdline_user_args().has("--no-region-kit")
 	for zz in [-3.6, 3.6]:
-		k.box(self, Vector3(7.0, 3.6, 0.8), S5 + Vector3(0, 1.8, zz), v.m("timber_dark"))
+		var sb: MeshInstance3D = k.box(self, Vector3(7.0, 3.6, 0.8), S5 + Vector3(0, 1.8, zz), v.m("timber_dark"))
+		if shelves:
+			# Region pass 5: real shelving, framed and filled, in place of the solid block.
+			sb.visible = false
+			k.bookcase(self, S5.x - 3.5, S5.x + 3.5, S5.z + zz, S5.y, 3.6, 0.8, 31 + int(zz))
 		for i in range(6):
-			k.box(self, Vector3(0.9, 0.5, 0.5), S5 + Vector3(-2.8 + i * 1.1, 1.0 + (i % 3) * 1.0, zz - sign(zz) * 0.5), v.m("copper"), false)
+			k.box(self, Vector3(0.9, 0.5, 0.5), S5 + Vector3(-2.8 + i * 1.1, 1.0 + (i % 3) * 1.0, zz - sign(zz) * 0.5), v.m("copper"), false).visible = not shelves
 	r.record(self, S5 + Vector3(-1.6, 0.0, 1.2), "v_archive", "lectern", 0.0, "Read")
 	r.waystone(self, S5 + Vector3(2.4, 0.0, 1.6), 0.0, "The Forgotten Archives")
 	v.cache(self, S5 + Vector3(3.2, 0.0, -2.0), 0.0, "v_archives", {"material.root_resin": 2, "consumable.ember_draught": 1}, 60, "the archivist's chest")
@@ -467,10 +473,35 @@ func _arena() -> void:
 	var ex := BASIN + Vector3(-6.0, 0.0, 23.0)
 	v.climb_root(arena_exit_roots, ex, v.terrain.height_at(ex.x, ex.z + 15.0) - 0.5, Vector3(0, 0, 1), "the risen roots")
 	v.gate_interactables(arena_exit_roots, "boss.monarch.choice_made", "The basin wall is sheer here.")
+	_arena_ruins()
 	k.light(self, BASIN + Vector3(0, 10.0, 0), Color("#e8c890"), 1.6, 38.0)
 	k.light(self, NODE + Vector3(4.0, 3.0, 4.0), Color("#fff0b0"), 1.2, 14.0)
 	for a in [0.6, 2.4, 4.2]:
 		k.light(self, BASIN + Vector3(cos(a) * 16.0, 4.0, sin(a) * 16.0), Color("#c8d8a0"), 0.9, 16.0)
+
+## Region kit: the ancient warden's sanctuary the basin once was. Ruins stand at the clearing's
+## rim between the buttress roots (visual only: nothing enters the fighting ground), the warden
+## kneels facing the growth node, and carved ribs cradle the node itself.
+func _arena_ruins() -> void:
+	# Region pass 4: great roots rise behind the Growth Node and arch over it (visual only, high
+	# overhead: no collider, nothing in the fight's footprint).
+	if v.has_region_piece("vr_root_crown"):
+		v.arch(self, "vr_root_crown", Vector3(NODE.x, v.terrain.height_at(NODE.x, NODE.z - 6.0), NODE.z), 180.0, 1.0, "")
+	if not v.has_region_piece("vr_warden_arch"):
+		return
+	var pieces := [[2.55, "vr_warden_arch", 24.0], [3.25, "vr_warden_statue", 23.0], [3.95, "vr_warden_colonnade", 24.5], [1.25, "vr_warden_arch", 24.5], [5.35, "vr_warden_colonnade", 24.5]]
+	for pc in pieces:
+		var a: float = pc[0]
+		var rr: float = pc[2]
+		var p := BASIN + Vector3(cos(a) * rr, 0.0, sin(a) * rr)
+		if p.distance_to(EXIT) < 7.0 or p.distance_to(TRUNK) < 7.0:
+			continue
+		p.y = minf(v.terrain.height_at(p.x, p.z), BASIN.y + 2.5) - 0.3
+		v.arch(self, String(pc[1]), p, rad_to_deg(atan2(cos(a), sin(a))), 1.0, "")
+	v.arch(self, "vr_growth_cradle", NODE + Vector3(1.6, 0.0, 0.4), -86.0, 1.0, "")
+	# A warm key on the warden so the ruins read from the fight; the arena light is unchanged.
+	var wa := 3.25
+	k.light(self, BASIN + Vector3(cos(wa) * 18.0, 7.0, sin(wa) * 18.0), Color("#ffd8a0"), 0.9, 14.0)
 
 func arena_center() -> Vector3:
 	return BASIN
