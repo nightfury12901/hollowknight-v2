@@ -4,6 +4,8 @@ extends Node3D
 ## Teaches route-reading: climbable roots carry pale bark scars; a rockfall blocks the road and
 ## the way round is up a scarred root, along a ledge and down a fallen trunk.
 
+const Monuments := preload("res://scripts/world/sanctuary/monuments.gd")
+
 var r
 var k
 var g
@@ -48,10 +50,16 @@ func _exit_pad() -> void:
 	v.clear(Vector2(-155, -12), 6.0)
 	k.box(self, Vector3(6.0, 1.0, 7.0), p + Vector3(-1.5, -0.5, 0.0), k.m("paving"))
 	# The far door's outer frame: Order stone swallowed by roots, the first sight of Vareth.
+	var frame: Array = []
 	for side in [-1.0, 1.0]:
-		k.box(self, Vector3(1.6, 9.0, 1.6), p + Vector3(0.4, 4.5, side * 3.3), k.m("granite_dark"))
+		frame.append(k.box(self, Vector3(1.6, 9.0, 1.6), p + Vector3(0.4, 4.5, side * 3.3), k.m("granite_dark")))
 		v.root(self, "tangle", p + Vector3(-0.6, 0.0, side * 3.6), side * 40.0, 0.7)
-	k.box(self, Vector3(1.8, 1.6, 8.4), p + Vector3(0.4, 9.4, 0.0), k.m("granite_dark"))
+	frame.append(k.box(self, Vector3(1.8, 1.6, 8.4), p + Vector3(0.4, 9.4, 0.0), k.m("granite_dark")))
+	# Region pass 4: the frame is the Order's carved gate arch (the boxes stay as colliders).
+	if v.has_region_piece("vr_abut_pier") and Monuments.SR("arch"):
+		if Monuments.place(self, "arch", p + Vector3(0.4, 0.0, 0.0), 90.0, 0.82) != null:
+			for f in frame:
+				(f as MeshInstance3D).visible = false
 	v.mega(self, "ancient_temple_jungle_roots", p + Vector3(-0.4, 4.0, -3.4), 90.0, 3.4, Vector3(-90.0, 0.0, 0.0))
 	v.mega(self, "ancient_temple_jungle_roots", p + Vector3(-0.4, 6.5, 2.6), -80.0, 3.0, Vector3(-90.0, 0.0, 0.0))
 	r.waystone(self, p + Vector3(-5.0, 0.0, 4.0), 120.0, "The Lower Falls")
@@ -143,8 +151,17 @@ func _bridge_remains() -> void:
 	var deck := maxf(y_n, y_s) + 1.0
 	for z in [-24.0, 0.0]:
 		var gy: float = v.terrain.height_at(-176.0, z)
-		k.box(self, Vector3(4.0, deck - gy + 2.0, 4.0), Vector3(-176.0, (deck + gy) * 0.5 - 1.0, z), k.m("granite_pale"))
-		k.box(self, Vector3(4.6, 1.2, 9.0), Vector3(-176.0, deck + 0.6, z + (4.0 if z < -10 else -4.0)), k.m("granite_pale"))
+		var pier: MeshInstance3D = k.box(self, Vector3(4.0, deck - gy + 2.0, 4.0), Vector3(-176.0, (deck + gy) * 0.5 - 1.0, z), k.m("granite_pale"))
+		var slab: MeshInstance3D = k.box(self, Vector3(4.6, 1.2, 9.0), Vector3(-176.0, deck + 0.6, z + (4.0 if z < -10 else -4.0)), k.m("granite_pale"))
+		# Region pass 4: carved abutments with cutwaters, the deck's broken end and arch springer.
+		if v.has_region_piece("vr_abut_pier"):
+			var s := (deck - gy + 2.0) / 10.5
+			var pi: Node3D = v.arch(self, "vr_abut_pier", Vector3(-176.0, gy - 1.0 + 0.5 * s, z), 0.0, 1.0, "")
+			if pi != null:
+				pi.scale = Vector3(1.0, s, 1.0)
+				pier.visible = false
+			if v.arch(self, "vr_abut_deck", Vector3(-176.0, deck, z), 180.0 if z < -10 else 0.0, 1.0, "") != null:
+				slab.visible = false
 		v.root(self, "tangle", Vector3(-176.0, deck + 1.2, z), 30.0, 0.8)
 	# the fallen middle, a broken arch segment lying on the gorge floor
 	var fy: float = v.terrain.height_at(-178.0, -12.0)

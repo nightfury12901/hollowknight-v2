@@ -24,9 +24,28 @@ func build() -> void:
 	_stumps()
 	_shrine()
 	_hidden_stump()
+	_region_colonnade()
 	v.forest(Vector2(-465, -195), Vector2(-370, -100), 12.0, {"broadleaf_giant_b": 2, "broadleaf_mid_a": 2, "dead_blackened": 1})
 	v.cover(Vector2(-440, -150), Vector2(-390, -95), 6.0, {"lady_fern": 5, "mossy_stump": 2, "icelandic_moss_clusters": 3})
 	refresh()
+
+## Region pass 4: the grove's ancient boundary, a ring of warden colonnade bays at the clearing's
+## edge, some standing, some fallen, roots through all of them. Columns carry colliders.
+func _region_colonnade() -> void:
+	if not v.has_region_piece("vr_grove_arc_a"):
+		return
+	for i in range(9):
+		if i == 2 or i == 6:
+			continue   # open sides where the old paths come in
+		var a := TAU * (float(i) + 0.5) / 9.0
+		var p := Vector3(C.x + cos(a) * 17.5, 0.0, C.y + sin(a) * 17.5)
+		p.y = v.terrain.height_at(p.x, p.z) - 0.2
+		var yaw := -rad_to_deg(a) + 90.0
+		var broken := i % 3 == 1
+		v.arch(self, "vr_grove_arc_b" if broken else "vr_grove_arc_a", p, yaw, 1.0, "")
+		for sx in [-1.0, 1.0]:
+			var off := Vector3(sx * 2.4, 0.0, 0.0).rotated(Vector3.UP, deg_to_rad(yaw))
+			k.collider(self, Vector3(1.0, 5.0 if not (broken and sx > 0.0) else 2.5, 1.0), p + off + Vector3(0, 2.5, 0))
 
 func _stumps() -> void:
 	for i in range(13):
@@ -34,8 +53,16 @@ func _stumps() -> void:
 		var p := Vector3(C.x + cos(a) * 13.0, 0.0, C.y + sin(a) * 13.0)
 		p.y = v.terrain.height_at(p.x, p.z)
 		var s := 1.4 + fposmod(float(i) * 0.37, 0.6)
-		k.cyl(self, 1.0 * s, 1.25 * s, 1.1, p + Vector3(0, 0.45, 0), v.m("v_bark"), true, 12)
-		k.cyl(self, 0.95 * s, 0.95 * s, 0.05, p + Vector3(0, 1.02, 0), v.m("v_scar"), false, 12)   # clean cut faces
+		var body: MeshInstance3D = k.cyl(self, 1.0 * s, 1.25 * s, 1.1, p + Vector3(0, 0.45, 0), v.m("v_bark"), true, 12)
+		# Region pass 5: a scanned mossy stump with root flare in place of the 12-sided cylinder
+		# (the cylinder stays as the collider; the clean cut face still sits on top).
+		if not OS.get_cmdline_user_args().has("--no-region-kit") and ResourceLoader.exists(v.MEGA + "mossy_stump.glb"):
+			body.visible = false
+			var st: Node3D = v.mega(self, "mossy_stump", p - Vector3(0, 0.12, 0), float(i) * 47.0, 1.0)
+			if st != null:
+				st.scale = Vector3(1.25 * s, 1.3, 1.75 * s)
+		var face: MeshInstance3D = k.cyl(self, 0.95 * s, 0.95 * s, 0.05, p + Vector3(0, 1.02, 0), v.m("v_scar"), false, 12)   # clean cut faces
+		face.visible = body.visible
 	k.light(self, Vector3(C.x, cy + 6.0, C.y), Color("#e8e0c8"), 0.6, 18.0)
 
 func _shrine() -> void:

@@ -33,10 +33,14 @@ func build() -> void:
 	r.add_zone("The Hollow Roots / sinkhole", Vector3(-256, -10, -51), Vector3(-238, 8, -33), "vareth.hollow.sinkhole")
 	v.clear(PIT, 10.0)
 	_shaft()
+	# Region pass 4: every room of the Hollow Roots gets root-split pilasters and round ribs.
+	if v.has_region_piece("hall_pilaster"):
+		k.room_hook = func(parent, c, size, gaps): v.dress_room(parent, c, size, gaps)
 	_landing_and_corridor()
 	_vault()
 	_wren()
 	_lift()
+	k.room_hook = Callable()
 	refresh()
 
 func _slate() -> Material:
