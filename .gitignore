@@ -17,7 +17,26 @@ skills-lock.json
 *.mp4
 *.blend
 *.blend1
+# The .blend sources stay local (above), so their Godot import stubs do too.
+*.blend.import
 *.log
 __pycache__/
 tools/shots_out/
 tools/sanctuary_phase1/output/
+
+# Quixel Megascans (Fab Standard License): no standalone redistribution of the asset files, so
+# processed models/textures stay local. The curated list and pipeline scripts are tracked.
+assets/megascans/**
+!assets/megascans/library.json
+!assets/megascans/README.md
+megascans_inbox/
+
+# Fab downloads converted for Vareth (Mobile Trees bark/branchlet, Megascans leaf atlas): Fab
+# licences forbid standalone redistribution, so like assets/megascans they stay local. The
+# generated tree meshes reference them by path and are tracked.
+assets/environment/vareth/trees/textures/**
+assets/vareth/textures/**
+
+# Editor/test leftovers
+*.bak
+*.orig
