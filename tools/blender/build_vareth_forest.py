@@ -375,21 +375,38 @@ def root_piece(name, seed, kind):
             x = rng.uniform(-6, 6)
             pts = path(Vector((x, rng.uniform(-1, 1), -0.4)), Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), -1)), rng.uniform(1.0, 2.5), 4, 0.3, rng, seed=k)
             strand(pts, 0.18, 0.02, ring=5, g=0.0)
-    elif kind == "wall":        # a curtain of roots grown down over a gateway (8 m wide, 7.5 m high)
-        lintel = [Vector((-4.8, 0, 7.6)), Vector((-2.0, 0.2, 7.9)), Vector((1.5, -0.2, 7.7)), Vector((4.8, 0, 7.5))]
-        strand(lintel, 0.9, 0.8, ring=10)
-        for k in range(14):
-            x = -4.2 + 8.4 * (k + rng.uniform(-0.3, 0.3)) / 13
-            y = rng.uniform(-0.45, 0.45)
-            pts = [Vector((x, y, 7.6))]
-            for j in range(1, 6):
-                pts.append(Vector((x + rng.uniform(-0.5, 0.5) * j * 0.3, y + rng.uniform(-0.25, 0.25), 7.6 - j * 1.75)))
-            pts[-1].z = -0.8
-            strand(pts, rng.uniform(0.32, 0.55), rng.uniform(0.12, 0.25), m=black if k % 5 == 2 else bark, ring=8)
-        for k in range(6):
+    elif kind == "wall":        # strangler roots (v3): a braided mass 7.5 m tall and ~8 m across.
+        # v2 was a straight horizontal lintel with vertical strands hanging from it, which read as a
+        # table on stilts. Here the strands spiral round each other, flare into buttress roots
+        # that run out along the ground, and thin out and part at the top: grown, not hung.
+        n = 7
+        for k in range(n):
+            a0 = math.tau * k / n + rng.uniform(-0.25, 0.25)
+            twist = rng.uniform(1.2, 2.0) * (1 if k % 2 else -1)
+            top = rng.uniform(6.2, 7.8)
+            pts = []
+            for j in range(10):
+                t = j / 9
+                z = -0.7 + t * (top + 0.7)
+                rad = 2.9 * (1 - t) ** 2.6 + 0.45 + 1.4 * max(0.0, t - 0.7) ** 1.4
+                ang = a0 + t * twist
+                pts.append(Vector((math.cos(ang) * rad * 1.45 + rng.uniform(-0.12, 0.12), math.sin(ang) * rad * 0.7 + rng.uniform(-0.1, 0.1), z)))
+            strand(pts, rng.uniform(0.42, 0.62), rng.uniform(0.05, 0.12), m=black if k == 3 else bark, ring=9, g=0.16)
+        # Buttress feet running out along the ground and diving under it.
+        for k in range(9):
+            a = math.tau * k / 9 + rng.uniform(-0.3, 0.3)
+            d = Vector((math.cos(a) * 1.4, math.sin(a) * 0.8, 0)).normalized()
+            p0 = Vector((d.x * 1.8, d.y * 1.0, 0.6))
+            pts = [p0, p0 + d * 1.2 + Vector((0, 0, -0.35)), p0 + d * 2.4 + Vector((rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4), -0.6)),
+                   p0 + d * 3.4 + Vector((rng.uniform(-0.6, 0.6), rng.uniform(-0.6, 0.6), -1.0))]
+            strand(pts, rng.uniform(0.3, 0.45), 0.05, ring=7, g=0.1)
+        # Thin aerial roots dropping from the upper braid, at different lengths.
+        for k in range(8):
             a = rng.uniform(0, math.tau)
-            pts = path(Vector((rng.uniform(-4, 4), 0, 7.0)), Vector((math.cos(a), math.sin(a), -0.6)), rng.uniform(3, 5), 5, 0.3, rng, seed=k + 20)
-            strand(pts, 0.22, 0.04, ring=6)
+            z0 = rng.uniform(4.0, 6.5)
+            start = Vector((math.cos(a) * 1.2, math.sin(a) * 0.6, z0))
+            pts = path(start, Vector((math.cos(a) * 0.4, math.sin(a) * 0.3, -1)), rng.uniform(1.8, 4.2), 5, 0.22, rng, seed=k + 40)
+            strand(pts, 0.1, 0.02, ring=5, g=0.0)
     elif kind == "climb":       # a vertical root with pale bark scars where hands go (6.5 m)
         pts = [Vector((0, 0, -0.6)), Vector((0.25, 0.1, 1.5)), Vector((-0.15, 0.0, 3.2)), Vector((0.12, -0.1, 5.0)), Vector((0.0, 0.05, 6.8))]
         strand(pts, 0.6, 0.32, ring=10)
@@ -435,6 +452,13 @@ FAMILIES = [
     ("partdead_a", 71, Spec(height=24, trunk_r=1.1, limbs=7, bare=0.55, bark="v_bark_uv", flutes=6, cards=0.8, card_size=2.8, gnarl=0.18)),
     ("dead_blackened", 79, Spec(height=18, trunk_r=0.8, limbs=6, bare=1.0, bark="v_bark_uv_dark", flutes=5, gnarl=0.2)),
     ("corrupt_a", 83, Spec(height=22, trunk_r=1.2, limbs=6, bare=0.5, bark="v_bark_uv_dark", leaf="v_branchlet_wither", wander=0.16, lean=0.2, flutes=6, gnarl=0.28, corrupt=True, cards=0.6, card_size=2.6, droop=0.07)),
+    # Region pass: species with their own silhouettes (not resized copies of one tree).
+    ("oak_wide", 101, Spec(height=19, trunk_r=1.3, trunk_frac=0.3, limbs=8, limb_len=0.62, limb_rise=(0.05, 0.45), crown_spread=1.9, droop=0.05, gnarl=0.2, flutes=7, flute_amp=0.65, cards=1.15, card_size=3.0, wander=0.12)),
+    ("beech_lean", 103, Spec(height=27, trunk_r=0.9, trunk_frac=0.5, lean=0.42, limbs=6, limb_len=0.34, crown_spread=1.0, flutes=5, cards=1.0, card_size=2.8, wander=0.08)),
+    ("snag_broken", 107, Spec(height=13, trunk_r=1.15, trunk_frac=0.85, limbs=3, limb_len=0.2, bare=1.0, flutes=7, flute_amp=0.7, gnarl=0.3, bark="v_bark_uv")),
+    ("coppice", 109, Spec(height=15, trunk_r=0.42, trunk_frac=0.25, limbs=7, limb_len=0.5, limb_rise=(0.9, 1.6), crown_spread=1.1, flutes=3, cards=1.1, card_size=2.4, fork=True, wander=0.15)),
+    ("column_ash", 113, Spec(height=31, trunk_r=0.62, trunk_frac=0.72, limbs=7, limb_len=0.16, limb_rise=(0.9, 1.7), crown_spread=0.45, flutes=4, cards=1.2, card_size=2.4)),
+    ("buttress_giant", 127, Spec(height=44, trunk_r=2.8, trunk_frac=0.58, limbs=9, limb_len=0.33, flutes=10, flute_amp=0.95, gnarl=0.16, cards=1.05, card_size=3.6, crown_spread=1.15)),
     ("corrupt_b", 89, Spec(height=16, trunk_r=0.9, limbs=5, bare=0.7, bark="v_bark_uv_dark", leaf="v_branchlet_wither", wander=0.25, lean=0.3, flutes=5, gnarl=0.3, corrupt=True, cards=0.5, card_size=2.4, droop=0.09, fork=True)),
 ]
 
