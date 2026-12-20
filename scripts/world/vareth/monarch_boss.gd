@@ -88,6 +88,7 @@ var model: Node3D
 var ap: AnimationPlayer
 var events_node: Node
 var phase := 1
+var sweep_no_opening := false   # decided per sweep: only some sweeps overextend
 var state := "intro"
 var t := 0.0
 var cooldown := 2.0
@@ -329,6 +330,21 @@ func _set_radius(r: float) -> void:
 		shape.radius = r
 		shape.height = maxf(2.3, r * 2.0 + 0.1)
 
+## Difficulty scales with Kael (as the Sentinel's does): health with his damage multiplier and
+## its blows with his health, so the final boss of Vareth is a fight at any level.
+const BASE_HEALTH := 1700.0
+var hit_scale := 1.0
+
+var _scaled := false
+
+## Applied on the first update (the game sets the encounter's base health after setup()).
+func _apply_scaling() -> void:
+	_scaled = true
+	var mult: float = maxf(1.0, float(g.damage_mult))
+	g.enemy_max_health = BASE_HEALTH * mult
+	g.enemy_health = g.enemy_max_health
+	hit_scale = maxf(1.0, float(g.player_max_health) / 100.0) * 0.95
+
 func begin() -> void:
 	state = "intro"
 	t = 0.0
@@ -351,7 +367,7 @@ func damage_scale() -> float:
 	if phase == 2:
 		return 1.0          # the target is the growth node now
 	if state == "stagger":
-		return 2.0
+		return 1.5
 	return 1.0
 
 ## A hit landed. Out of an attack it flinches; mid-attack it does not (it has the weight to swing
@@ -435,6 +451,8 @@ func _ground(delta: float) -> void:
 	if state.ends_with("_tell") or state in ATTACKS:
 		_attack_update(delta)
 		return
+	if not _scaled:
+		_apply_scaling()
 	match state:
 		"intro":
 			e.velocity = Vector3.ZERO
@@ -536,6 +554,7 @@ func _begin_attack(name: String, to: Vector3) -> void:
 		cooldown = 1.0
 		return
 	atk = name
+	sweep_no_opening = phase == 3 or randf() < 0.5   # half its sweeps leave no opening; none in phase 3
 	last_attack = name
 	state = name + "_tell"
 	t = 0.0
@@ -740,7 +759,7 @@ func _attack_update(delta: float) -> void:
 			hit_open = false   # watchdog for a missing off event
 	var clip_name := String(a["clip"])
 	var done := t > _clip_len(clip_name) / maxf(atk_speed, 0.01) - atk_on_time - 0.15
-	if atk == "sweep" and t > 0.4:
+	if atk == "sweep" and t > 0.4 and not sweep_no_opening:
 		# It overextends after the sweep: the growth node on its chest is exposed.
 		_cancel_attack()
 		state = "stagger"
@@ -749,7 +768,8 @@ func _attack_update(delta: float) -> void:
 		_say("overextend", "IT OVEREXTENDS - THE SAP CORE IS EXPOSED.")
 		return
 	if done:
-		cooldown = float(a["cool"])
+		# Less breathing room than before; in its last phase it barely pauses.
+		cooldown = float(a["cool"]) * (0.7 if phase < 3 else 0.5)
 		_cancel_attack()
 		state = "chase"
 		t = 0.0
@@ -819,7 +839,7 @@ func _check_hit() -> void:
 			return
 	var before: float = g.player_health
 	var dmg: Array = ATTACKS[atk]["dmg"]
-	g._damage_player(float(dmg[1] if phase == 3 else dmg[0]), dir)
+	g._damage_player(float(dmg[1] if phase == 3 else dmg[0]) * hit_scale, dir)
 	if float(g.player_health) < before:
 		hit_done = true
 		_log_event(atk + "_hit", "hitbox")
@@ -1012,7 +1032,7 @@ func _trigger(h: Dictionary) -> void:
 	var flat := Vector2(p.x - pos.x, p.z - pos.z).length()
 	if flat < 1.5 and absf(p.y - 0.9 - pos.y) < 1.6:
 		var dmg := 14.0 if String(h["kind"]) == "trap" else (16.0 if String(h["kind"]) == "pod" else 18.0)
-		g._damage_player(dmg, Vector3(p.x - pos.x, 0.0, p.z - pos.z))
+		g._damage_player(dmg * hit_scale, Vector3(p.x - pos.x, 0.0, p.z - pos.z))
 	g.cam_shake = maxf(g.cam_shake, 0.25)
 
 func _clear_hazard(h: Dictionary) -> void:
