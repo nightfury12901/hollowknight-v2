@@ -1,6 +1,6 @@
 extends Node
 ## Frame-time measurement of the real game through the full ASCII path, vsync off.
-##   Godot --path . res://tools/sanctuary/perf.tscn -- [--ascii-preset=N] [--no-material-pass]
+##   Godot --path . res://tools/sanctuary/perf.tscn --
 const GAME_SCENE := "res://scenes/visual_prototype/hollow_crown_pixel_ascii.tscn"
 var game: Control
 const SPOTS := [
@@ -9,6 +9,21 @@ const SPOTS := [
 	["woods", Vector3(-74, 0, -34), 90.0],
 	["sanctum", Vector3(0, -23, 12), 0.0],
 	["bells", Vector3(-34, -21, 31), 0.0],
+]
+
+## --vareth measures the Vareth areas instead (y 0 = on the terrain; else an explicit floor).
+const VARETH_SPOTS := [
+	["v_gorge", Vector3(-175, 0, -14), 90.0],
+	["v_approach", Vector3(-240, 0, 2), 90.0],
+	["v_canopy", Vector3(-226, 0, -80), 180.0],
+	["v_river", Vector3(-296, 0, 112), 90.0],
+	["v_hearthward", Vector3(-312, 0, 4), 90.0],
+	["v_hollow", Vector3(-275, -17, -40), 90.0],
+	["v_aqueduct", Vector3(-344, 0, 60), 90.0],
+	["v_grove", Vector3(-408, 0, -114), 90.0],
+	["v_riverroad", Vector3(-436, 0, 164), 90.0],
+	["v_sanctum", Vector3(-450, -3, 30), 90.0],
+	["v_basin", Vector3(-440, -23, -30), 180.0],
 ]
 
 func _ready() -> void:
@@ -22,7 +37,8 @@ func _ready() -> void:
 	for i in range(10):
 		await get_tree().process_frame
 	var total := 0.0
-	for s in SPOTS:
+	var spots: Array = VARETH_SPOTS if OS.get_cmdline_user_args().has("--vareth") else SPOTS
+	for s in spots:
 		var p: Vector3 = s[1]
 		if p.y == 0.0:
 			p.y = game.hf.height_at(p.x, p.z) + 1.0
@@ -38,5 +54,5 @@ func _ready() -> void:
 		var ms := 3000.0 / float(frames)
 		total += ms
 		print("PERF %-10s %.2f ms/frame (%.0f fps)" % [s[0], ms, 1000.0 / ms])
-	print("PERF_AVG %.2f ms" % (total / SPOTS.size()))
+	print("PERF_AVG %.2f ms" % (total / spots.size()))
 	get_tree().quit()

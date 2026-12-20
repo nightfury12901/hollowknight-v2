@@ -9,7 +9,7 @@ extends Node
 const GAME_SCENE := "res://scenes/visual_prototype/hollow_crown_pixel_ascii.tscn"
 var game: Node
 var _cut_done := false
-const MAX_SECONDS := 175.0   # hard stop: the recording can never run away
+const MAX_SECONDS := 260.0   # hard stop: the recording can never run away
 
 
 func _ready() -> void:
@@ -30,6 +30,9 @@ func _ready() -> void:
 func _process(_d: float) -> void:
 	if is_instance_valid(game) and game.get("player") != null:
 		game.player_iframes = 999.0
+
+func d_far(gm) -> bool:
+	return is_instance_valid(gm.enemy) and gm.player.global_position.distance_to(gm.enemy.global_position) < 2.0
 
 func wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds, true, false, false).timeout
@@ -125,7 +128,7 @@ func run() -> void:
 	key(KEY_W, true)
 	var t := 0.0
 	var used := 0
-	while t < 16.0 and not GameState.has_flag("boss.sentinel.defeated"):
+	while t < 60.0 and not GameState.has_flag("boss.sentinel.defeated"):
 		if is_instance_valid(game.enemy):
 			var yaw := yaw_to(game.player.global_position, game.enemy.global_position)
 			game.camera_yaw = lerp_angle(game.camera_yaw, yaw, 0.35)
@@ -135,9 +138,11 @@ func run() -> void:
 			elif d > 3.4:
 				key(KEY_W, true)
 		await click()
-		if used < 3 and t > 3.0 + used * 3.0:
-			await tap([KEY_E, KEY_Q, KEY_R][used], 0.1)
+		if t > 5.0 + used * 4.0:
+			await tap([KEY_E, KEY_Q, KEY_R][used % 3], 0.1)
 			used += 1
+		if used % 4 == 3 and d_far(game):
+			await tap(KEY_C, 0.1)
 		await wait(0.38)
 		t += 0.43 + (0.16 if used > 0 else 0.0)
 	key(KEY_W, false)

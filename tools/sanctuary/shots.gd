@@ -1,9 +1,9 @@
 extends Node
-## Captures gameplay frames of the real game scene through the full ASCII post-process.
+## Captures gameplay frames of the real game scene.
 ## Needs a window (not --headless):
 ##   Godot_console.exe --path . res://tools/sanctuary/shots.tscn -- --out=C:/tmp/shots --shot=name:x,y,z:yaw:pitch[:dist] ...
 ## Optional: --setup=flag1,flag2 sets world-state flags before capture (e.g. sentinel_defeated).
-##           --raw also saves the pre-ASCII SubViewport image for comparison.
+## Optional: --enemy-front stands the current enemy 3.2 m in front of Kael before each capture.
 
 const GAME_SCENE := "res://scenes/visual_prototype/hollow_crown_pixel_ascii.tscn"
 
@@ -12,6 +12,7 @@ var out_dir := ""
 var shots: Array = []
 var setup_flags: PackedStringArray = []
 var save_raw := false
+var _shot_i := 0
 var settle_time := 1.4
 
 func _ready() -> void:
@@ -76,13 +77,25 @@ func _capture(shot: Dictionary) -> void:
 	var start_ms := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - start_ms < int(settle_time * 1000.0):
 		await get_tree().process_frame
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--boss-poses=") and game.get("sentinel_boss") != null:
+			var poses := arg.substr(13).split(",")
+			game.sentinel_boss.debug_pose = poses[mini(_shot_i, poses.size() - 1)]
+	_shot_i += 1
+	if OS.get_cmdline_user_args().has("--enemy-front") and is_instance_valid(game.enemy) and is_instance_valid(game.player):
+		# Pose check: stand the current enemy 3.2 m in front of Kael, facing him, for one frame.
+		var fwd: Vector3 = game.player.global_position - game.camera.global_position
+		fwd.y = 0.0
+		var ep: Vector3 = game.player.global_position + fwd.normalized() * 3.2
+		game.enemy.global_position = ep
+		game.enemy.look_at(Vector3(game.player.global_position.x, ep.y, game.player.global_position.z), Vector3.UP)
+		await get_tree().process_frame
+		await get_tree().process_frame
 	var image := get_viewport().get_texture().get_image()
 	var path := out_dir.path_join(String(shot["name"]) + ".png")
 	image.save_png(path)
 	if save_raw and is_instance_valid(game.render_viewport):
 		game.render_viewport.get_texture().get_image().save_png(out_dir.path_join(String(shot["name"]) + "_raw.png"))
-		if game.get("material_pass") != null and game.material_pass != null:
-			game.material_pass.get_texture().get_image().save_png(out_dir.path_join(String(shot["name"]) + "_mat.png"))
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--pick="):
 			var f := arg.substr(7).split(",")
