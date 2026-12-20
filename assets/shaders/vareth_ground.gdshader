@@ -22,6 +22,9 @@ uniform float rock_tile = 4.0;
 uniform float moss_tile = 2.0;
 uniform float path_tile = 2.0;
 uniform float moss_amount = 0.45;
+// Region pass 5: leaf litter and bare-earth patches plus a broad tonal variation, so the forest
+// floor does not read as one flat sheet of moss (0 = off, the previous look).
+uniform float floor_detail = 0.0;
 uniform vec4 corrupt_color : source_color = vec4(0.09, 0.06, 0.1, 1.0);
 uniform vec4 corrupt_glow : source_color = vec4(0.55, 0.25, 0.85, 1.0);
 uniform vec4 corrupt_amber : source_color = vec4(1.0, 0.55, 0.18, 1.0);
@@ -100,6 +103,28 @@ void fragment() {
 	vec3 ma = texture(moss_albedo, wpos.xz / moss_tile).rgb * moss_mul;
 	alb = mix(alb, ma, m);
 	nrm = normalize(mix(nrm, tri_nrm(moss_normal, wpos, n, vec3(0.0, 1.0, 0.0), moss_tile, 1.0), m * 0.8));
+
+	// forest floor: drifts of brown leaf litter and darker earth in the hollows, broad tone shifts
+	if (floor_detail > 0.0) {
+		float lit = smoothstep(0.42, 0.68, fbm(wpos.xz * 0.085 + 11.0) + (vnoise(wpos.xz * 0.9) - 0.5) * 0.18) * slope;
+		vec3 la = texture(ground_albedo, wpos.xz / (ground_tile * 1.7) + 0.37).rgb * vec3(0.8, 0.6, 0.42);
+		alb = mix(alb, la, lit * 0.75 * floor_detail);
+		float earth = smoothstep(0.6, 0.8, fbm(wpos.xz * 0.16 + 23.0)) * slope;
+		alb = mix(alb, alb * vec3(0.55, 0.47, 0.38), earth * 0.6 * floor_detail);
+		alb *= mix(1.0, mix(0.7, 1.1, fbm(wpos.xz * 0.05 + 5.0)), floor_detail);
+		rough = mix(rough, 0.97, lit * floor_detail);
+	}
+
+	// wet rock faces: moss and damp streaks run down the slate in vertical runnels, so a cliff
+	// reads as wet stone under moss rather than a black void in shade (region pass 6)
+	if (floor_detail > 0.0) {
+		float face = 1.0 - slope;
+		float runnel = smoothstep(0.45, 0.8, fbm(vec2(wpos.x + wpos.z, wpos.y * 0.25) * 0.35 + 9.0));
+		float fm = face * runnel * smoothstep(0.05, 0.4, up + 0.3) * floor_detail;
+		alb = mix(alb, ma * 0.8, fm * 0.75);
+		alb = mix(alb, alb * vec3(0.8, 0.88, 0.85), face * 0.35 * floor_detail);
+		rough = mix(rough, 0.55, face * runnel * 0.5 * floor_detail);
+	}
 
 	// old road: flagstones half-buried, broken at the edges
 	float path = smoothstep(0.35, 0.75, vcol.r + (fbm(wpos.xz * 0.6) - 0.5) * 0.5) * slope;
