@@ -32,6 +32,9 @@ const CLEAR_ZONES := [
 	Vector3(1.5, -91.0, 12.0),      # Gate of Arrival
 	Vector3(0.0, 97.0, 9.0),        # Archive door
 	Vector3(66.0, 92.0, 7.0),       # Ashen road portal
+	# Region pass 4: keep the scanned dressing off the new ruins.
+	Vector3(-82.0, -17.0, 6.0), Vector3(-87.0, -24.0, 6.0), Vector3(-90.0, -53.0, 6.0),
+	Vector3(-27.0, -66.0, 6.0), Vector3(-9.0, -77.0, 6.0), Vector3(14.0, -100.0, 6.0), Vector3(-14.0, -104.0, 8.0),
 ]
 
 ## Every connection out of the Sanctuary, with its physical location, gate and integration hook.
@@ -66,7 +69,15 @@ func _ready() -> void:
 		loc.call("build")
 		locations.append(loc)
 	_build_map_edges()
+	_ground_pieces.call_deferred()
 	print("SANCTUARY_REGION locations=", locations.size(), " zones=", zones.size(), " interactables=", get_tree().get_nodes_in_group("interactables").size(), " lights=", kit.light_count)
+
+## Footings under props that hover on slopes (needs the colliders in the physics space first).
+func _ground_pieces() -> void:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var n: int = load("res://scripts/world/sanctuary/grounding.gd").run(self, kit, locations)
+	print("SANCTUARY_GROUNDING footings=", n)
 
 func location(loc_name: String) -> Node:
 	return get_node_or_null(loc_name)
@@ -122,7 +133,9 @@ const MOODS := {
 	"The Oath-Broken's Rest": {"ambient": Color("#6e5288"), "energy": 1.25, "fog": Color("#1a1224"), "grade_lo": Vector3(1.0, 0.72, 1.35), "grade_hi": Vector3(1.12, 0.92, 1.15)},
 	"The Antechamber of Shadows": {"ambient": Color("#6a7488"), "energy": 1.2, "fog": Color("#141820"), "grade_lo": Vector3(0.78, 0.84, 1.35), "grade_hi": Vector3(1.0, 1.02, 1.1)},
 	# Sanctum: deep violet vaults, cold blue oculus, warm gold dais.
-	"The Guardian's Sanctum": {"ambient": Color("#6d6b81"), "energy": 1.35, "fog": Color("#181623"), "max_pitch": 5.0, "grade_lo": Vector3(0.95, 0.78, 1.38), "grade_hi": Vector3(1.16, 1.04, 0.84)},
+	# v2 benchmark: a dimmer, neutral ambient so the cold oculus, the warm braziers and the recess
+	# lamps compose the room (was a strong blue fill that flattened every form).
+	"The Guardian's Sanctum": {"ambient": Color("#5e5a58"), "energy": 1.0, "fog": Color("#141114"), "max_pitch": 5.0, "grade_lo": Vector3(0.9, 0.86, 1.14), "grade_hi": Vector3(1.14, 1.03, 0.86)},
 }
 
 func mood_at(p: Vector3) -> Dictionary:

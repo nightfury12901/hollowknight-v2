@@ -103,7 +103,10 @@ const FOOT_OUT := [["snow_embankment", 0.55, 0.85, 0.32], ["rocky_snow_pile", 0.
 const FOOT_IN := [["lichen_rock", 0.4, 0.65, 0.3], ["nordic_forest_cluster_rock_small", 0.45, 0.7, 0.25], ["icelandic_moss_clusters", 0.45, 0.7, 0.25], ["nordic_forest_ground_patch_root", 0.6, 0.9, 0.2]]
 const FOOT_STEP := 3.4
 
+var _sanctum_v3 := false
+
 func _wall_feet() -> int:
+	_sanctum_v3 = preload("res://scripts/world/sanctuary/locations/sanctum.gd").V3()
 	var out := {}
 	var n := 0
 	for mi in region.find_children("*", "MeshInstance3D", true, false):
@@ -143,6 +146,8 @@ func _wall_feet() -> int:
 				var gy: float = hit["position"].y
 				if gy < bottom - 0.5 or gy > bottom + 2.4 or _protected_near(Vector3(probe.x, gy, probe.z)):
 					continue
+				if _sanctum_v3 and absf(probe.x) < 16.0 and probe.z > -22.0 and probe.z < 20.0 and gy > -25.0 and gy < -3.0:
+					continue   # the v3 Sanctum hall has its own designed floor and root breach
 				var pick: Array = set_[rng.randi() % set_.size()]
 				var s := rng.randf_range(float(pick[1]), float(pick[2]))
 				var basis: Basis = Basis(Vector3.UP, atan2(nrm.x * side, nrm.z * side) + rng.randf_range(-0.5, 0.5)).scaled(Vector3.ONE * s)
