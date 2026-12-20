@@ -19,6 +19,7 @@ const GATES := {
 
 const RegionScript := preload("res://scripts/world/sanctuary/sanctuary_region.gd")
 const KitScript := preload("res://scripts/world/sanctuary/kit.gd")
+const Monuments := preload("res://scripts/world/sanctuary/monuments.gd")
 
 var r: RegionScript
 var k: KitScript
@@ -37,6 +38,7 @@ func build() -> void:
 	r.add_zone("The Frozen Aqueduct", Vector3(60, -14, -26), Vector3(96, 30, 2))
 	r.add_zone("The Hospice Cellar", Vector3(38, CELLAR_FLOOR - 2, -40), Vector3(54, CELLAR_FLOOR + 5, -26))
 	_build_hospice()
+	call_deferred("_reskin_river_ice")
 	_build_cellar()
 	_build_aqueduct()
 	_build_aetherion_lift()
@@ -44,13 +46,37 @@ func build() -> void:
 	refresh()
 
 # ================================================================================ HOSPICE =====
+## Region pass 5: the imported terrain's frozen river used a flat cyan material; give it the kit's
+## ice (cloudy, cracked, world-triplanar). Deferred so the terrain scene is in the tree.
+func _reskin_river_ice() -> void:
+	if OS.get_cmdline_user_args().has("--no-region-kit"):
+		return
+	for n in get_tree().root.find_children("RiverIce*", "MeshInstance3D", true, false):
+		(n as MeshInstance3D).material_override = k.m("ice")
+
 func _build_hospice() -> void:
 	var c := Vector3(HOSPICE_C.x, H_FLOOR, HOSPICE_C.z)
 	k.box(self, Vector3(18.0, 4.0, 13.0), c + Vector3(0.0, -2.0, 0.0), k.m("granite_dark"))
 	k.stairs(self, Vector3(c.x, k.gy(c.x, -22.0), -22.0), Vector3(c.x, H_FLOOR, -25.4), 4.0, k.m("paving"))
 	# Ward: 16 x 11, door south toward the road, warm windows, pitched roof.
 	k.room(self, c, Vector3(15.0, 4.6, 10.0), k.m("granite_pale"), k.m("wood"), [{"side": "s", "center": 0.0, "width": 2.4, "height": 3.2}], true, 0.8, k.m("wood"))
+	var roof_from := get_child_count()
 	k.roof_ridge(self, c + Vector3(0.0, 5.0, 0.0), 17.5, 12.5, 3.2, k.m("roof"))
+	if Monuments.SR("sr_hospice_dress"):
+		# Region pass: buttresses, a snow-laden slate roof, the bell-cote and a porch.
+		for i in range(roof_from, get_child_count()):
+			var rn := get_child(i)
+			if rn is MeshInstance3D:
+				(rn as MeshInstance3D).visible = false
+		Monuments.place(self, "sr_hospice_dress", c, 0.0, 1.0)
+		# Region pass 5: the blank gable-end walls get buttresses, a chimney breast and windows.
+		if Monuments.SR("sr_hospice_end"):
+			Monuments.place(self, "sr_hospice_end", c + Vector3(7.9, 0.0, 0.0), -90.0, 1.0)
+			Monuments.place(self, "sr_hospice_end", c + Vector3(-7.9, 0.0, 0.0), 90.0, 1.0)
+			# Region pass 6: the long north wall was blank too (seen from the aqueduct path).
+			var rear := Monuments.place(self, "sr_hospice_end", c + Vector3(0.0, 0.0, -5.4), 0.0, 1.0)
+			if rear != null:
+				rear.scale = Vector3(1.5, 0.62, 1.0)
 	for wx in [-5.0, -2.5, 2.5, 5.0]:
 		k.box(self, Vector3(1.0, 1.3, 0.12), c + Vector3(wx, 2.4, 5.45), k.m("glow_warm"), false)
 		k.box(self, Vector3(1.3, 0.14, 0.3), c + Vector3(wx, 1.68, 5.55), k.m("wood_pale"), false)   # sill
