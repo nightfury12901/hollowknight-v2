@@ -55,9 +55,9 @@ func _make_materials() -> void:
 	if have:
 		# Vareth palette on the shared names: green-black slate, mossy civic stone, copper patina.
 		var table := {
-			"granite": _scan("stone_wall", Color("#4f5a52"), 2.5, "moss", 0.55, 1.1),
+			"granite": _scan("stone_wall", Color("#5a5850"), 2.5, "moss", 0.55, 1.1),
 			"granite_pale": _scan("old_stone_wall", Color("#8f8a74"), 2.0, "moss", 0.45, 0.9, Vector2(1.8, 0.8)),
-			"granite_dark": _scan("black_slate", Color("#2e3a36"), 2.2, "moss", 0.4, 1.0, Vector2(1.4, 0.6)),
+			"granite_dark": _scan("black_slate", Color("#3a3832"), 2.2, "moss", 0.4, 1.0, Vector2(1.4, 0.6)),
 			"paving": _scan("flagstone_mixed", Color("#6b6a58"), 3.0, "moss", 0.3, 1.0),
 			"rubble": _scan("rocky_forest_floor", Color("#5a5c4e"), 1.6, "moss", 0.5, 1.1),
 			"archive": _scan("flagstone_wall", Color("#6e6250"), 2.0, "moss", 0.15, 1.0),
@@ -66,7 +66,8 @@ func _make_materials() -> void:
 		for key in table:
 			kit.mats[key] = table[key]
 		mats["copper"] = _scan("oxidized_copper_sheet", Color("#5a6c56"), 2.0, "", 0.0, 1.0)   # aged bronze under verdigris (was a flat neon teal)
-		mats["wet_stone"] = _scan("black_slate", Color("#2a302c"), 2.0, "moss", 0.25, 1.2)
+		# The Rootbound halls: coursed old stone, damp and mossy, light enough to read in torchlight.
+		mats["wet_stone"] = _scan("flagstone_wall", Color("#57544a"), 2.0, "moss", 0.32, 1.15, Vector2(1.5, 0.6))
 		mats["civic"] = table["granite_pale"]
 		mats["slate"] = table["granite_dark"]
 	else:
@@ -169,7 +170,7 @@ func _make_materials() -> void:
 	brw.set_shader_parameter("backlight", Color("#2a1a10"))
 	mats["v_branchlet_wither"] = brw
 	mats["v_glow_amber"] = kit.flat(Color("#8a5a2a"), 0.3, 0.0, Color("#ff9a3a"), 1.2)
-	mats["v_scar"] = kit.flat(Color("#d8ccaa"), 0.8, 0.0, Color("#6a5a38"), 0.25)
+	mats["v_scar"] = kit.flat(Color("#a8946c"), 0.85, 0.0, Color("#4a3c24"), 0.04)   # fresh-cut wood (was glowing white in shade)
 	mats["v_sap"] = kit.flat(Color("#f0e8c0"), 0.3, 0.0, Color("#ffe8a0"), 2.0)
 	mats["v_cap"] = kit.flat(Color("#e8d6a8"), 0.6, 0.0, Color("#ffc878"), 0.6)   # warm cap on interactables
 	mats["v_cloth"] = kit.flat(Color("#5a4630"), 0.95)
@@ -206,15 +207,25 @@ func ground_material() -> ShaderMaterial:
 		return load(p) as Texture2D if ResourceLoader.exists(p) else null
 	g.set_shader_parameter("ground_albedo", tex.call("mossy_forest_floor", "BaseColor"))
 	g.set_shader_parameter("ground_normal", tex.call("mossy_forest_floor", "Normal"))
-	g.set_shader_parameter("rock_albedo", tex.call("rocky_forest_floor", "BaseColor"))
-	g.set_shader_parameter("rock_normal", tex.call("rocky_forest_floor", "Normal"))
+	# Rock faces: layered slate at cliff scale (forest-floor pebbles on a 20 m wall read as tiling).
+	var rock_id := "black_slate" if not OS.get_cmdline_user_args().has("--no-region-kit") else "rocky_forest_floor"
+	g.set_shader_parameter("rock_albedo", tex.call(rock_id, "BaseColor"))
+	g.set_shader_parameter("rock_normal", tex.call(rock_id, "Normal"))
+	if rock_id == "black_slate":
+		g.set_shader_parameter("rock_tile", 7.5)
 	g.set_shader_parameter("moss_albedo", tex.call("nordic_moss", "BaseColor"))
 	g.set_shader_parameter("moss_normal", tex.call("nordic_moss", "Normal"))
 	g.set_shader_parameter("path_albedo", tex.call("flagstone_mixed", "BaseColor"))
 	g.set_shader_parameter("path_normal", tex.call("flagstone_mixed", "Normal"))
-	g.set_shader_parameter("rock_mul", Vector3(0.55, 0.6, 0.58))
+	# Region pass 6: the slate read as a black void in shade; lifted, a little cooler and greener.
+	g.set_shader_parameter("rock_mul", Vector3(2.35, 2.45, 2.3) if rock_id == "black_slate" else Vector3(0.55, 0.6, 0.58))
 	g.set_shader_parameter("moss_mul", Vector3(1.6, 1.7, 2.6))
 	g.set_shader_parameter("path_mul", Vector3(0.75, 0.75, 0.7))
+	if rock_id == "black_slate":
+		g.set_shader_parameter("floor_detail", 1.0)
+		g.set_shader_parameter("moss_amount", 0.38)
+		# Emerald, not olive: the moss tint had drifted yellow-grey.
+		g.set_shader_parameter("moss_mul", Vector3(1.3, 1.75, 1.45))
 	mats["ground"] = g
 	return g
 
@@ -345,18 +356,19 @@ func xf_at(pos: Vector3, yaw: float, s: float, tilt: Vector3 = Vector3.ZERO) -> 
 
 ## v1 kind names (used by the locations) -> v2 families; each call picks one variant.
 const TREE_FAMILY := {
-	"broadleaf_giant_a": ["giant_a", "giant_c"],
-	"broadleaf_giant_b": ["giant_b", "giant_a"],
+	"broadleaf_giant_a": ["giant_a", "giant_c", "buttress_giant"],
+	"broadleaf_giant_b": ["giant_b", "giant_a", "buttress_giant", "oak_wide"],
 	"elder_beech": ["elder_beech"],
-	"broadleaf_mid_a": ["mid_a", "tall_a", "twisted_a", "partdead_a"],
-	"broadleaf_mid_b": ["mid_b", "tall_b", "twisted_b"],
+	"broadleaf_mid_a": ["mid_a", "tall_a", "twisted_a", "partdead_a", "oak_wide", "beech_lean", "column_ash", "coppice"],
+	"broadleaf_mid_b": ["mid_b", "tall_b", "twisted_b", "beech_lean", "coppice", "snag_broken"],
 	"broadleaf_young": ["young"],
-	"dead_blackened": ["dead_blackened", "partdead_a"],
+	"dead_blackened": ["dead_blackened", "partdead_a", "snag_broken"],
 }
 ## Trunk radius (m) at scale 1 for colliders.
 const TREE_R := {"giant_a": 1.9, "giant_b": 2.3, "giant_c": 2.0, "elder_beech": 3.4, "tall_a": 0.55, "tall_b": 0.48,
 	"twisted_a": 0.95, "twisted_b": 0.8, "mid_a": 0.75, "mid_b": 0.55, "young": 0.26, "partdead_a": 1.1,
 	"dead_blackened": 0.8, "corrupt_a": 1.2, "corrupt_b": 0.9,
+	"oak_wide": 1.3, "beech_lean": 0.9, "snag_broken": 1.15, "coppice": 0.5, "column_ash": 0.62, "buttress_giant": 2.8,
 	"broadleaf_giant_a": 1.9, "broadleaf_giant_b": 2.3, "broadleaf_mid_a": 0.75, "broadleaf_mid_b": 0.55, "broadleaf_young": 0.28}
 
 ## How corrupted the ground is here (0..1), from the terrain's corruption centres.
@@ -421,7 +433,10 @@ func _in_water(x: float, z: float) -> bool:
 		return true
 	return false
 
+var _under_rng := RandomNumberGenerator.new()
+
 func _resolve_forests() -> void:
+	_under_rng.seed = 7311
 	for req in _forest_requests:
 		var a: Vector2 = req["from"]
 		var b: Vector2 = req["to"]
@@ -446,6 +461,19 @@ func _resolve_forests() -> void:
 				if dens < -0.28:
 					continue
 				tree(_pick(req["kinds"]), px, pz, rng.randf_range(sc.x, sc.y))
+				# Region pass 5: an understory at every trunk foot (ferns, moss, lichened stones). Own RNG,
+				# so the main sequence (and every feature and collider placed from it) is unchanged.
+				if not OS.get_cmdline_user_args().has("--no-region-kit"):
+					for fi in range(2 + (1 if dens > 0.1 else 0)):
+						var fa := _under_rng.randf() * TAU
+						var fr := _under_rng.randf_range(1.4, 3.8)
+						var fx := px + cos(fa) * fr
+						var fz := pz + sin(fa) * fr
+						if not terrain.contains(fx, fz) or not is_clear(fx, fz, 0.5) or _on_road(fx, fz, 2.5) or _in_water(fx, fz):
+							continue
+						var fid: String = ["lady_fern", "lady_fern", "icelandic_moss_clusters", "lichen_rock", "nordic_forest_cluster_rock_small"][_under_rng.randi() % 5]
+						var finfo: Array = COVER[fid]
+						add(String(finfo[0]) + fid + ".glb", xf_at(Vector3(fx, terrain.height_at(fx, fz) - 0.05, fz), _under_rng.randf() * TAU, _under_rng.randf_range(finfo[1], finfo[2])), finfo[3], false)
 				if dens > 0.22 and rng.randf() < 0.7:
 					var ua := rng.randf() * TAU
 					var ux := px + cos(ua) * sp * 0.45
@@ -466,6 +494,10 @@ func _resolve_cover() -> void:
 			if not terrain.contains(px, pz) or not is_clear(px, pz, 0.5):
 				continue
 			var id := _pick(req["ids"])
+			# The flat root-patch scan read as a floating brown slab wherever the ground is not
+			# flat (slopes, tunnel roofs, archways): moss clusters take its place.
+			if id == "nordic_forest_ground_patch_root":
+				id = "icelandic_moss_clusters"
 			if _in_water(px, pz) or (_on_road(px, pz, 2.5) and id != "nordic_forest_ground_patch_root"):
 				continue
 			var hy: float = terrain.height_at(px, pz)
@@ -489,7 +521,7 @@ func _log(id: String, pos: Vector3, yaw: float, s: float, tilt_z: float = 0.0, c
 func _feature(px: float, pz: float) -> void:
 	var hy: float = terrain.height_at(px, pz)
 	var yaw := rng.randf() * TAU
-	var kind := rng.randi() % 5
+	var kind := rng.randi() % 7
 	match kind:
 		0:  # a fallen trunk resting across a boulder, one end raised
 			var dirv := Vector3(cos(yaw), 0.0, -sin(yaw))
@@ -510,18 +542,32 @@ func _feature(px: float, pz: float) -> void:
 			var o2 := Vector3(cos(yaw), 0.0, -sin(yaw)) * 4.5
 			_log("fallen_pine", Vector3(px + o2.x, terrain.height_at(px + o2.x, pz + o2.z) - 0.05, pz + o2.z), yaw, rng.randf_range(2.4, 3.0))
 			add(MEGA_S + "pine_stump.glb", xf_at(Vector3(px - o2.x * 0.6, terrain.height_at(px - o2.x * 0.6, pz - o2.z * 0.6) - 0.05, pz - o2.z * 0.6), rng.randf() * TAU, rng.randf_range(1.2, 1.8)), 90.0, true)
+		5:  # a root arch heaved out of the ground over a cluster of boulders, ferns in its shade
+			add(TREES2 + "root_arch.glb", xf_at(Vector3(px, hy - 0.3, pz), yaw, rng.randf_range(0.8, 1.1)), 160.0, true)
+			for i in 3:
+				var a3 := yaw + rng.randf_range(-1.2, 1.2)
+				var r3 := rng.randf_range(2.0, 4.0)
+				add(MEGA + "mossy_rock_formation.glb", xf_at(Vector3(px + cos(a3) * r3, hy - 0.3, pz + sin(a3) * r3), rng.randf() * TAU, rng.randf_range(0.8, 1.6)), 140.0, true)
+				add(MEGA + "lady_fern.glb", xf_at(Vector3(px + cos(a3 + 0.6) * r3 * 0.6, hy - 0.05, pz + sin(a3 + 0.6) * r3 * 0.6), rng.randf() * TAU, rng.randf_range(1.0, 1.5)), 55.0, false)
+		6:  # an ancient giant that fell: its broken stump, the trunk lying away down the slope
+			add(TREES2 + "snag_broken.glb", xf_at(Vector3(px, hy - 0.5, pz), rng.randf() * TAU, rng.randf_range(1.0, 1.3)), 200.0, true)
+			_colliders.append([Vector3(px, hy, pz), 1.4, 10.0])
+			var dv := Vector3(cos(yaw), 0.0, -sin(yaw))
+			var c6 := Vector3(px, 0.0, pz) + dv * 6.5
+			_log("large_fallen_tree", Vector3(c6.x, terrain.height_at(c6.x, c6.z) - 0.1, c6.z), yaw, rng.randf_range(1.8, 2.2), 0.0, false)
+			add(MEGA + "mossy_rock_formation.glb", xf_at(Vector3(px - dv.x * 2.6, hy - 0.3, pz - dv.z * 2.6), rng.randf() * TAU, 1.4), 140.0, true)
 		_:  # moss-swallowed beech trunk with root patches
 			add(MEGA + "beech_tree_trunk.glb", xf_at(Vector3(px, hy - 0.1, pz), rng.randf() * TAU, rng.randf_range(1.3, 1.8)), 160.0, true)
 			_colliders.append([Vector3(px, hy, pz), 1.0, 4.0])
 			for i in 2:
 				var a := rng.randf() * TAU
-				add(MEGA_S + "nordic_forest_ground_patch_root.glb", xf_at(Vector3(px + cos(a) * 1.8, hy - 0.05, pz + sin(a) * 1.8), a, rng.randf_range(1.4, 2.0)), 45.0, false)
+				add(MEGA_S + "icelandic_moss_clusters.glb", xf_at(Vector3(px + cos(a) * 1.8, hy - 0.05, pz + sin(a) * 1.8), a, rng.randf_range(0.8, 1.1)), 45.0, false)
 
 func _resolve_features() -> void:
 	for req in _cover_requests:
 		var a: Vector2 = req["from"]
 		var b: Vector2 = req["to"]
-		var n := int(absf(b.x - a.x) * absf(b.y - a.y) / 1600.0 * clampf(float(req["density"]) / 6.0, 0.5, 1.5))
+		var n := int(absf(b.x - a.x) * absf(b.y - a.y) / 1100.0 * clampf(float(req["density"]) / 6.0, 0.5, 1.5))
 		var placed := 0
 		var tries := 0
 		while placed < n and tries < n * 8:
@@ -711,7 +757,121 @@ func climb_root(parent: Node, base: Vector3, top_y: float, face_dir: Vector3, la
 # ================================================================================ ARCHITECTURE =
 const ARCH := "res://assets/vareth/arch/"
 ## v2 kits are looked up first (settlement, aqueduct, dungeon, boss), then the v1 arch kit.
-const ARCH2 := ["res://assets/environment/vareth/settlement/", "res://assets/environment/vareth/aqueduct/", "res://assets/environment/vareth/dungeon/"]
+const ARCH2 := ["res://assets/environment/vareth/region/", "res://assets/environment/vareth/settlement/", "res://assets/environment/vareth/aqueduct/", "res://assets/environment/vareth/dungeon/"]
+
+## Region kit pieces (tools/blender/build_region_vareth.py): on unless --no-region-kit.
+func has_region_piece(piece: String) -> bool:
+	return ResourceLoader.exists("res://assets/environment/vareth/region/" + piece + ".glb") and not OS.get_cmdline_user_args().has("--no-region-kit")
+
+## Region pass: a run of vr_wall modules (6 m, 10 m high at scale 1) over a primitive wall box,
+## which is hidden but keeps its collider. `outward` points at the face that is seen.
+func wall_run(parent: Node, box: MeshInstance3D, a: Vector3, b: Vector3, height: float, outward: Vector3) -> void:
+	if not has_region_piece("vr_wall"):
+		return
+	box.visible = false
+	var d := Vector3(b.x - a.x, 0.0, b.z - a.z)
+	var length := d.length()
+	var dir := d / length
+	var n := maxi(1, int(round(length / 6.0)))
+	var yaw := atan2(-dir.z, dir.x)
+	# Module +Y (Blender) = Godot local -Z: point it outward.
+	if Vector3(-sin(yaw), 0.0, -cos(yaw)).dot(outward) < 0.0:
+		yaw += PI
+	for i in range(n):
+		var p := a + dir * (length * (float(i) + 0.5) / float(n))
+		var inst := arch(parent, "vr_wall", p, rad_to_deg(yaw), 1.0, "")
+		if inst != null:
+			inst.scale = Vector3(length / (6.0 * float(n)), height / 10.0, 1.0)
+			foot_dress(Vector3(p.x, terrain.height_at(p.x, p.z), p.z), Vector2(length / float(n) * 0.5, 1.2), rad_to_deg(yaw), 5)
+
+## Region pass 4: a Vareth room's walls get root-split pilasters and its ceiling round ribs
+## (visual only). Hooked into kit.room() by locations that build their halls from rooms.
+func dress_room(parent: Node, c: Vector3, size: Vector3, gaps: Array) -> void:
+	if not has_region_piece("hall_pilaster") or size.y < 3.0:
+		return
+	var hx := size.x * 0.5
+	var hz := size.z * 0.5
+	var walls := {"n": [hz, size.x, 180.0], "s": [hz, size.x, 0.0], "w": [hx, size.z, -90.0], "e": [hx, size.z, 90.0]}
+	var along_x := size.x >= size.z
+	var long_len := size.x if along_x else size.z
+	var n := maxi(2, int(long_len / 4.5) + 1)
+	var ts: Array = []
+	for i in range(n):
+		ts.append(-long_len * 0.5 + 0.9 + (long_len - 1.8) * float(i) / float(n - 1))
+	var long_sides := ["n", "s"] if along_x else ["w", "e"]
+	var ps := size.y / 7.9
+	for side in walls:
+		var info: Array = walls[side]
+		var positions: Array = ts if side in long_sides else [0.0]
+		for t in positions:
+			var skip := false
+			for gp in gaps:
+				if String(gp.get("side", "")) == side and absf(float(t) - float(gp.get("center", 0.0))) < float(gp.get("width", 0.0)) * 0.5 + 1.0:
+					skip = true
+			if skip:
+				continue
+			var hh: float = info[0]
+			var wp := Vector3(t, 0.0, -hh) if side == "n" else (Vector3(t, 0.0, hh) if side == "s" else (Vector3(-hh, 0.0, t) if side == "w" else Vector3(hh, 0.0, t)))
+			var inst := arch(parent, "hall_pilaster", c + wp, float(info[2]), 1.0, "")
+			if inst != null:
+				inst.scale = Vector3(1.0, ps, 1.0)
+	var span := size.z if along_x else size.x
+	var rise := minf(span * 0.5, size.y * 0.35)
+	for t in ts:
+		var pos := c + (Vector3(t, size.y - rise - 0.1, 0.0) if along_x else Vector3(0.0, size.y - rise - 0.1, t))
+		var rib := arch(parent, "rib_arch", pos, 90.0 if along_x else 0.0, 1.0, "")
+		if rib != null:
+			rib.scale = Vector3(span / 11.6, rise / 5.76, 1.0)
+
+## Places a piece whose local +X runs from a to b (scaled along X by |b-a| / unit_len).
+func span_piece(parent: Node, piece: String, a: Vector3, b: Vector3, unit_len: float) -> Node3D:
+	var path := arch_path(piece)
+	if not ResourceLoader.exists(path):
+		return null
+	var inst := (load(path) as PackedScene).instantiate() as Node3D
+	var d := b - a
+	var bx := d / unit_len
+	var by := (Vector3.UP - Vector3.UP.project(d.normalized())).normalized()
+	var bz := d.normalized().cross(by).normalized()
+	inst.transform = Transform3D(Basis(bx, by, bz), a)
+	parent.add_child(inst)
+	bind(inst)
+	return inst
+
+## Region pass 6: ground contact. Moss, ferns and lichened stones banked around the foot of
+## masonry that stands on the forest floor, so it sits in the ground rather than on it. Own RNG:
+## the shared forest sequence (and every collider placed from it) is untouched. Visual only.
+var _foot_rng := RandomNumberGenerator.new()
+func foot_dress(center: Vector3, half: Vector2, yaw_deg: float, n: int) -> void:
+	if OS.get_cmdline_user_args().has("--no-region-kit"):
+		return
+	if _foot_rng.seed == 0:
+		_foot_rng.seed = 4421
+	var ids := ["icelandic_moss_clusters", "icelandic_moss_clusters", "lady_fern", "lichen_rock", "nordic_forest_cluster_rock_small"]
+	for i in range(n):
+		# a point on the footprint's edge, pushed a little outward
+		var t := _foot_rng.randf() * 4.0
+		var e := Vector2.ZERO
+		if t < 1.0:
+			e = Vector2(lerpf(-half.x, half.x, t), -half.y)
+		elif t < 2.0:
+			e = Vector2(half.x, lerpf(-half.y, half.y, t - 1.0))
+		elif t < 3.0:
+			e = Vector2(lerpf(half.x, -half.x, t - 2.0), half.y)
+		else:
+			e = Vector2(-half.x, lerpf(half.y, -half.y, t - 3.0))
+		e += e.normalized() * _foot_rng.randf_range(0.1, 0.7)
+		var w := Vector3(e.x, 0.0, e.y).rotated(Vector3.UP, deg_to_rad(yaw_deg))
+		var px := center.x + w.x
+		var pz := center.z + w.z
+		if not terrain.contains(px, pz) or _in_water(px, pz) or _on_road(px, pz, 1.5):
+			continue
+		var gy: float = terrain.height_at(px, pz)
+		if absf(gy - center.y) > 2.5:
+			continue
+		var fid: String = ids[_foot_rng.randi() % ids.size()]
+		var finfo: Array = COVER[fid]
+		add(String(finfo[0]) + fid + ".glb", xf_at(Vector3(px, gy - 0.06, pz), _foot_rng.randf() * TAU, _foot_rng.randf_range(finfo[1], finfo[2]) * 1.1), finfo[3], false)
 
 func arch_path(piece: String) -> String:
 	for d in ARCH2:
