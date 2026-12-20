@@ -42,6 +42,7 @@ const SHADOW_TURNABLE := {1: 3, 3: 6, 5: 0, 7: 2}   # ray -> starting facing (0.
 const RegionScript := preload("res://scripts/world/sanctuary/sanctuary_region.gd")
 const KitScript := preload("res://scripts/world/sanctuary/kit.gd")
 const Monuments := preload("res://scripts/world/sanctuary/monuments.gd")
+const RegionDress := preload("res://scripts/world/sanctuary/region_dress.gd")
 var platform_icons := {}   # symbol -> Node3D inlay on the ritual platform
 
 var r: RegionScript
@@ -73,6 +74,10 @@ func build() -> void:
 	r.add_zone("The Oath-Broken's Rest", Vector3(-23, -30, 13), Vector3(-9, -10, 29))
 	r.add_zone("The Antechamber of Shadows", Vector3(-9, -30, 21), Vector3(9, -10, 35))
 	_build_exterior()
+	# Region pass: every archive room gets Order pilasters (book niches at their feet) and ribs.
+	if RegionDress.on():
+		k.room_hook = func(parent, c, size, gaps): RegionDress.dress_room(parent, c, size, gaps)
+		k.bookcase_hook = func(parent, x0, x1, z, fy, h, d): RegionDress.dress_case(parent, x0, x1, z, fy, h, d)
 	_build_hall()
 	_build_gallery()
 	_build_stacks()
@@ -84,6 +89,30 @@ func build() -> void:
 	refresh()
 
 # ================================================================================ EXTERIOR ====
+	k.room_hook = Callable()
+	k.bookcase_hook = Callable()
+	_region_interiors()
+
+## Region pass 3 (visual only, no colliders): the Bell Chamber gets a rose window over its south
+## door, timber ringing galleries on corbels along both side walls and an iron candle crown; the
+## Stacks get candle crowns over the aisles, reading lecterns and an inlaid floor rose.
+func _region_interiors() -> void:
+	if not RegionDress.on() or not Monuments.SR("sr_rose"):
+		return
+	var bc := Vector3(-34.0, F, 29.0)
+	Monuments.place(self, "sr_rose", bc + Vector3(0.0, 10.4, 8.85), 0.0, 1.0)
+	for zz in [-6.0, 0.0, 6.0]:
+		Monuments.place(self, "sr_gallery", bc + Vector3(-9.95, 6.2, zz), -90.0, 1.0)
+		Monuments.place(self, "sr_gallery", bc + Vector3(9.95, 6.2, zz), 90.0, 1.0)
+	Monuments.place(self, "sr_chandelier", bc + Vector3(0.0, 9.6, 2.5), 0.0, 1.0)
+	k.light(self, bc + Vector3(0.0, 9.4, 2.5), Color("#ffcf8a"), 1.2, 12.0)
+	for x in [-9.5, 9.5]:
+		Monuments.place(self, "sr_chandelier", Vector3(x, F + 4.6, 48.0), 0.0, 0.8)
+		k.light(self, Vector3(x, F + 4.4, 48.0), Color("#ffcf8a"), 0.7, 8.0)
+	Monuments.place(self, "sr_floor_rose", Vector3(0.0, F + 0.02, 55.5), 0.0, 1.0)
+	Monuments.place(self, "sr_lectern", Vector3(12.6, F, 48.0), -90.0, 1.0)
+	Monuments.place(self, "sr_lectern", Vector3(-15.4, F, 48.0), 90.0, 1.0)
+
 func _build_exterior() -> void:
 	var p := Vector3(0.0, k.gy(0.0, 100.0) - 0.2, 100.8)
 	k.box(self, Vector3(16.0, 12.0, 3.0), p + Vector3(0.0, 6.0, 2.0), k.m("archive"))
@@ -150,6 +179,10 @@ func _build_gallery() -> void:
 	], true, 1.0, k.m("archive_dark"))
 	# Dry walkway along the west side at hall level.
 	k.box(self, Vector3(4.6, 1.5, 14.0), Vector3(12.3, F - 0.75, 67.0), k.m("paving"))
+	# The doorways are cut down to the basin floor, 1.5 m below the hall: fill their thresholds to
+	# walkway level, or each leaves a narrow trench Kael drops into and cannot climb out of.
+	k.box(self, Vector3(2.4, 1.5, 3.4), Vector3(9.6, F - 0.75, 68.0), k.m("paving"))
+	k.box(self, Vector3(3.4, 1.5, 2.4), Vector3(12.0, F - 0.75, 59.6), k.m("paving"))
 	k.box(self, Vector3(0.3, 0.9, 14.0), Vector3(14.75, F + 0.45, 67.0), k.m("archive"), true)
 	# Steps down into the basin (only reachable when drained).
 	k.stairs(self, Vector3(17.6, F - 1.5, 71.0), Vector3(14.6, F, 71.0), 2.2, k.m("paving"))
@@ -192,17 +225,15 @@ func _build_stacks() -> void:
 		{"side": "w", "center": 1.0, "width": 3.0, "height": 4.5},
 	], true, 1.0, k.m("archive_dark"))
 	# Shelf rows east-west; the central aisle is the only way north past z = 52.
+	# Real bookcases (frame, shelves, thousands of books) in place of the old solid blocks.
+	var bseed := 11
 	for z in [44.0, 52.0]:
 		for xr in [[-16.0, -3.0], [3.0, 16.0]]:
-			var x0: float = xr[0]
-			var x1: float = xr[1]
-			k.box(self, Vector3(x1 - x0, 4.2, 1.0), Vector3((x0 + x1) * 0.5, F + 2.1, z), k.m("shelf"))
-			for i in range(int((x1 - x0) / 1.4)):
-				k.box(self, Vector3(1.0, 0.5, 1.06), Vector3(x0 + 0.7 + i * 1.4, F + 0.9 + float(i % 3) * 1.2, z), k.m("parchment"), false)
+			k.bookcase(self, float(xr[0]), float(xr[1]), z, F, 4.2, 1.0, bseed)
+			bseed += 7
 	for xr in [[-14.0, -3.0], [3.0, 10.0]]:
-		var x0: float = xr[0]
-		var x1: float = xr[1]
-		k.box(self, Vector3(x1 - x0, 3.0, 1.0), Vector3((x0 + x1) * 0.5, F + 1.5, 48.0), k.m("shelf"))
+		k.bookcase(self, float(xr[0]), float(xr[1]), 48.0, F, 3.0, 1.0, bseed)
+		bseed += 7
 	# Mezzanine walkway along the north wall, with stairs up from the east.
 	k.box(self, Vector3(30.0, 0.5, 3.0), Vector3(0.0, F + 3.75, 41.5), k.m("wood"))
 	k.box(self, Vector3(30.0, 1.0, 0.25), Vector3(0.0, F + 4.5, 43.1), k.m("wood"), true)
@@ -409,8 +440,9 @@ func _build_bells() -> void:
 		r.interact(self, Vector3(bx, F, 23.6), "Ring", "the bell of the " + sym.capitalize(), func(gm): _ring(idx), {"id": "bell:" + sym, "radius": 1.25, "height": 2.2, "color": col})
 	_build_ritual_platform(Vector3(-34.0, F, 29.0))
 	_build_frieze(Vector3(-35.0, F, 37.45))
-	_build_vigil_tablet(Vector3(-35.0, F, 37.45))
-	r.interact(self, Vector3(-35.0, F, 35.6), "Study", "the Vigil tablet", func(gm):
+	# The tablet stands clear of the south doorway (x -29.5..-26.5): 13 m wide, centred at x -37.
+	_build_vigil_tablet(Vector3(-37.0, F, 37.45))
+	r.interact(self, Vector3(-37.0, F, 35.6), "Study", "the Vigil tablet", func(gm):
 		gm.show_record("vigil_mural"), {"id": "lore:vigil_mural", "radius": 3.0, "color": Color("#d8c8a8")})
 	# A founder in the south-east corner, saluting the bells.
 	if Monuments.place(self, "founder_salute", Vector3(-25.8, F, 35.6), -135.0, 0.62) == null:
@@ -433,7 +465,7 @@ func _build_bells() -> void:
 ## The Vigil tablet: a great carved slab on the south wall, read facing it (north side).
 ## Each verse carries the same carved symbol as its bell, in the bell's colour.
 func _build_vigil_tablet(base: Vector3) -> void:
-	var w := 15.0
+	var w := 13.0
 	var h := 8.4
 	var face_z := base.z - 0.2
 	k.box(self, Vector3(w, h, 0.4), Vector3(base.x, base.y + 1.0 + h * 0.5, base.z), k.m("archive_dark"), false)
@@ -651,7 +683,8 @@ func on_encounter_defeated(id: String) -> void:
 # ================================================================================ ANTECHAMBER =
 func _build_antechamber() -> void:
 	var c := Vector3(0.0, F, 28.0)
-	k.room(self, c, Vector3(16.0, 8.0, 12.0), k.m("archive"), k.m("archive_dark"), [
+	# A tall hall (14 m) so the oath-statues stand at monument scale under the vigil lamp.
+	k.room(self, c, Vector3(16.0, 14.0, 12.0), k.m("archive"), k.m("archive_dark"), [
 		{"side": "w", "center": -2.0, "width": 3.0, "height": 4.5},
 		{"side": "n", "center": -5.0, "width": 3.0, "height": 4.2},
 	], true, 1.0, k.m("archive_dark"))
@@ -671,15 +704,28 @@ func _build_antechamber() -> void:
 			k.box(self, Vector3(0.24, 0.04, 1.2), STAR_C + dv * 1.3 + Vector3(0.0, 0.03, 0.0), k.m("granite_dark"), false, Vector3(0.0, yaw + 12.0, 0.0))
 			continue
 		k.box(self, Vector3(0.24, 0.04, 2.4), STAR_C + dv * 1.6 + Vector3(0.0, 0.03, 0.0), k.m("bronze"), false, Vector3(0.0, yaw, 0.0))
-		var sock := k.box(self, Vector3(0.6, 0.05, 0.6), STAR_C + dv * 2.25 + Vector3(0.0, 0.05, 0.0), k.m("granite_dark"), false, Vector3(0.0, yaw + 45.0, 0.0))
+		# The ray ends in a socket cut in the shape of a blade: the shadow it waits for.
+		var sock := k.box(self, Vector3(0.26, 0.05, 1.5), STAR_C + dv * 2.95 + Vector3(0.0, 0.05, 0.0), k.m("granite_dark"), false, Vector3(0.0, yaw, 0.0))
+		k.box(self, Vector3(0.7, 0.05, 0.14), STAR_C + dv * 2.15 + Vector3(0.0, 0.05, 0.0), k.m("granite_dark"), false, Vector3(0.0, yaw, 0.0))
 		shadow_sockets[ray] = sock
 		# Statue on the ray, holding its blade out level.
 		var sp := STAR_C + dv * 4.3
-		var root: Node3D = k.statue(self, sp, 0.0, "lowered", k.m("archive"), 0.9, false, true)
+		# A founder at monument scale (about 3.5 m on its plinth) holding its own sword out level.
+		var root: Node3D = k.statue(self, sp, 0.0, "lowered", k.m("archive"), 1.5, false, true)
 		var blade_arm := Node3D.new()
 		root.add_child(blade_arm)
-		k.box(blade_arm, Vector3(0.14, 0.06, 2.2), Vector3(0.0, 1.95, -1.3), k.m("iron"), false)
-		k.box(blade_arm, Vector3(0.5, 0.1, 0.1), Vector3(0.0, 1.95, -0.2), k.m("iron"), false)
+		var parts: Dictionary = Monuments._sword_parts(ray - 1)
+		if parts.is_empty():
+			k.box(blade_arm, Vector3(0.14, 0.06, 2.2), Vector3(0.0, 1.95, -1.3), k.m("iron"), false)
+			k.box(blade_arm, Vector3(0.5, 0.1, 0.1), Vector3(0.0, 1.95, -0.2), k.m("iron"), false)
+		else:
+			var xf := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 1.6), Vector3(0.0, 1.95, -0.3))   # blade (-Z) held level, forward
+			for part in ["Blade", "Hilt"]:
+				var smi := MeshInstance3D.new()
+				smi.name = part
+				smi.mesh = parts[part]
+				smi.transform = xf
+				blade_arm.add_child(smi)
 		# Fallback "shadow" decal straight under the blade, so the ASCII view always shows it.
 		k.box(blade_arm, Vector3(0.32, 0.02, 2.2), Vector3(0.0, 0.03, -1.5), k.m("black"), false)
 		shadow_statues[ray] = root
@@ -690,10 +736,13 @@ func _build_antechamber() -> void:
 		r.interact(self, sp - dv * 1.1 + _dirvec((ray + 2) % 8) * 0.6, "Turn", "the oath-statue", func(gm): _turn_shadow(rr), {"id": "shadow:" + str(ray), "radius": 1.5, "height": 2.4,
 			"condition": func() -> bool: return not GameState.has_flag("puzzle.shadow_oath.solved"),
 			"blocked": "The statues are locked in place."})
-	var lamp := k.light(self, STAR_C + Vector3(0.0, 6.6, 0.0), Color("#ffe0a8"), 2.0, 12.0, true)
+	# The vigil lamp hangs high on a long chain; its light throws the blades' real shadows down
+	# along the rays.
+	var lamp := k.light(self, STAR_C + Vector3(0.0, 9.4, 0.0), Color("#ffe0a8"), 3.2, 18.0, true)
 	lamp.name = "VigilLamp"
-	k.sphere(self, 0.4, STAR_C + Vector3(0.0, 6.9, 0.0), k.m("glow_warm"))
-	k.box(self, Vector3(0.06, 1.2, 0.06), STAR_C + Vector3(0.0, 7.6, 0.0), k.m("iron"), false)
+	k.sphere(self, 0.5, STAR_C + Vector3(0.0, 9.7, 0.0), k.m("glow_warm"))
+	k.cyl(self, 0.7, 0.35, 0.5, STAR_C + Vector3(0.0, 10.25, 0.0), k.m("bronze"), false, 12)
+	k.box(self, Vector3(0.06, 3.6, 0.06), STAR_C + Vector3(0.0, 12.3, 0.0), k.m("iron"), false)
 	r.record(self, Vector3(6.4, F, 33.0), "antechamber_inscription", "plaque", 180.0)
 
 func _dirvec(d: int) -> Vector3:
