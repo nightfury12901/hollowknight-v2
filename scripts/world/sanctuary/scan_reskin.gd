@@ -30,11 +30,11 @@ const MOSS_COLOUR := Color("#56683e")
 
 ## kit material -> [surface, designed colour (sRGB), tile metres, top ("moss"/"snow"/""), top amount, normal strength]
 const KIT := {
-	"granite":      ["stone_wall",          Color("#717c92"), 2.5, "moss", 0.3, 1.0],
+	"granite":      ["stone_wall",          Color("#7e7a72"), 2.5, "moss", 0.3, 1.0],
 	"granite_pale": ["old_stone_wall",      Color("#c2b294"), 2.0, "moss", 0.2, 0.9, Vector2(2.2, 0.9)],
-	"granite_dark": ["flagstone_wall",      Color("#4e5874"), 2.0, "moss", 0.26, 1.0],
-	"paving":       ["flagstone_dark",      Color("#646c80"), 2.0, "",     0.0, 1.0],
-	"rubble":       ["rocky_forest_floor",  Color("#62677a"), 1.6, "snow", 0.3, 1.1],
+	"granite_dark": ["flagstone_wall",      Color("#57544e"), 2.0, "moss", 0.26, 1.0],
+	"paving":       ["flagstone_dark",      Color("#6d6b66"), 2.0, "",     0.0, 1.0],
+	"rubble":       ["rocky_forest_floor",  Color("#6b6964"), 1.6, "snow", 0.3, 1.1],
 	"archive":      ["flagstone_wall",      Color("#6f665a"), 2.0, "moss", 0.08, 1.0],
 	"archive_dark": ["flagstone_wall",      Color("#4e463e"), 2.0, "",     0.0, 1.0],
 	"frost":        ["rocky_forest_floor",  Color("#9aa6b4"), 2.0, "snow", 0.6, 1.0],
@@ -43,8 +43,10 @@ const KIT := {
 
 ## imported environment material -> same layout
 const ENV := {
-	"MAT_Cliff_Rock":     ["rocky_forest_floor",  Color("#6e7584"), 5.0, "snow", 0.42, 1.3],
-	"MAT_Terrain_Ground": ["rocky_forest_floor",  Color("#7c808c"), 3.5, "snow", 0.48, 1.0],
+	# Cliffs read as layered slate rock (not forest floor), with snow only on ledges: the 8th
+	# field is top_sharp (1.2 = snow settles on flat-ish faces, steep faces stay bare rock).
+	"MAT_Cliff_Rock":     ["black_slate",         Color("#6a707c"), 7.0, "snow", 0.34, 1.7, Vector2.ZERO, 1.2],
+	"MAT_Terrain_Ground": ["rocky_forest_floor",  Color("#7c808c"), 3.5, "snow", 0.5, 1.0, Vector2.ZERO, 1.6],
 	"MAT_Env_Stone":      ["rocky_forest_floor",  Color("#a49a88"), 2.4, "moss", 0.22, 1.1],
 }
 
@@ -53,6 +55,10 @@ const MONUMENT_STONE := {
 	"k2_stone": "old_stone_wall", "k2_bone": "old_stone_wall", "stone_arch": "flagstone_wall",
 	"stone_column": "old_stone_wall", "stone_bone": "old_stone_wall", "stone_plate": "flagstone_wall",
 	"stone_colossus": "old_stone_wall",
+	"sv_lime": "old_stone_wall", "sv_lime_dark": "flagstone_wall", "sv_ashlar": "old_stone_wall", "sv_slate": "black_slate",
+	"sv_floor": "old_stone_wall",
+	"sr_lime": "old_stone_wall", "sr_lime_dark": "flagstone_wall", "sr_ashlar": "stone_wall", "sr_slate": "black_slate",
+	"sr_snow": "fresh_snow",
 	"k2_joint": "black_slate", "stone_joint": "black_slate", "k2_slate": "black_slate", "stone_shadow": "black_slate",
 }
 
@@ -77,6 +83,9 @@ static func configure(m: ShaderMaterial, row: Array) -> void:
 	m.set_shader_parameter("tile_m", row[2])
 	m.set_shader_parameter("normal_strength", row[5])
 	m.set_shader_parameter("ashlar_size", row[6] if row.size() > 6 else Vector2.ZERO)
+	if row.size() > 7:
+		m.set_shader_parameter("top_sharp", row[7])
+		m.set_shader_parameter("macro_variation", 0.45)
 	var top: String = row[3]
 	m.set_shader_parameter("top_amount", row[4] if top != "" else 0.0)
 	m.set_shader_parameter("top_is_snow", top == "snow")
@@ -109,6 +118,29 @@ static func monument_material(palette_name: String, colour: Color) -> ShaderMate
 		return null
 	var id: String = MONUMENT_STONE[palette_name]
 	var joint := palette_name.contains("joint") or palette_name.contains("slate") or palette_name.contains("shadow")
+	if palette_name == "sr_snow":
+		return make([id, colour, 2.0, "", 0.0, 0.8], palette_name + "_Scan")
+	if palette_name.begins_with("sr_"):
+		# Region kit, outdoors: the same weathered stone, with snow settling on true tops.
+		var row2: Array = [id, colour, 1.8, "" if joint else "snow", 0.0 if joint else 0.22, 1.0]
+		if palette_name == "sr_ashlar":
+			row2.append(Vector2(1.3, 0.55))
+		var sm2 := make(row2, palette_name + "_Scan")
+		sm2.set_shader_parameter("vcol_weather", 1.0)
+		sm2.set_shader_parameter("grime", 0.4)
+		return sm2
+	if palette_name.begins_with("sv_"):
+		# Sanctum v2: coursed ashlar on the wall fields, light moss only on true tops, and the
+		# baked weathering (occlusion, worn arrises, damp feet).
+		var row: Array = [id, colour, 1.6, "" if (joint or palette_name == "sv_floor") else "moss", 0.0 if palette_name == "sv_floor" else 0.06, 1.0]
+		if palette_name == "sv_ashlar":
+			row.append(Vector2(1.25, 0.52))
+		var sm := make(row, palette_name + "_Scan")
+		sm.set_shader_parameter("vcol_weather", 1.0)
+		sm.set_shader_parameter("grime", 0.45)
+		if palette_name == "sv_floor":
+			sm.set_shader_parameter("rough_mul", 0.72)   # worn smooth by feet: a faint sheen
+		return sm
 	return make([id, colour, 1.8, "" if joint else "moss", 0.14, 0.9], palette_name + "_Scan")
 
 ## Returns {"kit": n, "env_surfaces": n}.

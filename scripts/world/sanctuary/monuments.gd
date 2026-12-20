@@ -46,21 +46,33 @@ const FILES := {
 	"mech_ring": "mechanism_ring.glb",
 	"watcher": "watcher_stone.glb",
 	"stele": "order_stele.glb",
+	# Sanctum v2 benchmark (tools/blender/build_sanctum_v2.py).
+	"sv_bay": "sv_bay.glb",
+	"sv_bay_door": "sv_bay_door.glb",
+	"sv_pier": "sv_pier.glb",
+	"sv_vault": "sv_vault.glb",
+	"sv_dais": "sv_dais.glb",
+	"sv_medallion": "sv_medallion.glb",
+	"sv_blade_plinth": "sv_blade_plinth.glb",
 }
 ## Pieces the camera can never reach (distant silhouettes, high vaults) skip the camera hull.
-const NO_CAMERA_HULL := ["citadel", "vault", "mech_ring"]
+const NO_CAMERA_HULL := ["citadel", "vault", "mech_ring", "sv_vault", "sv_medallion", "sv_dais", "sv_bay", "sv_bay_door", "sv_pier"]
 static var _cache := {}
 ## Colour identity for the Blender kit's neutral materials: warm bone stone with deep-blue joints,
 ## blued steel, aged bronze, verdigris bands, blue slate. Applied per placement (shared copies).
 const PALETTE := {
-	"k2_stone": Color("#b09c7c"), "k2_joint": Color("#28304a"), "k2_bone": Color("#cbb58a"),
-	"k2_steel": Color("#88a6cc"), "k2_steel_dark": Color("#64789e"), "k2_bronze": Color("#bc8436"),
-	"k2_iron": Color("#363a52"), "k2_slate": Color("#3a4668"),
-	"stone_arch": Color("#a08c70"), "stone_joint": Color("#2c3248"), "stone_column": Color("#ac9878"),
-	"stone_bone": Color("#c4ae86"), "stone_shadow": Color("#262a40"), "bronze_old": Color("#4f9e86"),
-	"blade_iron": Color("#8098c0"), "stone_colossus": Color("#a8b2c4"), "stone_plate": Color("#bcae94"),
-	"iron_chain": Color("#363a52"), "bell_bronze": Color("#c48c38"), "bell_band": Color("#3e8a72"),
+	"k2_stone": Color("#b09c7c"), "k2_joint": Color("#5e5850"), "k2_bone": Color("#cbb58a"),
+	"k2_steel": Color("#9aa1aa"), "k2_steel_dark": Color("#6c727a"), "k2_bronze": Color("#bc8436"),
+	"k2_iron": Color("#3a3632"), "k2_slate": Color("#45423d"),
+	"stone_arch": Color("#a08c70"), "stone_joint": Color("#5e5850"), "stone_column": Color("#ac9878"),
+	"stone_bone": Color("#c4ae86"), "stone_shadow": Color("#2e2b28"), "bronze_old": Color("#7a7454"),
+	"blade_iron": Color("#8c939c"), "stone_colossus": Color("#b0aca2"), "stone_plate": Color("#bcae94"),
+	"iron_chain": Color("#3a3632"), "bell_bronze": Color("#c48c38"), "bell_band": Color("#6a6a4e"),
 	"bell_yoke": Color("#5a3c2a"),
+	"sv_lime": Color("#c9bda4"), "sv_lime_dark": Color("#8e8370"), "sv_ashlar": Color("#b3a68c"), "sv_slate": Color("#3a3e4a"),
+	"sv_floor": Color("#a89e8b"),
+	"sr_lime": Color("#bdb4a2"), "sr_lime_dark": Color("#87806f"), "sr_ashlar": Color("#a39a88"), "sr_slate": Color("#3c3c40"),
+	"sr_snow": Color("#eef2f6"),
 }
 static var _palette_mats := {}
 
@@ -71,6 +83,19 @@ static func _recolour(inst: Node) -> void:
 			continue
 		for i in mi.mesh.get_surface_count():
 			var src := mi.mesh.surface_get_material(i) as BaseMaterial3D
+			if src != null and not PALETTE.has(src.resource_name) and src.resource_name.begins_with("sv_") and src.vertex_color_use_as_albedo:
+				# Sanctum pieces carry baked weathering in the vertex colour, not albedo: wax,
+				# flame, glass and roots keep their own colour.
+				if not _palette_mats.has(src):
+					var plain := src.duplicate() as BaseMaterial3D
+					plain.vertex_color_use_as_albedo = false
+					if src.resource_name.begins_with("sv_bronze") or src.resource_name == "sv_iron":
+						# Underground there is little to reflect: full metal reads as black holes.
+						plain.metallic = 0.45
+						plain.roughness = 0.5
+					_palette_mats[src] = plain
+				mi.set_surface_override_material(i, _palette_mats[src])
+				continue
 			if src == null or not PALETTE.has(src.resource_name):
 				continue
 			if not _palette_mats.has(src):
@@ -85,14 +110,31 @@ static func _recolour(inst: Node) -> void:
 					_palette_mats[src] = m
 			mi.set_surface_override_material(i, _palette_mats[src])
 
+## Sanctum v3 pieces (tools/blender/build_sanctum_v3.py) are named after their files.
+## Region pass: richer meshes for the kit-2/3 pieces (same envelopes; colliders still by kind).
+const REGION_FILES := {"arch": "sr_arch.glb", "arch_span": "sr_arch_span.glb", "pillar_a": "sr_pillar_a.glb",
+	"pillar_b": "sr_pillar_a.glb", "pillar_c": "sr_pillar_c.glb", "portal": "sr_portal.glb"}
+
+static func _file(kind: String) -> String:
+	if REGION_FILES.has(kind) and not OS.get_cmdline_user_args().has("--no-region-kit") and ResourceLoader.exists(DIR + String(REGION_FILES[kind])):
+		return REGION_FILES[kind]
+	if FILES.has(kind):
+		return FILES[kind]
+	return kind + ".glb" if (kind.begins_with("sv3_") or kind.begins_with("sv4_") or kind.begins_with("sr_")) else ""
+
+## Region kit (tools/blender/build_region_sanctuary.py): on unless --no-region-kit.
+static func SR(kind: String) -> bool:
+	return available(kind) and not OS.get_cmdline_user_args().has("--no-region-kit")
+
 static func available(kind: String) -> bool:
-	return FILES.has(kind) and ResourceLoader.exists(DIR + FILES[kind])
+	var f := _file(kind)
+	return f != "" and ResourceLoader.exists(DIR + f)
 
 static func place(parent: Node, kind: String, pos: Vector3, yaw_deg: float = 0.0, s: float = 1.0) -> Node3D:
 	if not available(kind):
 		return null
 	if not _cache.has(kind):
-		_cache[kind] = load(DIR + FILES[kind])
+		_cache[kind] = load(DIR + _file(kind))
 	var inst := (_cache[kind] as PackedScene).instantiate() as Node3D
 	inst.position = pos
 	inst.rotation_degrees.y = yaw_deg
@@ -101,7 +143,116 @@ static func place(parent: Node, kind: String, pos: Vector3, yaw_deg: float = 0.0
 	parent.add_child(inst)
 	_add_colliders(inst, kind, s)
 	_scan_swap(inst, kind)
+	if kind == "portal":
+		_niche_scans(inst)
+	if kind in ["founder_planted", "founder_salute", "founder_kneel"]:
+		# Every founder carries a sword of their own (callers that know which founder override it).
+		set_sword(inst, (6 if kind == "founder_kneel" else _sword_i % 6))
+		if kind != "founder_kneel":
+			_sword_i += 1
 	return inst
+
+## The portal's niche founders were crude low-poly figures (read as chess pieces): each is hidden
+## and the scanned founder statue (the same one the full-size founders use) stands in its place.
+static func _niche_scans(inst: Node3D) -> void:
+	if not ResourceLoader.exists(SCAN_FOUNDER):
+		return
+	if not _cache.has(SCAN_FOUNDER):
+		_cache[SCAN_FOUNDER] = load(SCAN_FOUNDER)
+	for n in inst.find_children("NicheFounder*", "Node3D", true, false):
+		var fig := n as Node3D
+		var h := 3.4
+		var mi := fig as MeshInstance3D
+		if mi == null:
+			mi = fig.find_child("*", true, false) as MeshInstance3D
+		if mi != null and mi.mesh != null:
+			h = maxf(mi.get_aabb().size.y, 1.0)
+		fig.visible = false
+		var scan := (_cache[SCAN_FOUNDER] as PackedScene).instantiate() as Node3D
+		for c in scan.find_children("*", "CollisionObject3D", true, false):
+			c.queue_free()
+		var top := 0.1
+		for m in scan.find_children("*", "MeshInstance3D", true, false):
+			top = maxf(top, (m as MeshInstance3D).get_aabb().end.y)
+		scan.transform = fig.transform
+		scan.scale = Vector3.ONE * (h * 0.95 / top)
+		fig.get_parent().add_child(scan)
+
+## The seven founders' swords (tools/blender/build_founder_swords.py): 0 Arden .. 5 Liss, 6 the
+## Seventh's broken blade. set_sword() swaps a statue's "Blade" and "Hilt" meshes for founder
+## sword `idx`, laid along the old blade (same length, tip end and flat), so poses, the puzzle
+## glow (it finds "Blade") and the Seventh's show/hide keep working.
+const SWORD_DIR := "res://assets/environments/founder_swords/founder_sword_%d.glb"
+static var _sword_i := 0
+static var _sword_meshes := {}
+
+static func set_sword(inst: Node, idx: int) -> void:
+	var blade := inst.find_child("Blade*", true, false) as MeshInstance3D
+	var hilt := inst.find_child("Hilt*", true, false) as MeshInstance3D
+	if blade == null or blade.mesh == null:
+		return
+	var src := _sword_parts(idx)
+	if src.is_empty():
+		return
+	# The old blade's box in its parent's space: its long axis is the blade, and the end away from
+	# the old hilt is the tip.
+	var bb: AABB = blade.transform * blade.get_aabb()
+	var dims := [bb.size.x, bb.size.y, bb.size.z]
+	var ax := 0
+	for k in range(3):
+		if dims[k] > dims[ax]:
+			ax = k
+	var axis := Vector3.ZERO
+	axis[ax] = 1.0
+	var c := bb.get_center()
+	var hilt_c := c - axis
+	if hilt != null and hilt.mesh != null:
+		hilt_c = (hilt.transform * hilt.get_aabb()).get_center()
+	var tip_dir := axis if (c - hilt_c).dot(axis) >= 0.0 else -axis
+	var length: float = dims[ax]
+	var guard := c - tip_dir * length * 0.5
+	# The flat faces the old blade's widest side.
+	var wide := 0
+	var best := -1.0
+	for k in range(3):
+		if k != ax and dims[k] > best:
+			best = dims[k]
+			wide = k
+	var xdir := Vector3.ZERO
+	xdir[wide] = 1.0
+	var zdir := xdir.cross(tip_dir).normalized()
+	# Sword space (glTF Y-up): the blade runs along -Z, the flat faces +Y.
+	var basis := Basis(xdir * length, zdir * length, -tip_dir * length)
+	var xf := Transform3D(basis, guard)
+	for pair in [[blade, src["Blade"]], [hilt, src.get("Hilt")]]:
+		var mi: MeshInstance3D = pair[0]
+		if mi == null:
+			continue
+		# The palette recolour left per-surface overrides for the old mesh: the sword keeps its own
+		# steel, gilt, bronze and leather.
+		mi.material_override = null
+		for si in range(mi.get_surface_override_material_count()):
+			mi.set_surface_override_material(si, null)
+		mi.mesh = pair[1]
+		mi.transform = xf
+
+static func _sword_parts(idx: int) -> Dictionary:
+	if _sword_meshes.has(idx):
+		return _sword_meshes[idx]
+	var path := SWORD_DIR % idx
+	if not ResourceLoader.exists(path):
+		return {}
+	var tmp := (load(path) as PackedScene).instantiate()
+	var out := {}
+	for part in ["Blade", "Hilt"]:
+		var mi := tmp.find_child(part + "*", true, false) as MeshInstance3D
+		if mi != null:
+			out[part] = mi.mesh
+	tmp.free()
+	if out.size() < 2:
+		return {}
+	_sword_meshes[idx] = out
+	return out
 
 ## Scanned replacements for the most geometric Blender pieces. The original meshes stay in the
 ## tree but hidden (their colliders, camera hull and the puzzle Blade are untouched); a scan of
@@ -205,6 +356,45 @@ static func blade_of(inst: Node) -> MeshInstance3D:
 	var found := inst.find_children("Blade*", "MeshInstance3D", true, false)
 	return found[0] as MeshInstance3D if found.size() > 0 else null
 
+## Sanctum v3: simple boxes. Wall pieces stand on their front plane and run 1.3 m back (+z);
+## piers project 1.35 m forward (-z). Floor, vaults, lunettes and roots are visual only.
+static func _sv3_colliders(b: StaticBody3D, kind: String) -> void:
+	if kind.begins_with("sv4_founder_"):
+		_box(b, Vector3(2.9, 13.8, 1.75), Vector3(0.0, 6.9, -0.42))
+		return
+	if kind.begins_with("sv4_bay_"):
+		var wd := {"sv4_bay_e1": 8.6, "sv4_bay_e4": 8.6, "sv4_bay_w1": 8.6, "sv4_bay_s1": 12.4}
+		_box(b, Vector3(float(wd.get(kind, 10.0)), 14.0, 1.3), Vector3(0.0, 7.0, 0.65))
+		return
+	if kind == "sv4_shrine":
+		_cyl(b, 6.7, 0.5, Vector3(0.0, 0.25, 0.0))
+		for side in [-1.0, 1.0]:
+			_box(b, Vector3(1.8, 8.0, 1.5), Vector3(side * 7.6, 4.0, 2.6))
+		return
+	if kind == "sv4_plinth":
+		_cyl(b, 1.9, 2.5, Vector3(0.0, 1.25, 0.0))
+		return
+	if kind.begins_with("sv3_bay_"):
+		var w := float(kind.get_slice("_", kind.get_slice_count("_") - 1)) / 10.0
+		if kind.begins_with("sv3_bay_door"):
+			for side in [-1.0, 1.0]:
+				var sw := w * 0.5 - 1.6
+				_box(b, Vector3(sw, 14.0, 1.3), Vector3(side * (1.6 + sw * 0.5), 7.0, 0.65))
+			_box(b, Vector3(3.2, 9.3, 1.3), Vector3(0.0, 4.7 + 4.65, 0.65))
+		else:
+			_box(b, Vector3(w, 14.0, 1.3), Vector3(0.0, 7.0, 0.65))
+	match kind:
+		"sv3_pier":
+			_box(b, Vector3(2.0, 13.8, 1.35), Vector3(0.0, 6.9, -0.675))
+		"sv3_screen":
+			_box(b, Vector3(27.2, 13.2, 1.3), Vector3(0.0, 6.6, 0.65))
+		"sv3_portal":
+			for side in [-1.0, 1.0]:
+				_box(b, Vector3(3.3, 13.2, 1.3), Vector3(side * 3.35, 6.6, 0.65))
+			_box(b, Vector3(3.4, 7.6, 1.3), Vector3(0.0, 5.6 + 3.8, 0.65))
+		"sv3_plinth":
+			_cyl(b, 1.9, 2.5, Vector3(0.0, 1.25, 0.0))
+
 static func _body(inst: Node3D) -> StaticBody3D:
 	var b := StaticBody3D.new()
 	b.name = "MonumentCollision"
@@ -230,6 +420,11 @@ static func _box(body: StaticBody3D, size: Vector3, pos: Vector3) -> void:
 
 # Collider dimensions are in the model's own units (the instance scale applies to the body too).
 static func _add_colliders(inst: Node3D, kind: String, _s: float) -> void:
+	if kind.begins_with("sv3_") or kind.begins_with("sv4_"):
+		_sv3_colliders(_body(inst), kind)
+		return
+	if kind.begins_with("sr_"):
+		return   # region kit: the location scripts keep their own (simple) colliders
 	if not NO_CAMERA_HULL.has(kind):
 		_add_camera_hull(inst)
 	var b := _body(inst)
@@ -257,6 +452,18 @@ static func _add_colliders(inst: Node3D, kind: String, _s: float) -> void:
 			_box(b, Vector3(6.2, 3.8, 3.2), Vector3(0, 12.4, 0))
 		"relief":
 			_box(b, Vector3(8.6, 4.9, 0.9), Vector3(0, 2.45, 0))
+		"sv_bay":
+			_box(b, Vector3(10.0, 14.0, 0.9), Vector3(0, 7.0, 0.45))
+			_box(b, Vector3(2.0, 13.9, 1.0), Vector3(-5.0, 6.95, -0.35))
+		"sv_bay_door":
+			for side in [-1.0, 1.0]:
+				_box(b, Vector3(3.4, 14.0, 0.9), Vector3(side * 3.3, 7.0, 0.45))
+			_box(b, Vector3(3.2, 9.3, 0.9), Vector3(0, 9.35, 0.45))
+			_box(b, Vector3(2.0, 13.9, 1.0), Vector3(-5.0, 6.95, -0.35))
+		"sv_pier":
+			_box(b, Vector3(2.0, 13.9, 1.0), Vector3(0.0, 6.95, -0.35))
+		"sv_blade_plinth":
+			_box(b, Vector3(3.6, 2.46, 3.6), Vector3(0.0, 1.23, 0.0))
 		"watcher":
 			_box(b, Vector3(1.1, 2.6, 0.8), Vector3(0, 1.3, 0))
 		"stele":
