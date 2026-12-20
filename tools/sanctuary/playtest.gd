@@ -106,7 +106,7 @@ func _talk_loop(picks: Array) -> void:
 
 func kill_current(label: String) -> void:
 	var guard := 0
-	while not game.current_encounter.is_empty() and guard < 200:
+	while not game.current_encounter.is_empty() and guard < 600:   # the colossus has an intro, a halo tear and a finisher
 		guard += 1
 		game._damage_enemy(30.0, "TEST")
 		await _frames(2)
