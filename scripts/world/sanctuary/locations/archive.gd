@@ -42,6 +42,7 @@ const SHADOW_TURNABLE := {1: 3, 3: 6, 5: 0, 7: 2}   # ray -> starting facing (0.
 const RegionScript := preload("res://scripts/world/sanctuary/sanctuary_region.gd")
 const KitScript := preload("res://scripts/world/sanctuary/kit.gd")
 const Monuments := preload("res://scripts/world/sanctuary/monuments.gd")
+var platform_icons := {}   # symbol -> Node3D inlay on the ritual platform
 
 var r: RegionScript
 var k: KitScript
@@ -571,6 +572,7 @@ func _build_ritual_platform(c: Vector3) -> void:
 		icon.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 		add_child(icon)
 		_symbol_icon(icon, Vector3.ZERO, BELL_SYMBOLS[i], 0.55, k.flat(col.darkened(0.5), 0.6, 0.0, col, 0.2))
+		platform_icons[BELL_SYMBOLS[i]] = icon
 	k.box(self, Vector3(0.9, 0.25, 0.6), c + Vector3(0.0, 0.25, 0.0), k.m("archive"), false)
 	r.interact(self, c + Vector3(0.0, 0.0, 0.8), "Look up", "at the seven bells", func(gm):
 		gm.camera_yaw = 0.0
@@ -602,6 +604,17 @@ func _update_candles() -> void:
 	var solved := GameState.has_flag("puzzle.seven_bells.solved")
 	for i in range(vigil_candles.size()):
 		(vigil_candles[i] as Node3D).visible = solved or i < vigil_progress
+	# The ritual platform answers too: each bell's inlay burns in its colour once rung in order.
+	for v in range(VIGIL_ORDER.size()):
+		var sym: String = VIGIL_ORDER[v]
+		var icon: Node3D = platform_icons.get(sym)
+		if icon == null:
+			continue
+		var lit := solved or v < vigil_progress
+		var col: Color = SYMBOL_COLORS[sym]
+		var mat: Material = k.flat(col, 0.4, 0.0, col, 2.2) if lit else null
+		for n in icon.find_children("*", "MeshInstance3D", true, false):
+			(n as MeshInstance3D).material_override = mat
 
 # ================================================================================ RECORDS =====
 func _build_records() -> void:

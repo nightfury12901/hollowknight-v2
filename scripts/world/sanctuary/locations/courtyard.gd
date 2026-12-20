@@ -50,6 +50,13 @@ func _build_perimeter() -> void:
 	]
 	for gt in gates:
 		var p := k.seat(gt[0], -0.2)
+		if gt[2] == "THE NORTH ROAD" and Monuments.place(self, "portal", p, 0.0, 1.35) != null:
+			# The north road enters through the great portal: the courtyard's front door.
+			k.inscription(self, p + Vector3(0.0, 15.4, -2.45), 180.0, "THE NORTH ROAD", Vector2(5.0, 0.8), 70, Color("#2c261e"), k.m("granite_pale"), 0.25)
+			for side in [-1.0, 1.0]:
+				k.light(self, p + Vector3(side * 7.6, 5.0, -3.6), Color("#3ad8c8"), 0.8, 7.0)
+				k.light(self, p + Vector3(side * 7.6, 5.0, 3.6), Color("#ffc070"), 0.7, 7.0)
+			continue
 		k.arch(self, p, gt[1], 8.0, 6.0, 1.6, k.m("granite_pale"), 1.4)
 		var inward: Vector3 = -Vector3(gt[0]).normalized()
 		k.sign_text(self, p + Vector3(0.0, 7.6, 0.0) + inward * 0.9, gt[3], gt[2], 40)
@@ -119,6 +126,7 @@ func _build_details() -> void:
 	for p in [Vector3(-12, 0, 6), Vector3(13, 0, 8), Vector3(-16, 0, -26), Vector3(17, 0, -27), Vector3(-24, 0, 24), Vector3(25, 0, 24)]:
 		k.brazier(self, k.seat(p), true, false, 0.9)
 	_build_colonnades()
+	_build_murals()
 	_build_relief_screen()
 	_build_storytelling()
 	k.rubble(self, Vector3(14, 0, 18), 3.0, 8, k.m("rubble"), 31)
@@ -206,3 +214,18 @@ func _build_storytelling() -> void:
 		var p := [Vector3(t, 0, -32.5), Vector3(t, 0, 32.0), Vector3(-32.5, 0, t), Vector3(32.5, 0, t)][side] as Vector3
 		k.snow_drift(self, k.seat(p, -0.3), Vector3(rng.randf_range(1.8, 3.4), rng.randf_range(0.6, 1.0), rng.randf_range(1.2, 2.0)), rng.randf() * 360.0)
 	k.mist_sheet(self, Vector3(0.0, 0.5, 0.0), Vector2(64.0, 64.0), 0.045)
+
+## Carved murals on the inner faces of the east and west walls: the six founders and the vacant
+## seventh place, lit from below. Order steles with rune bands flank the monument's approach.
+func _build_murals() -> void:
+	for m in [[Vector3(-33.0, 0, -20.0), -90.0], [Vector3(33.0, 0, -22.0), 90.0], [Vector3(-21.0, 0, 33.0), 0.0], [Vector3(33.0, 0, 26.5), 90.0]]:
+		var p := k.seat(m[0], -0.1)
+		if Monuments.place(self, "relief", p, m[1], 1.0) != null:
+			var inward := Vector3(-signf(p.x), 0.0, 0.0) if absf(p.x) > 30.0 else Vector3(0.0, 0.0, -1.0)
+			k.light(self, p + inward * 2.2 + Vector3(0.0, 0.8, 0.0), Color("#ffc890"), 0.6, 6.0)
+	for side in [-1.0, 1.0]:
+		var sp := k.seat(Vector3(side * 5.2, 0.0, 3.2), -0.1)
+		var st := Monuments.place(self, "stele", sp, 180.0, 1.0)
+		if st != null:
+			Monuments.set_runes(st, true)
+			k.light(self, sp + Vector3(0.0, 4.0, -0.8), Color("#3ad8c8"), 0.5, 5.0)

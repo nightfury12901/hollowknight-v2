@@ -35,6 +35,12 @@ func build() -> void:
 	k.stairs(self, Vector3(-5.0, FS, 12.6), Vector3(-5.0, FS + 2.0, 19.2), 3.0, k.m("paving"))
 	k.box(self, Vector3(3.2, 2.0, 1.2), Vector3(-5.0, FS + 1.0, 19.4), k.m("paving"))
 	_build_hall_architecture()
+	# The entrance from the archive stair is framed by an Order portal facing the Guardian.
+	if Monuments.place(self, "portal", Vector3(-5.0, FS, 18.15), 0.0, 0.55) != null:
+		for side in [-1.0, 1.0]:
+			k.light(self, Vector3(-5.0 + side * 3.1, FS + 2.6, 16.6), Color("#3ad8c8"), 0.5, 5.0)
+	if Monuments.place(self, "relief", Vector3(14.45, FS, 1.0), 90.0, 0.8) != null:
+		k.light(self, Vector3(12.4, FS + 0.8, 1.0), Color("#ffc890"), 0.6, 6.0)
 	# The Guardian colossus: the Order's oath made stone, chained, a crown of seven blades.
 	var colossus := Monuments.place(self, "colossus", COLOSSUS, 180.0, 0.86)
 	k.cyl(self, 5.2, 5.6, 0.6, COLOSSUS + Vector3(0.0, 0.3, 0.0), k.m("granite_pale"), true, 16)

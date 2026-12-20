@@ -5,6 +5,7 @@ extends RefCounted
 ## in which case callers fall back to kit primitives).
 
 const DIR := "res://assets/environments/sanctuary_monuments/"
+const ScanReskin := preload("res://scripts/world/sanctuary/scan_reskin.gd")
 const FILES := {
 	"founder_planted": "founder_planted.glb",
 	"founder_salute": "founder_raised.glb",
@@ -39,10 +40,50 @@ const FILES := {
 	"seven_monument": "seven_blades_monument.glb",
 	"citadel": "citadel_far.glb",
 	"vault": "vault_bay.glb",
+	# Kit 3 (tools/blender/build_sanctuary_kit3.py): hero architecture and puzzle artefacts.
+	"portal": "grand_portal.glb",
+	"relief": "relief_wall.glb",
+	"mech_ring": "mechanism_ring.glb",
+	"watcher": "watcher_stone.glb",
+	"stele": "order_stele.glb",
 }
 ## Pieces the camera can never reach (distant silhouettes, high vaults) skip the camera hull.
-const NO_CAMERA_HULL := ["citadel", "vault"]
+const NO_CAMERA_HULL := ["citadel", "vault", "mech_ring"]
 static var _cache := {}
+## Colour identity for the Blender kit's neutral materials: warm bone stone with deep-blue joints,
+## blued steel, aged bronze, verdigris bands, blue slate. Applied per placement (shared copies).
+const PALETTE := {
+	"k2_stone": Color("#b09c7c"), "k2_joint": Color("#28304a"), "k2_bone": Color("#cbb58a"),
+	"k2_steel": Color("#88a6cc"), "k2_steel_dark": Color("#64789e"), "k2_bronze": Color("#bc8436"),
+	"k2_iron": Color("#363a52"), "k2_slate": Color("#3a4668"),
+	"stone_arch": Color("#a08c70"), "stone_joint": Color("#2c3248"), "stone_column": Color("#ac9878"),
+	"stone_bone": Color("#c4ae86"), "stone_shadow": Color("#262a40"), "bronze_old": Color("#4f9e86"),
+	"blade_iron": Color("#8098c0"), "stone_colossus": Color("#a8b2c4"), "stone_plate": Color("#bcae94"),
+	"iron_chain": Color("#363a52"), "bell_bronze": Color("#c48c38"), "bell_band": Color("#3e8a72"),
+	"bell_yoke": Color("#5a3c2a"),
+}
+static var _palette_mats := {}
+
+static func _recolour(inst: Node) -> void:
+	for n in inst.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i) as BaseMaterial3D
+			if src == null or not PALETTE.has(src.resource_name):
+				continue
+			if not _palette_mats.has(src):
+				# Stone colours become scanned Megascans stone (gain-matched to the palette colour);
+				# metal and bronze keep their flat PBR.
+				var scan: Material = ScanReskin.monument_material(src.resource_name, PALETTE[src.resource_name])
+				if scan != null:
+					_palette_mats[src] = scan
+				else:
+					var m := src.duplicate() as BaseMaterial3D
+					m.albedo_color = PALETTE[src.resource_name]
+					_palette_mats[src] = m
+			mi.set_surface_override_material(i, _palette_mats[src])
 
 static func available(kind: String) -> bool:
 	return FILES.has(kind) and ResourceLoader.exists(DIR + FILES[kind])
@@ -56,9 +97,106 @@ static func place(parent: Node, kind: String, pos: Vector3, yaw_deg: float = 0.0
 	inst.position = pos
 	inst.rotation_degrees.y = yaw_deg
 	inst.scale = Vector3.ONE * s
+	_recolour(inst)
 	parent.add_child(inst)
 	_add_colliders(inst, kind, s)
+	_scan_swap(inst, kind)
 	return inst
+
+## Scanned replacements for the most geometric Blender pieces. The original meshes stay in the
+## tree but hidden (their colliders, camera hull and the puzzle Blade are untouched); a scan of
+## the same height takes their place. `--no-scan-swap` keeps the Blender look.
+const SCAN_COLUMNS := ["res://assets/megascans/sanctuary/church_column_01.glb", "res://assets/megascans/sanctuary/church_column_02.glb"]
+const SCAN_FOUNDER := "res://assets/megascans/sanctuary/roman_statue.glb"
+const COLUMN_KINDS := ["column", "pillar_a", "pillar_b"]
+const FOUNDER_KINDS := ["founder_planted", "founder_salute"]
+static var _swap_i := 0
+static var _swap_off := -1
+
+static func _local_aabb(inst: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for n in inst.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var xf := inst.global_transform.affine_inverse() * mi.global_transform if inst.is_inside_tree() else mi.transform
+		var b := xf * mi.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	return box
+
+static var _planted := {}
+
+## Blade / Hilt meshes and transforms, and the bounds, of the planted founder (built once).
+static func _planted_ref() -> Dictionary:
+	if not _planted.is_empty() or not available("founder_planted"):
+		return _planted
+	if not _cache.has("founder_planted"):
+		_cache["founder_planted"] = load(DIR + FILES["founder_planted"])
+	var tmp := (_cache["founder_planted"] as PackedScene).instantiate() as Node3D
+	_planted["box"] = _local_aabb(tmp)
+	for part in ["Blade", "Hilt"]:
+		var mi := tmp.find_child(part, true, false) as MeshInstance3D
+		if mi != null:
+			_planted[part] = [mi.mesh, mi.transform]
+	tmp.free()
+	return _planted
+
+static func _scan_swap(inst: Node3D, kind: String) -> void:
+	if _swap_off < 0:
+		_swap_off = 1 if OS.get_cmdline_user_args().has("--no-scan-swap") else 0
+	if _swap_off == 1 or not (COLUMN_KINDS.has(kind) or FOUNDER_KINDS.has(kind)):
+		return
+	var path: String = SCAN_FOUNDER if FOUNDER_KINDS.has(kind) else SCAN_COLUMNS[_swap_i % SCAN_COLUMNS.size()]
+	if not ResourceLoader.exists(path):
+		return
+	# The scan has no raised arm, so a raised-sword founder holds the planted founder's blade
+	# upright before its chest instead (the puzzle reads facing, not pose; Blade keeps its name
+	# so the glow still finds it).
+	var held := kind == "founder_salute"
+	_swap_i += 1
+	var box := _local_aabb(inst)
+	if held:
+		var ref := _planted_ref()
+		if ref.is_empty():
+			return
+		box = ref["box"]
+		for part in ["Blade", "Hilt"]:
+			var mi := inst.find_child(part, true, false) as MeshInstance3D
+			if mi != null and ref.has(part):
+				mi.mesh = ref[part][0]
+				mi.transform = ref[part][1].translated(Vector3(0.0, box.end.y * 0.26, 0.0))
+	var blade_z := 0.0
+	for n in inst.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.name.begins_with("Blade") or mi.name.begins_with("Hilt"):
+			if mi.name.begins_with("Blade"):
+				blade_z = mi.get_aabb().get_center().z + mi.position.z
+			continue
+		mi.visible = false
+	if not _cache.has(path):
+		_cache[path] = load(path)
+	var scan := (_cache[path] as PackedScene).instantiate() as Node3D
+	for c in scan.find_children("*", "CollisionObject3D", true, false):
+		c.queue_free()
+	var top := 0.0
+	var width := 0.0
+	for n in scan.find_children("*", "MeshInstance3D", true, false):
+		var ab := (n as MeshInstance3D).get_aabb()
+		top = maxf(top, ab.end.y)
+		width = maxf(width, maxf(ab.size.x, ab.size.z))
+	var h := box.end.y
+	if FOUNDER_KINDS.has(kind):
+		scan.scale = Vector3.ONE * (h * 0.92 / maxf(top, 0.1))
+		scan.rotation_degrees.y = 0.0 if blade_z >= 0.0 else 180.0   # face the planted blade
+		scan.position = Vector3(0.0, 0.0, -0.35 * signf(blade_z if blade_z != 0.0 else -1.0))
+	else:
+		var sy := h / maxf(top, 0.1)
+		var sxz := maxf(minf(box.size.x, box.size.z) * 0.62 / maxf(width, 0.1), sy / 2.2)
+		scan.scale = Vector3(sxz, sy, sxz)
+		scan.rotation_degrees.y = float(_swap_i % 4) * 90.0
+	inst.add_child(scan)
 
 ## The mesh named "Blade" inside a founder / colossus (for the puzzle's glow).
 static func blade_of(inst: Node) -> MeshInstance3D:
@@ -113,6 +251,16 @@ static func _add_colliders(inst: Node3D, kind: String, _s: float) -> void:
 			_cyl(b, 0.95, 12.0, Vector3(0, 6.0, 0))
 		"buttress":
 			_box(b, Vector3(2.2, 9.0, 1.8), Vector3(0, 4.5, 0))
+		"portal":
+			for side in [-1.0, 1.0]:
+				_box(b, Vector3(4.4, 14.0, 3.2), Vector3(side * 5.2, 7.0, 0))
+			_box(b, Vector3(6.2, 3.8, 3.2), Vector3(0, 12.4, 0))
+		"relief":
+			_box(b, Vector3(8.6, 4.9, 0.9), Vector3(0, 2.45, 0))
+		"watcher":
+			_box(b, Vector3(1.1, 2.6, 0.8), Vector3(0, 1.3, 0))
+		"stele":
+			_box(b, Vector3(1.3, 4.8, 0.8), Vector3(0, 2.4, 0))
 		"pillar_a", "pillar_b":
 			_box(b, Vector3(3.2, 1.5, 3.2), Vector3(0, 0.75, 0))
 			_cyl(b, 1.15, 12.5, Vector3(0, 7.5, 0))
@@ -149,3 +297,23 @@ static func _add_camera_hull(inst: Node3D) -> void:
 		cs.shape = shape
 		body.add_child(cs)
 		m.add_child(body)
+
+## Puzzle feedback for kit-3 artefacts: the surfaces made of "k3_rune" glow dim (idle) or bright
+## (answered). Each instance gets its own material so pieces light independently.
+static func set_runes(inst: Node, lit: bool, color: Color = Color("#2ad8c8")) -> void:
+	if inst == null:
+		return
+	for n in inst.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i) as BaseMaterial3D
+			if src == null or src.resource_name != "k3_rune":
+				continue
+			var m := mi.get_surface_override_material(i) as StandardMaterial3D
+			if m == null or not m.has_meta("rune"):
+				m = (src.duplicate() as StandardMaterial3D)
+				m.set_meta("rune", true)
+				mi.set_surface_override_material(i, m)
+			m.emission = color
+			m.albedo_color = color.darkened(0.2) if lit else color.darkened(0.7)
+			m.emission_energy_multiplier = 3.0 if lit else 0.35

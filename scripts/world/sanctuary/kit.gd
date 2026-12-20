@@ -17,15 +17,15 @@ func _init(height_field) -> void:
 	hf = height_field
 	_stone_shader = load(STONE_SHADER) as Shader
 	_roof_shader = load(ROOF_SHADER) as Shader
-	mats["granite"] = stone(Color("#5c5f66"), 0.3, 0.55, 1.1)        # weathered slate-granite (walls)
-	mats["granite_pale"] = stone(Color("#a8a294"), 0.22, 0.6, 1.0)  # bone granite (monuments, trims)
-	mats["granite_dark"] = stone(Color("#3a4150"), 0.5, 0.45, 1.2)  # slate
-	mats["paving"] = stone(Color("#4a4c50"), 0.35, 0.0, 2.4)
-	mats["rubble"] = stone(Color("#4c4a46"), 0.55, 0.0, 3.0)
+	mats["granite"] = stone(Color("#56627a"), 0.3, 0.55, 1.1)        # weathered slate-granite (walls)
+	mats["granite_pale"] = stone(Color("#b4a282"), 0.22, 0.6, 1.0)  # bone granite (monuments, trims)
+	mats["granite_dark"] = stone(Color("#323c5c"), 0.5, 0.45, 1.2)  # slate
+	mats["paving"] = stone(Color("#4a5268"), 0.35, 0.0, 2.4)
+	mats["rubble"] = stone(Color("#4e5262"), 0.55, 0.0, 3.0)
 	mats["archive"] = stone(Color("#5e564c"), 0.15, 0.7, 1.4)       # old sandstone, torch-lit
 	mats["archive_dark"] = stone(Color("#3e352e"), 0.25, 0.5, 1.6)
-	mats["iron"] = flat(Color("#2a2a30"), 0.55, 0.65)
-	mats["bronze"] = flat(Color("#a87a38"), 0.4, 0.8)
+	mats["iron"] = flat(Color("#2e3248"), 0.55, 0.65)
+	mats["bronze"] = flat(Color("#bc8436"), 0.4, 0.8)
 	mats["bronze_lit"] = flat(Color("#d8a84a"), 0.35, 0.8, Color("#c8902c"), 0.5)
 	mats["wood"] = flat(Color("#5a4232"), 0.9)
 	mats["wood_pale"] = flat(Color("#80654a"), 0.85)
@@ -46,7 +46,13 @@ func _init(height_field) -> void:
 	mats["black"] = flat(Color("#050508"), 1.0)
 	mats["moss"] = flat(Color("#3a5a32"), 1.0)
 	mats["shelf"] = flat(Color("#4a3626"), 0.9)
-	mats["snow"] = flat(Color("#dfe6ee"), 0.95)
+	# Architectural emissives: rune inlays (turquoise), oath gold, verdigris trim, violet seals.
+	mats["rune_teal"] = flat(Color("#38d0c0"), 0.3, 0.0, Color("#2ad8c8"), 1.5)
+	mats["rune_teal_dim"] = flat(Color("#1e6e68"), 0.4, 0.0, Color("#1aa69a"), 0.45)
+	mats["rune_violet"] = flat(Color("#8a5ad8"), 0.3, 0.0, Color("#9a5aff"), 1.3)
+	mats["verdigris"] = flat(Color("#4f9e86"), 0.6, 0.5)
+	mats["gold_leaf"] = flat(Color("#e0b050"), 0.35, 0.85, Color("#c8902c"), 0.25)
+	mats["snow"] = stone(Color("#dfe6ee"), 0.0)   # ShaderMaterial so the scan re-skin can take it over
 	mats["frost"] = stone(Color("#9aa6b4"), 0.0, 0.0, 2.0)            # frost-covered rock
 	mats["parchment"] = flat(Color("#b9a98a"), 0.9, 0.0, Color("#3a3020"), 0.2)
 
@@ -358,6 +364,8 @@ func pillar(parent: Node, base: Vector3, height: float, radius: float, mat: Mate
 	var h := height
 	if broken:
 		h = height * 0.55
+	if _scan_pillar(parent, base, h + 0.95, radius, broken, height):
+		return
 	box(parent, Vector3(radius * 2.6, 0.5, radius * 2.6), base + Vector3(0.0, 0.25, 0.0), mat)
 	cyl(parent, radius * 0.92, radius, h, base + Vector3(0.0, 0.5 + h * 0.5, 0.0), mat, true, 8)
 	if cap and not broken:
@@ -410,9 +418,15 @@ func statue(parent: Node, base: Vector3, yaw_deg: float, pose: String, mat: Mate
 		py = 0.8
 	var kneel := pose == "kneel"
 	var body_h := 1.2 if kneel else 1.9
-	cyl(root, 0.32, 0.62, body_h, Vector3(0.0, py + body_h * 0.5, 0.0), mat, true, 8)
-	box(root, Vector3(1.05, 0.38, 0.5), Vector3(0.0, py + body_h - 0.1, 0.0), mat, false)
-	if not broken_head:
+	var scanned := _scan_statue(root, py, 1.55 if kneel else 2.3)
+	if scanned:
+		pass   # scanned figure carries the body; the sword (puzzle clue) is kept below
+	else:
+		cyl(root, 0.32, 0.62, body_h, Vector3(0.0, py + body_h * 0.5, 0.0), mat, true, 8)
+		box(root, Vector3(1.05, 0.38, 0.5), Vector3(0.0, py + body_h - 0.1, 0.0), mat, false)
+	if scanned:
+		pass
+	elif not broken_head:
 		sphere(root, 0.24, Vector3(0.0, py + body_h + 0.28, 0.0), mat, Vector3(1.0, 1.15, 1.0))
 		prism(root, Vector3(0.5, 0.32, 0.56), Vector3(0.0, py + body_h + 0.58, 0.0), mat)
 	else:
@@ -447,11 +461,81 @@ func statue(parent: Node, base: Vector3, yaw_deg: float, pose: String, mat: Mate
 	box(sword, Vector3(0.62, 0.12, 0.14), Vector3.ZERO, blade, false, sword_rot)
 	var blade_node := box(sword, Vector3(0.14, 1.7, 0.05), sword_off, blade, false, sword_rot)
 	blade_node.name = "Blade"
-	# arms to the hilt
-	for side in [-1.0, 1.0]:
+	# arms to the hilt (primitive figure only)
+	for side in ([] if scanned else [-1.0, 1.0]):
 		var shoulder := Vector3(side * 0.45, py + body_h - 0.2, 0.0)
 		_limb(root, shoulder, hand + Vector3(side * 0.08, 0.0, 0.0), 0.11, mat)
 	return root
+
+## The scanned statue (Fab "Roman Statue", assets/megascans/sanctuary/roman_statue.glb) replaces
+## the primitive pawn-figure. Collision stays a simple cylinder so navigation is unchanged.
+## Scanned church-ruin columns replace the cylinder pillar (same footprint and collision).
+const SCAN_COLUMNS := ["res://assets/megascans/sanctuary/church_column_01.glb", "res://assets/megascans/sanctuary/church_column_02.glb"]
+static var _scan_column_scenes: Array = []
+var _column_i := 0
+
+func _column_scene(i: int) -> PackedScene:
+	if _scan_column_scenes.is_empty():
+		for p in SCAN_COLUMNS:
+			if ResourceLoader.exists(p):
+				_scan_column_scenes.append(load(p))
+	return null if _scan_column_scenes.is_empty() else _scan_column_scenes[i % _scan_column_scenes.size()]
+
+## Column of `total_h` metres standing on `base`, as wide as the kit pillar's plinth.
+func _scan_pillar(parent: Node, base: Vector3, total_h: float, radius: float, broken: bool, full_h: float) -> bool:
+	var scene := _column_scene(_column_i)
+	if scene == null:
+		return false
+	_column_i += 1
+	var inst := scene.instantiate() as Node3D
+	for c in inst.find_children("*", "CollisionObject3D", true, false):
+		c.queue_free()   # kit collider below keeps the original footprint
+	var sy := total_h / 2.0
+	var sxz := maxf(radius * 2.6 / 0.72, sy / 1.9)
+	inst.scale = Vector3(sxz, sy, sxz)
+	inst.position = base
+	inst.rotation_degrees.y = float((_column_i * 37) % 4) * 90.0
+	parent.add_child(inst)
+	collider(parent, Vector3(radius * 2.6, total_h, radius * 2.6), base + Vector3(0.0, total_h * 0.5, 0.0))
+	if broken:
+		# the fallen upper drum lies beside the stump
+		var drum := scene.instantiate() as Node3D
+		for c in drum.find_children("*", "CollisionObject3D", true, false):
+			c.queue_free()
+		var dl := full_h * 0.35
+		drum.scale = Vector3(sxz * 0.8, dl / 2.0, sxz * 0.8)
+		drum.position = base + Vector3(radius * 2.6, radius * 0.9, 0.6) + Vector3(-dl * 0.5 * 0.866, 0.0, dl * 0.5 * 0.5)
+		drum.rotation_degrees = Vector3(0.0, 30.0, -90.0)
+		parent.add_child(drum)
+		collider(parent, Vector3(dl, radius * 1.8, radius * 1.8), base + Vector3(radius * 2.6, radius * 0.9, 0.6), Vector3(0.0, 30.0, 0.0))
+	return true
+
+const SCAN_STATUE := "res://assets/megascans/sanctuary/roman_statue.glb"
+static var _scan_statue_scene: PackedScene
+
+func _scan_statue(root: Node3D, base_y: float, height: float) -> bool:
+	if not ResourceLoader.exists(SCAN_STATUE):
+		return false
+	if _scan_statue_scene == null:
+		_scan_statue_scene = load(SCAN_STATUE)
+	var inst := _scan_statue_scene.instantiate() as Node3D
+	var top := 0.0
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		top = maxf(top, (mi as MeshInstance3D).get_aabb().end.y)
+	inst.scale = Vector3.ONE * (height / maxf(top, 0.1))
+	inst.position = Vector3(0.0, base_y, 0.0)
+	inst.rotation_degrees.y = 180.0   # glTF faces +Z; kit statues face -Z (sword side)
+	root.add_child(inst)
+	var body := StaticBody3D.new()
+	body.position = Vector3(0.0, base_y + height * 0.5, 0.0)
+	var cs := CollisionShape3D.new()
+	var sh := CylinderShape3D.new()
+	sh.radius = 0.5
+	sh.height = height
+	cs.shape = sh
+	body.add_child(cs)
+	root.add_child(body)
+	return true
 
 func _limb(parent: Node, from: Vector3, to: Vector3, r: float, mat: Material) -> void:
 	var length := from.distance_to(to)
