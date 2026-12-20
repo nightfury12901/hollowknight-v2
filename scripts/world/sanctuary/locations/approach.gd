@@ -5,6 +5,7 @@ extends Node3D
 const RegionScript := preload("res://scripts/world/sanctuary/sanctuary_region.gd")
 const KitScript := preload("res://scripts/world/sanctuary/kit.gd")
 const Monuments := preload("res://scripts/world/sanctuary/monuments.gd")
+const RegionDress := preload("res://scripts/world/sanctuary/region_dress.gd")
 
 var r: RegionScript
 var k: KitScript
@@ -20,6 +21,7 @@ func build() -> void:
 	_build_overlook()
 	_build_road_markers()
 	_build_watchtower()
+	_region_ramparts()
 
 func _build_waking_shrine() -> void:
 	# A ring of broken pillars around a waystone at the head of the pass.
@@ -58,8 +60,12 @@ func _build_viaduct() -> void:
 	var z := -104.0
 	for x in [-9.5, 9.0]:
 		var base := k.seat(Vector3(x, 0.0, z), -1.0)
-		k.box(self, Vector3(3.0, 14.0, 3.4), base + Vector3(0.0, 7.0, 0.0), k.m("granite"))
-		k.box(self, Vector3(4.2, 1.0, 4.0), base + Vector3(0.0, 14.4, 0.0), k.m("granite_pale"), false)
+		var pb := k.box(self, Vector3(3.0, 14.0, 3.4), base + Vector3(0.0, 7.0, 0.0), k.m("granite"))
+		var pc := k.box(self, Vector3(4.2, 1.0, 4.0), base + Vector3(0.0, 14.4, 0.0), k.m("granite_pale"), false)
+		if Monuments.SR("sr_via_pier"):
+			pb.visible = false
+			pc.visible = false
+			Monuments.place(self, "sr_via_pier", base, 0.0, 1.0)
 	# Stubs of the arch still cantilever from each pier.
 	k.box(self, Vector3(4.0, 1.6, 3.4), Vector3(-6.0, k.gy(-9.5, z) + 12.4, z), k.m("granite"), false, Vector3(0, 0, -8))
 	k.box(self, Vector3(3.0, 1.6, 3.4), Vector3(6.2, k.gy(9.0, z) + 11.8, z), k.m("granite"), false, Vector3(0, 0, 12))
@@ -88,6 +94,9 @@ func _build_watchtower() -> void:
 	var half := 3.2
 	var h := 13.0
 	k.tower(self, c, half, h, k.m("granite"), "e", [], true)
+	# Region kit: buttresses, string courses, slits, a machicolated parapet and a broken spire.
+	if Monuments.SR("sr_watch_dress"):
+		Monuments.place(self, "sr_watch_dress", c, 0.0, 1.0)
 	# Top platform (stone) and a mid landing; the ladder climbs the west inner wall.
 	k.box(self, Vector3(half * 2.0, 0.5, half * 2.0), c + Vector3(0.0, h - 0.25, 0.0), k.m("granite_pale"))
 	k.box(self, Vector3(half * 2.0 + 2.2, 0.6, 1.0), c + Vector3(0.0, h + 0.3, -half - 0.6), k.m("granite"), true)
@@ -102,6 +111,21 @@ func _build_watchtower() -> void:
 	r.interact(self, c + Vector3(-1.2, h, -2.0), "Look out", "from the watchtower", func(gm):
 		gm.show_record("watchtower_view"), {"id": "watchtower_view", "color": Color("#d8c8a8")})
 	r.record(self, c + Vector3(half + 2.2, 0.0, 2.5), "watchtower_orders", "plaque", -90.0)
+	# Region pass 4: the watch post's garrison quarters lie in ruins around the tower.
+	if RegionDress.on():
+		RegionDress.ruin_house(self, k, 0, k.seat(Vector3(-27.0, 0.0, -66.0), -0.25), 60.0)
+		RegionDress.ruin_house(self, k, 1, k.seat(Vector3(-9.0, 0.0, -77.0), -0.25), -20.0)
+		RegionDress.wayshrine(self, k, k.seat(Vector3(-5.5, 0.0, -104.0), -0.1), -90.0)
+		RegionDress.ruin_house(self, k, 1, k.seat(Vector3(14.0, 0.0, -100.0), -0.25), -70.0)
+		# Region pass 5: the fallen founder colossus, the first landmark on the way down.
+		if Monuments.SR("sr_colossus"):
+			var col := Node3D.new()
+			col.position = k.seat(Vector3(-14.0, 0.0, -104.0), -0.4)
+			col.rotation_degrees.y = 35.0
+			add_child(col)
+			Monuments.place(col, "sr_colossus", Vector3.ZERO, 0.0, 1.0)
+			k.collider(col, Vector3(4.0, 3.0, 4.0), Vector3(-3.5, 1.3, -0.5))
+			k.collider(col, Vector3(3.4, 1.4, 1.6), Vector3(1.6, 0.6, -4.4), Vector3(0, 25, 0))
 
 ## The Gate of Arrival: the first monument a traveller meets. A great pointed arch spans the road,
 ## two founders in salute stand either side facing the north road, and the Order's welcome is cut
@@ -155,9 +179,13 @@ func _build_overlook() -> void:
 	Monuments.place(self, "founder_planted", k.seat(Vector3(16.0, 0.0, -86.0), -0.3) + Vector3(0, 1.95, 0), 200.0, 0.85)
 	# Ruined outworks on the slopes: a broken tower and an arcade fragment at two heights.
 	var ot := k.seat(Vector3(-22.0, 0.0, -88.0), -1.0)
-	k.box(self, Vector3(6.0, 12.0, 6.0), ot + Vector3(0.0, 6.0, 0.0), k.m("granite"))
-	k.box(self, Vector3(6.6, 0.8, 6.6), ot + Vector3(0.0, 9.0, 0.0), k.m("granite_dark"), false)
-	k.box(self, Vector3(3.0, 3.2, 3.0), ot + Vector3(1.4, 13.4, 1.2), k.m("granite"), false, Vector3(0, 12, 6))
+	var ob := k.box(self, Vector3(6.0, 12.0, 6.0), ot + Vector3(0.0, 6.0, 0.0), k.m("granite"))
+	var oc := k.box(self, Vector3(6.6, 0.8, 6.6), ot + Vector3(0.0, 9.0, 0.0), k.m("granite_dark"), false)
+	var otop := k.box(self, Vector3(3.0, 3.2, 3.0), ot + Vector3(1.4, 13.4, 1.2), k.m("granite"), false, Vector3(0, 12, 6))
+	if Monuments.SR("sr_tower_6x12b"):
+		for n in [ob, oc, otop]:
+			(n as Node3D).visible = false
+		Monuments.place(self, "sr_tower_6x12b", ot, 0.0, 1.0)
 	k.box(self, Vector3(1.2, 2.4, 0.3), ot + Vector3(0.0, 7.0, 3.05), k.m("glow_warm"), false)   # a lit window
 	k.light(self, ot + Vector3(0.0, 7.0, 4.0), Color("#ffb060"), 0.8, 8.0)
 	var oa := k.seat(Vector3(24.0, 0.0, -78.0), -0.8)
@@ -194,3 +222,17 @@ func _haze_silhouette(root: Node, haze: Color, amount: float) -> void:
 				continue   # lit windows and the beacon keep their colour
 			mat.albedo_color = mat.albedo_color.lerp(haze, amount)
 			m.set_surface_override_material(i, mat)
+
+## Region pass: the Order's ramparts once lined the pass. Runs of them survive on both slopes,
+## breached and banked with snow; a collider per run keeps them solid.
+func _region_ramparts() -> void:
+	if not RegionDress.on():
+		return
+	for run in [[Vector3(-13.5, 0, -99.0), Vector3(-13.0, 0, -86.0), Vector3(-1, 0, 0)], [Vector3(12.5, 0, -82.0), Vector3(13.5, 0, -66.0), Vector3(1, 0, 0)],
+			[Vector3(12.0, 0, -57.0), Vector3(12.5, 0, -45.0), Vector3(1, 0, 0)]]:
+		var a: Vector3 = run[0]
+		var b: Vector3 = run[1]
+		RegionDress.curtain_run(self, a, b, 4.6, run[2], func(x, z): return k.gy(x, z), int(a.z))
+		var mid := (a + b) * 0.5
+		mid.y = k.gy(mid.x, mid.z)
+		k.collider(self, Vector3(1.3, 4.6, a.distance_to(b)), mid + Vector3(0.0, 2.0, 0.0), Vector3(0.0, rad_to_deg(atan2(b.x - a.x, b.z - a.z)), 0.0))
