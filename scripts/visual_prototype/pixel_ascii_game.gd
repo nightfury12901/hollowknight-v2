@@ -1740,7 +1740,9 @@ func _input(event: InputEvent) -> void:
 			KEY_Z:
 				_cast_void_orb()
 			KEY_F2:
-				_gain_xp(_xp_needed() - xp)
+				# Developer shortcut only: needs --debug-keys on the command line.
+				if "--debug-keys" in OS.get_cmdline_user_args():
+					_gain_xp(_xp_needed() - xp)
 
 func _move_player(delta: float) -> void:
 	if player_dead:
@@ -1916,7 +1918,7 @@ func _skill_ready(skill: String) -> bool:
 	if player_dead:
 		return false
 	if not _skill_unlocked(skill):
-		_show_message(str(SKILL_NAME[skill]) + " unlocks at level " + str(SKILL_UNLOCK_LEVEL[skill]) + "  (F2 = debug level up)")
+		_show_message(str(SKILL_NAME[skill]) + " unlocks at level " + str(SKILL_UNLOCK_LEVEL[skill]))
 		return false
 	var left := float(cd.get(skill, 0.0))
 	if left > 0.0:

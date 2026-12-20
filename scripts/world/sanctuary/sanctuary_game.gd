@@ -99,6 +99,11 @@ var map_ui: Control
 var journal_ui: Control
 var prompt_label: Label
 var quest_label: RichTextLabel
+var goal_marker: Control
+const GoalMarker := preload("res://scripts/ui/goal_marker.gd")
+const Cinematic := preload("res://scripts/ui/cinematic.gd")
+const StoryCinematics := preload("res://scripts/world/sanctuary/story_cinematics.gd")
+var cinematic: Control
 var toast_box: VBoxContainer
 var corruption_bar: HudBar
 var fade_rect: ColorRect
@@ -179,6 +184,13 @@ func _ready() -> void:
 	Quests.evaluate()
 	_show_message("WASD MOVE | SPACE JUMP | C SHADOW STEP | F INTERACT | J JOURNAL | H DRAUGHT | LMB SLASH | RMB ARCANE | E STORM | Q BOOMERANG | R WAVE | X GRAVITY | Z VOID | F5 SAVE")
 	show_title_card("THE BROKEN APPROACH" if not loaded else String(GameState.checkpoint.get("label", "THE LAST SANCTUARY")).to_upper())
+	if not loaded:
+		_play_opening.call_deferred()
+
+func _play_opening() -> void:
+	await get_tree().create_timer(0.6).timeout
+	if is_instance_valid(player):
+		play_story("opening")
 
 ## Cold dawn rim (art bible): the moon stays the cold key; a low warm light from the east rakes
 ## the ruins so faces separate by hue, and a dark teal-to-rose horizon backs the skyline.
@@ -427,8 +439,7 @@ func _build_architecture() -> void:
 	hall_light.omni_range = 9.0
 	hall_light.position = Vector3(0.0, 3.0, hall_z + 1.0)
 	world_root.add_child(hall_light)
-	for lantern in [Vector3(-2.6, 0.0, 4.0), Vector3(2.8, 0.0, 1.0), Vector3(-3.0, 0.0, -6.0), Vector3(7.4, 0.0, -5.8), Vector3(-3.4, 0.0, -11.0), Vector3(4.0, 0.0, -11.5)]:
-		_build_lantern(lantern)
+	# (The courtyard's blocky lantern posts were removed at the user's request, 2026-12-20.)
 	var graves: Array[Vector4] = [
 		Vector4(-6.0, 4.0, 0.3, 1.0), Vector4(-7.6, 2.6, -0.2, 0.8), Vector4(-5.3, 1.4, 0.15, 1.15),
 		Vector4(-8.4, 5.4, 0.4, 0.7), Vector4(8.0, 6.0, -0.3, 0.95), Vector4(9.4, 4.4, 0.2, 0.75),
@@ -608,6 +619,14 @@ func _build_region_ui() -> void:
 	quest_label.add_theme_constant_override("outline_size", 5)
 	quest_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(quest_label)
+	goal_marker = GoalMarker.new()
+	goal_marker.name = "GoalMarker"
+	goal_marker.game = self
+	add_child(goal_marker)
+	cinematic = Cinematic.new()
+	cinematic.name = "Cinematic"
+	cinematic.game = self
+	add_child(cinematic)
 	toast_box = VBoxContainer.new()
 	# Notifications live in the bottom-right corner (they used to sit across the middle of the frame).
 	toast_box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -652,6 +671,8 @@ func _build_region_ui() -> void:
 	move_child(pause_layer, get_child_count() - 1)
 
 func ui_open() -> bool:
+	if cinematic != null and cinematic.active and not cinematic.live:
+		return true
 	return (dialogue_ui != null and dialogue_ui.active) or (journal_ui != null and journal_ui.active) or (map_ui != null and map_ui.active)
 
 func show_toast(text: String, color: Color = Color("#e8dcc8"), seconds: float = 4.0) -> void:
@@ -742,6 +763,11 @@ func _update_hud() -> void:
 # Input
 # ------------------------------------------------------------------------------------------------
 func _input(event: InputEvent) -> void:
+	if cinematic != null and cinematic.active:
+		if not (event is InputEventMouseMotion):
+			cinematic.handle_input(event)
+		get_viewport().set_input_as_handled()
+		return
 	if dialogue_ui != null and dialogue_ui.active:
 		dialogue_ui.handle_input(event)
 		get_viewport().set_input_as_handled()
@@ -806,7 +832,39 @@ func _open_journal() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = true
 
+## Story cinematic tied to a record: it plays the first time the record is read, then the
+## record opens.
+const RECORD_CINEMATICS := {"courtyard_inscription": "monument", "threshold_record": "threshold"}
+
+## Plays a story cinematic once (see story_cinematics.gd). `after` runs when it ends or is
+## skipped, or at once if it was already seen or is switched off (--no-cinematics).
+## Story cinematics run in real play (the game is the current scene, launched from the menu) and
+## not under the test and capture tools, which host the game scene as a child; --cinematics
+## forces them on, --no-cinematics off.
+func cinematics_enabled() -> bool:
+	var args := OS.get_cmdline_user_args()
+	if args.has("--no-cinematics"):
+		return false
+	return args.has("--cinematics") or get_tree().current_scene == self
+
+func play_story(id: String, after: Callable = Callable()) -> void:
+	if cinematic == null or Cinematic.seen(id) or not cinematics_enabled():
+		if after.is_valid():
+			after.call()
+		return
+	var shots: Array = StoryCinematics.shots(id, self, cinematic)
+	if shots.is_empty():
+		if after.is_valid():
+			after.call()
+		return
+	cinematic.play(id, shots, false, func(_skipped: bool):
+		if after.is_valid():
+			after.call())
+
 func show_record(lore_id: String) -> void:
+	if RECORD_CINEMATICS.has(lore_id) and cinematics_enabled() and not Cinematic.seen(RECORD_CINEMATICS[lore_id]) and cinematic != null and not cinematic.active:
+		play_story(RECORD_CINEMATICS[lore_id], func(): show_record(lore_id))
+		return
 	if GameState.add_journal("lore:" + lore_id):
 		show_toast("RECORD ADDED: " + String(ContentDB.lore_entry(lore_id).get("title", lore_id)), Color("#d8c8a8"))
 	GameState.set_flag("lore." + lore_id)
@@ -820,6 +878,9 @@ func _on_ui_closed() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func start_dialogue(npc_id: String) -> void:
+	if npc_id == "ilyra" and cinematics_enabled() and not Cinematic.seen("ilyra") and not GameState.has_flag("npc.ilyra.trial_passed") and cinematic != null and not cinematic.active:
+		play_story("ilyra", func(): start_dialogue(npc_id))
+		return
 	if dialogue_ui.start(npc_id):
 		talking_npc = npc_id
 		region.set_npc_talking(npc_id, true)
@@ -952,7 +1013,8 @@ func _move_player(delta: float) -> void:
 	if player.is_on_floor() and player.global_position.y > -60.0:
 		last_safe_pos = player.global_position
 	# Safety: out of bounds or stuck under the terrain returns Kael to the last safe ground.
-	if player.global_position.y < -70.0:
+	# (or 45 m below the last ground Kael stood on: no route drops that far).
+	if player.global_position.y < -70.0 or (not player.is_on_floor() and player.global_position.y < last_safe_pos.y - 45.0):
 		_place_player(last_safe_pos + Vector3.UP * 0.5, player.rotation.y)
 		show_toast("The fall would have ended you. You find your footing again.")
 
@@ -1094,6 +1156,8 @@ func _get_direct_space_state() -> PhysicsDirectSpaceState3D:
 func _update_camera(delta: float) -> void:
 	if not is_instance_valid(player) or not is_instance_valid(camera):
 		return
+	if cinematic != null and cinematic.active:
+		return   # the cinematic drives the camera
 	view_yaw = camera_yaw
 	# Zone moods can hold the camera higher (narrow gorges, tall halls) or closer in.
 	if zone_min_pitch > -90.0 and camera_pitch < deg_to_rad(zone_min_pitch):
@@ -1311,7 +1375,8 @@ func _damage_enemy(amount: float, message: String) -> void:
 	var def: Dictionary = encounters[current_encounter]
 	if current_encounter == "sentinel" and sentinel_boss != null:
 		if not sentinel_boss.on_damage(amount):
-			_add_floater(enemy.global_position + Vector3.UP * 2.0, "UNMOVED", Color("#b8a8d0"), 16)
+			if not sentinel_boss.quiet_block:
+				_add_floater(enemy.global_position + Vector3.UP * 3.0, "UNMOVED", Color("#b8a8d0"), 16)
 			return
 	var scale_hit := 1.0
 	if vfoe != null:
@@ -1737,7 +1802,7 @@ func _update_vareth_light(p: Vector3, delta: float) -> void:
 			(n as Node3D).visible = sanct_on
 	if _sky_mat != null:
 		_sky_mat.sky_top_color = Color("#04060b").lerp(Color("#5d86a6"), vm)
-		_sky_mat.sky_horizon_color = Color("#2a3a48").lerp(Color("#c6d6bc"), vm)
+		_sky_mat.sky_horizon_color = Color("#2a3a48").lerp(Color("#bccac6"), vm)
 		_sky_mat.ground_horizon_color = Color("#241c22").lerp(Color("#5a6a4a"), vm)
 		_sky_mat.ground_bottom_color = Color("#030305").lerp(Color("#1a2014"), vm)
 	if moonlight != null:
@@ -1760,7 +1825,7 @@ func _update_vareth_light(p: Vector3, delta: float) -> void:
 				moonlight.directional_shadow_mode = _sanct_shadow[0]
 				moonlight.directional_shadow_max_distance = _sanct_shadow[1]
 	if sky_fill != null:
-		sky_fill.light_color = Color("#8aa0c0").lerp(Color("#7a9a6a"), vm)
+		sky_fill.light_color = Color("#8aa0c0").lerp(Color("#8a9c94"), vm)
 	if dawn_rim != null and vm > 0.0:
 		dawn_rim.light_energy *= (1.0 - vm)
 	if world_env != null:
