@@ -41,7 +41,7 @@ func build() -> void:
 	_start_climb()
 	_beech_crown()
 	_ama()
-	v.forest(Vector2(-258, -172), Vector2(-200, -60), 13.0, {"broadleaf_giant_a": 3, "broadleaf_giant_b": 3, "broadleaf_mid_a": 2, "broadleaf_young": 1})
+	v.forest(Vector2(-258, -172), Vector2(-200, -60), 10.5, {"broadleaf_giant_a": 3, "broadleaf_giant_b": 3, "broadleaf_mid_a": 2, "broadleaf_young": 1})
 	v.cover(Vector2(-258, -172), Vector2(-200, -60), 8.0, {"lady_fern": 7, "icelandic_moss_clusters": 3, "nordic_forest_ground_patch_root": 3, "large_fallen_tree": 0.5, "mossy_stump": 1})
 	r.record(self, Vector3(START.x + 1.6, v.terrain.height_at(START.x + 1.6, START.y + 1.0), START.y + 1.0), "v_canopy_whisper", "note")
 	refresh()

@@ -21,7 +21,8 @@ func build() -> void:
 	v.root(self, "tangle", p + Vector3(1.0, 2.0, -1.4), 20.0, 1.0)
 	# Walls run out from the gate to the valley sides so the road is the only way, and it is shut.
 	for side in [-1.0, 1.0]:
-		k.box(self, Vector3(2.0, 10.0, 26.0), p + Vector3(0.0, 5.0, side * 18.0), v.m("civic"))
+		var wb: MeshInstance3D = k.box(self, Vector3(2.0, 10.0, 26.0), p + Vector3(0.0, 5.0, side * 18.0), v.m("civic"))
+		v.wall_run(self, wb, p + Vector3(0.0, 0.0, side * 5.0), p + Vector3(0.0, 0.0, side * 31.0), 10.0, Vector3(1, 0, 0))
 	r.record(self, p + Vector3(3.0, 0.3, 2.6), "v_river_road", "stone", 90.0, "Read")
 	r.interact(self, p + Vector3(2.2, 0.0, 0.0), "Listen at", "the River Road gate", func(gm):
 		gm.show_toast("Water, very slow, and something far off like a bell under it. The road west to the Drowned Kingdom is not open yet.", Color("#a8c8e0"), 6.0), {

@@ -23,6 +23,7 @@ var leaf_l: Node3D
 var leaf_r: Node3D
 var gear_a: Node3D
 var gear_b: Node3D
+var crate_gear: Node3D
 var weight_a: Node3D
 var weight_b: Node3D
 var bind_roots: Node3D
@@ -44,7 +45,7 @@ func build() -> void:
 	_stag_clearing()
 	v.clear(Vector2(GATE.x + 8.0, GATE.z), 10.0)
 	v.clear(WATCH, 7.0)
-	v.forest(Vector2(-255, -58), Vector2(-198, 58), 11.0, {"broadleaf_giant_a": 2, "broadleaf_giant_b": 1, "broadleaf_mid_a": 3, "broadleaf_mid_b": 2, "broadleaf_young": 2})
+	v.forest(Vector2(-255, -58), Vector2(-198, 58), 9.5, {"broadleaf_giant_a": 2, "broadleaf_giant_b": 1, "broadleaf_mid_a": 3, "broadleaf_mid_b": 2, "broadleaf_young": 2})
 	v.cover(Vector2(-255, -58), Vector2(-198, 58), 9.0, {"lady_fern": 6, "icelandic_moss_clusters": 3, "nordic_forest_ground_patch_root": 3, "mossy_stump": 1, "lichen_rock": 2, "large_fallen_tree": 0.4, "mossy_rock_formation": 0.6})
 	refresh()
 
@@ -118,7 +119,9 @@ func _gate() -> void:
 		gm.show_toast("The gear seats on its axle with a sound like a bell that has forgotten how to ring.", Color("#e8dcc8"))
 		gm.play_chime(0.1), {"id": "v_gate:gear", "consumed_flag": "puzzle.v_gate.gear", "color": Color("#ffd8a0"),
 			"condition": func() -> bool: return GameState.has_item("key.v_gate_gear"),
-			"blocked": "The south housing is empty: the drive gear is missing. Its axle is worn bright. Someone took the gear away, and up."})
+			"blocked": func() -> String:
+				GameState.set_flag("puzzle.v_gate.gear_sought")
+				return "The south housing is empty: the drive gear is missing. Its axle is worn bright. Someone took the gear away, and up."})
 	r.interact(gate_root, Vector3(6.4, 0.0, 4.6), "Turn", "the south crank", func(gm):
 		GameState.set_flag("puzzle.v_gate.b")
 		_drop_weight(gear_b, weight_b)
@@ -193,9 +196,18 @@ func _watch_post() -> void:
 	# On the deck: the gear (in a split crate), the beacon brazier, the log.
 	var deck := base + Vector3(0.0, 7.4, 0.0)
 	k.box(self, Vector3(0.9, 0.6, 0.6), deck + Vector3(-1.0, 0.3, -1.0), v.m("timber_dark"), false, Vector3(0.0, 15.0, 0.0))
-	r.interact(self, deck + Vector3(-1.0, 0.0, -0.2), "Take", "a copper gear from the crate", func(gm):
+	# The spare gear, visible in the split crate. It is only worth carrying once Kael has seen
+	# the empty housing at the gate (before that it is just old Warden stores).
+	crate_gear = v.arch(self, "gear_large", deck + Vector3(-1.0, 0.75, -1.0), 15.0, 0.32, "")
+	if crate_gear != null:
+		crate_gear.rotation_degrees.x = 70.0
+	r.interact(self, deck + Vector3(-1.0, 0.0, -0.2), "Take", "the copper gear from the crate", func(gm):
 		r.give("key.v_gate_gear")
-		GameState.set_flag("vareth.watch.gear_taken"), {"id": "v_watch:gear", "one_shot": true, "consumed_flag": "vareth.watch.gear_taken", "color": Color("#ffd8a0")})
+		GameState.set_flag("vareth.watch.gear_taken")
+		if crate_gear != null:
+			crate_gear.visible = false, {"id": "v_watch:gear", "one_shot": true, "consumed_flag": "vareth.watch.gear_taken", "color": Color("#ffd8a0"),
+			"condition": func() -> bool: return GameState.has_flag("puzzle.v_gate.gear_sought") or GameState.has_flag("puzzle.v_gate.gear"),
+			"blocked": "Warden stores: a heavy copper gear packed in straw. Nothing you have a use for yet."})
 	r.record(self, deck + Vector3(1.0, 0.0, -1.2), "v_watch_log", "note")
 	beacon_flame = MeshInstance3D.new()
 	var sm := SphereMesh.new()
@@ -308,6 +320,8 @@ func refresh() -> void:
 		beacon_flame.visible = lit
 	if chain_pickup != null:
 		chain_pickup.visible = not GameState.has_flag("vareth.watch.chain_taken")
+	if crate_gear != null:
+		crate_gear.visible = not GameState.has_flag("vareth.watch.gear_taken")
 
 func tick(_delta: float) -> void:
 	pass

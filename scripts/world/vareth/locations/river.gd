@@ -40,7 +40,7 @@ func build() -> void:
 	_culvert()
 	_camp()
 	_terrace_ruins()
-	v.forest(Vector2(-340, 152), Vector2(-200, 200), 12.0, {"broadleaf_mid_a": 3, "broadleaf_giant_a": 1, "broadleaf_young": 2})
+	v.forest(Vector2(-340, 152), Vector2(-200, 200), 10.5, {"broadleaf_mid_a": 3, "broadleaf_giant_a": 1, "broadleaf_young": 2})
 	v.forest(Vector2(-340, 84), Vector2(-270, 98), 12.0, {"broadleaf_mid_a": 3, "broadleaf_young": 2})
 	v.cover(Vector2(-345, 90), Vector2(-200, 196), 6.0, {"lichen_rock": 3, "mossy_rock_formation": 1, "lady_fern": 4, "icelandic_moss_clusters": 2})
 	refresh()
@@ -184,10 +184,12 @@ func _culvert() -> void:
 		var mid := (a + b) * 0.5
 		var low: float = minf(v.terrain.height_at(CULVERT_X, a), v.terrain.height_at(CULVERT_X, b))
 		low = minf(low, v.terrain.height_at(CULVERT_X, mid))
-		k.box(self, Vector3(4.0, 16.0, b - a), Vector3(CULVERT_X, low - 2.0 + 8.0, mid), v.m("civic"))
+		var cw: MeshInstance3D = k.box(self, Vector3(4.0, 16.0, b - a), Vector3(CULVERT_X, low - 2.0 + 8.0, mid), v.m("civic"))
+		v.wall_run(self, cw, Vector3(CULVERT_X, low - 2.0, a), Vector3(CULVERT_X, low - 2.0, b), 16.0, Vector3(1, 0, 0))
 		k.box(self, Vector3(4.6, 0.8, b - a + 0.4), Vector3(CULVERT_X, low + 14.4, mid), v.m("slate"))
 	var gate_y: float = v.terrain.RIVER_BED
-	k.box(self, Vector3(4.0, 5.0, 15.0), Vector3(CULVERT_X, gate_y + 14.0, zc), v.m("civic"))
+	var gw: MeshInstance3D = k.box(self, Vector3(4.0, 5.0, 15.0), Vector3(CULVERT_X, gate_y + 14.0, zc), v.m("civic"))
+	v.wall_run(self, gw, Vector3(CULVERT_X, gate_y + 11.5, zc - 7.5), Vector3(CULVERT_X, gate_y + 11.5, zc + 7.5), 5.0, Vector3(1, 0, 0))
 	v.arch(self, "door_frame", Vector3(CULVERT_X - 2.2, gate_y, zc), 90.0, 1.5, "")
 	# Grate bars across the water opening.
 	for i in range(9):
