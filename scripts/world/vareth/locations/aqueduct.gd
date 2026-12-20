@@ -49,7 +49,30 @@ func build() -> void:
 	_spring_house()
 	_ladder_shortcut()
 	_conduit()
+	_wreck()
 	refresh()
+
+## Region pass 3: the fallen bay's wreckage on the ground east of the break (visual only).
+func _wreck() -> void:
+	if not v.has_region_piece("vr_aq_wreck"):
+		return
+	var zb := _bay_z(BROKEN)
+	# The stagnant south channel seeps over the broken lip; when the water runs, the junction
+	# tower's outlet pours into the west conduit.
+	var lip := Vector3(AX, floor_y + 0.28, zb + BAY * 0.5 + 0.1)
+	v.waterfall(self, lip, v.terrain.height_at(AX, zb + BAY * 0.5 - 1.0), 1.4, 180.0)
+	var gy_t: float = v.terrain.height_at(AX, Z0 - 4.0)
+	var sc := maxf(1.0, (floor_y - gy_t) / 17.0)
+	var outlet := Vector3(AX - 3.6, floor_y - 17.0 * sc + 12.4 * sc, Z0 - 4.0)
+	var fall: Node3D = v.waterfall(self, outlet, v.terrain.height_at(AX - 4.5, Z0 - 4.0), 1.2, -90.0)
+	conduit_water.append(fall)
+	if v.has_region_piece("vr_castellum"):
+		var cx := AX - 5.2
+		v.arch(self, "vr_castellum", Vector3(cx, v.terrain.height_at(cx, Z0 - 4.0) - 0.1, Z0 - 4.0), 0.0, 1.0, "")
+	for q in [[1.0, -1.5, -90.0], [-0.5, 3.0, 110.0]]:
+		var x: float = AX + float(q[0])
+		var z: float = zb + float(q[1])
+		v.arch(self, "vr_aq_wreck", Vector3(x, v.terrain.height_at(x, z), z), float(q[2]), 1.0, "")
 
 func _bay_z(i: int) -> float:
 	return Z0 + BAY * 0.5 + float(i) * BAY
@@ -58,6 +81,18 @@ func _bays() -> void:
 	for i in range(BAYS):
 		var z := _bay_z(i)
 		v.arch(self, "aqueduct_broken" if i == BROKEN else "aqueduct_bay", Vector3(AX, DECK_BASE, z), 90.0, 1.0, "mesh")
+		# Region pass 3: cutwaters on every pier, and carved spouts, keystones, vines and roots on
+		# the standing bays (visual only; the channel and its colliders are unchanged).
+		if v.has_region_piece("vr_aq_cutwater"):
+			v.arch(self, "vr_aq_cutwater", Vector3(AX, DECK_BASE, z), 90.0, 1.0, "")
+			if i == 0:
+				v.arch(self, "vr_aq_cutwater", Vector3(AX, DECK_BASE, z), 270.0, 1.0, "")
+			if i != BROKEN and v.has_region_piece("vr_aq_tier"):
+				# Region pass 5: a second, lower arcade tier between the piers (visual only;
+				# it springs above head height, so the ground under the bays stays open).
+				v.arch(self, "vr_aq_tier", Vector3(AX, DECK_BASE, z), 90.0, 1.0, "")
+			if i != BROKEN:
+				v.arch(self, ["vr_aq_dress_a", "vr_aq_dress_b", "vr_aq_dress_c"][i % 3], Vector3(AX, DECK_BASE, z), 90.0 if i % 2 == 0 else 270.0, 1.0, "")
 		# Pier footings down to the ground (over the river they stand in the water).
 		for side in [-1.0, 1.0]:
 			var pz: float = z + side * BAY * 0.5
@@ -71,6 +106,7 @@ func _bays() -> void:
 					k.box(self, Vector3(3.5, h - fh + 0.2, 2.5), Vector3(AX, gy + (h - fh + 0.2) * 0.5 - 0.6, pz), v.m("civic"), false)
 				k.collider(self, Vector3(3.6, h, 2.6), Vector3(AX, gy + h * 0.5 - 0.6, pz))
 				v.arch(self, "pier_footing", Vector3(AX, DECK_BASE - fh + 0.05, pz), 0.0, 1.0, "")
+				v.foot_dress(Vector3(AX, gy, pz), Vector2(2.2, 3.4), 0.0, 7)
 		# Ivy and roots climbing the piers; a few with trees growing out of the channel.
 		if i % 3 == 1:
 			v.root(self, "wall", Vector3(AX + 1.8, DECK_BASE, z - BAY * 0.5), 90.0, 1.1)
@@ -89,10 +125,25 @@ func _tower() -> void:
 	var gy: float = v.terrain.height_at(AX, Z0 - 4.0)
 	var c := Vector3(AX, gy, Z0 - 4.0)
 	var h := floor_y - gy
-	k.box(self, Vector3(6.0, h, 6.0), c + Vector3(0, h * 0.5, 0), v.m("civic"))
+	var body: MeshInstance3D = k.box(self, Vector3(6.0, h, 6.0), c + Vector3(0, h * 0.5, 0), v.m("civic"))
+	# Region pass 3: the carved tower body and the copper sluice pavilion over the diverter.
+	# The box stays as the collider; the piece is sunk or stretched so its deck meets the channel.
+	if v.has_region_piece("vr_junction_tower"):
+		var tw: Node3D = v.arch(self, "vr_junction_tower", Vector3(AX, floor_y - 17.0 * maxf(1.0, h / 17.0), Z0 - 4.0), 0.0, 1.0, "")
+		if tw != null:
+			body.visible = false
+			tw.scale = Vector3(1.0, maxf(1.0, h / 17.0), 1.0)
 	k.box(self, Vector3(6.8, 0.6, 6.8), c + Vector3(0, h + 0.3, 0), v.m("slate"))
 	r.ladder(self, c + Vector3(3.4, 0.0, 0.0), Vector3(AX + 2.6, floor_y + 0.6, Z0 - 4.0), Vector3(-1, 0, 0), "the junction tower")
 	k.light(self, c + Vector3(0, h + 2.0, 0), Color("#ffd8a0"), 0.8, 10.0)
+	# The way up must read from the Hearthward side: a lantern post at the ladder foot, a lit
+	# lamp halfway up the face and a sign over it.
+	var foot := Vector3(AX + 4.6, v.terrain.height_at(AX + 4.6, Z0 - 5.6), Z0 - 5.6)
+	k.box(self, Vector3(0.22, 2.6, 0.22), foot + Vector3(0, 1.3, 0), v.m("timber_dark"))
+	k.sphere(self, 0.22, foot + Vector3(0, 2.75, 0), k.m("glow_gold"))
+	k.light(self, foot + Vector3(0, 2.8, 0), Color("#ffd8a0"), 1.4, 9.0)
+	k.light(self, c + Vector3(3.6, h * 0.55, 0.0), Color("#ffd8a0"), 1.0, 8.0)
+	k.sign_text(self, c + Vector3(3.4, 3.4, 0.0), 90.0, "JUNCTION TOWER  -  CHANNEL", 34, Color("#e8dcc8"))
 
 func _diverter() -> void:
 	# The junction: the channel splits east (to Hearthward's cisterns) and west (to the Sanctum).
