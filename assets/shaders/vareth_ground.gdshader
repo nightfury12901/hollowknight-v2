@@ -1,0 +1,143 @@
+shader_type spatial;
+// Vareth forest floor: world-space triplanar blend of scanned Megascans surfaces.
+//  flat ground  -> mossy forest floor (peat, leaf litter)
+//  steep slopes -> rock (rocky forest floor / slate), with moss creeping over the tops
+//  vertex colour R -> old road paving (flagstone), G -> wet umber mud by water, B -> corrupted ground
+render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
+
+uniform sampler2D ground_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D ground_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rock_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rock_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D moss_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D moss_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D path_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D path_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 ground_mul = vec3(1.0);
+uniform vec3 rock_mul = vec3(1.0);
+uniform vec3 moss_mul = vec3(1.0);
+uniform vec3 path_mul = vec3(1.0);
+uniform float ground_tile = 3.0;
+uniform float rock_tile = 4.0;
+uniform float moss_tile = 2.0;
+uniform float path_tile = 2.0;
+uniform float moss_amount = 0.45;
+uniform vec4 corrupt_color : source_color = vec4(0.09, 0.06, 0.1, 1.0);
+uniform vec4 corrupt_glow : source_color = vec4(0.55, 0.25, 0.85, 1.0);
+uniform vec4 corrupt_amber : source_color = vec4(1.0, 0.55, 0.18, 1.0);
+// World-state: corruption recedes inside these zones (x, z, radius, amount 0..1).
+uniform vec4 heal_a = vec4(0.0, 0.0, 1.0, 0.0);
+uniform vec4 heal_b = vec4(0.0, 0.0, 1.0, 0.0);
+
+varying vec3 wpos;
+varying vec3 wnrm;
+varying vec4 vcol;
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	vcol = COLOR;
+}
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+}
+float fbm(vec2 p) { return vnoise(p) * 0.55 + vnoise(p * 2.13 + 7.1) * 0.3 + vnoise(p * 4.7 + 3.3) * 0.15; }
+
+vec3 tri_col(sampler2D t, vec3 p, vec3 w, float tile) {
+	return texture(t, p.zy / tile).rgb * w.x + texture(t, p.xz / tile).rgb * w.y + texture(t, p.xy / tile).rgb * w.z;
+}
+// Whiteout-blended tangent normals for each projection plane, returned in world space.
+vec3 tri_nrm(sampler2D t, vec3 p, vec3 n, vec3 w, float tile, float s) {
+	vec3 tx = texture(t, p.zy / tile).rgb * 2.0 - 1.0;
+	vec3 ty = texture(t, p.xz / tile).rgb * 2.0 - 1.0;
+	vec3 tz = texture(t, p.xy / tile).rgb * 2.0 - 1.0;
+	tx.xy *= s; ty.xy *= s; tz.xy *= s;
+	vec3 nx = vec3(0.0, tx.y, tx.x) * sign(n.x);
+	vec3 ny = vec3(ty.x, 0.0, ty.y) * sign(n.y);
+	vec3 nz = vec3(tz.x, tz.y, 0.0) * sign(n.z);
+	return normalize(n + nx * w.x + ny * w.y + nz * w.z);
+}
+
+// Voronoi edge distance (F2 - F1): thin crack networks.
+vec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+float crack(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p);
+	float f1 = 8.0; float f2 = 8.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 o = vec2(float(x), float(y));
+			vec2 d = o + hash2(i + o) - f;
+			float l = dot(d, d);
+			if (l < f1) { f2 = f1; f1 = l; } else if (l < f2) { f2 = l; }
+		}
+	}
+	return sqrt(f2) - sqrt(f1);
+}
+
+void fragment() {
+	vec3 n = normalize(wnrm);
+	vec3 w = pow(abs(n), vec3(4.0));
+	w /= (w.x + w.y + w.z);
+	float up = clamp(n.y, 0.0, 1.0);
+	float macro = fbm(wpos.xz * 0.035);
+	float slope = smoothstep(0.62, 0.86, up + (macro - 0.5) * 0.12);   // 1 = flat ground, 0 = rock face
+
+	vec3 g = texture(ground_albedo, wpos.xz / ground_tile).rgb * ground_mul;
+	vec3 gn = tri_nrm(ground_normal, wpos, n, vec3(0.0, 1.0, 0.0), ground_tile, 1.0);
+	vec3 r = tri_col(rock_albedo, wpos, w, rock_tile) * rock_mul;
+	vec3 rn = tri_nrm(rock_normal, wpos, n, w, rock_tile, 1.2);
+	vec3 alb = mix(r, g, slope);
+	vec3 nrm = normalize(mix(rn, gn, slope));
+	float rough = mix(0.88, 0.95, slope);
+
+	// moss: settles on flat-to-gentle ground and on the tops of rock faces, in patches
+	float mpatch = fbm(wpos.xz * 0.21 + 3.0) * 0.7 + macro * 0.5;
+	float m = smoothstep(1.0 - moss_amount, 1.0 - moss_amount + 0.2, mpatch) * smoothstep(0.35, 0.7, up);
+	vec3 ma = texture(moss_albedo, wpos.xz / moss_tile).rgb * moss_mul;
+	alb = mix(alb, ma, m);
+	nrm = normalize(mix(nrm, tri_nrm(moss_normal, wpos, n, vec3(0.0, 1.0, 0.0), moss_tile, 1.0), m * 0.8));
+
+	// old road: flagstones half-buried, broken at the edges
+	float path = smoothstep(0.35, 0.75, vcol.r + (fbm(wpos.xz * 0.6) - 0.5) * 0.5) * slope;
+	vec3 pa = texture(path_albedo, wpos.xz / path_tile).rgb * path_mul;
+	alb = mix(alb, pa, path);
+	nrm = normalize(mix(nrm, tri_nrm(path_normal, wpos, n, vec3(0.0, 1.0, 0.0), path_tile, 1.0), path));
+
+	// wet umber margins by water
+	float wet = clamp(vcol.g, 0.0, 1.0);
+	alb *= mix(1.0, 0.55, wet);
+	alb = mix(alb, alb * vec3(0.9, 0.78, 0.62), wet * 0.6);
+	rough = mix(rough, 0.35, wet * 0.8);
+
+	// corrupted ground: blackened, veined with a restrained violet
+	float c = clamp(vcol.b, 0.0, 1.0);
+	c *= 1.0 - heal_a.w * (1.0 - smoothstep(heal_a.z * 0.7, heal_a.z, distance(wpos.xz, heal_a.xy)));
+	c *= 1.0 - heal_b.w * (1.0 - smoothstep(heal_b.z * 0.7, heal_b.z, distance(wpos.xz, heal_b.xy)));
+	// Invasive, not uniform: a ragged front (noise eats the edge), ash-black ground with live moss
+	// surviving in islands, and a sparse crack network that only glows deep inside, violet in the
+	// cracks and amber at a few hot cores.
+	float front = fbm(wpos.xz * 0.18 + 11.0);
+	c = smoothstep(0.2, 0.75, c + (front - 0.5) * 0.7);
+	float islands = smoothstep(0.55, 0.7, fbm(wpos.xz * 0.45 + 5.0));
+	float dark = c * (1.0 - islands * 0.75);
+	alb = mix(alb, corrupt_color.rgb * (0.7 + fbm(wpos.xz * 2.3) * 0.6), dark * 0.9);
+	rough = mix(rough, 0.55, dark * 0.6);
+	float cw = crack(wpos.xz * 0.55 + vec2(fbm(wpos.xz * 0.9), fbm(wpos.xz * 0.9 + 4.0)) * 1.2);
+	float line = (1.0 - smoothstep(0.015, 0.05, cw)) * slope;   // planar cracks would streak on rock faces
+	float deep = smoothstep(0.55, 0.95, c) * smoothstep(0.45, 0.65, fbm(wpos.xz * 0.3 + 2.0));
+	alb = mix(alb, vec3(0.01, 0.008, 0.012), line * c);
+	nrm = normalize(nrm - vec3(0.0, line * c * 0.4, 0.0));
+	float hot = smoothstep(0.72, 0.86, fbm(wpos.xz * 0.12 + 9.0));
+	vec3 glow = mix(corrupt_glow.rgb, corrupt_amber.rgb, hot);
+	float pulse = 0.75 + 0.25 * sin(TIME * 0.8 + fbm(wpos.xz * 0.2) * 6.0);
+	EMISSION = glow * line * deep * 0.6 * pulse;
+
+	alb *= 0.85 + macro * 0.3;
+	ALBEDO = alb;
+	ROUGHNESS = rough;
+	NORMAL = normalize((VIEW_MATRIX * vec4(nrm, 0.0)).xyz);
+}
