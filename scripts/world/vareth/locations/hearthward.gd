@@ -39,7 +39,8 @@ func build() -> void:
 	_people()
 	_folk_shelter()
 	_daily_life()
-	v.forest(Vector2(-400, -100), Vector2(-270, -40), 12.0, {"broadleaf_giant_a": 2, "broadleaf_mid_a": 3, "broadleaf_young": 2})
+	_region_layout()
+	v.forest(Vector2(-400, -100), Vector2(-270, -40), 10.5, {"broadleaf_giant_a": 2, "broadleaf_mid_a": 3, "broadleaf_young": 2})
 	v.forest(Vector2(-395, -40), Vector2(-360, 80), 12.0, {"broadleaf_giant_b": 1, "broadleaf_mid_a": 3, "broadleaf_young": 2})
 	v.forest(Vector2(-300, 40), Vector2(-272, 85), 12.0, {"broadleaf_mid_a": 3, "broadleaf_young": 2})
 	v.cover(Vector2(-352, -24), Vector2(-288, 44), 3.0, {"lady_fern": 4, "icelandic_moss_clusters": 3, "nordic_forest_ground_patch_root": 2})
@@ -99,6 +100,7 @@ func _houses() -> void:
 		p.y = _gy(p.x, p.z) - 0.1
 		var yaw := _face_center(p)
 		v.arch(self, String(s[0]), p, yaw, 1.0, "mesh")
+		v.foot_dress(p, Vector2(4.6, 4.2), yaw, 6)
 		# A porch lamp each (warm caps through the mist).
 		var fwd := Vector3(-sin(deg_to_rad(yaw)), 0.0, -cos(deg_to_rad(yaw)))
 		k.light(self, p + fwd * 4.6 + Vector3(0, 2.8, 0), Color("#ffb060"), 0.7, 7.0)
@@ -137,14 +139,23 @@ func _palisade() -> void:
 			continue
 		p.y = _gy(p.x, p.z) - 0.2
 		v.arch(self, "palisade_segment", p, -rad_to_deg(a) + 90.0, 1.0, "box")
-	# East gate posts with lanterns.
+	# East gate posts with lanterns (region kit: a roofed gatehouse on stone footings, a young
+	# tree grown up through its north post; the posts stay as colliders).
+	var gatehouse: bool = v.has_region_piece("vr_hearth_gate")
 	for side in [-1.0, 1.0]:
 		var gp := Vector3(GATE_E.x, 0.0, GATE_E.y + side * 3.2)
 		gp.y = _gy(gp.x, gp.z)
-		k.cyl(self, 0.3, 0.32, 6.0, gp + Vector3(0, 3.0, 0), v.m("timber_dark"), true, 8)
-		k.box(self, Vector3(0.4, 0.5, 0.4), gp + Vector3(0, 5.6, 0), v.m("v_lamp"), false)
-		k.light(self, gp + Vector3(0.6, 5.4, 0), Color("#ffb060"), 1.0, 9.0)
-	k.box(self, Vector3(0.6, 0.5, 7.0), Vector3(GATE_E.x, _gy(GATE_E.x, GATE_E.y) + 6.2, GATE_E.y), v.m("timber_dark"), false)
+		var post: MeshInstance3D = k.cyl(self, 0.3, 0.32, 6.0, gp + Vector3(0, 3.0, 0), v.m("timber_dark"), true, 8)
+		var lamp: MeshInstance3D = k.box(self, Vector3(0.4, 0.5, 0.4), gp + Vector3(0, 5.6, 0), v.m("v_lamp"), false)
+		k.light(self, gp + Vector3(0.6, 5.4, 0) if not gatehouse else gp + Vector3(0.95, 4.6, 0), Color("#ffb060"), 1.0, 9.0)
+		if gatehouse:
+			post.visible = false
+			lamp.visible = false
+	var beam: MeshInstance3D = k.box(self, Vector3(0.6, 0.5, 7.0), Vector3(GATE_E.x, _gy(GATE_E.x, GATE_E.y) + 6.2, GATE_E.y), v.m("timber_dark"), false)
+	if gatehouse:
+		beam.visible = false
+		var gy0 := minf(_gy(GATE_E.x, GATE_E.y - 3.2), _gy(GATE_E.x, GATE_E.y + 3.2))
+		v.arch(self, "vr_hearth_gate", Vector3(GATE_E.x, gy0, GATE_E.y), 90.0, 1.0, "")
 	k.sign_text(self, Vector3(GATE_E.x + 0.4, _gy(GATE_E.x, GATE_E.y) + 6.2, GATE_E.y), 90.0, "HEARTHWARD", 56, Color("#f0d8a8"))
 
 # --------------------------------------------------------------------------- Market and lamps ----
@@ -198,6 +209,40 @@ const PROPS := [
 	["drying_rack", Vector2(-312.0, 30.5), 15.0],
 	["crate", Vector2(-299.8, -7.0), 5.0], ["barrel", Vector2(-299.6, -8.3), 0.0],
 ]
+
+## Region pass 4: the settlement grows past its palisade. Outlying cottages with kitchen gardens
+## on the north and south roads, a roofed well by the hearth, and a rope bridge from the beacon
+## tower's gallery to the watchtower and on to the gatehouse. Bridges are visual only (out of reach).
+func _region_layout() -> void:
+	if not v.has_region_piece("vr_cottage"):
+		return
+	for cs in [[Vector2(-341.0, -31.0), 0], [Vector2(-299.0, -32.5), 1], [Vector2(-346.0, 45.0), 2]]:
+		var q: Vector2 = cs[0]
+		v.clear(q, 9.0)
+		var p := Vector3(q.x, _gy(q.x, q.y) - 0.1, q.y)
+		v.arch(self, "vr_cottage", p, _face_center(p), 1.0, "box")
+		var fwd := Vector3(-sin(deg_to_rad(_face_center(p))), 0.0, -cos(deg_to_rad(_face_center(p))))
+		k.light(self, p + fwd * 3.4 + Vector3(0, 2.6, 0), Color("#ffb060"), 0.6, 7.0)
+	# Region pass 5: working yards. A smithy among the north cottages, a sawpit by the south road.
+	if v.has_region_piece("vr_smithy"):
+		for wk in [["vr_smithy", Vector2(-320.0, -34.5)], ["vr_sawpit", Vector2(-333.0, 46.0)]]:
+			var wq: Vector2 = wk[1]
+			v.clear(wq, 6.0)
+			var wpos := Vector3(wq.x, _gy(wq.x, wq.y) - 0.05, wq.y)
+			v.arch(self, String(wk[0]), wpos, _face_center(wpos), 1.0, "box")
+		var forge := Vector3(-320.0, _gy(-320.0, -34.5), -34.5)
+		k.light(self, forge + Vector3(0.0, 1.6, 0.0), Color("#ff9a40"), 1.6, 8.0)
+	var wp := Vector3(-311.0, _gy(-311.0, 14.0), 14.0)
+	v.arch(self, "vr_well", wp, 20.0, 1.0, "box")
+	# Rope bridges: tower gallery (8.8 m) -> watchtower deck (6.7 m) -> gatehouse (6 m).
+	var base := Vector3(C.x, _gy(C.x, C.z) - 0.3, C.z)
+	var g0 := base + Vector3(3.4, 8.8, 0.0).rotated(Vector3.UP, deg_to_rad(18.0))
+	var wt := Vector3(-297.0, _gy(-297.0, 16.0), 16.0)
+	var w0 := wt + Vector3(-1.8, 6.7, -0.3)
+	var w1 := wt + Vector3(0.2, 6.7, -1.8)
+	var gh := Vector3(GATE_E.x - 0.4, _gy(GATE_E.x, GATE_E.y) + 6.0, GATE_E.y + 3.0)
+	v.span_piece(self, "vr_rope_bridge", g0, w0, 10.0)
+	v.span_piece(self, "vr_rope_bridge", w1, gh, 10.0)
 
 func _daily_life() -> void:
 	for e in PROPS:
