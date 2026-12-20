@@ -434,64 +434,201 @@ def seven_blades_monument(out):
 
 
 # ------------------------------------------------------------------------------------------------
+def _lancet(w, h, spring=None, n=6):
+    """Pointed-arch outline [(x, z)], base at z = 0, width w, apex at h."""
+    r = w * 0.5
+    spring = h - w * 0.85 if spring is None else spring
+    pts = [(-r, 0.0), (r, 0.0), (r, spring)]
+    for k in range(1, n + 1):
+        t = k / n
+        pts.append((r * (1 - t) ** 0.8, spring + (h - spring) * math.sin(t * math.pi / 2)))
+    pts = pts[:-1] + [(0.0, h)]
+    for k in range(n - 1, 0, -1):
+        t = k / n
+        pts.append((-r * (1 - t) ** 0.8, spring + (h - spring) * math.sin(t * math.pi / 2)))
+    pts.append((-r, spring))
+    return pts
+
+
 def citadel_far(out):
-    """The Fallen Citadel: a silhouette for the south ridge, front (+Y) facing the approach."""
+    """The Fallen Citadel on the south ridge, front (+Y) facing the approach. v2 (feedback: "the
+    castle at the back is literally block"): every mass is articulated the way a Gothic citadel
+    reads from far away: battlements with missing merlons, stepped buttresses, flying buttresses
+    with pinnacles, lancet windows (lit and dark), a traceried rose, a deep portal of receding
+    arches, round towers with machicolations and ribbed cones, a lantern and spire with lucarnes,
+    broken roof ribs and rubble slopes where it fell."""
     reset()
     m = mats()
     mb = MB()
     lit = MB()
     rnd = random.Random(5)
-    # Curtain wall with bastion towers and a broken gap.
+
+    def merlons(x0, x1, y, z, along="x", step=2.2, size=(1.3, 1.1, 1.6)):
+        n = int(abs(x1 - x0) / step)
+        for k in range(n + 1):
+            if rnd.random() < 0.16:
+                continue   # fallen merlon
+            c = x0 + (x1 - x0) * k / max(n, 1)
+            h = size[2] * rnd.uniform(0.75, 1.0)
+            if along == "x":
+                mb.box((size[0], size[1], h), (c, y, z + h / 2), m["stone"])
+            else:
+                mb.box((size[1], size[0], h), (y, c, z + h / 2), m["stone"])
+
+    def pinnacle(x, y, z, h=7.0, r=0.9):
+        mb.box((r * 2, r * 2, h * 0.45), (x, y, z + h * 0.225), m["stone"])
+        mb.lathe([(r * 1.25, 0), (0.08, h * 0.55)], (x, y, z + h * 0.45), m["slate"], 4, rot=(0, 0, 45))
+        mb.ball(0.35, (x, y, z + h + 0.1), m["stone"], segs=6, rings=4)
+
+    def buttress(x, y, z0, h, dx, dy, w=2.2):
+        # Stepped: three set-backs, each with a sloped cap.
+        for k in range(3):
+            hk = h * (1.0 - k * 0.28)
+            d = 4.2 - k * 1.2
+            mb.box((w if dx == 0 else d, d if dx == 0 else w, hk), (x + dx * d * 0.5, y + dy * d * 0.5, z0 + hk / 2), m["stone"])
+        pinnacle(x + dx * 1.2, y + dy * 1.2, z0 + h, 6.0, 0.7)
+
+    def lancet_wall(x, y, z, w, h, normal="y", lit_it=False, depth=0.8):
+        outline = _lancet(w, h)
+        rot = (0, 0, 0) if normal == "y" else (0, 0, 90)
+        (lit if lit_it else mb).prism(outline, depth, (x, y, z), m["window"] if lit_it else m["dark"], rot=rot)
+        # Hood moulding round the head.
+        mb.prism([(px * 1.18, pz * 1.04) for (px, pz) in outline if pz > h - w * 0.9], depth * 0.5, (x, y, z), m["stone"], rot=rot)
+
+    # -- Curtain wall: battered base, string course, wall-walk battlements, a breach.
     for k in range(-7, 8):
         if k in (3, 4):
+            # The breach: broken stumps and a rubble slope.
+            for q in range(9):
+                mb.box((rnd.uniform(2, 5), rnd.uniform(2, 5), rnd.uniform(1.5, 4)), (k * 10.0 + rnd.uniform(-5, 5), 30.0 + rnd.uniform(-4, 6), rnd.uniform(0.5, 4.5)), m["stone"], rot=(rnd.uniform(-25, 25), rnd.uniform(-25, 25), rnd.uniform(0, 90)))
+            mb.box((10.0, 4.0, rnd.uniform(4, 7)), (k * 10.0, 30.0, 2.5), m["slate"], rot=(0, rnd.uniform(-6, 6), 0))
             continue
-        mb.box((10.0, 4.0, rnd.uniform(14, 18)), (k * 10.0, 30.0, 8.0), m["slate"])
-        mb.box((10.4, 4.6, 1.2), (k * 10.0, 30.0, 16.5), m["dark"])
+        hgt = rnd.uniform(14, 17)
+        mb.box((10.0, 4.0, hgt), (k * 10.0, 30.0, hgt / 2), m["slate"])
+        mb.box((10.0, 5.6, 3.0), (k * 10.0, 30.4, 1.5), m["slate"], rot=(8, 0, 0))   # battered foot
+        mb.box((10.2, 4.5, 0.6), (k * 10.0, 30.1, hgt * 0.6), m["dark"])              # string course
+        mb.box((10.0, 0.9, 0.9), (k * 10.0, 32.2, hgt - 0.3), m["stone"])            # corbelled parapet
+        merlons(k * 10.0 - 4.4, k * 10.0 + 4.4, 32.3, hgt)
+        if k % 2 == 0:
+            mb.box((0.5, 0.6, 2.0), (k * 10.0 + 2.0, 32.1, hgt * 0.45), m["dark"])     # arrow loop
+    # -- Round bastion towers: tapered, machicolations, conical slate roofs with a band.
     for x in (-72, -36, 36, 72):
-        mb.lathe([(6.0, 0), (5.6, 26.0)], (x, 30.0, 0), m["slate"], 12)
-        mb.lathe([(6.6, 0), (6.6, 1.6)], (x, 30.0, 26.0), m["dark"], 12)
-        mb.lathe([(6.0, 0), (0.2, 9.0)], (x, 30.0, 27.6), m["slate"], 12)
-    # Nave: long block, buttresses, a broken pitched roof, tall windows.
+        mb.lathe([(6.6, 0), (6.0, 4.0), (5.6, 26.0)], (x, 30.0, 0), m["slate"], 16)
+        mb.lathe([(5.62, 0), (5.62, 0.5)], (x, 30.0, 12.0), m["dark"], 16)
+        mb.lathe([(6.8, 0), (6.8, 2.2)], (x, 30.0, 26.0), m["stone"], 16)
+        for q in range(14):
+            a = 2 * math.pi * q / 14
+            mb.box((0.7, 0.9, 1.3), (x + math.cos(a) * 6.3, 30.0 + math.sin(a) * 6.3, 25.4), m["stone"], rot=(0, 0, math.degrees(a)))
+            if q % 2 == 0 and rnd.random() > 0.15:
+                mb.box((1.2, 0.8, 1.4), (x + math.cos(a) * 6.5, 30.0 + math.sin(a) * 6.5, 28.9), m["stone"], rot=(0, 0, math.degrees(a)))
+        if x in (-72, 36):
+            mb.lathe([(6.2, 0), (0.25, 14.0)], (x, 30.0, 28.2), m["slate"], 16)
+            mb.lathe([(6.25, 0), (6.25, 0.4)], (x, 30.0, 28.2), m["dark"], 16)
+            mb.limb((x, 30.0, 42.0), (x, 30.0, 45.0), 0.12, 0.05, m["iron"])
+        for q in range(3):
+            lancet_wall(x, 30.0 + 6.0, 6.0 + q * 6.5, 0.9, 2.4, "y", lit_it=(x == -36 and q == 1), depth=1.0)
+    # -- Nave: aisled body, clerestory with lancets, flying buttresses, broken roof.
     mb.box((26.0, 70.0, 30.0), (0, -10.0, 15.0), m["stone"])
-    mb.prism([(-13.5, 0), (13.5, 0), (0, 14)], 50.0, (0, -20.0, 30.0), m["slate"], rot=(0, 0, 90))
-    mb.prism([(-13.5, 0), (2, 0), (-6, 7)], 14.0, (0, 22.0, 30.0), m["slate"], rot=(0, 0, 90))   # broken end
+    mb.box((38.0, 70.0, 14.0), (0, -10.0, 7.0), m["stone"])                         # aisles
+    for side in (-1, 1):
+        mb.box((3.0, 70.6, 1.0), (side * 18.5, -10.0, 14.0), m["dark"], rot=(0, side * -22, 0))   # aisle roof edge
+        mb.box((7.0, 70.0, 0.8), (side * 16.0, -10.0, 15.2), m["slate"], rot=(0, side * -22, 0))
+        mb.box((0.8, 70.4, 0.8), (side * 13.2, -10.0, 30.2), m["dark"])                          # cornice
     for k in range(7):
         y = 20.0 - k * 10.0
         for side in (-1, 1):
-            mb.box((4.0, 2.4, 24.0), (side * 15.5, y, 12.0), m["stone"])
-            mb.box((2.0, 2.4, 10.0), (side * 18.0, y, 5.0), m["slate"])
-            lw = (side * 13.05, y - 5.0, 15.0)
-            if (k + (side > 0)) % 3 == 0:
-                lit.box((0.3, 3.0, 9.0), lw, m["window"])
-            else:
-                mb.box((0.3, 3.0, 9.0), lw, m["dark"])
-    # West front (facing +Y): twin towers, one broken, a great rose and a portal.
+            # Aisle buttress, a flyer over the aisle to the clerestory, and its pinnacle.
+            buttress(side * 19.0, y, 0.0, 16.0, side, 0, 2.4)
+            mb.limb((side * 22.0, y, 15.5), (side * 13.4, y, 25.0), 0.75, 0.55, m["stone"], segs=6)
+            mb.limb((side * 22.0, y, 13.5), (side * 13.4, y, 22.0), 0.5, 0.4, m["stone"], segs=6)
+            # Clerestory lancet (every third lit), aisle lancet below.
+            lit_it = (k + (side > 0)) % 3 == 0
+            lancet_wall(side * 13.05, y - 5.0, 18.5, 2.6, 9.0, "x", lit_it)
+            lancet_wall(side * 19.05, y - 5.0, 3.0, 1.8, 6.5, "x", False)
+    # Roof: pitched slate over the east two-thirds; the west third has fallen, leaving bare ribs.
+    mb.prism([(-13.8, 0), (13.8, 0), (0, 14)], 46.0, (0, -22.0, 30.0), m["slate"], rot=(0, 0, 90))
+    mb.prism([(-13.8, 0), (-2, 0), (-8, 6)], 6.0, (0, 4.0, 30.0), m["slate"], rot=(0, 0, 90))
+    for q in range(6):
+        y = 6.0 + q * 4.0
+        mb.limb((-13.0, y, 30.2), (0, y, 30.2 + 13.0 * (1 - q * 0.12)), 0.3, 0.25, m["dark"], segs=5)
+        if q % 2 == 0:
+            mb.limb((13.0, y, 30.2), (4.0, y, 30.2 + 7.0), 0.3, 0.25, m["dark"], segs=5)
+    mb.limb((0, -0.5, 44.0), (0, 18.0, 41.0), 0.35, 0.3, m["dark"], segs=5)                 # sagging ridge beam
+    # -- West front: twin towers (one broken), corner buttresses, lancets, rose, deep portal.
     for side in (-1, 1):
         broken = side > 0
         th = 42.0 if broken else 58.0
         mb.box((15.0, 15.0, th), (side * 15.0, 30.0, th / 2), m["stone"])
+        for cx in (-1, 1):
+            buttress(side * 15.0 + cx * 7.6, 37.6, 0.0, th * 0.62, 0, 1, 2.2)
         for z in range(10, int(th) - 4, 12):
-            mb.box((15.6, 15.6, 1.0), (side * 15.0, 30.0, z), m["dark"])
-            mb.box((2.2, 0.4, 6.0), (side * 15.0, 37.6, z + 5.0), m["dark"])
+            mb.box((15.6, 15.6, 0.8), (side * 15.0, 30.0, z), m["dark"])
+            lancet_wall(side * 15.0, 37.7, z + 1.2, 2.2, 8.0, "y", lit_it=(z == 22 and not broken), depth=0.9)
         if broken:
-            for k in range(6):
-                mb.box((rnd.uniform(3, 6), rnd.uniform(3, 6), rnd.uniform(2, 7)), (side * 15.0 + rnd.uniform(-5, 5), 30.0 + rnd.uniform(-5, 5), th + rnd.uniform(0, 4)), m["stone"], rot=(rnd.uniform(-15, 15), rnd.uniform(-15, 15), 0))
+            # Jagged top: stumps of the belfry and fallen blocks on the ledge.
+            for q in range(8):
+                mb.box((rnd.uniform(2.5, 5.5), rnd.uniform(2.5, 5.5), rnd.uniform(2, 9)), (side * 15.0 + rnd.uniform(-5.5, 5.5), 30.0 + rnd.uniform(-5.5, 5.5), th + rnd.uniform(0, 3)), m["stone"], rot=(rnd.uniform(-12, 12), rnd.uniform(-12, 12), 0))
         else:
-            mb.lathe([(7.5, 0), (0.3, 22.0)], (side * 15.0, 30.0, th), m["slate"], 8, rot=(0, 0, 22.5))
-    mb.lathe([(5.5, 0), (5.5, 0.6)], (0, 37.6, 30.0), m["dark"], 20, rot=(90, 0, 0))
-    lit.lathe([(4.0, 0), (4.0, 0.4)], (0, 37.9, 30.0), m["window"], 20, rot=(90, 0, 0))
-    mb.box((7.0, 1.0, 12.0), (0, 37.5, 6.0), m["dark"])
-    # Crossing tower and the Crown beacon spire.
+            # Belfry stage, corner pinnacles, octagonal spire with lucarnes.
+            mb.box((12.0, 12.0, 9.0), (side * 15.0, 30.0, th + 4.5), m["stone"])
+            for (bx, by) in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
+                pinnacle(side * 15.0 + bx * 6.6, 30.0 + by * 6.6, th, 9.0, 0.9)
+            lancet_wall(side * 15.0, 36.05, th + 1.0, 2.4, 6.5, "y", False)
+            mb.lathe([(7.2, 0), (0.25, 26.0)], (side * 15.0, 30.0, th + 9.0), m["slate"], 8, rot=(0, 0, 22.5))
+            for q in range(4):
+                a = math.radians(q * 90 + 45)
+                mb.prism([(-1.2, 0), (1.2, 0), (0, 3.2)], 2.0, (side * 15.0 + math.cos(a) * 4.6, 30.0 + math.sin(a) * 4.6, th + 13.0), m["slate"], rot=(0, 0, math.degrees(a) + 90))
+            mb.limb((side * 15.0, 30.0, th + 34.5), (side * 15.0, 30.0, th + 38.0), 0.15, 0.06, m["iron"])
+    # Gable between the towers, with a rose window (tracery spokes) and a row of arcading.
+    mb.prism([(-7.5, 0), (7.5, 0), (0, 10)], 2.0, (0, 37.0, 30.0), m["stone"])
+    mb.lathe([(5.8, 0), (5.8, 0.9)], (0, 37.6, 22.0), m["stone"], 24, rot=(90, 0, 0))
+    lit.lathe([(4.6, 0), (4.6, 0.4)], (0, 37.9, 22.0), m["window"], 24, rot=(90, 0, 0))
+    for q in range(12):
+        a = 2 * math.pi * q / 12
+        mb.limb((0, 38.25, 22.0), (math.cos(a) * 4.6, 38.25, 22.0 + math.sin(a) * 4.6), 0.18, 0.14, m["stone"], segs=4)
+    mb.lathe([(1.0, 0), (1.0, 0.6)], (0, 38.3, 22.0), m["stone"], 12, rot=(90, 0, 0))
+    for q in range(5):
+        lancet_wall(-4.8 + q * 2.4, 37.7, 14.0, 1.2, 3.6, "y", False, depth=0.7)
+    # Deep portal: five receding pointed arches, a gable over it and dark doors.
+    for q in range(5):
+        w = 9.0 - q * 1.2
+        mb.prism(_lancet(w + 1.2, 13.0 - q * 0.9), 0.9, (0, 38.6 - q * 0.6, 0.0), m["stone"] if q % 2 == 0 else m["pale"])
+    mb.prism(_lancet(4.0, 8.2), 1.0, (0, 35.2, 0.0), m["dark"])
+    mb.prism([(-6.0, 0), (6.0, 0), (0, 3.2)], 1.2, (0, 39.0, 12.6), m["stone"])
+    # -- Crossing tower: buttressed, lancets, octagonal lantern, spire, the Crown beacon.
     mb.box((20.0, 20.0, 50.0), (0, -18.0, 25.0), m["stone"])
-    mb.box((21.0, 21.0, 1.6), (0, -18.0, 50.0), m["dark"])
-    mb.lathe([(9.0, 0), (0.4, 34.0)], (0, -18.0, 50.8), m["slate"], 8, rot=(0, 0, 22.5))
-    for k in range(4):
-        a = math.radians(45 + k * 90)
-        mb.lathe([(1.4, 0), (0.1, 12.0)], (math.cos(a) * 9.0, -18.0 + math.sin(a) * 9.0, 50.8), m["slate"], 6)
-    lit.torus(4.0, 0.45, (0, -18.0, 78.0), m["beacon"], rot=(90, 0, 0), segs=24, sides=6)
-    lit.ball(1.4, (0, -18.0, 86.5), m["beacon"], segs=10, rings=8)
-    for k in range(3):
-        lit.box((1.6, 0.3, 5.0), (0, -7.6 - k * 0.01, 32.0 + k * 6.0), m["window"])
+    for (bx, by) in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
+        mb.box((3.0, 3.0, 48.0), (bx * 10.0, -18.0 + by * 10.0, 24.0), m["stone"])
+        pinnacle(bx * 10.0, -18.0 + by * 10.0, 48.0, 8.0, 1.1)
+    for q in range(4):
+        a = math.radians(q * 90)
+        nx, ny = math.cos(a), math.sin(a)
+        for z in (32.0, 41.0):
+            lancet_wall(nx * 10.05, -18.0 + ny * 10.05, z, 2.0, 7.0, "x" if abs(nx) > 0.5 else "y", lit_it=(q == 1 and z == 41.0), depth=0.6)
+    mb.box((21.0, 21.0, 1.4), (0, -18.0, 50.0), m["dark"])
+    merlons(-9.5, 9.5, -18.0 + 10.2, 50.7)
+    merlons(-9.5, 9.5, -18.0 - 10.2, 50.7)
+    mb.lathe([(7.5, 0), (7.5, 8.0)], (0, -18.0, 50.8), m["stone"], 8, rot=(0, 0, 22.5))     # lantern
+    for q in range(8):
+        a = math.radians(q * 45)
+        lit.box((0.3, 1.4, 5.0), (math.cos(a) * 7.45, -18.0 + math.sin(a) * 7.45, 54.8), m["window"], rot=(0, 0, q * 45))
+    mb.lathe([(8.2, 0), (8.2, 0.8)], (0, -18.0, 58.8), m["dark"], 8, rot=(0, 0, 22.5))
+    mb.lathe([(7.6, 0), (0.3, 30.0)], (0, -18.0, 59.6), m["slate"], 8, rot=(0, 0, 22.5))
+    for q in range(4):
+        a = math.radians(45 + q * 90)
+        mb.prism([(-1.0, 0), (1.0, 0), (0, 2.8)], 1.6, (math.cos(a) * 5.4, -18.0 + math.sin(a) * 5.4, 66.0), m["slate"], rot=(0, 0, math.degrees(a) + 90))
+    lit.torus(4.0, 0.45, (0, -18.0, 84.0), m["beacon"], rot=(90, 0, 0), segs=24, sides=6)
+    lit.ball(1.4, (0, -18.0, 91.5), m["beacon"], segs=10, rings=8)
+    # -- Apse at the far (east) end: polygonal with buttresses.
+    mb.lathe([(13.0, 0), (13.0, 26.0)], (0, -45.0, 0), m["stone"], 10, rot=(0, 0, 18))
+    mb.lathe([(13.4, 0), (0.4, 11.0)], (0, -45.0, 26.0), m["slate"], 10, rot=(0, 0, 18))
+    for q in range(5):
+        a = math.radians(-90 + (q - 2) * 36)
+        buttress(math.cos(a) * 13.0, -45.0 + math.sin(a) * 13.0, 0.0, 20.0, 0, -1, 2.0)
+    # Rubble slopes at the foot.
+    for q in range(26):
+        x = rnd.uniform(-70, 70)
+        mb.box((rnd.uniform(1.5, 4.5), rnd.uniform(1.5, 4.5), rnd.uniform(1, 3)), (x, rnd.uniform(33, 40), rnd.uniform(0, 1.5)), m["stone"], rot=(rnd.uniform(-30, 30), rnd.uniform(-30, 30), rnd.uniform(0, 90)))
     export(os.path.join(out, "citadel_far.glb"), [mb.build("Citadel"), lit.build("CitadelLights")])
 
 
