@@ -1,0 +1,144 @@
+shader_type spatial;
+// World-space triplanar PBR for scanned, tileable Megascans surfaces. Replaces the procedural
+// blockout materials (kit stone, imported terrain/cliff/ruin materials) so boxes, cliffs and
+// terrain carry real scanned stone at a constant texel density, with no UVs needed.
+// Optional top layer (moss or snow) settles on upward faces in noisy patches.
+render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
+
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rough_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform vec4 tint : source_color = vec4(1.0);
+uniform vec3 albedo_mul = vec3(1.0);      // linear gain: scan average -> designed colour
+uniform vec3 top_mul = vec3(1.0);
+uniform float tile_m = 3.0;               // metres per texture repeat
+uniform float normal_strength = 1.0;
+uniform float rough_mul = 1.0;
+uniform float ao_strength = 1.0;
+uniform float macro_variation = 0.25;     // breaks tiling with large soft tone patches
+uniform float grime = 0.3;                // vertical weathering streaks
+uniform vec2 ashlar_size = vec2(0.0);     // >0: procedural block masonry (block length, course height, m)
+uniform float ashlar_joint = 0.022;       // mortar half-width (m)
+uniform float ashlar_tone = 0.5;         // per-block tone spread
+
+uniform sampler2D top_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D top_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 top_tint : source_color = vec4(1.0);
+uniform float top_tile_m = 1.6;
+uniform float top_amount : hint_range(0.0, 1.0) = 0.0;   // 0 = none, 1 = every upward face
+uniform float top_sharp = 5.0;
+uniform bool top_is_snow = false;
+uniform bool top_snow_tex = false;   // snow from top_albedo/top_normal scans instead of flat colour
+uniform vec4 snow_color : source_color = vec4(0.86, 0.9, 0.96, 1.0);
+
+varying vec3 wpos;
+varying vec3 wnrm;
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+}
+float fbm(vec2 p) { return vnoise(p) * 0.55 + vnoise(p * 2.13 + 7.1) * 0.3 + vnoise(p * 4.7 + 3.3) * 0.15; }
+
+// Running-bond ashlar on one projection plane: x = distance to the block edge (m), y = block random.
+vec2 ashlar(vec2 uv, vec2 sz) {
+	float row = floor(uv.y / sz.y);
+	float off = mod(row, 2.0) * 0.5 * sz.x + hash(vec2(row, 3.1)) * 0.35 * sz.x;
+	float u = uv.x + off;
+	float col = floor(u / sz.x);
+	float bl = sz.x * (0.8 + hash(vec2(col, row + 9.0)) * 0.4);
+	vec2 f = vec2(fract(u / sz.x) * sz.x, fract(uv.y / sz.y) * sz.y);
+	vec2 d = min(f, vec2(sz.x, sz.y) - f);
+	return vec2(min(d.x, d.y), hash(vec2(col, row)));
+}
+vec3 tri_w(vec3 n) {
+	vec3 w = pow(abs(n), vec3(4.0));
+	return w / max(w.x + w.y + w.z, 1e-4);
+}
+// A macro, not a function: Godot rejects one sampler parameter fed textures with different hints.
+#define TRI(t, p, w, s) (texture(t, (p).zy / (s)) * (w).x + texture(t, (p).xz / (s)) * (w).y + texture(t, (p).xy / (s)) * (w).z)
+vec3 unpack_n(vec4 c, float k) {
+	vec2 xy = (c.xy * 2.0 - 1.0) * k;
+	return vec3(xy, sqrt(max(1.0 - dot(xy, xy), 0.0)));
+}
+// Whiteout-blended triplanar normal (world space).
+vec3 tri_n(sampler2D t, vec3 p, vec3 n, vec3 w, float s, float k) {
+	vec3 tx = unpack_n(texture(t, p.zy / s), k);
+	vec3 ty = unpack_n(texture(t, p.xz / s), k);
+	vec3 tz = unpack_n(texture(t, p.xy / s), k);
+	tx = vec3(tx.xy + n.zy, abs(tx.z) * n.x);
+	ty = vec3(ty.xy + n.xz, abs(ty.z) * n.y);
+	tz = vec3(tz.xy + n.xy, abs(tz.z) * n.z);
+	return normalize(tx.zyx * w.x + ty.xzy * w.y + tz.xyz * w.z);
+}
+
+void fragment() {
+	vec3 n = normalize(wnrm);
+	vec3 w = tri_w(n);
+	vec3 alb = TRI(albedo_tex, wpos, w, tile_m).rgb * albedo_mul * tint.rgb;
+	float macro = fbm(wpos.xz * 0.07 + wpos.y * 0.05);
+	alb *= mix(1.0 - macro_variation, 1.0 + macro_variation * 0.6, macro);
+	// Roughness and AO read only the dominant projection (4 fewer fetches; their seams don't show).
+	vec2 duv = (w.y >= w.x && w.y >= w.z) ? wpos.xz : ((w.x >= w.z) ? wpos.zy : wpos.xy);
+	float rough = clamp(texture(rough_tex, duv / tile_m).r * rough_mul, 0.04, 1.0);
+	float ao = mix(1.0, texture(ao_tex, duv / tile_m).r, ao_strength);
+	if (ashlar_size.x > 0.0) {
+		vec2 ax = ashlar(wpos.zy, ashlar_size);
+		vec2 ay = ashlar(wpos.xz, ashlar_size * vec2(1.0, 1.6));
+		vec2 az = ashlar(wpos.xy, ashlar_size);
+		float edge = ax.x * w.x + ay.x * w.y + az.x * w.z;
+		float rnd = ax.y * w.x + ay.y * w.y + az.y * w.z;
+		float chip = (fbm(vec2(wpos.x + wpos.z, wpos.y) * 7.0) - 0.5) * 0.035;
+		float joint = 1.0 - smoothstep(ashlar_joint, ashlar_joint + 0.018, edge + chip);
+		float bevel = 1.0 - smoothstep(0.0, 0.09, edge);
+		alb *= (1.0 - ashlar_tone * 0.5) + rnd * ashlar_tone;
+		alb *= mix(1.0 - bevel * 0.18, 0.58, joint);
+		rough = mix(rough, 1.0, joint);
+		ao *= mix(1.0, 0.45, joint);
+	}
+	vec3 wn = tri_n(normal_tex, wpos, n, w, tile_m, normal_strength);
+	float streak = fbm(vec2((wpos.x + wpos.z) * 1.7, wpos.y * 0.09));
+	alb *= 1.0 - grime * smoothstep(0.42, 0.85, streak) * (1.0 - abs(n.y));
+
+	if (top_amount > 0.0) {
+		float up = clamp(wn.y, 0.0, 1.0);
+		float patch = fbm(wpos.xz * 0.45);
+		float m = smoothstep(1.0 - top_amount, 1.0 - top_amount + 0.18, pow(up, 1.0 / max(top_sharp, 0.1)) * 0.65 + patch * 0.45);
+		m *= smoothstep(0.25, 0.55, up);
+		if (top_is_snow) {
+			if (top_snow_tex) {
+				vec3 sa = TRI(top_albedo, wpos, w, top_tile_m).rgb * top_mul;
+				vec3 sn = tri_n(top_normal, wpos, n, w, top_tile_m, 1.0);
+				float drift = fbm(wpos.xz * 0.12);
+				alb = mix(alb, sa * (0.92 + drift * 0.16), m);
+				rough = mix(rough, 0.88, m);
+				wn = normalize(mix(wn, sn, m));
+			} else {
+				float grain = fbm(wpos.xz * 3.1) * 0.08;
+				alb = mix(alb, snow_color.rgb - grain, m);
+				rough = mix(rough, 0.82, m);
+				wn = normalize(mix(wn, n, m * 0.7));
+			}
+		} else {
+			vec3 ta = TRI(top_albedo, wpos, w, top_tile_m).rgb * top_mul * top_tint.rgb;
+			vec3 tn = tri_n(top_normal, wpos, n, w, top_tile_m, 1.0);
+			alb = mix(alb, ta, m);
+			rough = mix(rough, 0.95, m);
+			wn = normalize(mix(wn, tn, m));
+		}
+	}
+
+	ALBEDO = alb;
+	ROUGHNESS = rough;
+	AO = ao;
+	AO_LIGHT_AFFECT = 0.35;
+	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+}
