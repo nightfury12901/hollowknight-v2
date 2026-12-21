@@ -1878,6 +1878,15 @@ func make_telegraph(width: float, length: float) -> Node3D:
 	var zone := _ground_plane(root, Vector2(width, length), _mat("res://assets/shaders/fx_ground.gdshader", {
 		"shape": 1, "tint": pal["a"], "core_tint": pal["b"], "energy": 1.15, "fill": 1.0, "hatch": 10.0, "rect_aspect": length / width,
 		"edge_x": 0.08, "edge_y": 0.055, "pulse": 9.0, "sweep": 0.0, "hatch_scroll": 2.2}), GROUND_Y + 0.01)
+	# A dark-red underlay so the zone reads on bright snow (the glow alone adds light and vanishes).
+	var under_m := StandardMaterial3D.new()
+	under_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	under_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	under_m.albedo_color = Color(0.32, 0.0, 0.02, 0.0)
+	under_m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var under := _ground_plane(root, Vector2(width, length), under_m, GROUND_Y + 0.004)
+	under.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.set_meta("under", under)
 	var curtains: Array = []
 	for sx in [-1.0, 1.0]:
 		var wall_q := QuadMesh.new()
@@ -1924,7 +1933,10 @@ func set_telegraph(node: Node3D, active: bool, ramp: float) -> void:
 	var pre_pulse := 1.0 + 0.25 * warn * absf(sin(Time.get_ticks_msec() * 0.025))
 	_sp(zone.material_override, "sweep", r)
 	_sp(zone.material_override, "pulse", 8.0 + 26.0 * r)
-	_sp(zone.material_override, "alpha", 0.52 + 0.34 * r)
+	_sp(zone.material_override, "alpha", 0.7 + 0.3 * r)
+	if node.has_meta("under"):
+		var um := (node.get_meta("under") as MeshInstance3D).material_override as StandardMaterial3D
+		um.albedo_color.a = 0.38 + 0.3 * r
 	_sp(zone.material_override, "energy", (1.0 + 0.45 * r) * pre_pulse)
 	var h := 0.32 + 0.8 * r
 	var curtains: Array = node.get_meta("curtains")

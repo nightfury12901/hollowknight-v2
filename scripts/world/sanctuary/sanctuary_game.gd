@@ -23,6 +23,13 @@ const VarethRegion := preload("res://scripts/world/vareth/vareth_region.gd")
 const WorldHeight := preload("res://scripts/world/vareth/world_height.gd")
 const VarethFoe := preload("res://scripts/world/vareth/vareth_foe.gd")
 const MonarchBoss := preload("res://scripts/world/vareth/monarch_boss.gd")
+const KaelCombat := preload("res://scripts/combat/kael_combat.gd")
+const CombatDirector := preload("res://scripts/combat/combat_director.gd")
+const CombatHUD := preload("res://scripts/combat/combat_hud.gd")
+var combat = null       # KaelCombat: Kael's moveset, lock-on, guard/parry, Severance
+var combat_dir = null   # CombatDirector: squad encounters of the shared enemy framework
+var combat_hud: Control
+var _area_q: Dictionary = {}
 var vfoe = null      # VarethFoe controller for the current Vareth encounter
 var monarch = null   # MonarchBoss controller
 var _regen_t := 0.0
@@ -182,10 +189,23 @@ func _ready() -> void:
 			GameState.checkpoint = {"pos": [start.x, start.y, start.z], "yaw": START_YAW, "label": "The Broken Approach"}
 		_sync_stats_from_state()
 	Quests.evaluate()
-	_show_message("WASD MOVE | SPACE JUMP | C SHADOW STEP | F INTERACT | J JOURNAL | H DRAUGHT | LMB SLASH | RMB ARCANE | E STORM | Q BOOMERANG | R WAVE | X GRAVITY | Z VOID | F5 SAVE")
+	_setup_combat()
+	_show_message("WASD MOVE | SPACE JUMP | C SHADOW STEP | LMB LIGHT | RMB HEAVY (HOLD: CHARGE) | Q GUARD/PARRY | MMB LOCK-ON | V SEVERANCE | F INTERACT/EXECUTE | T ARCANE | G BOOMERANG | E STORM | R WAVE | X GRAVITY | Z VOID | F5 SAVE")
 	show_title_card("THE BROKEN APPROACH" if not loaded else String(GameState.checkpoint.get("label", "THE LAST SANCTUARY")).to_upper())
 	if not loaded:
 		_play_opening.call_deferred()
+
+func _setup_combat() -> void:
+	combat = KaelCombat.new()
+	combat.setup(self)
+	combat_dir = CombatDirector.new()
+	combat_dir.setup(self)
+	add_child(combat_dir)
+	combat_hud = CombatHUD.new()
+	combat_hud.setup(self)
+	add_child(combat_hud)
+	if is_instance_valid(player):
+		player.collision_mask |= 4   # Kael collides with the squad foes (layer 4)
 
 func _play_opening() -> void:
 	await get_tree().create_timer(0.6).timeout
@@ -216,9 +236,12 @@ func debug_camera_probe() -> String:
 
 ## Camera target for a pivot and view angles, terrain-clamped BEFORE the sweep so the clamp can
 ## never lift the camera into an overhang or a ceiling after collision was checked.
+func _cam_extra_distance() -> float:
+	return combat.extra_distance() if combat != null else 0.0
+
 func _cam_target(pivot: Vector3, pitch: float, yaw: float) -> Vector3:
 	var b := Basis.from_euler(Vector3(-pitch, yaw, 0.0))
-	var d := pivot + b * Vector3(cam_shoulder, CAMERA_LIFT, camera_distance)
+	var d := pivot + b * Vector3(cam_shoulder, CAMERA_LIFT, camera_distance + _cam_extra_distance())
 	if hf != null and player.global_position.y > hf.height_at(player.global_position.x, player.global_position.z) - 3.0:
 		# Only a small lift over a slope: a big one means a cliff (a gorge wall) is behind, and the
 		# sweep against the terrain collider handles that; lifting would put the camera on the cliff top.
@@ -284,6 +307,24 @@ func _build_snowfall() -> void:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	mat.albedo_color = Color("#e6eef8")
+	# Round soft flakes (a bare quad is a white square), faded out right at the lens so a passing
+	# flake never fills the screen.
+	var gr := Gradient.new()
+	gr.set_color(0, Color(1, 1, 1, 1))
+	gr.add_point(0.45, Color(1, 1, 1, 0.8))
+	gr.set_color(1, Color(1, 1, 1, 0))
+	var dot := GradientTexture2D.new()
+	dot.gradient = gr
+	dot.fill = GradientTexture2D.FILL_RADIAL
+	dot.fill_from = Vector2(0.5, 0.5)
+	dot.fill_to = Vector2(1.0, 0.5)
+	dot.width = 32
+	dot.height = 32
+	mat.albedo_texture = dot
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	mat.distance_fade_min_distance = 0.8
+	mat.distance_fade_max_distance = 2.6
 	qm.material = mat
 	snowfall.mesh = qm
 	world_root.add_child(snowfall)
@@ -783,6 +824,9 @@ func _input(event: InputEvent) -> void:
 	if is_paused:
 		super._input(event)
 		return
+	if combat != null and _combat_input(event):
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_SPACE:
@@ -793,6 +837,8 @@ func _input(event: InputEvent) -> void:
 					_dodge()
 				return
 			KEY_F:
+				if combat != null and not combat_locked and combat.try_execute():
+					return
 				try_interact()
 				return
 			KEY_J:
@@ -821,6 +867,90 @@ func _input(event: InputEvent) -> void:
 		if motion_lock:
 			return
 	super._input(event)
+
+## Kael's melee and the remapped skills. Returns true when the event was used.
+## LMB light / RMB heavy (hold: charge) / Q guard + parry / MMB lock / wheel switch while locked /
+## V Severance / T arcane, G boomerang, B blink, Y whirlwind (moved off LMB, RMB, Q and Shift+LMB).
+func _combat_input(event: InputEvent) -> bool:
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				if combat_locked:
+					show_toast("Varynth is sheathed. The Guardian is watching.")
+				elif not motion_lock:
+					combat.on_light()
+			return true
+		if mb.button_index == MOUSE_BUTTON_RIGHT:
+			if combat_locked or motion_lock:
+				if mb.pressed and combat_locked:
+					show_toast("Varynth is sheathed. The Guardian is watching.")
+				return true
+			if mb.pressed:
+				combat.on_heavy_press()
+			else:
+				combat.on_heavy_release()
+			return true
+		if mb.button_index == MOUSE_BUTTON_MIDDLE and mb.pressed:
+			combat.toggle_lock()
+			return true
+		if mb.pressed and combat.lock_target != null and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			combat.switch_target(1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+			return true
+		return false
+	if event is InputEventKey and not event.echo:
+		var k := event as InputEventKey
+		if k.keycode == KEY_Q:
+			if not combat_locked and not motion_lock:
+				combat.on_guard(k.pressed)
+			elif not k.pressed:
+				combat.on_guard(false)
+			return true
+		if not k.pressed:
+			return false
+		var remap := {KEY_T: "_cast_arcane", KEY_G: "_cast_boomerang", KEY_B: "_cast_blink", KEY_Y: "_cast_whirlwind"}
+		if k.keycode == KEY_V:
+			if not combat_locked and not motion_lock and not combat.try_severance():
+				show_toast("Severance is not ready. Strike, parry and endure to fill it.")
+			return true
+		if remap.has(k.keycode):
+			if combat_locked or motion_lock:
+				show_toast("Varynth is sheathed." if combat_locked else "Not now.")
+			elif not combat.busy():
+				call(String(remap[k.keycode]))
+			return true
+		if k.keycode in [KEY_E, KEY_R, KEY_X, KEY_Z] and combat.busy():
+			return true
+	return false
+
+## Levels teach a combat technique (the new moveset grows by abilities, not percentages).
+func _level_up() -> void:
+	super._level_up()
+	if combat != null:
+		for t in combat.techs_at(level):
+			show_toast("NEW TECHNIQUE: " + String(t), Color("#ffd27a"), 4.5)
+
+## Shadow Step: the base dodge, unless a heavy strike is still committed; tells the moveset.
+func _dodge() -> void:
+	if combat != null and combat.dodge_blocked():
+		return
+	var was := dodge_time
+	super._dodge()
+	if combat != null and dodge_time > was:
+		combat.on_dodge()
+
+## The older area skills (storm, gravity, void orb, wave, whirlwind, boomerang, blink) ask
+## "_enemy_within" before "_damage_enemy". Answer for the squad foes too, then deal the same
+## damage to every foe in that area, so every existing skill works in a group fight.
+func _enemy_within(point: Vector3, radius: float) -> bool:
+	var legacy := super._enemy_within(point, radius)
+	var hit_foes: Array = []
+	if combat_dir != null:
+		for f in combat_dir.foes:
+			if f.alive() and Vector2(f.body.global_position.x - point.x, f.body.global_position.z - point.z).length() <= radius + f.radius():
+				hit_foes.append(f)
+	_area_q = {"legacy": legacy, "foes": hit_foes, "frame": Engine.get_physics_frames(), "point": point}
+	return legacy or not hit_foes.is_empty()
 
 func open_map() -> void:
 	map_ui.open_map()
@@ -966,6 +1096,8 @@ func _move_player(delta: float) -> void:
 		speed *= 1.45
 	if dodge_time > 0.0:
 		speed *= 2.4
+	elif combat != null:
+		speed *= combat.move_scale()
 	var accel := 25.0 if player.is_on_floor() else 9.0
 	player.velocity.x = move_toward(player.velocity.x, move_direction.x * speed, accel * delta)
 	player.velocity.z = move_toward(player.velocity.z, move_direction.z * speed, accel * delta)
@@ -1000,7 +1132,9 @@ func _move_player(delta: float) -> void:
 	player.velocity = walk_velocity
 	push_vel = push_vel.move_toward(Vector3.ZERO, 32.0 * delta)
 	var aiming := attack_cooldown > 0.0 or magic_cooldown > 0.55 or lmb_down
-	if aiming or move_direction.length_squared() <= 0.01:
+	if combat != null and combat.owns_facing() and dodge_time <= 0.0:
+		combat.face_update(delta, move_direction)
+	elif aiming or move_direction.length_squared() <= 0.01:
 		_face_direction(_aim_direction(), delta)
 	else:
 		_face_direction(move_direction, delta)
@@ -1158,6 +1292,8 @@ func _update_camera(delta: float) -> void:
 		return
 	if cinematic != null and cinematic.active:
 		return   # the cinematic drives the camera
+	if combat != null and delta < 0.5:
+		combat.camera_assist(delta)
 	view_yaw = camera_yaw
 	# Zone moods can hold the camera higher (narrow gorges, tall halls) or closer in.
 	if zone_min_pitch > -90.0 and camera_pitch < deg_to_rad(zone_min_pitch):
@@ -1223,6 +1359,9 @@ func _update_camera(delta: float) -> void:
 	if cam_shake > 0.001:
 		cam_shake = maxf(0.0, cam_shake - delta * 1.8)
 		shake_offset = Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * cam_shake * 0.35
+	if combat != null:
+		shake_offset += combat.camera_offset(delta)
+		camera.fov = lerpf(camera.fov, CAMERA_FOV + combat.extra_fov(), 1.0 - exp(-delta * 3.0)) if delta < 0.5 else CAMERA_FOV
 	camera.global_transform = Transform3D(cam_basis, desired + shake_offset)
 
 func _cast_blink() -> void:
@@ -1238,7 +1377,7 @@ func _cast_blink() -> void:
 # ------------------------------------------------------------------------------------------------
 func _define_encounters() -> void:
 	encounters = {
-		"sentinel": {"name": "CORRUPTED SENTINEL", "kind": "sentinel", "spawn": Vector3(3.2, 0.0, -5.0), "center": Vector3(1.0, 0.0, -3.0), "radius": 17.0, "leash": 30.0, "health": 420.0, "flag": "boss.sentinel.defeated"},
+		"sentinel": {"name": "CORRUPTED SENTINEL", "kind": "sentinel", "spawn": Vector3(3.2, 0.0, -5.0), "center": Vector3(1.0, 0.0, -3.0), "radius": 17.0, "leash": 55.0, "health": 420.0, "flag": "boss.sentinel.defeated"},
 		"shade_woods": {"name": "SCAVENGER SHADE", "kind": "shade", "spawn": Vector3(-80.0, 0.0, -16.0), "center": Vector3(-80.0, 0.0, -16.0), "radius": 11.0, "leash": 22.0, "health": 80.0, "flag": "enc.shade_woods.defeated"},
 		"shade_bastion": {"name": "SCAVENGER SHADE", "kind": "shade", "spawn": Vector3(-42.0, 0.0, 40.0), "center": Vector3(-42.5, 0.0, 30.0), "radius": 5.5, "leash": 20.0, "health": 80.0, "flag": "enc.shade_bastion.defeated", "floor_y": -0.6},
 		"oathbroken": {"name": "THE OATH-BROKEN", "kind": "oathbroken", "spawn": Vector3(-16.0, -22.0, 20.0), "center": Vector3(-16.0, -22.0, 20.0), "radius": 8.5, "leash": 16.0, "health": 200.0, "flag": "enc.oathbroken.defeated", "underground": true},
@@ -1267,7 +1406,12 @@ func _update_encounters(delta: float) -> void:
 	else:
 		var def: Dictionary = encounters[current_encounter]
 		var c: Vector3 = def["center"]
-		if not enemy_dead and Vector2(p.x - c.x, p.z - c.z).length() > float(def["leash"]):
+		# A fight ends only when Kael has truly left it: far from the arena and from the foe too
+		# (a boss that follows Kael out keeps fighting).
+		var from_foe := 0.0
+		if is_instance_valid(enemy):
+			from_foe = Vector2(p.x - enemy.global_position.x, p.z - enemy.global_position.z).length()
+		if not enemy_dead and Vector2(p.x - c.x, p.z - c.z).length() > float(def["leash"]) and from_foe > float(def["leash"]) * 0.6:
 			_end_encounter(false)
 			show_toast("You leave the fight behind. It will be waiting.")
 
@@ -1370,6 +1514,19 @@ func _respawn_enemy() -> void:
 	enemy_respawn_timer = 1.0e9
 
 func _damage_enemy(amount: float, message: String) -> void:
+	if not _area_q.is_empty():
+		var q := _area_q
+		_area_q = {}
+		if int(q["frame"]) == Engine.get_physics_frames() or int(q["frame"]) + 1 == Engine.get_physics_frames():
+			for f in q["foes"]:
+				if f.alive():
+					var rel: Vector3 = f.body.global_position - (q["point"] as Vector3)
+					rel.y = 0.0
+					f.hit({"dmg": amount, "poise": amount * 0.8, "dir": rel.normalized() if rel.length() > 0.05 else Vector3.FORWARD, "str": "heavy" if amount >= 40.0 else "light", "msg": message, "pos": f.body.global_position + Vector3.UP, "knock": 3.0})
+					if combat != null:
+						combat.fx.burst(f.material(), f.body.global_position + Vector3.UP, Vector3.UP, 1.0)
+			if not bool(q["legacy"]):
+				return
 	if enemy_dead or not is_instance_valid(enemy) or current_encounter.is_empty():
 		return
 	var def: Dictionary = encounters[current_encounter]
@@ -1462,6 +1619,11 @@ func _update_death_and_respawn(delta: float) -> void:
 			player_health = player_max_health
 			if not current_encounter.is_empty():
 				_end_encounter(false)
+			if combat_dir != null:
+				combat_dir.clear_all()   # squads re-form where they stood; cleared ones stay cleared
+			if combat != null:
+				combat.release_time()
+				combat.lock_target = null
 			var cp: Dictionary = GameState.checkpoint
 			var pos := START_POS
 			if cp.has("pos"):
@@ -1681,8 +1843,12 @@ func monarch_resolve() -> void:
 # ------------------------------------------------------------------------------------------------
 func _process(delta: float) -> void:
 	super._process(delta)
+	if combat != null and (is_paused or ui_open()):
+		combat.release_time()
 	if is_paused or not is_instance_valid(player):
 		return
+	if combat != null:
+		combat.process(delta)
 	_update_interaction()
 	_update_zone(delta)
 	_update_snowfall()
@@ -1698,6 +1864,9 @@ func _physics_process(delta: float) -> void:
 	if is_paused:
 		return
 	_update_encounters(delta)
+	if combat != null:
+		combat.physics_update(delta)
+		combat_dir.tick(delta)
 	_update_growth_regen(delta)
 	if region != null and region.has_method("tick"):
 		region.tick(delta)

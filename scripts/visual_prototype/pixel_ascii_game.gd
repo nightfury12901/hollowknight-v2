@@ -47,16 +47,20 @@ class FloaterLayer extends Control:
 
 	func _draw() -> void:
 		var font := ThemeDB.fallback_font
+		# Readable on snow: larger with the window, a thick dark outline and a drop shadow.
+		var ui := maxf(1.0, get_viewport_rect().size.y / 720.0) * 1.3
 		for entry in items:
 			var d: Dictionary = entry
 			var text: String = d["text"]
-			var font_size: int = d["size"]
+			var font_size: int = int(float(d["size"]) * ui)
 			var color: Color = d["color"]
 			var pos: Vector2 = d["pos"]
 			var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 			var origin := (pos - Vector2(width * 0.5, 0.0)).round()
-			draw_string_outline(font, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 5, Color(0.0, 0.0, 0.04, color.a))
-			draw_string(font, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+			var a := clampf(color.a * 1.4, 0.0, 1.0)
+			draw_string(font, origin + Vector2(2, 3), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0, 0, 0, a * 0.6))
+			draw_string_outline(font, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, int(8.0 * ui / 1.3), Color(0.03, 0.02, 0.06, a))
+			draw_string(font, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(color.r, color.g, color.b, a))
 
 class HudBar extends Control:
 	var max_value := 100.0
@@ -285,6 +289,10 @@ var kael_action_t := 0.0
 var kael_action_dur := 0.0
 var kael_swing_sign := 1.0
 var kael_whirl_t := 0.0
+# Data-driven attack poses (scripts/combat/kael_combat.gd): kael_action "atk" samples these.
+var atk_arm_keys: Array = []
+var atk_body_keys: Array = []
+var atk_two_hand := false
 const KAEL_SKIN_SHADER_PATH := "res://assets/shaders/kael_skin.gdshader"
 const KAEL_GLB_SCALE := 1.85
 const KAEL_SWORD_REST_POS := Vector3(0.32, 0.88, -0.24)
@@ -1203,6 +1211,32 @@ func _add_kael_signature_details() -> void:
 	crystal.rotation_degrees.z = 45.0
 	kael_body.add_child(crystal)
 
+## Samples a key track [[p, v1..vn, (ease)], ...] at progress p. ease (optional last value on
+## arm keys): 0 smooth, 1 accelerate into the key (strikes), 2 decelerate into it.
+func _atk_sample(keys: Array, p: float, n: int, eased: bool) -> Array:
+	if keys.is_empty():
+		return []
+	for i in range(keys.size() - 1):
+		var a: Array = keys[i]
+		var b: Array = keys[i + 1]
+		var p1 := float(b[0])
+		if p <= p1:
+			var p0 := float(a[0])
+			var u := clampf((p - p0) / maxf(p1 - p0, 0.0001), 0.0, 1.0)
+			var t := smoothstep(0.0, 1.0, u)
+			if eased and b.size() > n + 1:
+				match int(b[n + 1]):
+					1:
+						t = u * u
+					2:
+						t = 1.0 - (1.0 - u) * (1.0 - u)
+			var out: Array = []
+			for j in range(1, n + 1):
+				out.append(lerpf(float(a[j]), float(b[j]), t))
+			return out
+	var last: Array = keys[keys.size() - 1]
+	return last.slice(1, n + 1)
+
 func _trigger_kael_action(action: String, dur: float, swing_sign: float = 1.0) -> void:
 	kael_action = action
 	kael_action_t = 0.0
@@ -1327,6 +1361,19 @@ func _animate_kael(delta: float, speed_ratio: float) -> void:
 						sw_rx = lerpf(-0.65, -0.32, u)
 						pitch_b_t = lerpf(0.35, 0.0, u)
 						pitch_a_t = lerpf(0.3, 0.0, u)
+				"atk":
+					var bk := _atk_sample(atk_body_keys, p, 5, false)
+					if bk.size() == 5:
+						target_rx = float(bk[0])
+						target_ry = float(bk[1])
+						target_rz = float(bk[2])
+						target_y += float(bk[3])
+						var sq := float(bk[4])
+						target_scale = Vector3(1.0 - sq * 0.5, 1.0 + sq, 1.0 - sq * 0.5)
+					scale_a_t = 0.0
+					scale_b_t = 0.0
+					pitch_a_t = 0.0 if atk_two_hand else 0.35
+					splay_a_t = 0.0 if atk_two_hand else 0.45
 				"cast":
 					var arc := sin(p * PI)
 					target_rx = 0.16 * arc
