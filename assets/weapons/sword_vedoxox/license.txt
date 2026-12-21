@@ -1,0 +1,11 @@
+Model Information:
+* title:	Sword
+* source:	https://sketchfab.com/3d-models/sword-39e4920c62a34b37a7b5b2f346210c8f
+* author:	vedoxox (https://sketchfab.com/vedoxox)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Sword" (https://sketchfab.com/3d-models/sword-39e4920c62a34b37a7b5b2f346210c8f) by vedoxox (https://sketchfab.com/vedoxox) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

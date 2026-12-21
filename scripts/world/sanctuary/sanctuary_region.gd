@@ -32,6 +32,9 @@ const CLEAR_ZONES := [
 	Vector3(1.5, -91.0, 12.0),      # Gate of Arrival
 	Vector3(0.0, 97.0, 9.0),        # Archive door
 	Vector3(66.0, 92.0, 7.0),       # Ashen road portal
+	# Region pass 4: keep the scanned dressing off the new ruins.
+	Vector3(-82.0, -17.0, 6.0), Vector3(-87.0, -24.0, 6.0), Vector3(-90.0, -53.0, 6.0),
+	Vector3(-27.0, -66.0, 6.0), Vector3(-9.0, -77.0, 6.0), Vector3(14.0, -100.0, 6.0), Vector3(-14.0, -104.0, 8.0),
 ]
 
 ## Every connection out of the Sanctuary, with its physical location, gate and integration hook.
@@ -66,7 +69,15 @@ func _ready() -> void:
 		loc.call("build")
 		locations.append(loc)
 	_build_map_edges()
+	_ground_pieces.call_deferred()
 	print("SANCTUARY_REGION locations=", locations.size(), " zones=", zones.size(), " interactables=", get_tree().get_nodes_in_group("interactables").size(), " lights=", kit.light_count)
+
+## Footings under props that hover on slopes (needs the colliders in the physics space first).
+func _ground_pieces() -> void:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var n: int = load("res://scripts/world/sanctuary/grounding.gd").run(self, kit, locations)
+	print("SANCTUARY_GROUNDING footings=", n)
 
 func location(loc_name: String) -> Node:
 	return get_node_or_null(loc_name)
@@ -90,24 +101,41 @@ func refresh_from_state() -> void:
 ## Per-zone lighting and camera moods. Darkness is a choice per room, never an accident:
 ## every interior gets an ambient floor the ASCII pass can still draw.
 ## ambient/energy/fog drive the WorldEnvironment; min_pitch (deg) lifts the camera in tight places.
+## grade_lo / grade_hi are unused since the ASCII renderer was removed (2026-12-19); kept as data. Each place has
+## its own colour identity while the Sanctuary stays cold at heart.
 const MOODS := {
-	"The Vault of the Seven": {"ambient": Color("#8a7052"), "energy": 1.3, "fog": Color("#201812")},
-	"The Hospice Hall": {"ambient": Color("#9a7250"), "energy": 1.2, "fog": Color("#2a2018")},
-	"The Hospice Cellar": {"ambient": Color("#8a6a48"), "energy": 1.15, "fog": Color("#221a14")},
-	"The Sunken Archive": {"ambient": Color("#86705a"), "energy": 1.3, "fog": Color("#1e1814")},
-	"The Entrance Hall": {"ambient": Color("#86705a"), "energy": 1.35, "fog": Color("#1e1814")},
-	"The Flooded Gallery": {"ambient": Color("#4f7c84"), "energy": 1.3, "fog": Color("#10201f")},
-	"The Stacks": {"ambient": Color("#86705a"), "energy": 1.3, "fog": Color("#1e1814")},
-	"The Counterweight Hall": {"ambient": Color("#80705e"), "energy": 1.3, "fog": Color("#1c1814")},
-	"The Bell Chamber": {"ambient": Color("#9a7c52"), "energy": 1.5, "fog": Color("#221a12")},
-	"The Hidden Records": {"ambient": Color("#86705a"), "energy": 1.3, "fog": Color("#1e1814")},
-	"The Oath-Broken's Rest": {"ambient": Color("#6e5288"), "energy": 1.25, "fog": Color("#1a1224")},
-	"The Antechamber of Shadows": {"ambient": Color("#6a7488"), "energy": 1.2, "fog": Color("#141820")},
-	"The Ancient Way": {"shoulder": 0.3, "ambient": Color("#7a7060"), "energy": 1.3, "fog": Color("#1a1c16")},
-	"The Guardian's Sanctum": {"ambient": Color("#7c8494"), "energy": 1.35, "fog": Color("#161a22"), "max_pitch": 5.0},
-	"The Root-Cut Gorge": {"min_pitch": 16.0, "shoulder": 0.0, "ambient": Color("#3e4c5a"), "energy": 0.75, "fog": Color("#2a3440")},
-	"The Whispering Woods": {"ambient": Color("#3c5a48"), "energy": 0.85, "fog": Color("#1e2c26")},
-	"The Woodland Shrine": {"ambient": Color("#4a6a56"), "energy": 0.95, "fog": Color("#203028")},
+	# Outdoors. Approach: sapphire night with amber lanterns.
+	"The Broken Approach": {"ambient": Color("#55607a"), "energy": 1.0, "fog": Color("#2a3348"), "grade_lo": Vector3(0.72, 0.9, 1.4), "grade_hi": Vector3(1.14, 1.0, 0.84)},
+	"The Northern Watchtower": {"ambient": Color("#55607a"), "energy": 1.0, "fog": Color("#2a3348"), "grade_lo": Vector3(0.72, 0.9, 1.4), "grade_hi": Vector3(1.14, 1.0, 0.84)},
+	# Courtyard: turquoise moonlight on stone, the gold beacon.
+	"The Ruined Courtyard": {"ambient": Color("#5a6a80"), "energy": 1.05, "fog": Color("#24344a"), "grade_lo": Vector3(0.76, 0.96, 1.26), "grade_hi": Vector3(1.14, 1.03, 0.86)},
+	# Bastion: aged bronze and amber torchlight against blue shadow.
+	"The Western Bastion": {"ambient": Color("#69645e"), "energy": 1.05, "fog": Color("#2b2a2a"), "grade_lo": Vector3(0.82, 0.86, 1.25), "grade_hi": Vector3(1.2, 1.02, 0.74)},
+	# Hospice and aqueduct: warm gold refuge; glacial turquoise water.
+	"The Eastern Hospice": {"ambient": Color("#626979"), "energy": 1.0, "fog": Color("#29303e"), "grade_lo": Vector3(0.8, 0.9, 1.3), "grade_hi": Vector3(1.22, 1.04, 0.76)},
+	"The Frozen Aqueduct": {"ambient": Color("#5b757f"), "energy": 1.05, "fog": Color("#23363e"), "grade_lo": Vector3(0.68, 1.04, 1.28), "grade_hi": Vector3(0.95, 1.08, 1.12)},
+	"The Whispering Woods": {"ambient": Color("#496354"), "energy": 0.95, "fog": Color("#1c2c25"), "grade_lo": Vector3(0.7, 1.12, 0.95), "grade_hi": Vector3(1.0, 1.12, 0.88)},
+	"The Woodland Shrine": {"ambient": Color("#546561"), "energy": 1.0, "fog": Color("#1f2c29"), "grade_lo": Vector3(0.92, 0.82, 1.25), "grade_hi": Vector3(0.92, 1.14, 0.98)},
+	"The Root-Cut Gorge": {"min_pitch": 16.0, "shoulder": 0.0, "ambient": Color("#544c68"), "energy": 0.9, "fog": Color("#211b2f"), "grade_lo": Vector3(1.0, 0.76, 1.35), "grade_hi": Vector3(0.95, 1.1, 1.0)},
+	"The Ancient Way": {"shoulder": 0.3, "ambient": Color("#6a7060"), "energy": 1.3, "fog": Color("#141e18"), "grade_lo": Vector3(0.78, 1.08, 1.02), "grade_hi": Vector3(1.14, 1.02, 0.82)},
+	# Interiors.
+	"The Vault of the Seven": {"ambient": Color("#8a7052"), "energy": 1.3, "fog": Color("#201812"), "grade_lo": Vector3(0.85, 0.85, 1.2), "grade_hi": Vector3(1.2, 1.02, 0.74)},
+	"The Hospice Hall": {"ambient": Color("#9a7250"), "energy": 1.2, "fog": Color("#2a2018"), "grade_lo": Vector3(1.0, 0.88, 0.95), "grade_hi": Vector3(1.2, 1.04, 0.76)},
+	"The Hospice Cellar": {"ambient": Color("#8a6a48"), "energy": 1.15, "fog": Color("#221a14"), "grade_lo": Vector3(1.0, 0.88, 0.95), "grade_hi": Vector3(1.2, 1.02, 0.76)},
+	"The Sunken Archive": {"ambient": Color("#86705a"), "energy": 1.3, "fog": Color("#1e1814"), "grade_lo": Vector3(0.8, 0.9, 1.22), "grade_hi": Vector3(1.18, 1.02, 0.78)},
+	"The Entrance Hall": {"ambient": Color("#86705a"), "energy": 1.35, "fog": Color("#1e1814"), "grade_lo": Vector3(0.8, 0.9, 1.22), "grade_hi": Vector3(1.18, 1.02, 0.78)},
+	"The Flooded Gallery": {"ambient": Color("#4f7c84"), "energy": 1.3, "fog": Color("#10201f"), "grade_lo": Vector3(0.66, 1.06, 1.22), "grade_hi": Vector3(0.94, 1.12, 1.08)},
+	"The Stacks": {"ambient": Color("#86705a"), "energy": 1.3, "fog": Color("#1e1814"), "grade_lo": Vector3(0.82, 0.9, 1.18), "grade_hi": Vector3(1.16, 1.02, 0.8)},
+	"The Counterweight Hall": {"ambient": Color("#80705e"), "energy": 1.3, "fog": Color("#1c1814"), "grade_lo": Vector3(0.78, 1.0, 1.1), "grade_hi": Vector3(1.18, 1.0, 0.76)},
+	# Bell Chamber: bronze and gold over deep blue-violet stone.
+	"The Bell Chamber": {"ambient": Color("#8a7a6a"), "energy": 1.5, "fog": Color("#1c1622"), "grade_lo": Vector3(0.86, 0.8, 1.3), "grade_hi": Vector3(1.22, 1.02, 0.72)},
+	"The Hidden Records": {"ambient": Color("#86705a"), "energy": 1.3, "fog": Color("#1e1814"), "grade_lo": Vector3(0.8, 0.9, 1.22), "grade_hi": Vector3(1.18, 1.02, 0.78)},
+	"The Oath-Broken's Rest": {"ambient": Color("#6e5288"), "energy": 1.25, "fog": Color("#1a1224"), "grade_lo": Vector3(1.0, 0.72, 1.35), "grade_hi": Vector3(1.12, 0.92, 1.15)},
+	"The Antechamber of Shadows": {"ambient": Color("#6a7488"), "energy": 1.2, "fog": Color("#141820"), "grade_lo": Vector3(0.78, 0.84, 1.35), "grade_hi": Vector3(1.0, 1.02, 1.1)},
+	# Sanctum: deep violet vaults, cold blue oculus, warm gold dais.
+	# v2 benchmark: a dimmer, neutral ambient so the cold oculus, the warm braziers and the recess
+	# lamps compose the room (was a strong blue fill that flattened every form).
+	"The Guardian's Sanctum": {"ambient": Color("#5e5a58"), "energy": 1.0, "fog": Color("#141114"), "max_pitch": 5.0, "grade_lo": Vector3(0.9, 0.86, 1.14), "grade_hi": Vector3(1.14, 1.03, 0.86)},
 }
 
 func mood_at(p: Vector3) -> Dictionary:
@@ -326,4 +354,7 @@ func _build_map_edges() -> void:
 	kit.collider(self, Vector3(4.0, h, 270.0), Vector3(133.0, 50.0, 0.0))
 	kit.collider(self, Vector3(270.0, h, 4.0), Vector3(0.0, 50.0, -133.0))
 	kit.collider(self, Vector3(270.0, h, 4.0), Vector3(0.0, 50.0, 133.0))
-	kit.collider(self, Vector3(4.0, h, 270.0), Vector3(-133.0, 50.0, 0.0))
+	# West wall: open where the Ancient Way tunnel runs on into Vareth (z -15.4 .. -8.6, below y 30).
+	kit.collider(self, Vector3(4.0, h, 135.0 - 15.4), Vector3(-133.0, 50.0, (-135.0 - 15.4) * 0.5))
+	kit.collider(self, Vector3(4.0, h, 135.0 - 8.6), Vector3(-133.0, 50.0, (135.0 - 8.6) * 0.5))
+	kit.collider(self, Vector3(4.0, h, 7.0), Vector3(-133.0, 30.0 + h * 0.5, -12.0))

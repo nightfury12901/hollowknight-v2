@@ -106,7 +106,7 @@ func _talk_loop(picks: Array) -> void:
 
 func kill_current(label: String) -> void:
 	var guard := 0
-	while not game.current_encounter.is_empty() and guard < 200:
+	while not game.current_encounter.is_empty() and guard < 600:   # the colossus has an intro, a halo tear and a finisher
 		guard += 1
 		game._damage_enemy(30.0, "TEST")
 		await _frames(2)
@@ -140,7 +140,7 @@ func _run() -> void:
 	await tp(Vector3(1.5, 0.0, -106.6), PI, true)
 	var mantles := 0
 	for n in get_tree().get_nodes_in_group("interactables"):
-		if (n as Interactable).verb == "Climb over":
+		if (n as Interactable).verb == "Climb over" and game.region.is_ancestor_of(n):   # Sanctuary only
 			mantles += 1
 	check("viaduct mantle points exist", mantles == 2)
 	# --- Courtyard and Sentinel ----------------------------------------------------------------
@@ -297,8 +297,13 @@ func _run() -> void:
 	check("tablet verses match puzzle order", av.VIGIL_VERSES.size() == 7 and String(av.VIGIL_VERSES[0][1]).contains("STAR") and String(av.VIGIL_VERSES[1][1]).contains("TOWER") and String(av.VIGIL_VERSES[2][1]).contains("BLADE") and String(av.VIGIL_VERSES[3][1]).contains("WAVE") and String(av.VIGIL_VERSES[4][1]).contains("FLAME") and String(av.VIGIL_VERSES[5][1]).contains("ROOT") and String(av.VIGIL_VERSES[6][1]).contains("CROWN"))
 	check("records door open", GameState.has_flag("door.archive_records.open"))
 	await read("threshold_record")
-	await _frames(3)
-	check("arena door opens after the record", GameState.has_flag("door.archive_arena_west.open"))
+	# The archive opens this door on its next processed frame after the record closes; poll up
+	# to 1 s rather than a fixed 3 frames (heavier frames made the fixed wait flaky).
+	var door_wait := 0
+	while not GameState.has_flag("door.archive_arena_west.open") and door_wait < 60:
+		door_wait += 1
+		await _frames(1)
+	check("arena door opens after the record", GameState.has_flag("door.archive_arena_west.open"), "frames=" + str(door_wait))
 	check("main stage -> shadow", Quests.stage_index("main.unfinished_vigil") == 5, str(Quests.stage_index("main.unfinished_vigil")))
 	# Oath-Broken climax.
 	await tp(Vector3(-17.0, -21.0, 22.0), 0.0)
@@ -372,7 +377,7 @@ func _run() -> void:
 	var sp: PhysicsDirectSpaceState3D = game._get_direct_space_state()
 	var rq := PhysicsRayQueryParameters3D.create(wp + Vector3.UP * 0.6, game.camera.global_position, 1 | 2, [game.player.get_rid()])
 	check("camera clear of geometry in the Ancient Way", sp.intersect_ray(rq).is_empty(), str(game.camera.global_position))
-	check("far door to Vareth present", it("route:vareth_far") != null)
+	check("far door to Vareth opens", GameState.has_flag("door.vareth_far.open"))
 	check("main quest complete", Quests.status("main.unfinished_vigil") == "complete", Quests.status("main.unfinished_vigil"))
 	check("region complete flag", GameState.has_flag("region.sanctuary.complete"))
 	# --- Future routes stay sealed --------------------------------------------------------------------

@@ -126,7 +126,6 @@ class HudBar extends Control:
 
 const RENDER_SIZE := Vector2i(960, 540)
 const SANCTUARY_ENVIRONMENT_SCRIPT := preload("res://scripts/world/sanctuary_environment.gd")
-const GLYPH_ASPECT := 0.667
 const PLAYER_SPEED := 6.0
 const ENEMY_MAX_HEALTH := 150.0
 
@@ -247,8 +246,6 @@ var cam_orbiting := false
 const MOUSE_SENSITIVITY := 0.0032
 var camera_dragging := false
 var camera_focus_offset := Vector3.ZERO
-var ascii_material: ShaderMaterial
-var ascii_preset_index := 0
 var kael_light: OmniLight3D
 
 var player_health := 100.0
@@ -349,82 +346,39 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--selftest":
 			_run_selftest()
-		if arg.begins_with("--preset="):
-			apply_ascii_preset(int(arg.get_slice("=", 1)), false)
 	_show_message("WASD MOVE | MOUSE LOOK/AIM | LMB SLASH x3 COMBO | HOLD LMB WHIRLWIND | SHIFT+LMB BLINK | RMB ARCANE | E STORM | Q BOOMERANG | R WAVE | X GRAVITY | Z VOID | SPACE DODGE | WHEEL ZOOM")
 	set_process(true)
 	set_physics_process(true)
 
-const ASCII_PRESETS: Array[Dictionary] = [
-	{"name": "SANCTUARY", "rows": 120, "contrast": 1.12, "brightness": 0.0, "gamma": 1.0, "color_intensity": 1.0, "cell_fill": 0.75, "edge_strength": 1.0, "effect_strength": 1.0},
-	{"name": "COARSE", "rows": 52, "contrast": 1.3, "brightness": 0.0, "gamma": 0.9, "color_intensity": 1.0, "cell_fill": 0.75, "edge_strength": 1.2, "effect_strength": 1.0},
-	{"name": "FINE", "rows": 120, "contrast": 1.1, "brightness": 0.0, "gamma": 1.0, "color_intensity": 1.0, "cell_fill": 0.75, "edge_strength": 0.8, "effect_strength": 1.0},
-	{"name": "PIXEL ONLY", "rows": 120, "contrast": 1.0, "brightness": 0.0, "gamma": 1.0, "color_intensity": 1.0, "cell_fill": 0.75, "edge_strength": 1.0, "effect_strength": 0.0},
-]
-var ascii_rows := 120
-
-func apply_ascii_preset(index: int, announce: bool = true) -> void:
-	if ascii_material == null:
-		return
-	ascii_preset_index = posmod(index, ASCII_PRESETS.size())
-	var preset: Dictionary = ASCII_PRESETS[ascii_preset_index]
-	ascii_rows = int(preset["rows"])
-	for key in ["contrast", "brightness", "gamma", "color_intensity", "cell_fill", "edge_strength", "effect_strength"]:
-		ascii_material.set_shader_parameter(key, preset[key])
-	_update_ascii_grid()
-	if announce:
-		_show_message("ASCII PRESET: " + String(preset["name"]) + "   (F1 to cycle)")
-
-func _update_ascii_grid() -> void:
-	# Glyph cells are a whole number of screen pixels so strokes never beat against the pixel grid.
-	if ascii_material == null:
-		return
-	var display_size := get_viewport().get_visible_rect().size
-	# Render at a fixed height but the window's aspect ratio, so nothing is stretched.
-	var aspect := display_size.x / maxf(display_size.y, 1.0)
-	var render_width := int(roundf(float(RENDER_SIZE.y) * aspect / 2.0)) * 2
-	render_viewport.size = Vector2i(clampi(render_width, 640, 2400), RENDER_SIZE.y)
-	var cell_h := maxf(6.0, roundf(display_size.y / float(ascii_rows)))
-	var cell_w := maxf(4.0, roundf(cell_h * GLYPH_ASPECT))
-	ascii_material.set_shader_parameter("display_size", display_size)
-	ascii_material.set_shader_parameter("cell_px", Vector2(cell_w, cell_h))
-
+## The world renders into a full-resolution SubViewport shown full screen (the HUD and menus are
+## Controls above it). render_viewport keeps its name: aiming, projection and tools read its size.
 func _build_render_pipeline() -> void:
 	render_viewport = SubViewport.new()
-	render_viewport.name = "LowResolution3D"
+	render_viewport.name = "World3D"
 	render_viewport.process_mode = Node.PROCESS_MODE_PAUSABLE
 	render_viewport.size = RENDER_SIZE
 	render_viewport.own_world_3d = true
 	render_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	render_viewport.msaa_3d = Viewport.MSAA_DISABLED
-	render_viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	render_viewport.msaa_3d = Viewport.MSAA_4X
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		render_viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 	add_child(render_viewport)
 
 	var display := TextureRect.new()
-	display.name = "FullScreenGlyphDisplay"
+	display.name = "WorldDisplay"
 	display.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	display.texture = render_viewport.get_texture()
 	display.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	display.stretch_mode = TextureRect.STRETCH_SCALE
 	display.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	display.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var ascii_shader := load("res://assets/shaders/full_ascii.gdshader") as Shader
-	var glyph_texture := load("res://assets/ui/ascii_glyph_atlas.png") as Texture2D
-	var shader_material := ShaderMaterial.new()
-	shader_material.shader = ascii_shader
-	shader_material.set_shader_parameter("source_texture", render_viewport.get_texture())
-	shader_material.set_shader_parameter("glyph_atlas", glyph_texture)
-	shader_material.set_shader_parameter("atlas_grid", Vector2(16.0, 5.0))
-	shader_material.set_shader_parameter("glyph_count", 70.0)
-	shader_material.set_shader_parameter("glyph_texels", Vector2(8.0, 12.0))
-	shader_material.set_shader_parameter("scroll_text_strength", 0.045)
-	display.material = shader_material
-	ascii_material = shader_material
 	add_child(display)
-	apply_ascii_preset(2, false)
-	get_viewport().size_changed.connect(_update_ascii_grid)
-	_update_ascii_grid()
+	get_viewport().size_changed.connect(_resize_render)
+	_resize_render()
+
+func _resize_render() -> void:
+	var ds := get_viewport().get_visible_rect().size
+	render_viewport.size = Vector2i(maxi(int(ds.x), 320), maxi(int(ds.y), 180))
 
 func _build_world() -> void:
 	world_root = Node3D.new()
@@ -1786,9 +1740,9 @@ func _input(event: InputEvent) -> void:
 			KEY_Z:
 				_cast_void_orb()
 			KEY_F2:
-				_gain_xp(_xp_needed() - xp)
-			KEY_F1:
-				apply_ascii_preset(ascii_preset_index + 1)
+				# Developer shortcut only: needs --debug-keys on the command line.
+				if "--debug-keys" in OS.get_cmdline_user_args():
+					_gain_xp(_xp_needed() - xp)
 
 func _move_player(delta: float) -> void:
 	if player_dead:
@@ -1964,7 +1918,7 @@ func _skill_ready(skill: String) -> bool:
 	if player_dead:
 		return false
 	if not _skill_unlocked(skill):
-		_show_message(str(SKILL_NAME[skill]) + " unlocks at level " + str(SKILL_UNLOCK_LEVEL[skill]) + "  (F2 = debug level up)")
+		_show_message(str(SKILL_NAME[skill]) + " unlocks at level " + str(SKILL_UNLOCK_LEVEL[skill]))
 		return false
 	var left := float(cd.get(skill, 0.0))
 	if left > 0.0:

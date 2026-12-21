@@ -1,0 +1,483 @@
+{
+  "_about": "Curated Quixel Megascans shortlist for Eldoria. Source: fab.com search/listing data read 2026-12-19 (seller 'Quixel Megascans', all priced Free with Personal and Professional licences). Only listings that ship FBX/glTF or a texture set are listed; Unreal-only listings (.uasset, e.g. Megaplants trees such as European Beech) are excluded. 'status' is 'candidate' until a file is downloaded, processed and checked in Godot. Raw downloads go to megascans_inbox/ (outside git); processed GLBs go to assets/megascans/<category>/ and are git-ignored because the Fab Standard License forbids standalone redistribution.",
+  "categories": [
+    "rocks",
+    "cliffs",
+    "architecture",
+    "vegetation",
+    "surfaces",
+    "ruins",
+    "props",
+    "details"
+  ],
+  "budgets": {
+    "hero_texture": 2048,
+    "prop_texture": 1024,
+    "detail_texture": 512,
+    "lod0_tris_hero": 60000,
+    "lod0_tris_prop": 15000,
+    "lod0_tris_scatter": 3000,
+    "note": "Fab quality tiers are chosen at download; take the medium tier glTF and resize in tools/blender/megascans_prepare.py. Never ship 8K."
+  },
+  "regions": {
+    "vareth": {
+      "brief": "Forest-swallowed civic stone. Organic over geometric. Deep green, moss, wet umber, copper patina, green-black slate. Trunks as dark vertical bars, canopy shafts, ravine mist.",
+      "test_set": true,
+      "assets": [
+        {
+          "id": "ancient_temple_jungle_roots",
+          "title": "Ancient Temple Jungle Roots",
+          "uid": "d30849f6-13cd-4e6f-9664-d7db13b5555f",
+          "category": "vegetation",
+          "use": "roots pouring over civic masonry (Ta Prohm language)",
+          "size_m": [
+            1.31,
+            2.33,
+            0.39
+          ],
+          "texel": 5575,
+          "formats": "fbx/gltf",
+          "status": "processed (gltf_mid/2k downloaded 2026-12-19; probe OK)"
+        },
+        {
+          "id": "large_fallen_tree",
+          "title": "Large Fallen Tree",
+          "uid": "a7e3d289-51f9-4490-92ed-3fbb63130eb2",
+          "category": "vegetation",
+          "use": "root bridges, ravine crossings, blocked routes",
+          "size_m": [
+            3.2,
+            6.83,
+            1.01
+          ],
+          "texel": 5447,
+          "formats": "fbx/gltf",
+          "status": "processed (gltf_mid/2k downloaded 2026-12-19; probe OK)"
+        },
+        {
+          "id": "beech_tree_trunk",
+          "title": "Beech Tree Trunk",
+          "uid": "2b4cc2d5-f237-4e36-856f-509f6dfd8af1",
+          "category": "vegetation",
+          "use": "trunk base; stacked/scaled for the dark vertical bars",
+          "size_m": [
+            1.57,
+            1.36,
+            2.86
+          ],
+          "texel": 6286,
+          "formats": "fbx/gltf",
+          "status": "processed (gltf_mid/2k downloaded 2026-12-19; probe OK)"
+        },
+        {
+          "id": "mossy_chapel_arch",
+          "title": "Mossy Chapel Arch",
+          "uid": "e2121bed-ebf4-4eea-a278-bbc54be8155e",
+          "category": "ruins",
+          "use": "civic hall fragment; scaled x3-4 for monumental gates",
+          "size_m": [
+            0.83,
+            2.49,
+            2.56
+          ],
+          "texel": 5783,
+          "formats": "fbx/gltf (ZBrush source 726 MB: do not download)",
+          "status": "processed (gltf_mid/2k downloaded 2026-12-19; probe OK)"
+        },
+        {
+          "id": "mossy_rock_formation",
+          "title": "Mossy Rock Formation",
+          "uid": "3acf7891-dfe0-45da-b210-813fdc3d1f77",
+          "category": "rocks",
+          "use": "ravine walls, scaled x4-8 as outcrops",
+          "size_m": [
+            1.63,
+            3.28,
+            1.41
+          ],
+          "texel": 5534,
+          "formats": "fbx/gltf",
+          "status": "processed (gltf_mid/2k downloaded 2026-12-19; probe OK)"
+        },
+        {
+          "id": "lady_fern",
+          "title": "Lady Fern",
+          "uid": "3eead001-af7f-4b65-afcc-89c368f089bc",
+          "category": "vegetation",
+          "use": "fern floor scatter (MultiMesh)",
+          "formats": "fbx/gltf, opacity + translucency maps",
+          "status": "processed (gltf_mid/2k downloaded 2026-12-19; probe OK)"
+        },
+        {
+          "id": "mossy_forest_floor",
+          "title": "Mossy Forest Floor",
+          "uid": "31b154e8-dea5-49c8-9b29-6362fe1a4a8d",
+          "category": "surfaces",
+          "use": "ground material",
+          "texel": 8192,
+          "formats": "texture-set/gltf",
+          "status": "processed (gltf_mid/2k downloaded 2026-12-19; probe OK)"
+        },
+        {
+          "id": "black_slate",
+          "title": "Black Slate",
+          "uid": "8163877f-d248-42f5-a7ff-dba78d1d9c8f",
+          "category": "surfaces",
+          "use": "green-black slate for civic cores (tiling trim on kit geometry)",
+          "texel": 8192,
+          "formats": "texture-set/gltf",
+          "status": "processed (gltf_mid/2k downloaded 2026-12-19; probe OK)"
+        },
+        {
+          "id": "oxidized_copper_sheet",
+          "title": "Oxidized Copper Sheet",
+          "uid": "64bc6f0d-cdd7-4579-aef2-a4b4a6f08146",
+          "category": "surfaces",
+          "use": "copper patina for sluices, warden bronze, roof flashing",
+          "texel": 8192,
+          "formats": "texture-set/gltf",
+          "status": "processed (gltf_mid/2k downloaded 2026-12-19; probe OK)"
+        },
+        {
+          "id": "medieval_church_ruin_pillar_01",
+          "title": "Historic Medieval Church Ruin Pillar Stone Modular 01",
+          "uid": "1d776d91-f246-4f88-ba00-38665fe48cc2",
+          "category": "architecture",
+          "use": "civic colonnade fragments lifted by roots",
+          "formats": "fbx/gltf",
+          "status": "processed (gltf_mid/2k downloaded 2026-12-19; probe OK)"
+        },
+        {
+          "id": "medieval_church_ruin_stairs_01",
+          "title": "Historic Medieval Church Ruin Stairs Stone S 01",
+          "uid": "a864b734-39d4-450e-8d26-464427b20eb0",
+          "category": "architecture",
+          "use": "wet stone stairs into root-hollow undercrofts",
+          "formats": "fbx/gltf",
+          "status": "processed (gltf_mid/2k downloaded 2026-12-19; probe OK)"
+        },
+        {
+          "id": "mossy_stump",
+          "title": "Mossy Stump",
+          "uid": "d6c068bb-fceb-46b2-9841-008b9b999c58",
+          "category": "details",
+          "use": "ring of stumps from the deliberate old clearing",
+          "formats": "fbx/gltf",
+          "status": "processed (gltf_mid/2k downloaded 2026-12-19; probe OK)"
+        }
+      ],
+      "later": [
+        "English Ivy 3b14e8ce-d4fe-4efa-af61-16335108b36f",
+        "Forest American Tree Root Mixed Medium 03 4fecf201-9af1-4710-ac93-23783f923563",
+        "Nordic Forest Ledge Root Large 65aeab37-9ed4-43d4-9665-471c5d6be77a",
+        "Mossy Stone Wall 2c7de1fc-7fe6-4598-90b4-eddf38c0507f",
+        "Ancient Temple Stairs 3b79f3b7-a1f3-4dfa-b340-d09d75dd4651",
+        "Bolete Mushrooms 83c5683b-19c3-483f-bf9e-1e2c35de1ba8",
+        "Soil With Leaf Litter 0423d1d6-f3ec-4da4-962c-c22416a7edb6",
+        "River Bank Rocks 16ae60c9-73e2-4e2d-910a-eb4b5a39275c"
+      ]
+    },
+    "sanctuary": {
+      "brief": "Pale granite, scree, wind-pruned pines, severe Order bastions. Megascans for terrain and scree only; the Order architecture stays our own kit.",
+      "assets": [
+        {
+          "title": "Granite Cliff",
+          "uid": "9253e224-5522-4052-82e2-2447e62ff80f",
+          "category": "cliffs",
+          "status": "requested: user downloading to megascans_inbox"
+        },
+        {
+          "title": "Massive Nordic Coastal Cliff",
+          "uid": "fea6c4dd-7005-4ca1-89b3-6fff4e35c5e8",
+          "category": "cliffs",
+          "status": "requested: user downloading to megascans_inbox"
+        },
+        {
+          "title": "Small Granite Rock",
+          "uid": "e647e9d7-ac66-46d9-8656-5034d0918030",
+          "category": "rocks",
+          "status": "requested: user downloading to megascans_inbox"
+        },
+        {
+          "title": "Rocky Snow Pile",
+          "uid": "f9c3914d-931f-4d44-beaa-a85e2ad7437f",
+          "category": "details",
+          "status": "requested: user downloading to megascans_inbox"
+        },
+        {
+          "title": "Snow Embankment",
+          "uid": "3d107ff1-74c8-47ae-82b5-c5e9e2146beb",
+          "category": "details",
+          "status": "requested: user downloading to megascans_inbox"
+        },
+        {
+          "title": "Granite Floor Tiles",
+          "uid": "20891aba-a23c-4134-b29c-b902f7d7370b",
+          "category": "surfaces",
+          "status": "requested: user downloading to megascans_inbox"
+        },
+        {
+          "title": "Damaged Castle Wall",
+          "uid": "b3366157-9f69-44ca-a77c-7468d6a1784a",
+          "category": "ruins",
+          "status": "requested: user downloading to megascans_inbox"
+        },
+        {
+          "title": "Nordic Moss",
+          "uid": "b0c9cca4-e9aa-4a5f-8d9f-ba4b7168001a",
+          "category": "surfaces",
+          "status": "requested: user downloading to megascans_inbox"
+        },
+        {
+          "title": "Nordic Forest Cluster Rock Small",
+          "uid": "f186c225-178a-482b-a122-5508a318a4f0",
+          "category": "rocks",
+          "status": "requested: user downloading to megascans_inbox"
+        },
+        {
+          "title": "Lichen Rock",
+          "uid": "32315169-dc10-449c-b8ff-9c5c866e7d36",
+          "category": "rocks",
+          "status": "requested: user downloading to megascans_inbox"
+        },
+        {
+          "title": "Icelandic Moss Clusters",
+          "uid": "d97d55d3-4dbb-4afd-be86-b42519f8ddb0",
+          "category": "details",
+          "status": "requested: user downloading to megascans_inbox"
+        },
+        {
+          "title": "Nordic Forest Ground Patch Root",
+          "uid": "52f62a34-7159-48b8-bb26-d96b6681d67b",
+          "category": "details",
+          "status": "requested: user downloading to megascans_inbox"
+        },
+        {
+          "title": "English Ivy",
+          "uid": "3b14e8ce-d4fe-4efa-af61-16335108b36f",
+          "category": "vegetation",
+          "status": "requested: user downloading to megascans_inbox"
+        },
+        {
+          "title": "Mossy Stone Wall",
+          "uid": "2c7de1fc-7fe6-4598-90b4-eddf38c0507f",
+          "category": "ruins",
+          "status": "requested: user downloading to megascans_inbox"
+        }
+      ]
+    },
+    "aetherion": {
+      "brief": "White limestone, bronze gimbals, dark glass, wind-cut ledges.",
+      "assets": [
+        {
+          "title": "Sharp Cliff",
+          "uid": "975dd55b-a53f-4ce7-84f6-94a096250631",
+          "category": "cliffs"
+        },
+        {
+          "title": "Limestone Slab",
+          "uid": "e02988c0-9120-43d1-a1be-4eb1b83e5b84",
+          "category": "rocks"
+        },
+        {
+          "title": "Limestone Rubble",
+          "uid": "6a6bfa70-8307-4b76-b55f-7fad9cbfcdea",
+          "category": "details"
+        },
+        {
+          "title": "Roman Limestone Wall",
+          "uid": "d8e4cf18-01f7-4e5c-bc6a-be51f317905c",
+          "category": "surfaces"
+        },
+        {
+          "title": "Travertine Marble",
+          "uid": "3960dde2-40d3-467d-b972-409d044d10a5",
+          "category": "surfaces"
+        },
+        {
+          "title": "White Stone Wall",
+          "uid": "80f6282b-adbd-4c36-9f30-ace037568819",
+          "category": "surfaces"
+        },
+        {
+          "title": "Decorative Statue Pillar",
+          "uid": "9e0ebe88-cb6f-4838-87ff-335394443389",
+          "category": "architecture"
+        }
+      ]
+    },
+    "ashen_reach": {
+      "brief": "Basalt benches, obsidian, cinder, cooled lava delta, ash basin.",
+      "assets": [
+        {
+          "title": "Volcanic Dolerite Cliff",
+          "uid": "daf7295f-7751-4c91-9241-3e139e54d39e",
+          "category": "cliffs"
+        },
+        {
+          "title": "Huge Icelandic Lava Cliff",
+          "uid": "dd3a3428-2a8e-4a1b-8019-ee64770e3050",
+          "category": "cliffs"
+        },
+        {
+          "title": "Icelandic Lava Spire",
+          "uid": "6cf15331-c2ab-4e1f-8c98-0a3285d9d5b7",
+          "category": "rocks"
+        },
+        {
+          "title": "Icelandic Lava Outcrop",
+          "uid": "750b0be4-f026-480a-b88f-60d1bf15aee6",
+          "category": "rocks"
+        },
+        {
+          "title": "Volcanic Rocky Ground",
+          "uid": "de16373d-48f1-4ec6-8a66-b2f22d01ffaa",
+          "category": "details"
+        },
+        {
+          "title": "Icelandic Lava Sand",
+          "uid": "0acd97c5-5c73-4b25-be08-8a466abc21b6",
+          "category": "surfaces"
+        },
+        {
+          "title": "Volcanic Stone Wall",
+          "uid": "2cea7724-9b35-4bf7-9726-46375e62e5fd",
+          "category": "surfaces"
+        },
+        {
+          "title": "Coal Ash",
+          "uid": "83550d6e-50a8-4493-ba20-09dbaa30ac4d",
+          "category": "surfaces"
+        },
+        {
+          "title": "Burnt Forest Floor",
+          "uid": "eeac3ab1-5510-4051-b94a-16bb6660dfc6",
+          "category": "surfaces"
+        }
+      ]
+    },
+    "drowned_kingdom": {
+      "brief": "Subsided estuary, eroded civic stone, shell beds, kelp, silt.",
+      "assets": [
+        {
+          "title": "Nordic Beach Rock Formation",
+          "uid": "6a4ee255-9aa7-467e-a93c-a99b06d45409",
+          "category": "rocks"
+        },
+        {
+          "title": "Beach Rock Shelf",
+          "uid": "a72d8316-48d3-4ee5-b87e-51a2e5b63b2e",
+          "category": "rocks"
+        },
+        {
+          "title": "Huge Nordic Coastal Cliff",
+          "uid": "b8f36286-30a9-4ed9-a770-bf27023505c1",
+          "category": "cliffs"
+        },
+        {
+          "title": "Wet Stone Ground",
+          "uid": "21d6de73-4840-450d-b500-1df51d3b6623",
+          "category": "surfaces"
+        },
+        {
+          "title": "Broken Shells Ground",
+          "uid": "e198d66e-b58e-4dfa-bb90-e3bf1ccadb0f",
+          "category": "surfaces"
+        },
+        {
+          "title": "Seaweed (texture set, alpha card)",
+          "uid": "a1339b7c-b927-4306-9bc0-5a988a501766",
+          "category": "details"
+        },
+        {
+          "title": "Coast Japanese Shell Sea Mixed Small",
+          "uid": "bf79ccdd-f639-4d46-b563-23b701c15a99",
+          "category": "details"
+        }
+      ]
+    },
+    "frostbound_expanse": {
+      "brief": "Glacial bowl, blue ice, wind-carved snow over dark bedrock; dark route stones.",
+      "assets": [
+        {
+          "title": "Large Ice Cliff",
+          "uid": "57a50abd-8f5d-4110-b060-f8685a64a0d0",
+          "category": "cliffs"
+        },
+        {
+          "title": "Ice Cliff",
+          "uid": "82a92999-bb1e-4ad0-bfde-fbed9aa1535c",
+          "category": "cliffs"
+        },
+        {
+          "title": "Snow Hill",
+          "uid": "61882812-0d2e-4b2a-a43b-9f2d019973a1",
+          "category": "details"
+        },
+        {
+          "title": "Snow Pile",
+          "uid": "8e55612b-1f02-4262-aad4-f1a00dfa7c62",
+          "category": "details"
+        },
+        {
+          "title": "Icelandic Glacier",
+          "uid": "fa7a9777-4ff2-46a2-84dc-635c9f6615e0",
+          "category": "surfaces"
+        },
+        {
+          "title": "Tundra Icelandic Rock Cluster Volcanic Large 03",
+          "uid": "b60979ad-2f59-4f87-879f-0b405469e9f4",
+          "category": "rocks"
+        }
+      ]
+    },
+    "hollow_depths": {
+      "brief": "Karst, mineral columns, black glass, fungal shelves, mines.",
+      "assets": [
+        {
+          "title": "Cave African Column Plain Stone Large",
+          "uid": "626324e2-82eb-4d0e-bb2b-a7f90952fc31",
+          "category": "rocks"
+        },
+        {
+          "title": "Cave African Rock Eroded Stone Medium 04",
+          "uid": "2c499456-df8d-4caa-9e08-101f19d9403d",
+          "category": "rocks"
+        },
+        {
+          "title": "Cave Rock",
+          "uid": "e24f6893-548a-45d0-8277-2fa16d67f25d",
+          "category": "surfaces"
+        },
+        {
+          "title": "Mine Rock Wall",
+          "uid": "a34f85b0-8d27-4027-a4a3-e4893775a4c0",
+          "category": "surfaces"
+        },
+        {
+          "title": "Modular Mine Tunnel",
+          "uid": "58c764f6-6002-442d-a5ae-1dfdc4f857cc",
+          "category": "architecture"
+        },
+        {
+          "title": "Mine Cart",
+          "uid": "67026011-cc6a-4b2e-a669-2745e6d8c9ca",
+          "category": "props"
+        },
+        {
+          "title": "Historic Gemstone Mineral Amethyst Stone Hard",
+          "uid": "86af11fc-7b49-4d0e-b278-b66bd1b3f0b8",
+          "category": "details"
+        },
+        {
+          "title": "Historic Gemstone Mineral Quartz Stone Hard 01",
+          "uid": "f2bc753a-b645-47e7-9a23-2a6dd11a6aaf",
+          "category": "details"
+        }
+      ],
+      "excluded": [
+        "Old Mine dc4dc139-f3a3-4375-875f-d1831506953e: Unreal project sample, not a standalone FBX/glTF asset"
+      ]
+    }
+  }
+}

@@ -22,6 +22,7 @@ const SHRINE_FLOOR := 2.0
 const RegionScript := preload("res://scripts/world/sanctuary/sanctuary_region.gd")
 const KitScript := preload("res://scripts/world/sanctuary/kit.gd")
 const Monuments := preload("res://scripts/world/sanctuary/monuments.gd")
+const RegionDress := preload("res://scripts/world/sanctuary/region_dress.gd")
 ## Court of the Seven Blades: ring centre, ring radius and the crypt vault beneath it.
 const COURT_C := Vector3(-51.0, 0.0, 32.0)
 const COURT_R := 9.5
@@ -34,6 +35,7 @@ var g
 
 var statues: Array = []          # Node3D roots
 var statue_blades: Array = []    # MeshInstance3D
+var statue_rings: Array = []     # bronze turntable mechanisms (kit 3), runes lit when the founder is right
 var seventh_hilt: Node3D
 var seventh_sword: Node3D
 var waystones: Array = []        # {"node": Node3D, "dir": int, "start": int, "eye": MeshInstance3D}
@@ -46,7 +48,7 @@ func build() -> void:
 	r.add_zone("The Vault of the Seven", Vector3(-58, CRYPT_Y - 2, 26), Vector3(-44, CRYPT_Y + 6, 38))
 	r.add_zone("The Whispering Woods", Vector3(-100, -10, -60), Vector3(-60, 40, 12))
 	r.add_zone("The Woodland Shrine", Vector3(-95, -5, -46), Vector3(-76, 30, -32))
-	r.add_zone("The Root-Cut Gorge", Vector3(-125, -5, -22), Vector3(-100, 60, 6))
+	r.add_zone("The Root-Cut Gorge", Vector3(-125, -5, -22), Vector3(-100, 60, 6), "zone.root_gorge.visited")
 	_build_bastion()
 	_build_shrine()
 	_build_west_gate()
@@ -54,6 +56,8 @@ func build() -> void:
 	refresh()
 
 # ================================================================================ BASTION =====
+	_region_woods()
+
 func _build_bastion() -> void:
 	var granite: Material = k.m("granite")
 	# Foundation platform: the bastion stands on a levelled stone footing above the marsh.
@@ -66,6 +70,7 @@ func _build_bastion() -> void:
 	# Curtain walls (x -66..-38, z 18..46) with gates east (z 32) and north (x -52).
 	var y := FLOOR_Y
 	var h := 7.0
+	var walls_from := get_child_count()
 	k.wall_at(self, Vector3(-66, 0, 18), Vector3(-54.5, 0, 18), y, h, 1.5, granite)
 	k.wall_at(self, Vector3(-49.5, 0, 18), Vector3(-38, 0, 18), y, h, 1.5, granite)
 	k.wall_at(self, Vector3(-66, 0, 46), Vector3(-38, 0, 46), y, h, 1.5, granite)
@@ -74,6 +79,16 @@ func _build_bastion() -> void:
 	k.wall_at(self, Vector3(-38, 0, 29), Vector3(-38, 0, 46), y, h, 1.5, granite)
 	k.arch(self, Vector3(-38.0, y, 26.0), 90.0, 6.0, 5.5, 1.8, k.m("granite_pale"), 1.2)
 	k.arch(self, Vector3(-52.0, y, 18.0), 0.0, 5.0, 4.5, 1.8, k.m("granite_pale"), 1.0)
+	if RegionDress.on():
+		# Region pass: curtain modules and Order arches over the primitive walls (colliders kept).
+		RegionDress.hide_new(self, walls_from)
+		var bc := Vector3(-52.0, 0.0, 32.0)
+		for run in [[Vector3(-66, 0, 18), Vector3(-54.5, 0, 18)], [Vector3(-49.5, 0, 18), Vector3(-38, 0, 18)], [Vector3(-66, 0, 46), Vector3(-38, 0, 46)],
+				[Vector3(-66, 0, 18), Vector3(-66, 0, 46)], [Vector3(-38, 0, 18), Vector3(-38, 0, 23)], [Vector3(-38, 0, 29), Vector3(-38, 0, 46)]]:
+			var mid: Vector3 = (Vector3(run[0]) + Vector3(run[1])) * 0.5
+			RegionDress.curtain_run(self, run[0], run[1], h, mid - bc, func(_x, _z): return y + 0.3, int(mid.x * 7.0 + mid.z), false)
+		Monuments.place(self, "arch", Vector3(-38.0, y, 26.0), 90.0, 1.02)
+		Monuments.place(self, "arch", Vector3(-52.0, y, 18.0), 0.0, 0.85)
 	k.inscription(self, Vector3(-36.75, y + 6.4, 26.0), 90.0, "THE WESTERN BASTION", Vector2(6.0, 0.8), 64)
 	# Crenellations along the top.
 	for i in range(14):
@@ -83,7 +98,10 @@ func _build_bastion() -> void:
 				k.box(self, Vector3(1.0, 0.9, 1.5), Vector3(p.x, y + h + 0.45, p.z), granite, false)
 	# Corner watch platforms (SW tower with ladder; NE wall stair).
 	var tw := Vector3(-63.5, y, 43.5)
-	k.box(self, Vector3(5.0, 10.0, 5.0), tw + Vector3(0.0, 5.0, 0.0), k.m("granite_dark"))
+	var twb := k.box(self, Vector3(5.0, 10.0, 5.0), tw + Vector3(0.0, 5.0, 0.0), k.m("granite_dark"))
+	if Monuments.SR("sr_tower_5x10f"):
+		twb.visible = false
+		Monuments.place(self, "sr_tower_5x10f", tw, 0.0, 1.0)
 	k.box(self, Vector3(6.0, 0.5, 6.0), tw + Vector3(0.0, 10.25, 0.0), k.m("granite_pale"))
 	for sx in [-1.0, 1.0]:
 		k.box(self, Vector3(1.0, 1.0, 6.0), tw + Vector3(sx * 2.6, 11.0, 0.0), granite, true)
@@ -160,6 +178,7 @@ func _build_keep() -> void:
 	# Seven founders. Slot angles step 45 degrees; the slot beside the east gate stays empty.
 	statues.clear()
 	statue_blades.clear()
+	statue_rings.clear()
 	for i in range(FOUNDERS.size()):
 		var f: Dictionary = FOUNDERS[i]
 		var a := deg_to_rad(22.5 + i * 45.0)
@@ -176,6 +195,7 @@ func _build_keep() -> void:
 		var model := Monuments.place(root, kind, Vector3.ZERO, 0.0)
 		var blade: MeshInstance3D = null
 		if model != null:
+			Monuments.set_sword(model, i)   # each founder's own sword (the Seventh's is broken)
 			blade = Monuments.blade_of(model)
 			if i == 6:
 				var hilts := model.find_children("Hilt*", "MeshInstance3D", true, false)
@@ -188,6 +208,9 @@ func _build_keep() -> void:
 				seventh_sword = blade.get_parent() as Node3D
 		statues.append(root)
 		statue_blades.append(blade)
+		# The founder stands on a bronze toothed turntable that turns with it around the fixed pedestal.
+		var ring := Monuments.place(root, "mech_ring", Vector3(0.0, -(root.position.y - FLOOR_Y) + 0.02, 0.0), 0.0, 1.0)
+		statue_rings.append(ring)
 		# The founder's name cut into a pale stone tablet set into the pedestal's inner face (it
 		# used to be a dark panel with bright unshaded text that floated in front of the shaft and
 		# read as a UI label). Dark letters on pale stone read as carving in the ASCII pass.
@@ -202,11 +225,16 @@ func _build_keep() -> void:
 			"blocked": "The kneeling founder's hands are empty. Somewhere a seventh sword was laid to rest."})
 	# The vault: a great bronze door set in the west curtain, under a pointed arch.
 	var vd := Vector3(-65.0, y, 32.0)
-	var vault_arch := Monuments.place(self, "arch", vd + Vector3(0.4, 0.0, 0.0), 90.0, 0.85)
+	# A recessed Order portal frames the vault door: three stepped orders, founders in the niches.
+	var vault_arch := Monuments.place(self, "portal", vd + Vector3(0.45, 0.0, 0.0), -90.0, 0.75)
+	if vault_arch == null:
+		vault_arch = Monuments.place(self, "arch", vd + Vector3(0.4, 0.0, 0.0), 90.0, 0.85)
 	if vault_arch == null:
 		k.box(self, Vector3(1.0, 4.0, 3.4), vd + Vector3(0.0, 6.0, 0.0), k.m("granite"))
+	for side in [-1.0, 1.0]:
+		k.light(self, vd + Vector3(2.6, 3.2, side * 4.2), Color("#3ad8c8"), 0.6, 5.0)
 	r.door(self, "bastion_vault", vd, 90.0, Vector3(4.2, 5.0, 0.6), k.m("bronze"), k.m("iron"), "sink")
-	k.inscription(self, vd + Vector3(1.2, 7.4, 0.0), 90.0, "THE VAULT OF THE SEVEN", Vector2(5.0, 0.7), 64)
+	k.inscription(self, vd + Vector3(1.75 if vault_arch != null else 1.2, 8.9 if vault_arch != null else 7.4, 0.0), 90.0, "THE VAULT OF THE SEVEN", Vector2(5.0, 0.7), 64, Color("#2c261e"), k.m("granite_pale"), 0.3)
 	r.interact(self, vd + Vector3(1.6, 0.0, 0.0), "Descend", "into the vault", func(gm): _enter_crypt(), {"id": "bastion:vault_enter", "radius": 2.4,
 		"condition": func() -> bool: return r.door_open("bastion_vault"),
 		"blocked": "The bronze door will not move. Seven blades must point to seven roads."})
@@ -290,11 +318,20 @@ func _update_blade(i: int) -> void:
 	var b: MeshInstance3D = statue_blades[i]
 	if b != null:
 		b.material_override = k.m("glow_gold") if ok else null
+	if i < statue_rings.size():
+		Monuments.set_runes(statue_rings[i], ok)
 
 func _check_seven() -> void:
 	if GameState.has_flag("puzzle.seven_blades.solved"):
 		return
 	if not GameState.has_flag("seven_blades.sword_placed"):
+		# Six founders right and the seventh empty-handed: say so, without naming where it lies.
+		var six := true
+		for i in range(6):
+			six = six and _statue_dir(i) == int(FOUNDERS[i]["dir"])
+		if six and not GameState.has_flag("seven_blades.six_hint"):
+			GameState.set_flag("seven_blades.six_hint")
+			g.show_toast("Six blades point true. The door stays shut: the kneeling founder's hands are still empty.", Color("#ffd27a"), 7.0)
 		return
 	for i in range(FOUNDERS.size()):
 		if _statue_dir(i) != int(FOUNDERS[i]["dir"]):
@@ -337,7 +374,7 @@ func _build_shrine() -> void:
 	shrine_lid.position = alt + Vector3(0.0, 1.1, 0.0)
 	add_child(shrine_lid)
 	k.box(shrine_lid, Vector3(2.4, 0.3, 1.6), Vector3.ZERO, k.m("granite"), true)
-	k.light(self, alt + Vector3(0.0, 3.0, 0.0), Color("#a8ffd8"), 0.6, 7.0)
+	k.light(self, alt + Vector3(0.0, 3.0, 0.0), Color("#5ae890"), 1.1, 9.0)   # emerald shrine light
 	r.record(self, alt + Vector3(0.0, 0.0, -2.2), "woods_shrine_plaque", "plaque", 0.0)
 	r.interact(self, alt + Vector3(1.6, 0.0, 0.0), "Take", "the Seventh Blade", func(gm):
 		r.give("sword.seventh")
@@ -352,11 +389,18 @@ func _build_shrine() -> void:
 		var holder := Node3D.new()
 		holder.position = sp
 		add_child(holder)
-		k.box(holder, Vector3(1.1, 2.4, 0.8), Vector3(0.0, 1.2, 0.0), k.m("granite_pale"))
+		var body: Node3D = null
+		if Monuments.SR("sr_watcher"):
+			body = Monuments.place(holder, "sr_watcher", Vector3.ZERO, 0.0, 1.0)
+			k.collider(holder, Vector3(1.1, 2.6, 0.8), Vector3(0.0, 1.3, 0.0))
+		else:
+			body = Monuments.place(holder, "watcher", Vector3.ZERO, 0.0, 1.0)
+		if body == null:
+			k.box(holder, Vector3(1.1, 2.4, 0.8), Vector3(0.0, 1.2, 0.0), k.m("granite_pale"))
 		var eye := k.box(holder, Vector3(0.4, 0.4, 0.06), Vector3(0.0, 1.8, -0.43), k.m("glow_cold"), false, Vector3(0.0, 0.0, 45.0))
 		var start: int = stones[i][2]
 		holder.rotation_degrees.y = _yaw_for(int(GameState.get_flag("woods.stone." + str(i), start)))
-		waystones.append({"node": holder, "dir": stones[i][1], "start": start, "eye": eye})
+		waystones.append({"node": holder, "dir": stones[i][1], "start": start, "eye": eye, "body": body})
 		var idx := i
 		r.interact(self, sp + (alt - sp).normalized() * -1.3, "Turn", "the watcher stone", func(gm): _turn_stone(idx), {"id": "woods:stone" + str(i), "radius": 1.8, "height": 2.8,
 			"condition": func() -> bool: return GameState.has_flag("path.woods_roots.cut") and not GameState.has_flag("puzzle.woods_stones.solved"),
@@ -382,6 +426,7 @@ func _turn_stone(i: int) -> void:
 	for j in range(waystones.size()):
 		var ok := _stone_dir(j) == int(waystones[j]["dir"])
 		(waystones[j]["eye"] as MeshInstance3D).material_override = k.m("glow_gold") if ok else k.m("glow_cold")
+		Monuments.set_runes(waystones[j].get("body"), ok, Color("#5ae890"))
 		all_ok = all_ok and ok
 	if all_ok:
 		GameState.set_flag("puzzle.woods_stones.solved")
@@ -398,8 +443,12 @@ func _build_west_gate() -> void:
 	for side in [-1.0, 1.0]:
 		var tp := Vector3(gx, 0.0, gz + side * 6.0)
 		var ty := minf(k.gy(tp.x, tp.z), floor_y) - 1.0
-		k.box(self, Vector3(4.0, 14.0, 4.0), Vector3(gx, ty + 7.0, tp.z), k.m("granite"))
-		k.box(self, Vector3(4.6, 0.6, 4.6), Vector3(gx, ty + 14.3, tp.z), k.m("granite_pale"), false)
+		var gb := k.box(self, Vector3(4.0, 14.0, 4.0), Vector3(gx, ty + 7.0, tp.z), k.m("granite"))
+		var gc := k.box(self, Vector3(4.6, 0.6, 4.6), Vector3(gx, ty + 14.3, tp.z), k.m("granite_pale"), false)
+		if Monuments.SR("sr_tower_4x14c"):
+			gb.visible = false
+			gc.visible = false
+			Monuments.place(self, "sr_tower_4x14c", Vector3(gx, ty, tp.z), -90.0, 1.0)
 	k.box(self, Vector3(3.0, 3.0, 8.2), p + Vector3(0.0, 8.5, 0.0), k.m("granite"))
 	k.collider(self, Vector3(3.0, 30.0, 26.0), p + Vector3(0.0, 25.0, 0.0))
 	r.door(self, "west_gate", p, 90.0, Vector3(8.0, 7.0, 0.8), k.m("wood"), k.m("iron"), "lift")
@@ -428,7 +477,9 @@ func _build_gorge() -> void:
 	# Ancient Way portal in the north wall of the gorge (the stair down to the Sanctum).
 	var ap := Vector3(-112.0, k.gy(-112.0, -11.0) - 0.1, -12.6)
 	k.box(self, Vector3(6.0, 6.0, 2.0), ap + Vector3(0.0, 3.0, -1.6), k.m("granite_dark"))
-	if Monuments.place(self, "arch", ap + Vector3(0.0, 0.0, -0.5), 0.0, 0.62) == null:
+	if Monuments.SR("sr_way_portal"):
+		Monuments.place(self, "sr_way_portal", ap + Vector3(0.0, 0.0, -0.9), 180.0, 1.0)
+	elif Monuments.place(self, "arch", ap + Vector3(0.0, 0.0, -0.5), 0.0, 0.62) == null:
 		k.arch(self, ap + Vector3(0.0, 0.0, -0.4), 0.0, 3.0, 4.0, 1.2, k.m("granite_pale"), 0.9)
 	k.box(self, Vector3(3.0, 4.0, 0.2), ap + Vector3(0.0, 2.0, -0.9), k.m("black"), false)
 	r.door(self, "ancient_way_gorge", ap + Vector3(0.0, 0.0, -0.3), 0.0, Vector3(3.0, 4.0, 0.4), k.m("granite"), k.m("bronze"), "sink")
@@ -482,13 +533,25 @@ func _build_waygate() -> void:
 	var x_stair1 := WAY_X0 - 18.0
 	k.box(self, Vector3(8.4, 1.0, WAY_W), Vector3(WAY_X0 - 4.0, top - 0.5, WAY_Z), k.m("paving"))
 	k.stairs(self, Vector3(x_stair0, top, WAY_Z), Vector3(x_stair1, top - WAY_DROP, WAY_Z), WAY_W, k.m("paving"))
+	# Walking back up from Vareth: the landing slab's edge stood 7 cm proud of the stair ramp and
+	# stopped Kael. A short, slightly steeper bridge slab meets the landing edge flush.
+	var edge_x := WAY_X0 - 8.2
+	var slope := WAY_DROP / (x_stair0 - x_stair1)
+	var low_x := edge_x - 1.2
+	var low_y := top - (x_stair0 - low_x) * slope
+	var ang := atan2(top + 0.005 - low_y, edge_x - low_x)
+	var mid := Vector2((edge_x + low_x) * 0.5, (top + 0.005 + low_y) * 0.5)
+	k.collider(self, Vector3(Vector2(edge_x - low_x, top - low_y).length(), 0.2, WAY_W), Vector3(mid.x + 0.1 * sin(ang), mid.y - 0.1 * cos(ang), WAY_Z), Vector3(0.0, 0.0, rad_to_deg(ang)))
 	k.box(self, Vector3(WAY_X0 - 18.0 - WAY_X1 + 0.4, 1.0, WAY_W), Vector3((x_stair1 + WAY_X1) * 0.5, top - WAY_DROP - 0.5, WAY_Z), k.m("paving"))
 	var len := WAY_X0 - WAY_X1
 	var mid_x := (WAY_X0 + WAY_X1) * 0.5
 	for side in [-1.0, 1.0]:
 		k.box(self, Vector3(len, 12.0, 1.0), Vector3(mid_x, top - WAY_DROP + 5.0, WAY_Z + side * (WAY_W * 0.5 + 0.5)), k.m("granite"))
 	k.box(self, Vector3(len, 1.0, WAY_W + 2.0), Vector3(mid_x, top + 8.0, WAY_Z), k.m("archive_dark"))
-	k.box(self, Vector3(1.0, 12.0, WAY_W + 2.0), Vector3(WAY_X1 - 0.5, top - WAY_DROP + 5.0, WAY_Z), k.m("granite_dark"))
+	# The far end opens onto Vareth: a frame around a 4.4 m doorway instead of a solid end wall.
+	for side in [-1.0, 1.0]:
+		k.box(self, Vector3(1.0, 12.0, (WAY_W + 2.0 - 4.4) * 0.5), Vector3(WAY_X1 - 0.5, top - WAY_DROP + 5.0, WAY_Z + side * (2.2 + (WAY_W + 2.0 - 4.4) * 0.25)), k.m("granite_dark"))
+	k.box(self, Vector3(1.0, 6.0, 4.4), Vector3(WAY_X1 - 0.5, top - WAY_DROP + 9.0, WAY_Z), k.m("granite_dark"))
 	for i in range(5):
 		var ax := WAY_X0 - 3.0 - i * 6.0
 		var floor_y := top if ax > x_stair0 else (top - WAY_DROP if ax < x_stair1 else lerpf(top, top - WAY_DROP, (x_stair0 - ax) / (x_stair0 - x_stair1)))
@@ -498,14 +561,15 @@ func _build_waygate() -> void:
 				k.brazier(self, Vector3(ax - 1.4, floor_y, WAY_Z + side * 2.3), true, false, 0.7)
 	# The far door: sealed, Vareth's green light leaking round its edges.
 	var fd := Vector3(WAY_X1 + 0.1, top - WAY_DROP, WAY_Z)
-	k.box(self, Vector3(0.6, 6.0, 4.4), fd + Vector3(0.3, 3.0, 0.0), k.m("bronze"))
-	k.box(self, Vector3(0.2, 6.3, 4.8), fd + Vector3(0.05, 3.1, 0.0), k.flat(Color("#2e6a3a"), 0.9, 0.0, Color("#7fe08a"), 1.2), false)
+	# The far door sinks open once Kael has taken the Way (W1 is a walk, not a scene change).
+	r.door(self, "vareth_far", fd + Vector3(-0.3, 0.0, 0.0), 90.0, Vector3(4.4, 6.0, 0.6), k.m("bronze"), k.flat(Color("#2e6a3a"), 0.9, 0.0, Color("#7fe08a"), 1.2), "sink")
 	k.light(self, fd + Vector3(2.0, 3.0, 0.0), Color("#8fe0a0"), 1.6, 12.0)
 	k.inscription(self, fd + Vector3(0.75, 7.0, 0.0), -90.0, "VARETH", Vector2(3.0, 0.8), 90)
-	r.interact(self, fd + Vector3(1.6, 0.0, 0.0), "Listen at", "the sealed door to Vareth", func(gm):
-		gm.show_toast("Wind and leaves beyond the bronze. Vareth lies on the other side; the road beyond is not open yet.", Color("#a8e0b0"), 6.0), {
-		"id": "route:vareth_far", "radius": 2.6, "color": Color("#8fe0a0")})
 	k.light(self, Vector3(WAY_X0 - 6.0, top + 5.0, WAY_Z), Color("#ffc890"), 0.8, 12.0)
+	# Region pass 4: the tunnel is a vault of the Order: pilasters along both walls, pointed ribs.
+	if RegionDress.on():
+		RegionDress.dress_room(self, Vector3(mid_x, top - WAY_DROP, WAY_Z), Vector3(len, WAY_DROP + 7.5, WAY_W),
+			[{"side": "e", "center": 0.0, "width": 7.0}, {"side": "w", "center": 0.0, "width": 7.0}])
 	r.interact(self, wp + Vector3(2.0, 0.0, 0.0), "Walk", "the Ancient Way to Vareth", func(gm): _walk_into_way(), {
 		"id": "route:vareth", "radius": 3.0, "color": Color("#c9a0ff"),
 		"condition": func() -> bool: return r.door_open("vareth_waygate") and not GameState.has_flag("zone.vareth_gorge.reached"),
@@ -528,11 +592,17 @@ func _leave_for_vareth() -> void:
 	g.camera_yaw = PI * 0.5   # look down the Way, toward Vareth
 	g.set_checkpoint(g.player.global_position, PI * 0.5, "The Ancient Way")
 	g.show_title_card("THE LAST SANCTUARY: COMPLETE")
-	g.show_toast("The Ancient Way runs west toward Vareth. (Vareth is not built yet: this is the edge of the current build.)", Color("#c9a0ff"), 8.0)
+	g.show_toast("The Ancient Way runs west toward Vareth.", Color("#c9a0ff"), 4.0)
 	g.play_chime(0.6)
 	g.save_now("")
+	# The far door sinks and Vareth's light floods the end of the Way. --no-vareth keeps it shut.
+	if g.get("vareth") != null:
+		GameState.set_flag("door.vareth_far.open")
 
 func tick(_delta: float) -> void:
+	# Saves from before Vareth was walkable already hold the "reached" flag: open the far door for them too.
+	if GameState.has_flag("zone.vareth_gorge.reached") and not GameState.has_flag("door.vareth_far.open") and g.get("vareth") != null:
+		GameState.set_flag("door.vareth_far.open")
 	if way_block != null:
 		var open: bool = r.door_open("vareth_waygate")
 		for c in way_block.get_children():
@@ -565,3 +635,24 @@ func refresh() -> void:
 		var n: Node3D = waystones[j]["node"]
 		n.rotation_degrees.y = _yaw_for(_stone_dir(j))
 		(waystones[j]["eye"] as MeshInstance3D).material_override = k.m("glow_gold") if _stone_dir(j) == int(waystones[j]["dir"]) else k.m("glow_cold")
+		Monuments.set_runes(waystones[j].get("body"), _stone_dir(j) == int(waystones[j]["dir"]), Color("#5ae890"))
+
+## Region pass: a ruined hermit's chapel among the trees between the road and the shrine.
+func _region_woods() -> void:
+	if not Monuments.SR("sr_hermitage"):
+		return
+	var holder := Node3D.new()
+	holder.position = k.seat(Vector3(-82.0, 0.0, -17.0), -0.2)
+	holder.rotation_degrees.y = 25.0
+	add_child(holder)
+	Monuments.place(holder, "sr_hermitage", Vector3.ZERO, 0.0, 1.0)
+	k.collider(holder, Vector3(6.4, 5.0, 0.8), Vector3(0.0, 2.5, -4.0))
+	for sx in [-1.0, 1.0]:
+		k.collider(holder, Vector3(0.8, 2.6, 8.0), Vector3(sx * 3.0, 1.3, 0.0))
+	k.light(holder, Vector3(0.0, 1.6, -2.6), Color("#ffb468"), 0.7, 6.0)
+	# Region pass 4: the woods were a hamlet once. Two ruined cottages under the firs, and the
+	# Order's wayshrines along the path to the Woodland Shrine.
+	RegionDress.ruin_house(self, k, 0, k.seat(Vector3(-87.0, 0.0, -24.0), -0.25), 75.0)
+	RegionDress.ruin_house(self, k, 1, k.seat(Vector3(-90.0, 0.0, -53.0), -0.25), 60.0)
+	RegionDress.wayshrine(self, k, k.seat(Vector3(-79.0, 0.0, -29.5), -0.1), -90.0)
+	RegionDress.wayshrine(self, k, k.seat(Vector3(-86.0, 0.0, -3.0), -0.1), -120.0)

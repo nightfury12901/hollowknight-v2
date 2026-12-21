@@ -19,9 +19,23 @@ func reload() -> void:
 	quests = _load("quests.json")
 	lore = _load("lore.json")
 	dialogue = _load("dialogue.json")
+	# Further regions add their own files under data/<region>/ (merged; ids are unique per region).
+	for extra in EXTRA_DIRS:
+		for kind in ["items", "quests", "lore", "dialogue"]:
+			var path: String = extra + kind + ".json"
+			if not FileAccess.file_exists(path):
+				continue
+			var d := _load_path(path)
+			var target: Dictionary = get(kind)
+			for key in d:
+				target[key] = d[key]
+
+const EXTRA_DIRS := ["res://data/vareth/"]
 
 func _load(file_name: String) -> Dictionary:
-	var path := DATA_DIR + file_name
+	return _load_path(DATA_DIR + file_name)
+
+func _load_path(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		errors.append("missing " + path)
 		push_error("ContentDB: missing " + path)
