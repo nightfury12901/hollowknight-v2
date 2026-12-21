@@ -267,6 +267,29 @@ func _build_sword() -> void:
 	smi.position = Vector3(0, 0, -3.7) * s
 	sword.add_child(smi)
 	_box(Vector3(0.36, 0.04, 0.08) * s, Vector3(-0.22, 0, -2.95) * s, steel, Vector3(0, 30, 0))
+	_try_scanned_axe(s)
+
+## The Sylvaxe (Fab, by Wrotzal), used only once its file is in the project (licence checked
+## before it is copied in). It replaces the procedural halberd at the same reach: the model's
+## haft runs +Y, so it is turned to -Z and scaled so the head sits where the crescent was
+## (-2.6..-3.3 m), keeping every attack range unchanged. The corrupted edge strip stays.
+const SCANNED_AXE := "res://assets/weapons/sylvaxe/scene.gltf"
+func _try_scanned_axe(s: float) -> void:
+	if not ResourceLoader.exists(SCANNED_AXE):
+		return
+	var ps := load(SCANNED_AXE) as PackedScene
+	if ps == null:
+		return
+	for c in sword.get_children():
+		if (c as MeshInstance3D) != null and (c as MeshInstance3D).material_override != edge_mat:
+			(c as Node3D).visible = false
+	var axe := ps.instantiate() as Node3D
+	axe.name = "Sylvaxe"
+	var k := 2.65 * s
+	# Columns: model X -> -Y, haft +Y -> -Z (away from the grip), blade +Z -> +X (crescent side).
+	var b := Basis(Vector3(0, -1, 0), Vector3(0, 0, -1), Vector3(1, 0, 0)).scaled(Vector3.ONE * k)
+	axe.transform = Transform3D(b, Vector3(0.0, 0.0, -0.97 * s))
+	sword.add_child(axe)
 
 func _box(size: Vector3, pos: Vector3, mat: Material, rot: Vector3 = Vector3.ZERO) -> void:
 	var mi := MeshInstance3D.new()
