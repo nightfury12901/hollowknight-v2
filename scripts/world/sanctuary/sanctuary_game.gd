@@ -420,6 +420,63 @@ func _build_world() -> void:
 	sfx_player.volume_db = -6.0
 	add_child(sfx_player)
 
+## The prototype's entrance path was a line of near-black 2 m slabs on dark kerb cubes ("fix this
+## blocky road"). Here it is a worn flagstone road in the scanned paving stone: two or three
+## irregular stones per course, gaps and missing stones, each seated on the terrain and barely
+## proud of it. Same footprint and seed, so the entrance and combat layout are unchanged.
+func _build_courtyard_ground_dressing() -> void:
+	if kit == null or hf == null:
+		super._build_courtyard_ground_dressing()
+		return
+	var pave: Material = kit.m("paving")
+	var pave_b: Material = kit.m("granite_dark")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var z := 14.0
+	while z > -12.5:
+		var depth := rng.randf_range(0.7, 1.1)
+		var width := rng.randf_range(1.9, 2.4)
+		var n := 2 if rng.randf() < 0.5 else 3
+		var x0 := _path_x(z) - width * 0.5
+		for j in range(n):
+			if rng.randf() < 0.12:
+				continue   # a missing stone
+			var w := width / float(n) - 0.07
+			var cx := x0 + (float(j) + 0.5) * width / float(n) + rng.randf_range(-0.04, 0.04)
+			var cz := z + rng.randf_range(-0.05, 0.05)
+			var size := Vector3(w * rng.randf_range(0.86, 1.0), 0.09, depth * rng.randf_range(0.8, 1.0))
+			var gy: float = minf(hf.height_at(cx - w * 0.4, cz), hf.height_at(cx + w * 0.4, cz))
+			var mi := _add_box(world_root, size, Vector3(cx, gy + 0.005, cz), pave if rng.randf() < 0.9 else pave_b, false, rng.randf_range(-0.09, 0.09))
+			mi.rotation.x = rng.randf_range(-0.03, 0.03)
+			mi.rotation.z = rng.randf_range(-0.035, 0.035)
+		z -= depth + 0.09
+	# The broken kerb ring round the combat circle: worn stones, not dark plates.
+	for ring in range(10):
+		if ring % 4 == 3:
+			continue
+		var a := TAU * float(ring) / 10.0
+		var p := Vector3(3.0 + cos(a) * 4.6, 0.0, -5.0 + sin(a) * 4.6)
+		p.y = hf.height_at(p.x, p.z) + 0.02
+		_add_box(world_root, Vector3(0.95, 0.12, 0.42), p, pave_b, false, -a)
+
+## Kerb stones along the path: same layout as the prototype, but seated on the ground in the
+## scanned granite instead of dark cubes floating at y = 0.08.
+func _build_path_dressing() -> void:
+	super._build_path_dressing()
+	if kit == null or hf == null:
+		return
+	var kerbs := world_root.get_node_or_null("PathKerbStones") as MultiMeshInstance3D
+	if kerbs == null or kerbs.multimesh == null:
+		return
+	kerbs.material_override = kit.m("granite")
+	var mm := kerbs.multimesh
+	for i in mm.instance_count:
+		var t := mm.get_instance_transform(i)
+		var flat := t.basis.scaled(Vector3(1.0, 0.6, 1.0))
+		t.basis = flat
+		t.origin.y = hf.height_at(t.origin.x, t.origin.z) + 0.02
+		mm.set_instance_transform(i, t)
+
 func _build_sanctuary_environment() -> void:
 	var sanctuary := SANCTUARY_ENVIRONMENT_SCRIPT.new() as Node3D
 	sanctuary.name = "LastSanctuaryEnvironment"

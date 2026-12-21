@@ -625,11 +625,109 @@ def citadel_far(out):
     for q in range(5):
         a = math.radians(-90 + (q - 2) * 36)
         buttress(math.cos(a) * 13.0, -45.0 + math.sin(a) * 13.0, 0.0, 20.0, 0, -1, 2.0)
-    # Rubble slopes at the foot.
+    # Rubble slopes at the foot: faceted boulders, not boxes.
     for q in range(26):
         x = rnd.uniform(-70, 70)
-        mb.box((rnd.uniform(1.5, 4.5), rnd.uniform(1.5, 4.5), rnd.uniform(1, 3)), (x, rnd.uniform(33, 40), rnd.uniform(0, 1.5)), m["stone"], rot=(rnd.uniform(-30, 30), rnd.uniform(-30, 30), rnd.uniform(0, 90)))
-    export(os.path.join(out, "citadel_far.glb"), [mb.build("Citadel"), lit.build("CitadelLights")])
+        r0 = rnd.uniform(1.0, 2.6)
+        mb.ball(r0, (x, rnd.uniform(33, 40), r0 * 0.3), m["stone"], scale=(rnd.uniform(0.9, 1.5), rnd.uniform(0.8, 1.3), rnd.uniform(0.5, 0.8)), segs=6, rings=4)
+    _citadel_v3(mb, lit, m, rnd, pinnacle, merlons, lancet_wall)
+    crag = _citadel_crag()
+    export(os.path.join(out, "citadel_far.glb"), [mb.build("Citadel"), lit.build("CitadelLights"), crag])
+
+
+def _citadel_v3(mb, lit, m, rnd, pinnacle, merlons, lancet_wall):
+    """v3 (feedback: "the castle behind the mountains is basic geometry"): a richer skyline at
+    every depth. Corbelled bartizans with needle roofs along the curtain, two tall rear keeps with
+    stepped roofs and turrets, crockets up every spire, a chapter-house cone, and banners."""
+    def needle(x, y, z, r, h, mat):
+        mb.lathe([(r, 0), (0.06, h)], (x, y, z), mat, 8, rot=(0, 0, 22.5))
+        mb.limb((x, y, z + h), (x, y, z + h + h * 0.18), 0.08, 0.03, m["iron"], segs=4)
+
+    def crockets(x, y, z0, r0, h, n=10, sides=8):
+        for k in range(n):
+            t = (k + 0.5) / n
+            rr = r0 * (1 - t) + 0.15
+            for q in range(sides):
+                if (k + q) % 2:
+                    continue
+                a = math.radians(q * 360.0 / sides + 22.5)
+                mb.ball(0.32 + 0.25 * (1 - t), (x + math.cos(a) * rr, y + math.sin(a) * rr, z0 + h * t), m["stone"], segs=5, rings=3)
+
+    # Bartizans on the curtain wall: corbelled turrets hung from the parapet, needle roofs.
+    for k in (-6, -4, -1, 1, 5, 6):
+        x = k * 10.0 + 5.0
+        hgt = 16.0
+        mb.lathe([(0.6, 0), (2.2, 2.0), (2.2, 7.5)], (x, 32.4, hgt - 3.0), m["stone"], 10)
+        needle(x, 32.4, hgt + 4.5, 2.6, 7.5 + rnd.uniform(-1.0, 2.0), m["slate"])
+        lancet_wall(x, 34.65, hgt + 0.6, 0.6, 1.8, "y", lit_it=(k == -4), depth=0.4)
+    # Rear keeps: tall stepped blocks with hipped roofs and stair turrets, behind the nave.
+    for side in (-1, 1):
+        kx, ky = side * 46.0, -24.0
+        mb.box((18.0, 16.0, 38.0), (kx, ky, 19.0), m["stone"])
+        mb.box((14.0, 12.0, 10.0), (kx, ky, 43.0), m["stone"])
+        for z in (12.0, 24.0, 36.0):
+            mb.box((18.6, 16.6, 0.7), (kx, ky, z), m["dark"])
+            for q in (-1, 0, 1):
+                lancet_wall(kx + q * 5.0, ky + 8.05, z - 8.0, 1.6, 5.0, "y", lit_it=(q == 0 and z == 24.0 and side < 0), depth=0.6)
+        merlons(kx - 8.0, kx + 8.0, ky + 8.2, 38.0)
+        merlons(kx - 8.0, kx + 8.0, ky - 8.2, 38.0)
+        mb.prism([(-7.4, 0), (7.4, 0), (0, 11.0)], 12.6, (kx, ky + 6.3, 48.0), m["slate"])
+        tx = kx + side * 9.5
+        mb.lathe([(3.0, 0), (2.8, 54.0)], (tx, ky + 7.0, 0.0), m["stone"], 12)
+        needle(tx, ky + 7.0, 54.0, 3.6, 14.0, m["slate"])
+        crockets(tx, ky + 7.0, 54.0, 3.4, 12.0, 6, 6)
+        for z in (20.0, 32.0, 44.0):
+            lancet_wall(tx, ky + 9.85, z, 0.9, 2.6, "y", False, depth=0.5)
+    # Crockets up the crossing spire and the intact west spire; a chapter house with its cone.
+    crockets(0.0, -18.0, 59.6, 7.4, 28.0, 12, 8)
+    crockets(-15.0, 30.0, 67.0, 7.0, 24.0, 10, 8)
+    mb.lathe([(9.0, 0), (9.0, 18.0)], (30.0, -46.0, 0.0), m["stone"], 12)
+    mb.lathe([(9.6, 0), (0.3, 16.0)], (30.0, -46.0, 18.0), m["slate"], 12)
+    for q in range(6):
+        a = math.radians(q * 60)
+        lancet_wall(30.0 + math.cos(a) * 9.05, -46.0 + math.sin(a) * 9.05, 6.0, 1.6, 6.0, "x" if abs(math.cos(a)) > 0.7 else "y", False, depth=0.5)
+    # Torn banners from the west towers (the Order's violet, faded).
+    for side in (-1, 1):
+        x = side * 15.0 + side * 8.4
+        mb.box((0.25, 2.4, 9.0), (x, 37.2, 30.0), m["dark"], rot=(0, side * 4, 0))
+
+
+def _citadel_crag():
+    """The mountain the citadel stands on, down to the valley: noisy rock under the whole
+    footprint so no part of it ever reads as floating above the ridge."""
+    import random as _r
+    rnd = _r.Random(77)
+    bm = bmesh.new()
+    nx, ny = 84, 60
+    x0, x1, y0, y1 = -190.0, 190.0, -140.0, 110.0
+    grid = []
+    def top_z(x, y):
+        # Flat-topped under the castle (rounded rectangle), falling away in rough cliffs.
+        dx = max(0.0, abs(x) - 82.0)
+        dyf = max(0.0, y - 40.0)
+        dyb = max(0.0, -60.0 - y)
+        d = math.sqrt(dx * dx + dyf * dyf + dyb * dyb)
+        n = (math.sin(x * 0.11 + 1.3) * math.cos(y * 0.13) + 0.5 * math.sin(x * 0.29 + y * 0.21)) * 2.2
+        if d <= 0.0:
+            return -0.6 + n * 0.15
+        return -0.6 - d * (1.9 + 0.6 * math.sin(x * 0.07 + y * 0.05)) + n * (1.0 + d * 0.06)
+    for j in range(ny + 1):
+        row = []
+        for i in range(nx + 1):
+            x = x0 + (x1 - x0) * i / nx
+            y = y0 + (y1 - y0) * j / ny
+            row.append(bm.verts.new((x + rnd.uniform(-1.2, 1.2), y + rnd.uniform(-1.2, 1.2), max(-170.0, top_z(x, y)))))
+        grid.append(row)
+    for j in range(ny):
+        for i in range(nx):
+            bm.faces.new([grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]])
+    me = bpy.data.meshes.new("CitadelCrag")
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(material("k2_crag", "#6e6a64", 0.95))
+    ob = bpy.data.objects.new("CitadelCrag", me)
+    bpy.context.collection.objects.link(ob)
+    return ob
 
 
 # ------------------------------------------------------------------------------------------------

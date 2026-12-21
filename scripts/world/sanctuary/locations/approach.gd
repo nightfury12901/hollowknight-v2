@@ -43,16 +43,59 @@ func _build_dreadspire_seal() -> void:
 	add_child(holder)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42
-	for i in range(22):
-		var x := rng.randf_range(-9.0, 9.0)
-		var p := k.seat(Vector3(x, 0.0, z + rng.randf_range(-1.5, 1.5)))
-		var s := Vector3(rng.randf_range(1.5, 3.5), rng.randf_range(2.0, 6.0), rng.randf_range(1.5, 3.0))
-		k.box(holder, s, p + Vector3(0.0, s.y * 0.4, 0.0), k.m("ice"), false, Vector3(rng.randf_range(-20, 20), rng.randf() * 360.0, rng.randf_range(-20, 20)))
+	if not _avalanche_scans(holder, z, rng):
+		for i in range(22):
+			var x := rng.randf_range(-9.0, 9.0)
+			var p := k.seat(Vector3(x, 0.0, z + rng.randf_range(-1.5, 1.5)))
+			var s := Vector3(rng.randf_range(1.5, 3.5), rng.randf_range(2.0, 6.0), rng.randf_range(1.5, 3.0))
+			k.box(holder, s, p + Vector3(0.0, s.y * 0.4, 0.0), k.m("ice"), false, Vector3(rng.randf_range(-20, 20), rng.randf() * 360.0, rng.randf_range(-20, 20)))
 	k.collider(holder, Vector3(26.0, 30.0, 4.0), Vector3(0.0, k.gy(0.0, z) + 14.0, z))
 	k.light(holder, Vector3(0.0, k.gy(0.0, z) + 3.0, z + 3.0), Color("#8fc8ff"), 0.5, 8.0)
 	k.sign_text(holder, Vector3(0.0, k.gy(0.0, z + 3.2) + 3.2, z + 2.6), 0.0, "DREADSPIRE PASS", 56, Color("#bcd8ec"))
 	r.interact(holder, k.seat(Vector3(0.5, 0.0, z + 2.6)), "Examine", "the avalanche ice", func(gm):
 		gm.show_record("dreadspire_seal"), {"id": "route:frostbound", "color": Color("#9fd0ff")})
+
+## The avalanche as snow and rock: scanned snow piles and embankments heaped across the pass, with
+## blue ice shards breaking through (plain boxes read as floating cubes from the road).
+func _avalanche_scans(holder: Node3D, z: float, rng: RandomNumberGenerator) -> bool:
+	var piles: Array = []
+	for path in ["res://assets/megascans/sanctuary/rocky_snow_pile.glb", "res://assets/megascans/sanctuary/snow_embankment.glb"]:
+		if ResourceLoader.exists(path):
+			var ps := load(path) as PackedScene
+			if ps != null:
+				piles.append(ps)
+	if piles.is_empty():
+		return false
+	# Two staggered rows; the back row larger so the heap climbs toward the pass.
+	for row in range(2):
+		var count := 6 if row == 0 else 5
+		for i in range(count):
+			var x := -10.5 + (21.0 / float(count - 1)) * float(i) + rng.randf_range(-1.0, 1.0)
+			var zz := z + (1.2 if row == 0 else -1.6) + rng.randf_range(-0.6, 0.6)
+			var inst := (piles[(i + row) % piles.size()] as PackedScene).instantiate() as Node3D
+			var sc := rng.randf_range(1.5, 2.1) if row == 0 else rng.randf_range(2.2, 3.0)
+			inst.scale = Vector3(sc, sc * rng.randf_range(0.9, 1.3), sc)
+			inst.rotation_degrees.y = rng.randf() * 360.0
+			inst.position = k.seat(Vector3(x, 0.0, zz), -0.4 + row * 0.8)
+			holder.add_child(inst)
+	# Ice shards: tapered five-sided prisms leaning out of the heap.
+	var ice := k.m("ice")
+	for i in range(11):
+		var cm := CylinderMesh.new()
+		cm.radial_segments = 5
+		cm.rings = 1
+		var h := rng.randf_range(1.6, 4.2)
+		cm.height = h
+		cm.bottom_radius = rng.randf_range(0.35, 0.7)
+		cm.top_radius = cm.bottom_radius * rng.randf_range(0.05, 0.25)
+		var mi := MeshInstance3D.new()
+		mi.mesh = cm
+		mi.material_override = ice
+		var x := rng.randf_range(-9.0, 9.0)
+		mi.position = k.seat(Vector3(x, 0.0, z + rng.randf_range(-1.2, 1.2)), h * 0.25 + 0.6)
+		mi.rotation_degrees = Vector3(rng.randf_range(-28, 28), rng.randf() * 360.0, rng.randf_range(-28, 28))
+		holder.add_child(mi)
+	return true
 
 func _build_viaduct() -> void:
 	# The Order's viaduct once crossed the pass at z = -104. One pier stands on each wall; the
@@ -154,7 +197,7 @@ func _build_overlook() -> void:
 	var ridge := maxf(k.gy(0.0, 112.0), k.gy(0.0, 120.0))
 	var cit := Monuments.place(self, "citadel", Vector3(0.0, ridge - 10.0, cz), 0.0, 1.55)
 	if cit != null:
-		_haze_silhouette(cit, Color("#3e4a5c"), 0.55)
+		_haze_silhouette(cit, Color("#3e4a5c"), 0.35)
 		k.light(self, Vector3(0.0, ridge + 36.0, cz - 70.0), Color("#ffb060"), 1.2, 50.0)
 		k.light(self, Vector3(0.0, ridge + 110.0, cz), Color("#c890ff"), 2.0, 60.0)
 	# Viaduct: arch remnants spring from both piers toward the gap.

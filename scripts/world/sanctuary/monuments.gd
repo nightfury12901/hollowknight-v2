@@ -135,6 +135,10 @@ static func place(parent: Node, kind: String, pos: Vector3, yaw_deg: float = 0.0
 		return null
 	if not _cache.has(kind):
 		_cache[kind] = load(DIR + _file(kind))
+	if _cache[kind] == null:
+		# A model that fails to load (mid-reimport in the editor, a broken file) is skipped, not fatal.
+		push_warning("Monuments: could not load %s; skipped" % (DIR + _file(kind)))
+		return null
 	var inst := (_cache[kind] as PackedScene).instantiate() as Node3D
 	inst.position = pos
 	inst.rotation_degrees.y = yaw_deg
