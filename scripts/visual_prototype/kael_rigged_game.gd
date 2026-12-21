@@ -282,6 +282,26 @@ func _drive_arm(side: String, is_sword: bool, fwd_c: float, out_c: float, action
 	if is_sword and kael_action == "slash":
 		_pose_sword_arm_slash(side, side_sign, action_p)
 		return
+	if kael_action == "atk":
+		if is_sword:
+			var key := _atk_sample(atk_arm_keys, action_p, 5, true)
+			if key.size() == 5:
+				# Same counter-rotation as the slash: the blade follows the player-space arc that the
+				# hit sweep uses, while the torso twist still drives the motion visually.
+				key[0] = float(key[0]) - side_sign * kael_body.rotation.z
+				key[1] = float(key[1]) - kael_body.rotation.y
+				key[2] = float(key[2]) + kael_body.rotation.x
+				_apply_sword_arm_key(side, side_sign, key)
+				return
+		elif atk_two_hand:
+			# Off hand on the hilt: relaxed base pose, then two-bone IK to the real grip.
+			_pose_bone("clavicle." + side, [])
+			_drive_arm_relaxed(side, side_sign)
+			var w := 1.0
+			if kael_action_dur > 0.4:
+				w = smoothstep(0.0, 0.18, action_p) * (1.0 - smoothstep(0.9, 1.0, action_p))
+			_grip_hilt_weighted(side, side_sign, w)
+			return
 	if kael_action == "combo":
 		if is_sword:
 			_apply_sword_arm_key(side, side_sign, _combo_keyframe(action_p))
@@ -485,6 +505,20 @@ func _grip_hilt_with_off_hand(side: String, side_sign: float, action_p: float) -
 	if w <= 0.001:
 		return
 	# The off shoulder protracts toward the hilt so the short arm can reach it.
+	_pose_bone("clavicle." + side, [[MODEL_Y, -side_sign * 0.30 * w], [MODEL_X, -0.12 * w]])
+	var target := _hilt_point_model(Vector3(0.0, 0.0, combo_off_hand_grip_z))
+	var pole := Vector3(side_sign * 0.7, -1.0, -0.3)
+	_ik_arm_to_point(side, target, pole, w)
+
+func _drive_arm_relaxed(side: String, side_sign: float) -> void:
+	_pose_bone("upper_arm." + side, [[MODEL_X, -0.05], [MODEL_Z, side_sign * 0.08]])
+	_pose_bone("forearm." + side, [[MODEL_X, -0.3]])
+	_pose_bone("wrist." + side, [])
+	_pose_bone("hand." + side, [])
+
+func _grip_hilt_weighted(side: String, side_sign: float, w: float) -> void:
+	if w <= 0.001:
+		return
 	_pose_bone("clavicle." + side, [[MODEL_Y, -side_sign * 0.30 * w], [MODEL_X, -0.12 * w]])
 	var target := _hilt_point_model(Vector3(0.0, 0.0, combo_off_hand_grip_z))
 	var pole := Vector3(side_sign * 0.7, -1.0, -0.3)

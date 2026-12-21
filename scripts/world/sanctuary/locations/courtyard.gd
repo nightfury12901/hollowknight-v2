@@ -250,13 +250,31 @@ func _build_storytelling() -> void:
 		var a := float(i) * 1.3
 		k.cyl(self, 0.28, 0.2, 0.14, k.seat(Vector3(7.5 + cos(a) * 1.4, 0.0, 23.5 + sin(a) * 1.2), 0.07), k.m("bronze"), false, 8, Vector3(0, 0, 30 * i))
 	# The Sentinel's path: gouges and violet scorch from its plinth toward the monument.
+	# Soft ragged scorch decals (flat boxes read as a blocky road).
 	var sp := Vector3(9.0, 0.0, -8.0)
+	var scorch_sh := load("res://assets/shaders/fx_scorch.gdshader") as Shader
 	for i in range(6):
 		var t := float(i) / 5.0
 		var p := sp.lerp(Vector3(2.0, 0.0, 6.0), t)
-		k.box(self, Vector3(0.35, 0.04, 2.2), k.seat(p, 0.03), k.m("black"), false, Vector3(0, -27 + i * 6, 0))
-		if i % 2 == 0:
-			k.box(self, Vector3(1.6, 0.03, 1.2), k.seat(p + Vector3(0.8, 0, 0.4), 0.025), k.m("corrupt_dim"), false, Vector3(0, i * 40, 0))
+		for j in range(2 if i % 2 == 0 else 1):
+			var sm := ShaderMaterial.new()
+			sm.shader = scorch_sh
+			sm.set_shader_parameter("mark_color", Color(0.05, 0.02, 0.07))
+			sm.set_shader_parameter("ember_color", Color(0.55, 0.25, 0.85))
+			sm.set_shader_parameter("ember", 0.25 if j == 0 else 0.6)
+			sm.set_shader_parameter("alpha", 0.8 if j == 0 else 0.55)
+			sm.set_shader_parameter("seed", float(i * 7 + j * 3))
+			sm.set_shader_parameter("cracks", 4.0)
+			sm.render_priority = -2
+			var pm := PlaneMesh.new()
+			pm.size = Vector2(1.1, 3.0) if j == 0 else Vector2(2.2, 1.8)
+			var mi := MeshInstance3D.new()
+			mi.mesh = pm
+			mi.material_override = sm
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.position = k.seat(p + (Vector3.ZERO if j == 0 else Vector3(0.8, 0, 0.4)), 0.03)
+			mi.rotation_degrees.y = (-27.0 + i * 6.0) if j == 0 else float(i * 40)
+			add_child(mi)
 	# Snow gathered against the walls and in the lee of the monument.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 909

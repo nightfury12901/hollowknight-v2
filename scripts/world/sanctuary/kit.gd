@@ -811,7 +811,59 @@ func rubble(parent: Node, center: Vector3, radius: float, count: int, mat: Mater
 		if on_ground:
 			p.y = gy(p.x, p.z)
 		var s := Vector3(rng.randf_range(0.3, 1.1), rng.randf_range(0.2, 0.6), rng.randf_range(0.3, 0.9))
-		box(parent, s, p + Vector3(0.0, s.y * 0.35, 0.0), mat, collide and s.x > 0.8, Vector3(rng.randf_range(-15, 15), rng.randf() * 360.0, rng.randf_range(-15, 15)))
+		var yaw := rng.randf() * 360.0
+		var tilt := Vector3(rng.randf_range(-15, 15), yaw, rng.randf_range(-15, 15))
+		var pick := rng.randi()
+		if on_ground:
+			# Seat on the lowest ground under the footprint so nothing hangs over a slope.
+			var r := maxf(s.x, s.z) * 0.5
+			p.y = minf(minf(gy(p.x + r, p.z), gy(p.x - r, p.z)), minf(gy(p.x, p.z + r), gy(p.x, p.z - r)))
+		if _scan_rock(parent, pick, p, s, yaw):
+			if collide and s.x > 0.8:
+				collider(parent, s * 0.8, p + Vector3(0.0, s.y * 0.4, 0.0))
+			continue
+		box(parent, s, p + Vector3(0.0, s.y * 0.35, 0.0), mat, collide and s.x > 0.8, tilt)
+
+## Scanned rocks for rubble (local Megascans; the box rubble stays as the fallback without them).
+const RUBBLE_ROCKS := ["res://assets/megascans/sanctuary/small_granite_rock.glb", "res://assets/megascans/sanctuary/lichen_rock.glb", "res://assets/megascans/sanctuary/nordic_forest_cluster_rock_small.glb"]
+static var _rocks: Array = []      # [PackedScene, AABB] per available rock
+static var _rocks_ready := false
+
+func _scan_rock(parent: Node, pick: int, pos: Vector3, size: Vector3, yaw: float) -> bool:
+	if not _rocks_ready:
+		_rocks_ready = true
+		for path in RUBBLE_ROCKS:
+			if not ResourceLoader.exists(path):
+				continue
+			var ps := load(path) as PackedScene
+			if ps == null:
+				continue
+			var tmp := ps.instantiate() as Node3D
+			var box_a := AABB()
+			var first := true
+			for mi in tmp.find_children("*", "MeshInstance3D", true, false):
+				var m3 := mi as MeshInstance3D
+				var ab := m3.transform * m3.get_aabb()
+				box_a = ab if first else box_a.merge(ab)
+				first = false
+			tmp.free()
+			if not first and box_a.size.length() > 0.01:
+				_rocks.append([ps, box_a])
+	if _rocks.is_empty() or rough_off:
+		return false
+	var e: Array = _rocks[pick % _rocks.size()]
+	var ab: AABB = e[1]
+	var inst := (e[0] as PackedScene).instantiate() as Node3D
+	var k := maxf(size.x, size.z) / maxf(maxf(ab.size.x, ab.size.z), 0.01)
+	var ky := clampf(size.y * 1.6 / maxf(ab.size.y * k, 0.01), 0.6, 1.4)
+	inst.scale = Vector3(k, k * ky, k)
+	inst.rotation_degrees.y = yaw
+	# Sink a quarter of its height so it sits in the snow rather than on it.
+	inst.position = pos - Vector3(0.0, ab.position.y * k * ky + ab.size.y * k * ky * 0.25, 0.0)
+	parent.add_child(inst)
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if maxf(size.x, size.z) < 0.6 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	return true
 
 ## A low crumbling heap that blocks passage (collision) and reads as collapse.
 func rockfall(parent: Node, center: Vector3, width: float, height: float, depth: float, yaw_deg: float, mat: Material, seed_value: int = 3) -> void:
@@ -827,7 +879,11 @@ func rockfall(parent: Node, center: Vector3, width: float, height: float, depth:
 		var edge := 1.0 - absf(p.z) / (depth * 0.5)
 		var s := Vector3(rng.randf_range(0.7, 1.8), rng.randf_range(0.6, 1.4), rng.randf_range(0.7, 1.6))
 		p.y = rng.randf_range(0.0, height * edge)
-		box(holder, s, p, mat, false, Vector3(rng.randf_range(-25, 25), rng.randf() * 360.0, rng.randf_range(-25, 25)))
+		var rot := Vector3(rng.randf_range(-25, 25), rng.randf() * 360.0, rng.randf_range(-25, 25))
+		# Scanned rocks, bigger and settled lower so the heap reads as one mass, not hovering cubes.
+		if _scan_rock(holder, rng.randi(), Vector3(p.x, p.y * 0.6, p.z), s * 1.35, rot.y):
+			continue
+		box(holder, s, p, mat, false, rot)
 
 ## Text sign readable through the ASCII pass: big Label3D with an outline, billboard off.
 ## Carved inscription: a recessed dark stone panel with pale incised letters on its face.
