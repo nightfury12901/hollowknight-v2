@@ -1938,7 +1938,7 @@ func set_telegraph(node: Node3D, active: bool, ramp: float) -> void:
 		var um := (node.get_meta("under") as MeshInstance3D).material_override as StandardMaterial3D
 		um.albedo_color.a = 0.38 + 0.3 * r
 	_sp(zone.material_override, "energy", (1.0 + 0.45 * r) * pre_pulse)
-	var h := 0.32 + 0.8 * r
+	var h := 0.10 + 0.16 * r   # a low rim on the ground marking; tall walls read as a debug volume
 	var curtains: Array = node.get_meta("curtains")
 	for c in curtains:
 		var cm: MeshInstance3D = c
@@ -1952,12 +1952,12 @@ func set_telegraph(node: Node3D, active: bool, ramp: float) -> void:
 	fw.position = Vector3(0.0, GROUND_Y + h * 0.425, -l * 0.5)
 	_sp(fw.material_override, "alpha", 0.32 + 0.38 * r)
 	var sb: MeshInstance3D = node.get_meta("sweep_bar")
-	var sb_h := 0.22 + 0.45 * r
+	var sb_h := 0.08 + 0.14 * r
 	sb.scale = Vector3(1.0, sb_h, 1.0)
 	sb.position = Vector3(0.0, GROUND_Y + sb_h * 0.5, lerpf(l * 0.5, -l * 0.5, r))
 	_sp(sb.material_override, "alpha", 0.38 + 0.34 * r)
 	var pylons: Array = node.get_meta("pylons")
-	var py_h := 0.5 + 0.9 * r
+	var py_h := 0.14 + 0.18 * r
 	for py in pylons:
 		var pm: MeshInstance3D = py
 		var sx: float = pm.get_meta("sx")

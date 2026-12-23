@@ -30,7 +30,7 @@ float bayer4(vec2 p) {
 }
 
 float hash21(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z);
 }
 
 float vnoise(vec2 p) {
