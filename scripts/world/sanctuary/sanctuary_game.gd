@@ -23,6 +23,9 @@ const VarethRegion := preload("res://scripts/world/vareth/vareth_region.gd")
 const WorldHeight := preload("res://scripts/world/vareth/world_height.gd")
 const VarethFoe := preload("res://scripts/world/vareth/vareth_foe.gd")
 const MonarchBoss := preload("res://scripts/world/vareth/monarch_boss.gd")
+const GoldenLook := preload("res://scripts/visual/golden_look.gd")
+const CourtyardArt := preload("res://scripts/world/sanctuary/courtyard_art.gd")
+const KaelLook := preload("res://scripts/character/kael_look.gd")
 const KaelCombat := preload("res://scripts/combat/kael_combat.gd")
 const CombatDirector := preload("res://scripts/combat/combat_director.gd")
 const CombatHUD := preload("res://scripts/combat/combat_hud.gd")
@@ -55,6 +58,7 @@ var vareth_mix := 0.0
 var _vdiag_t := 0
 var _vdiag := OS.get_cmdline_user_args().has("--vareth-diag")
 var _sky_mat: ProceduralSkyMaterial
+var _gold_sky: ShaderMaterial
 var _moon_rot := Vector3.ZERO
 var _sanctuary_nodes: Array = []
 
@@ -107,6 +111,7 @@ var journal_ui: Control
 var prompt_label: Label
 var quest_label: RichTextLabel
 var goal_marker: Control
+const HudScript := preload("res://scripts/ui/hud.gd")
 const GoalMarker := preload("res://scripts/ui/goal_marker.gd")
 const Cinematic := preload("res://scripts/ui/cinematic.gd")
 const StoryCinematics := preload("res://scripts/world/sanctuary/story_cinematics.gd")
@@ -151,7 +156,10 @@ func _apply_3d_look() -> void:
 		world_env.glow_intensity = 0.6
 		world_env.glow_bloom = 0.05
 		var forward := RenderingServer.get_current_rendering_method() == "forward_plus"
-		if forward:
+		if GoldenLook.on():
+			GoldenLook.grade(world_env)
+			_apply_quality()
+		elif forward:
 			world_env.ssao_enabled = true
 			world_env.ssao_radius = 1.6
 			world_env.ssao_intensity = 2.2
@@ -168,8 +176,55 @@ func _apply_3d_look() -> void:
 		var env_node := world_root.get_node_or_null("LastSanctuaryEnvironment")
 		print("SCAN_RESKIN ", ScanReskin.apply(kit.mats, env_node))
 
+## Graphics preset (Low / Medium / High), also from the pause menu.
+func _apply_quality() -> void:
+	if world_env == null or not GoldenLook.on():
+		return
+	_gi_outdoors = GoldenLook.apply(world_env, moonlight, world_root.get_viewport(), get_tree())
+	if _forest_shadows and moonlight != null:
+		_sanct_shadow = [moonlight.directional_shadow_mode, moonlight.directional_shadow_max_distance]
+		moonlight.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		moonlight.directional_shadow_max_distance = VARETH_SHADOW_DISTANCE
+	print("QUALITY ", GoldenLook.LEVELS[GoldenLook.level()])
+
+func _build_pause_menu() -> void:
+	super._build_pause_menu()
+	if not GoldenLook.on():
+		return
+	var column := pause_layer.find_children("*", "VBoxContainer", true, false)[0] as VBoxContainer
+	_add_controls_list(column)
+	var caption := func() -> String: return "GRAPHICS: " + String(GoldenLook.LEVELS[GoldenLook.level()]).to_upper()
+	_add_pause_button(column, caption.call(), func() -> void: pass)
+	var b := column.get_child(column.get_child_count() - 1) as Button
+	column.move_child(b, b.get_index() - 1)
+	b.pressed.connect(func() -> void:
+		GoldenLook.set_level(GoldenLook.level() + 1)
+		_apply_quality()
+		b.text = caption.call())
+
+func _add_controls_list(column: VBoxContainer) -> void:
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 3)
+	for h in [["WASD", "Move"], ["Space", "Jump"], ["C", "Shadow Step"], ["F", "Interact / execute"], ["LMB", "Light attack"], ["RMB", "Heavy (hold: charge)"],
+			["Q", "Guard / parry"], ["MMB", "Lock on"], ["V", "Severance"], ["H", "Ember draught"], ["T  E  R  X  Z", "Shadow arts"], ["G", "Goal marker"], ["F5", "Save"], ["Wheel", "Zoom"]]:
+		for i in 2:
+			var l := Label.new()
+			l.text = h[i]
+			l.add_theme_font_size_override("font_size", 12)
+			l.add_theme_color_override("font_color", Color("#dcb566") if i == 0 else Color("#cfc5b2"))
+			grid.add_child(l)
+	column.add_child(grid)
+
 func _ready() -> void:
+	RenderingServer.global_shader_parameter_set("overhaul", 1.0 if GoldenLook.on() else 0.0)
 	super._ready()
+	if GoldenLook.on():
+		var look := KaelLook.new()
+		look.name = "KaelLook"
+		add_child(look)
+		look.setup(self)
 	_dress_varynth.call_deferred()
 	_build_region_ui()
 	_define_encounters()
@@ -190,7 +245,11 @@ func _ready() -> void:
 		_sync_stats_from_state()
 	Quests.evaluate()
 	_setup_combat()
-	_show_message("WASD MOVE | SPACE JUMP | C SHADOW STEP | LMB LIGHT | RMB HEAVY (HOLD: CHARGE) | Q GUARD/PARRY | MMB LOCK-ON | V SEVERANCE | F INTERACT/EXECUTE | T ARCANE | G BOOMERANG | E STORM | R WAVE | X GRAVITY | Z VOID | F5 SAVE")
+	if not loaded:
+		hud.hints_t = 22.0
+	message_label.text = ""   # the base scene's prototype control string
+	if HudScript.dev_allowed():
+		_show_message("WASD MOVE | SPACE JUMP | C SHADOW STEP | LMB LIGHT | RMB HEAVY (HOLD: CHARGE) | Q GUARD/PARRY | MMB LOCK-ON | V SEVERANCE | F INTERACT/EXECUTE | T ARCANE | G BOOMERANG | E STORM | R WAVE | X GRAVITY | Z VOID | F5 SAVE")
 	show_title_card("THE BROKEN APPROACH" if not loaded else String(GameState.checkpoint.get("label", "THE LAST SANCTUARY")).to_upper())
 	if not loaded:
 		_play_opening.call_deferred()
@@ -333,7 +392,7 @@ func _update_snowfall() -> void:
 	if snowfall == null or not is_instance_valid(camera):
 		return
 	snowfall.global_position = camera.global_position + Vector3(0.0, 9.0, 0.0) - camera.global_transform.basis.z * 6.0
-	snowfall.emitting = underground_mix < 0.5 and vareth_mix < 0.5
+	snowfall.emitting = underground_mix < 0.5 and vareth_mix < 0.5 and (not GoldenLook.on() or camera.global_position.z < GoldenLook.SNOW_EDGE - 4.0)
 	snowfall.visible = vareth_mix < 0.9
 
 const SKY_FILL_ENERGY := 0.6
@@ -352,6 +411,12 @@ func _build_sanctuary_sky_and_rim() -> void:
 	if moonlight != null:
 		moonlight.light_color = Color("#b8cbe8")
 		_moon_rot = moonlight.rotation
+		if GoldenLook.on():
+			moonlight.light_color = GoldenLook.SUN_COL
+			_moon_rot = Vector3(deg_to_rad(GoldenLook.SUN_ROT.x), deg_to_rad(GoldenLook.SUN_ROT.y), 0.0)
+			moonlight.rotation = _moon_rot
+			base_moon = GoldenLook.SUN_ENERGY
+			sky_fill.rotation = Vector3(-0.7, _moon_rot.y + PI, 0.0)
 	var rim := DirectionalLight3D.new()
 	rim.name = "DawnRim"
 	rim.rotation_degrees = Vector3(-12.0, 105.0, 0.0)   # from the east, low
@@ -371,6 +436,10 @@ func _build_sanctuary_sky_and_rim() -> void:
 		sm.sun_angle_max = 0.0
 		sky.sky_material = sm
 		_sky_mat = sm
+		if GoldenLook.on():
+			_gold_sky = GoldenLook.sky()
+			GoldenLook.blend_sky(_gold_sky, 0.0)
+			sky.sky_material = _gold_sky
 		world_env.sky = sky
 		world_env.background_mode = Environment.BG_SKY
 		world_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -428,6 +497,8 @@ func _build_courtyard_ground_dressing() -> void:
 	if kit == null or hf == null:
 		super._build_courtyard_ground_dressing()
 		return
+	if CourtyardArt.on():
+		return   # courtyard_art.gd lays the flagstones
 	var pave: Material = kit.m("paving")
 	var pave_b: Material = kit.m("granite_dark")
 	var rng := RandomNumberGenerator.new()
@@ -461,14 +532,29 @@ func _build_courtyard_ground_dressing() -> void:
 
 ## Kerb stones along the path: same layout as the prototype, but seated on the ground in the
 ## scanned granite instead of dark cubes floating at y = 0.08.
+func _build_fireflies() -> void:
+	if not CourtyardArt.on():
+		super._build_fireflies()   # night motes; the golden courtyard has drifting leaves
+
+func _build_crystals() -> void:
+	if not CourtyardArt.on():
+		super._build_crystals()
+
 func _build_path_dressing() -> void:
+	var first := world_root.get_child_count()
 	super._build_path_dressing()
+	if CourtyardArt.on():
+		for i in range(first, world_root.get_child_count()):
+			for n in [world_root.get_child(i)] + world_root.get_child(i).get_children():
+				if n is MeshInstance3D:
+					(n as MeshInstance3D).material_override = CourtyardArt.mat("hc_plain")
 	if kit == null or hf == null:
 		return
 	var kerbs := world_root.get_node_or_null("PathKerbStones") as MultiMeshInstance3D
 	if kerbs == null or kerbs.multimesh == null:
 		return
 	kerbs.material_override = kit.m("granite")
+	kerbs.visible = not CourtyardArt.on()
 	var mm := kerbs.multimesh
 	for i in mm.instance_count:
 		var t := mm.get_instance_transform(i)
@@ -505,14 +591,22 @@ func _build_architecture() -> void:
 	var ridge := _mat(Color("#414a56"), 0.72)
 	var window_glow := _mat(Color("#ffb060"), 0.5, 0.0, Color("#ff9a4a"), 0.8)
 	var hall_z := -18.0
-	_add_box(world_root, Vector3(18.0, 0.5, 10.0), Vector3(0.0, 0.25, hall_z), _stone(Color("#444d60"), 0.35, 0.25))
-	_add_box(world_root, Vector3(5.5, 0.22, 1.4), Vector3(0.0, 0.11, -12.4), _stone(Color("#566078"), 0.25))
-	_add_box(world_root, Vector3(5.0, 0.42, 1.0), Vector3(0.0, 0.21, -13.1), _stone(Color("#566078"), 0.25))
+	var plinth_m: Material = CourtyardArt.mat("hc_plain") if CourtyardArt.on() else _stone(Color("#444d60"), 0.35, 0.25)
+	var step_m: Material = CourtyardArt.mat("hc_plain") if CourtyardArt.on() else _stone(Color("#566078"), 0.25)
+	_add_box(world_root, Vector3(18.0, 0.5, 10.0), Vector3(0.0, 0.25, hall_z), plinth_m)
+	_add_box(world_root, Vector3(5.5, 0.22, 1.4), Vector3(0.0, 0.11, -12.4), step_m)
+	_add_box(world_root, Vector3(5.0, 0.42, 1.0), Vector3(0.0, 0.21, -13.1), step_m)
 	# The old roofed hall blocked the whole courtyard with a black roof. In its place: the roofless
 	# Hall of Arrival, a ruined colonnade of Order columns under a standing pointed arch, so the
 	# player's first view south runs through it to the monument and the Sentinel's ring.
 	var M := preload("res://scripts/world/sanctuary/monuments.gd")
-	if M.available("column"):
+	if CourtyardArt.on():
+		for side in [-1.0, 1.0]:
+			CourtyardArt.hall_side(kit, world_root, side, hall_z)
+		CourtyardArt.repaint(M.place(world_root, "arch", Vector3(0.0, 0.5, hall_z - 4.6), 0.0, 1.05))
+		_add_cylinder(world_root, 0.42, 6.5, Vector3(-3.6, 0.9, hall_z + 1.2), CourtyardArt.mat("hc_plain"))
+		(world_root.get_child(world_root.get_child_count() - 1) as Node3D).rotation_degrees = Vector3(0.0, 35.0, 90.0)
+	elif M.available("column"):
 		for side in [-1.0, 1.0]:
 			for k_i in range(4):
 				var cz := hall_z - 3.6 + k_i * 2.4
@@ -543,6 +637,8 @@ func _build_architecture() -> void:
 		Vector4(-8.4, 5.4, 0.4, 0.7), Vector4(8.0, 6.0, -0.3, 0.95), Vector4(9.4, 4.4, 0.2, 0.75),
 		Vector4(-9.5, -9.5, 0.1, 1.0), Vector4(-7.2, -10.4, -0.25, 0.85),
 	]
+	if CourtyardArt.on():
+		graves.clear()   # courtyard_art.gd carves its own
 	for g in graves:
 		_build_gravestone(Vector3(g.x, 0.0, g.y), g.z, g.w)
 
@@ -685,6 +781,27 @@ func _build_variant_enemy(def: Dictionary) -> void:
 # ------------------------------------------------------------------------------------------------
 # UI
 # ------------------------------------------------------------------------------------------------
+## The prototype readouts stay built (tools read them) but only developers see them.
+var hud
+func _show_dev_hud(on: bool) -> void:
+	for c in get_children():
+		if c is ColorRect and (c as ColorRect).size == Vector2(300.0, 116.0):
+			c.visible = on
+	for c in [hud_label, health_bar, enemy_health_bar, xp_bar, corruption_bar, cooldown_label]:
+		if is_instance_valid(c):
+			(c as CanvasItem).visible = on
+			(c as CanvasItem).modulate.a = 1.0 if on else 0.0
+	prompt_label.visible = false
+	quest_label.visible = false
+	title_card.visible = false
+
+## Action names and damage numbers were test output; the fight itself shows them now.
+func _show_message(value: String) -> void:
+	if hud != null and not HudScript.dev_allowed():
+		if value.contains(" HP") or value.contains("  -") or SKILL_NAME.values().any(func(n) -> bool: return value.to_upper() == String(n).to_upper()) or value in ["COMBO FINISHER", "WHIRLWIND", "BLINK STRIKE", "ARCANE MISSILES", "BLADE STORM", "GRAVITY CRUSH", "VOID ORB", "SWORD BOOMERANG", "ENERGY WAVE", "SHADOW STEP"]:
+			return
+	super._show_message(value)
+
 func _build_region_ui() -> void:
 	corruption_bar = _make_hud_bar(Vector2(22.0, 118.0), Vector2(276.0, 4.0), Color("#9a4ad8"))
 	corruption_bar.max_value = 100.0
@@ -749,6 +866,18 @@ func _build_region_ui() -> void:
 	title_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_card.modulate.a = 0.0
 	add_child(title_card)
+	hud = HudScript.new()
+	hud.game = self
+	add_child(hud)
+	_show_dev_hud(HudScript.dev_allowed())
+	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message_label.offset_top = -78.0
+	message_label.offset_bottom = -50.0
+	message_label.add_theme_font_override("font", HudScript.font())
+	message_label.add_theme_font_size_override("font_size", 15)
+	message_label.add_theme_color_override("font_color", Color("#e6dcc6"))
+	message_label.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.04, 0.85))
+	message_label.add_theme_constant_override("outline_size", 5)
 	fade_rect = ColorRect.new()
 	fade_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade_rect.color = Color(0.0, 0.0, 0.02, 0.0)
@@ -776,13 +905,18 @@ func ui_open() -> bool:
 func show_toast(text: String, color: Color = Color("#e8dcc8"), seconds: float = 4.0) -> void:
 	if toast_box == null:
 		return
+	for old in toast_box.get_children():
+		if (old as Label).text == text and not old.is_queued_for_deletion():
+			return   # already on screen
 	var l := Label.new()
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(380.0, 0.0)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	l.add_theme_font_size_override("font_size", 13)
-	l.modulate.a = 0.92
+	l.add_theme_font_override("font", HudScript.font())
+	l.add_theme_font_size_override("font_size", 15)
+	color = color.lerp(Color("#efe4cd"), 0.45)
+	l.modulate.a = 0.95
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
 	l.add_theme_constant_override("outline_size", 6)
@@ -800,16 +934,25 @@ func show_title_card(text: String) -> void:
 		return
 	title_card.text = text
 	title_card_t = 3.2
+	# A boss's name is on its health bar; its arrival needs no second banner.
+	if not current_encounter.is_empty() and String(encounters[current_encounter]["name"]) == text:
+		return
+	hud.title(text)
 
 func _quest_toast(qid: String, prefix: String) -> void:
+	if prefix != "QUEST COMPLETE":
+		hud.quest_news(qid, "New objective" if prefix == "NEW QUEST" else "Objective updated")
+		play_chime(0.35)
+		return
+	prefix = "Quest complete"
 	var def: Dictionary = ContentDB.quests.get(qid, {})
 	var col := Color("#ffd27a") if String(def.get("type", "")) == "main" else Color("#b8d8ff")
 	var t := prefix + ": " + String(def.get("title", qid))
 	show_toast(t, col, 4.0)
-	play_chime(0.55 if prefix == "QUEST COMPLETE" else 0.35)
+	play_chime(0.55)
 
 func announce_item(item_id: String, count: int = 1) -> void:
-	show_toast("ACQUIRED: " + ContentDB.item_name(item_id) + ("  x" + str(count) if count > 1 else ""), Color("#ffe9a8"))
+	show_toast("Acquired: " + ContentDB.item_name(item_id) + ("  x" + str(count) if count > 1 else ""), Color("#ffe9a8"))
 
 func _on_inventory_changed(item_id: String, count: int) -> void:
 	# Permanent effects apply once, when the item first arrives.
@@ -843,7 +986,7 @@ func _update_hud() -> void:
 		t += "\nFRAGMENT  " + str(roundi(GameState.corruption)) + "%"
 	hud_label.text = t
 	if is_instance_valid(enemy_health_bar):
-		enemy_health_bar.visible = not current_encounter.is_empty() and not enemy_dead
+		enemy_health_bar.visible = HudScript.dev_allowed() and not current_encounter.is_empty() and not enemy_dead
 	if is_instance_valid(corruption_bar):
 		corruption_bar.value = GameState.corruption
 	if quest_label != null:
@@ -1116,6 +1259,7 @@ func _update_interaction() -> void:
 		best.set_proximity(0.0, true)
 	focused_interactable = best
 	if prompt_label != null:
+		hud.prompt = best.prompt_text() if best != null and not ui_open() and not motion_lock else ""
 		prompt_label.text = ("[F]  " + best.prompt_text()) if best != null and not ui_open() and not motion_lock else ""
 
 # ------------------------------------------------------------------------------------------------
@@ -1956,6 +2100,12 @@ func _update_zone(delta: float) -> void:
 			t_amb = Color("#857596")
 			t_energy = 1.35
 			t_fog = Color("#1c1624")
+		var gold := GoldenLook.on() and reg == region and underground < 0.5
+		if gold:
+			var pm := GoldenLook.pass_mix(p.z)
+			t_amb = GoldenLook.AMBIENT.lerp(GoldenLook.PASS_AMBIENT, pm)
+			t_energy = GoldenLook.AMBIENT_ENERGY
+			t_fog = GoldenLook.FOG.lerp(GoldenLook.PASS_FOG, pm)
 		zone_min_pitch = float(mood.get("min_pitch", -90.0))
 		zone_max_pitch = float(mood.get("max_pitch", 90.0))
 		zone_shoulder = float(mood.get("shoulder", CAMERA_SHOULDER))
@@ -2011,6 +2161,7 @@ func play_rumble() -> void:
 ## Walking west through the Ancient Way the night sky of the Sanctuary gives way to Vareth's day:
 ## warm canopy sun, a green-blue sky, denser forest fog. Each region is hidden while the player
 ## is deep in the other one, so neither costs anything off-screen.
+var _sky_vm := 0.0
 func _update_vareth_light(p: Vector3, delta: float) -> void:
 	if vareth == null:
 		return
@@ -2026,7 +2177,11 @@ func _update_vareth_light(p: Vector3, delta: float) -> void:
 	for n in _sanctuary_nodes:
 		if n is Node3D and (n as Node3D).visible != sanct_on:
 			(n as Node3D).visible = sanct_on
-	if _sky_mat != null:
+	if _gold_sky != null:
+		if not is_equal_approx(vm, _sky_vm):
+			_sky_vm = vm
+			GoldenLook.blend_sky(_gold_sky, vm)
+	elif _sky_mat != null:
 		_sky_mat.sky_top_color = Color("#04060b").lerp(Color("#5d86a6"), vm)
 		_sky_mat.sky_horizon_color = Color("#2a3a48").lerp(Color("#bccac6"), vm)
 		_sky_mat.ground_horizon_color = Color("#241c22").lerp(Color("#5a6a4a"), vm)
@@ -2035,7 +2190,7 @@ func _update_vareth_light(p: Vector3, delta: float) -> void:
 		var mood: Dictionary = vareth.mood_at(p) if vm > 0.01 else {}
 		var sun_col: Color = mood.get("sun", Color("#ffd9a0"))
 		var sun_e: float = float(mood.get("sun_energy", 1.4))
-		moonlight.light_color = Color("#b8cbe8").lerp(sun_col, vm)
+		moonlight.light_color = (GoldenLook.SUN_COL if GoldenLook.on() else Color("#b8cbe8")).lerp(sun_col, vm)
 		if vm > 0.001:
 			moonlight.light_energy = lerpf(moonlight.light_energy, sun_e, vm) * (1.0 - underground_mix)
 		moonlight.rotation = _moon_rot.lerp(Vector3(deg_to_rad(-42.0), deg_to_rad(-140.0), 0.0), vm)
@@ -2052,6 +2207,11 @@ func _update_vareth_light(p: Vector3, delta: float) -> void:
 				moonlight.directional_shadow_max_distance = _sanct_shadow[1]
 	if sky_fill != null:
 		sky_fill.light_color = Color("#8aa0c0").lerp(Color("#8a9c94"), vm)
+		if GoldenLook.on():
+			sky_fill.light_color = GoldenLook.FILL_COL.lerp(Color("#8a9c94"), vm)
+			sky_fill.light_energy = lerpf(GoldenLook.FILL_ENERGY, SKY_FILL_ENERGY, vm) * (1.0 - underground_mix)
+	if dawn_rim != null and GoldenLook.on():
+		dawn_rim.light_energy *= 0.3
 	if dawn_rim != null and vm > 0.0:
 		dawn_rim.light_energy *= (1.0 - vm)
 	if world_env != null:
@@ -2060,3 +2220,9 @@ func _update_vareth_light(p: Vector3, delta: float) -> void:
 		if world_env.volumetric_fog_enabled:
 			world_env.volumetric_fog_density = lerpf(0.012, 0.0045, vm)
 			world_env.volumetric_fog_albedo = Color("#9aa8c0").lerp(Color("#a8b8a8"), vm)
+		if GoldenLook.on():
+			# Golden valley air outdoors; the old murk stays below ground.
+			world_env.fog_density = lerpf(lerpf(GoldenLook.FOG_DENSITY, 0.006, underground_mix), lerpf(0.0016, 0.0045, underground_mix), vm)
+			if world_env.volumetric_fog_enabled:
+				world_env.volumetric_fog_density = lerpf(lerpf(0.0009, 0.012, underground_mix), lerpf(0.0014, 0.0045, underground_mix), vm)
+				world_env.volumetric_fog_albedo = Color("#ffe6c4").lerp(Color("#9aa8c0"), underground_mix).lerp(Color("#a8b8a8"), vm)
