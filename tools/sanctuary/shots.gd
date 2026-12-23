@@ -3,6 +3,7 @@ extends Node
 ## Needs a window (not --headless):
 ##   Godot_console.exe --path . res://tools/sanctuary/shots.tscn -- --out=C:/tmp/shots --shot=name:x,y,z:yaw:pitch[:dist] ...
 ## Optional: --setup=flag1,flag2 sets world-state flags before capture (e.g. sentinel_defeated).
+## Optional: --clean hides the HUD, titles and prompts (scenery pictures).
 ## Optional: --enemy-front stands the current enemy 3.2 m in front of Kael before each capture.
 
 const GAME_SCENE := "res://scenes/visual_prototype/hollow_crown_pixel_ascii.tscn"
@@ -91,16 +92,47 @@ func _capture(shot: Dictionary) -> void:
 		game.enemy.look_at(Vector3(game.player.global_position.x, ep.y, game.player.global_position.z), Vector3.UP)
 		await get_tree().process_frame
 		await get_tree().process_frame
-	var image := get_viewport().get_texture().get_image()
+	if String(shot["name"]).begins_with("front"):   # Kael turned to the lens for a portrait
+		game.set_physics_process(false)
+		game.player.rotation.y = shot["yaw"] + PI - 0.5
+		await get_tree().process_frame
+		await get_tree().process_frame
+	var clean := OS.get_cmdline_user_args().has("--clean") and is_instance_valid(game.render_viewport)
+	var image: Image = (game.render_viewport if clean else get_viewport()).get_texture().get_image()
+	game.set_physics_process(true)
 	var path := out_dir.path_join(String(shot["name"]) + ".png")
 	image.save_png(path)
 	if save_raw and is_instance_valid(game.render_viewport):
 		game.render_viewport.get_texture().get_image().save_png(out_dir.path_join(String(shot["name"]) + "_raw.png"))
 	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--near="):
+			var q := arg.substr(7).split(",")
+			_near(Vector2(float(q[0]), float(q[1])))
 		if arg.begins_with("--pick="):
 			var f := arg.substr(7).split(",")
 			_pick(Vector2(float(f[0]), float(f[1])))
 	print("SHOT ", path, " player=", game.player.global_position if is_instance_valid(game.player) else Vector3.ZERO, " cam=", game.camera.global_position if is_instance_valid(game.camera) else Vector3.ZERO, " enemy=", game.enemy.global_position if is_instance_valid(game.enemy) else "none", " probe=", game.debug_camera_probe() if game.has_method("debug_camera_probe") else "")
+
+## --near=fx,fy: what stands within 1.6 m of the ground point under that screen fraction.
+func _near(frac: Vector2) -> void:
+	var cam: Camera3D = game.camera
+	var v := frac * Vector2(game.render_viewport.size)
+	var from := cam.project_ray_origin(v)
+	var dir := cam.project_ray_normal(v)
+	var at := from + dir * ((from.y - 0.4) / maxf(-dir.y, 0.01))
+	print("PICK ground ", at)
+	for n in game.get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		var gi := n as GeometryInstance3D
+		if not gi.is_visible_in_tree():
+			continue
+		if gi is MultiMeshInstance3D:
+			var mm := (gi as MultiMeshInstance3D).multimesh
+			for i in mm.instance_count:
+				if (gi.global_transform * mm.get_instance_transform(i)).origin.distance_to(at) < 1.6 and mm.mesh.get_aabb().size.x > 0.3:
+					print("PICK near MM ", gi.get_path(), " ", mm.mesh.get_aabb().size)
+					break
+		elif gi.get_aabb().size.length() < 6.0 and (gi.global_transform * gi.get_aabb()).get_center().distance_to(at) < 1.6:
+			print("PICK near ", gi.get_path(), " ", gi.get_aabb().size, " ", gi.get_parent().get_script())
 
 ## --pick=fx,fy (0..1 screen fractions): lists meshes whose bounds the view ray crosses, nearest first.
 func _pick(frac: Vector2) -> void:
