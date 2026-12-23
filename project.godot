@@ -37,3 +37,14 @@ window/stretch/mode="canvas_items"
 
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.025, 0.025, 0.04, 1)
+
+[shader_globals]
+
+overhaul={
+"type": "float",
+"value": 1.0
+}
+
+[hollow_crown]
+
+debug/dev_hud=false
