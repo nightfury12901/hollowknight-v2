@@ -171,7 +171,12 @@ void vertex() {
 	}
 }
 
+// Overhaul: the modelled hood is clipped away above this height; the sculpted head, hair and cowl
+// (kael_v2_parts.glb) take its place. 9 = keep the hood.
+uniform float hood_cut = 9.0;
+
 void fragment() {
+	if (mpos.y > hood_cut) { discard; }
 	vec4 tex = texture(albedo_tex, UV);
 	float l = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
 	float dx = mpos.x - center_x;
