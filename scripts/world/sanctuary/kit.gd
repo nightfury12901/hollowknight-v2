@@ -4,6 +4,8 @@ extends RefCounted
 ## seated on the real terrain through the HeightField, and given simple box/cylinder collision.
 ## Shapes are kept chunky on purpose: the ASCII pass erases thin detail, so silhouettes carry the read.
 
+const CourtyardArt := preload("res://scripts/world/sanctuary/courtyard_art.gd")
+const GoldenLook := preload("res://scripts/visual/golden_look.gd")
 const STONE_SHADER := "res://assets/shaders/weathered_stone.gdshader"
 const ROOF_SHADER := "res://assets/shaders/roof_tiles.gdshader"
 
@@ -665,6 +667,9 @@ func _limb(parent: Node, from: Vector3, to: Vector3, r: float, mat: Material) ->
 	mi.basis = Basis(x, up, z)
 
 func banner(parent: Node, top: Vector3, yaw_deg: float, height: float, width: float, cloth: Material, torn: bool = true) -> void:
+	if CourtyardArt.on() and cloth == m("cloth_red"):
+		CourtyardArt.banner(parent, top, yaw_deg, width, height, top.x + top.z)
+		return
 	var holder := Node3D.new()
 	holder.position = top
 	holder.rotation_degrees.y = yaw_deg
@@ -687,6 +692,14 @@ func sword_in_ground(parent: Node, base: Vector3, yaw_deg: float, tilt: float = 
 	box(holder, Vector3(0.06, 0.28, 0.06), Vector3(0.0, 1.12, 0.0), m("wood"), false)
 
 func brazier(parent: Node, base: Vector3, lit: bool = true, cold: bool = false, energy: float = 1.1) -> OmniLight3D:
+	var art = load("res://scripts/world/sanctuary/courtyard_art.gd")
+	if art.on() and not cold:
+		art.piece(parent, "hc_brazier", base, 0.0, 0.8)
+		collider(parent, Vector3(0.7, 1.2, 0.7), base + Vector3(0.0, 0.6, 0.0))
+		if not lit:
+			return null
+		art.flame(parent, base + Vector3(0.0, 1.28, 0.0), 0.8)
+		return light(parent, base + Vector3(0.0, 1.9, 0.0), Color("#ffad55"), energy, 7.0)
 	cyl(parent, 0.45, 0.25, 0.5, base + Vector3(0.0, 0.95, 0.0), m("iron"), false, 8)
 	cyl(parent, 0.08, 0.12, 0.8, base + Vector3(0.0, 0.4, 0.0), m("iron"), true, 6)
 	if lit:
@@ -932,6 +945,7 @@ func sign_text(parent: Node, pos: Vector3, yaw_deg: float, text: String, size_px
 func snow_drift(parent: Node, pos: Vector3, size: Vector3, yaw: float = 0.0) -> MeshInstance3D:
 	var d := sphere(parent, 1.0, pos, m("snow"), size)
 	d.rotation_degrees.y = yaw
+	d.visible = not GoldenLook.on() or pos.z < GoldenLook.SNOW_EDGE   # snow lies only in the pass
 	return d
 
 ## A ground-mist sheet: a large faint unshaded quad hovering just above the ground.

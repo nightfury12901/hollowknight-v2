@@ -11,6 +11,8 @@ const KitScript := preload("res://scripts/world/sanctuary/kit.gd")
 const Monuments := preload("res://scripts/world/sanctuary/monuments.gd")
 const RegionDress := preload("res://scripts/world/sanctuary/region_dress.gd")
 
+const CourtyardArt := preload("res://scripts/world/sanctuary/courtyard_art.gd")
+
 var r: RegionScript
 var k: KitScript
 var g
@@ -21,6 +23,10 @@ func build() -> void:
 	_build_monument()
 	_build_details()
 	_build_oath_statues()
+	if CourtyardArt.on():
+		var art := CourtyardArt.new()
+		add_child(art)
+		art.build(k)
 
 ## Four oath-statues ring the Sentinel's ground. In the fight they block its hurled blades (two
 ## each, then they topple outward) and the halo-tear shockwave fells two. Once the Sentinel is
@@ -40,7 +46,11 @@ func _build_oath_statues() -> void:
 		pivot.add_to_group("sentinel_arena_statue")
 		pivot.set_meta("hp", 2)
 		pivot.set_meta("down", down)
-		k.statue(pivot, Vector3(0.0, 0.0, -0.8), 180.0, "lowered", k.m("granite_pale"), 1.35, false, true)
+		if CourtyardArt.on():
+			CourtyardArt.knight(k, pivot, Vector3(0.0, 0.3, -0.8), 0.0, 0.6, false, false)
+			k.box(pivot, Vector3(1.75, 0.36, 1.65), Vector3(0.0, 0.17, -0.8), CourtyardArt.mat("hc_plain"), false)
+		else:
+			k.statue(pivot, Vector3(0.0, 0.0, -0.8), 180.0, "lowered", k.m("granite_pale"), 1.35, false, true)
 		k.collider(pivot, Vector3(1.6, 4.2, 1.6), Vector3(0.0, 2.1, -0.8))
 		if down:
 			pivot.rotation_degrees.x = 84.0
@@ -97,7 +107,7 @@ func _build_perimeter() -> void:
 		var inward: Vector3 = -Vector3(gt[0]).normalized()
 		if Monuments.SR("sr_road_gate"):
 			# Region kit: a blade-arch gate with an attic; the road's name is cut in its panel.
-			Monuments.place(self, "sr_road_gate", p, gt[1], 1.0)
+			CourtyardArt.repaint(Monuments.place(self, "sr_road_gate", p, gt[1], 1.0))
 			var along := Vector3(1, 0, 0) if is_zero_approx(float(gt[1])) else Vector3(0, 0, 1)
 			for sx in [-1.0, 1.0]:
 				var sz := Vector3(1.7, 6.0, 1.7)
@@ -116,11 +126,15 @@ func _build_monument() -> void:
 	# The Monument of the Seven: three tiers, the carved relief band, the stele with the Order's
 	# mark, six blades and the empty seventh socket (the mural's vacant place), on the old footing.
 	var mon := Monuments.place(self, "seven_monument", c, 180.0, 1.0)   # outer tier stops short of the lift plinth at z 21.3
+	CourtyardArt.repaint(mon)
 	if mon == null:
 		k.cyl(self, 6.8, 7.2, 0.5, c + Vector3(0.0, 0.25, 0.0), k.m("paving"), true, 14)
 		k.box(self, Vector3(1.2, 13.0, 1.2), c + Vector3(0.0, 8.7, 0.0), k.m("granite_pale"))
 	# The beacon still burns in the broken crown above the stele.
-	k.sphere(self, 0.55, c + Vector3(0.0, 12.0, 0.0), k.m("glow_gold"))
+	if CourtyardArt.on():
+		CourtyardArt.piece(self, "hc_armillary", c + Vector3(0.0, 12.6, 0.0))
+	else:
+		k.sphere(self, 0.55, c + Vector3(0.0, 12.0, 0.0), k.m("glow_gold"))
 	k.light(self, c + Vector3(0.0, 12.0, 0.0), Color("#ffd27a"), 1.6, 26.0)
 	k.light(self, c + Vector3(0.0, 4.0, -7.5), Color("#ffe0b0"), 0.7, 10.0)
 	# Rubble from the broken arc of the outer ring (north-west, where the Sentinel struck it).
@@ -134,6 +148,9 @@ func _build_monument() -> void:
 		var p := k.seat(c + Vector3(cos(a) * 12.5, 0.0, sin(a) * 12.5), -0.2)
 		var to_c := (c - p).normalized()
 		var yaw := rad_to_deg(atan2(-to_c.x, -to_c.z))
+		if CourtyardArt.on():
+			CourtyardArt.knight(k, self, p, yaw, 0.6)
+			continue
 		Monuments.place(self, "pedestal", p, yaw, 0.8)
 		var pose := "founder_salute" if int(a_deg) % 2 == 0 else "founder_planted"
 		if Monuments.place(self, pose, p + Vector3(0.0, 1.56, 0.0), yaw, 0.62) == null:
@@ -166,14 +183,20 @@ func _build_details() -> void:
 	r.waystone(self, k.seat(Vector3(-7.5, 0.0, -9.0)), 180.0, "The Ruined Courtyard")
 	# The Sentinel's empty plinth: it stepped down from here and never went back.
 	var sp := k.seat(Vector3(9.0, 0.0, -8.0))
-	k.box(self, Vector3(2.6, 1.2, 2.6), sp + Vector3(0.0, 0.6, 0.0), k.m("granite_pale"))
-	k.box(self, Vector3(1.0, 0.25, 1.2), sp + Vector3(-0.5, 1.32, 0.0), k.m("granite_dark"), false)
+	var pl := k.box(self, Vector3(2.6, 1.2, 2.6), sp + Vector3(0.0, 0.6, 0.0), k.m("granite_pale"))
+	if CourtyardArt.on():
+		pl.visible = false
+		CourtyardArt.piece(self, "hc_plinth", sp, 0.0, 0.56)
+	else:
+		k.box(self, Vector3(1.0, 0.25, 1.2), sp + Vector3(-0.5, 1.32, 0.0), k.m("granite_dark"), false)
 	r.record(self, sp + Vector3(0.0, 0.0, 2.0), "sentinel_plinth", "plaque", 0.0)
 	for p in [Vector3(-12, 0, 6), Vector3(13, 0, 8), Vector3(-16, 0, -26), Vector3(17, 0, -27), Vector3(-24, 0, 24), Vector3(25, 0, 24)]:
-		k.brazier(self, k.seat(p), true, false, 0.9)
-	_build_colonnades()
+		if not CourtyardArt.on():
+			k.brazier(self, k.seat(p), true, false, 0.9)
+	if not CourtyardArt.on():
+		_build_colonnades()
+		_build_relief_screen()
 	_build_murals()
-	_build_relief_screen()
 	_build_storytelling()
 	k.rubble(self, Vector3(14, 0, 18), 3.0, 8, k.m("rubble"), 31)
 	k.rubble(self, Vector3(-18, 0, -4), 2.5, 7, k.m("rubble"), 32)
@@ -243,7 +266,8 @@ func _build_storytelling() -> void:
 	k.cyl(self, 0.06, 0.07, 6.7, sb + Vector3(0.0, 3.35, -0.12), k.m("iron"), true, 8)
 	k.sphere(self, 0.12, sb + Vector3(0.0, 6.8, -0.12), k.m("bronze"))
 	k.banner(self, sb + Vector3(0, 6.0, 0), 0.0, 2.2, 1.4, k.m("cloth_red"))
-	k.box(self, Vector3(1.4, 0.04, 3.6), k.seat(Vector3(-10.0, 0.0, -24.0), 0.04), k.m("cloth_red"), false, Vector3(0, 25, 0))
+	if not CourtyardArt.on():
+		k.box(self, Vector3(1.4, 0.04, 3.6), k.seat(Vector3(-10.0, 0.0, -24.0), 0.04), k.m("cloth_red"), false, Vector3(0, 25, 0))
 	# Overturned brazier and spilled bowls of the last rite.
 	k.cyl(self, 0.5, 0.3, 0.7, k.seat(Vector3(6.0, 0.0, 22.5), 0.35), k.m("bronze"), false, 10, Vector3(0, 0, 80))
 	for i in range(5):
@@ -296,6 +320,7 @@ func _build_murals() -> void:
 	for side in [-1.0, 1.0]:
 		var sp := k.seat(Vector3(side * 5.2, 0.0, 3.2), -0.1)
 		var st := Monuments.place(self, "stele", sp, 180.0, 1.0)
+		CourtyardArt.repaint(st)
 		if st != null:
 			Monuments.set_runes(st, true)
 			k.light(self, sp + Vector3(0.0, 4.0, -0.8), Color("#3ad8c8"), 0.5, 5.0)
