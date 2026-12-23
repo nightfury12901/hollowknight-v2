@@ -5,6 +5,8 @@ extends Control
 ## data as "goal": [x, y or null (ground), z, "label"], and optionally "goal_after":
 ## [flag, x, y, z, "label"] once that flag is set (e.g. past a door). Toggle with G.
 
+const Hud := preload("res://scripts/ui/hud.gd")
+
 var game
 var enabled := true
 var _cache_key := ""
@@ -68,7 +70,7 @@ func _ground(x: float, z: float) -> float:
 func _draw() -> void:
 	if not enabled or not _has or game == null or game.camera == null or not is_instance_valid(game.player):
 		return
-	if game.get("dialogue_ui") != null and game.dialogue_ui.active:
+	if game.has_method("ui_open") and game.ui_open():
 		return
 	var cam: Camera3D = game.camera
 	var vp: SubViewport = game.render_viewport
@@ -80,10 +82,10 @@ func _draw() -> void:
 	var margin := 46.0
 	var rect := Rect2(Vector2(margin, margin + 40.0), size - Vector2(margin * 2.0, margin * 2.0 + 60.0))
 	var on_screen := not behind and rect.has_point(sp)
-	var col := Color("#ffd27a")
-	var font := get_theme_default_font()
+	var col := Color("#e6c27a", 0.8)
+	var font: Font = Hud.font()
 	if on_screen:
-		_diamond(sp, 7.0, col)
+		_diamond(sp, 5.5, col)
 		var txt := _label + "  " + str(roundi(dist)) + " m"
 		var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 		draw_string_outline(font, sp + Vector2(-w * 0.5, -14.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.85))
@@ -106,7 +108,7 @@ func _draw() -> void:
 	var p := c + d * t
 	var n := Vector2(-d.y, d.x)
 	draw_colored_polygon(PackedVector2Array([p + d * 10.0, p - d * 6.0 + n * 8.0, p - d * 6.0 - n * 8.0]), col)
-	var txt2 := _label + "  " + str(roundi(dist)) + " m"
+	var txt2 := str(roundi(dist)) + " m"
 	var w2 := font.get_string_size(txt2, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 	var lp := p - d * 26.0 + Vector2(-w2 * 0.5, 4.0)
 	lp.x = clampf(lp.x, 8.0, size.x - w2 - 8.0)

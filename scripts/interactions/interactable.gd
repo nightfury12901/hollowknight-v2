@@ -41,6 +41,10 @@ func _ready() -> void:
 	_marker_mat = StandardMaterial3D.new()
 	_marker_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_marker_mat.albedo_color = marker_color
+	# Never a big blank shape in front of the lens: it dissolves close to the camera.
+	_marker_mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+	_marker_mat.distance_fade_min_distance = 2.2
+	_marker_mat.distance_fade_max_distance = 4.0
 	_marker.material_override = _marker_mat
 	_marker.rotation_degrees.z = 180.0
 	_marker.position = Vector3(0.0, marker_height, 0.0)
@@ -87,7 +91,7 @@ func set_proximity(distance: float, focused: bool) -> void:
 		return
 	_marker.visible = is_usable() and distance < 9.0
 	_marker_mat.albedo_color = marker_color if focused else marker_color.darkened(0.45)
-	_marker.scale = Vector3.ONE * (1.35 if focused else 0.9)
+	_marker.scale = Vector3.ONE * (0.75 if focused else 0.5)
 
 func _process(delta: float) -> void:
 	if _marker != null and _marker.visible:

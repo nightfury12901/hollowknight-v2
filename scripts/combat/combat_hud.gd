@@ -3,6 +3,8 @@ extends Control
 ## engaged foes, the execute prompt over a staggered foe, the Severance meter and the Shadow
 ## ability cooldowns. Projection matches the floaters (render viewport -> display scale).
 
+const Hud := preload("res://scripts/ui/hud.gd")
+
 var g
 
 func setup(game) -> void:
@@ -23,7 +25,7 @@ func _draw() -> void:
 	if g == null or g.combat == null or not is_instance_valid(g.camera) or g.ui_open():
 		return
 	var c = g.combat
-	var font := get_theme_default_font()
+	var font: Font = Hud.font()
 	# Foes: bars once engaged; the locked target always.
 	if g.combat_dir != null:
 		for f in g.combat_dir.foes:
@@ -60,13 +62,16 @@ func _draw() -> void:
 	var ui := maxf(1.0, vs.y / 720.0)
 	var base := Vector2(vs.x * 0.5, vs.y - 54.0 * ui)
 	var mw := 260.0 * ui
-	draw_rect(Rect2(base + Vector2(-mw * 0.5 - 2.0, -2.0), Vector2(mw + 4.0, 12.0 * ui)), Color(0, 0, 0, 0.7))
+	mw = 200.0 * ui
+	var show_sev: bool = c.sev_t > 0.0 or c.severance > 1.0
+	if show_sev:
+		draw_rect(Rect2(base + Vector2(-mw * 0.5 - 2.0, -2.0), Vector2(mw + 4.0, 5.0 * ui + 4.0)), Color(0.035, 0.03, 0.04, 0.72))
 	if c.sev_t > 0.0:
-		draw_rect(Rect2(base + Vector2(-mw * 0.5, 0.0), Vector2(mw * c.sev_t / 12.0, 8.0 * ui)), Color("#b060ff"))
+		draw_rect(Rect2(base + Vector2(-mw * 0.5, 0.0), Vector2(mw * c.sev_t / 12.0, 5.0 * ui)), Color("#b060ff"))
 		_text(font, base + Vector2(0.0, -8.0 * ui), "SEVERANCE", int(16 * ui), Color("#e8ccff"), true)
-	else:
+	elif show_sev:
 		var full: bool = c.severance >= 100.0
-		draw_rect(Rect2(base + Vector2(-mw * 0.5, 0.0), Vector2(mw * c.severance / 100.0, 8.0 * ui)), Color("#7a3ac0") if not full else Color("#c080ff"))
+		draw_rect(Rect2(base + Vector2(-mw * 0.5, 0.0), Vector2(mw * c.severance / 100.0, 5.0 * ui)), Color("#7a3ac0") if not full else Color("#c080ff"))
 		if full:
 			_text(font, base + Vector2(0.0, -8.0 * ui), "[V]  SEVERANCE READY", int(16 * ui), Color("#e8ccff"), true)
 	var parts: Array = []
