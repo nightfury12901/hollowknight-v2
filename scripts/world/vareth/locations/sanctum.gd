@@ -83,7 +83,10 @@ func _water_lock() -> void:
 	v.arch(self, "door_frame", Vector3(door_x, S1.y, S1.z), 90.0, 1.0, "mesh")
 	# Mass over the doorway so the cliff face reads as built into.
 	var mass: MeshInstance3D = k.box(self, Vector3(4.0, 14.0, 16.0), Vector3(door_x - 1.0, S1.y + 16.0, S1.z), _ws())
-	v.wall_run(self, mass, Vector3(door_x - 1.0, S1.y + 9.0, S1.z - 8.0), Vector3(door_x - 1.0, S1.y + 9.0, S1.z + 8.0), 14.0, Vector3(1, 0, 0))
+	if v.VarethArt.has("vk_temple"):
+		mass.visible = false   # the Rootbound tower (landmarks.gd) stands over the door
+	else:
+		v.wall_run(self, mass, Vector3(door_x - 1.0, S1.y + 9.0, S1.z - 8.0), Vector3(door_x - 1.0, S1.y + 9.0, S1.z + 8.0), 14.0, Vector3(1, 0, 0))
 	r.door(self, "v_sanctum", Vector3(door_x, S1.y, S1.z), 90.0, Vector3(4.2, 6.0, 0.6), v.m("copper"), v.m("slate"), "lift")
 	# The float channel in the sill: dry until the aqueduct runs.
 	k.box(self, Vector3(3.0, 0.5, 6.0), Vector3(door_x + 2.5, S1.y - 0.2, S1.z), v.m("slate"))

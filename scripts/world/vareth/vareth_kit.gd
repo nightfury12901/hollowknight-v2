@@ -33,6 +33,8 @@ var rng := RandomNumberGenerator.new()
 var _cluster := FastNoiseLite.new()     # forest density: groves, thickets and clearings
 var _log_boxes: Array = []              # [Transform3D, Vector3 size] colliders for authored logs
 
+const VarethArt := preload("res://scripts/world/vareth/vareth_art.gd")
+
 func _init(region_node: Node3D, base_kit, vterrain) -> void:
 	region = region_node
 	kit = base_kit
@@ -193,6 +195,8 @@ func _make_materials() -> void:
 	mats["v_civic"] = mats["civic"]
 	mats["v_slate"] = mats["slate"]
 	mats["v_copper"] = mats["copper"]
+	if VarethArt.on():
+		VarethArt.materials(self)
 
 func m(id: String) -> Material:
 	if mats.has(id):
@@ -345,6 +349,14 @@ func is_clear(x: float, z: float, pad: float = 0.0) -> bool:
 
 ## Adds one instance of a GLB to the batched MultiMesh set.
 func add(path: String, xf: Transform3D, vis: float = 160.0, shadow: bool = true) -> void:
+	if VarethArt.on() and path.contains("icelandic_moss"):
+		return   # pale scan clumps read as litter; vareth_art.gd grows real undergrowth instead
+	if VarethArt.on():
+		var swap: Array = VarethArt.swap(path, xf)
+		if swap.is_empty():
+			return
+		path = swap[0]
+		xf = swap[1]
 	if not _batches.has(path):
 		_batches[path] = {"xf": [], "vis": vis, "shadow": shadow}
 	(_batches[path]["xf"] as Array).append(xf)
@@ -1076,6 +1088,8 @@ func finish() -> void:
 	_resolve_forests()
 	_resolve_cover()
 	_resolve_features()
+	if VarethArt.on():
+		VarethArt.undergrowth(self, region)
 	var holder := Node3D.new()
 	holder.name = "VarethInstances"
 	region.add_child(holder)

@@ -279,8 +279,9 @@ func _road_ruins() -> void:
 		col.rotation_degrees.z = 88.0
 	var ap := Vector3(-238.0, 0.0, -6.0)
 	ap.y = v.terrain.height_at(ap.x, ap.z) - 0.4
-	v.arch(self, "door_frame", ap, 90.0, 0.85, "mesh")
-	v.root(self, "arch", ap + Vector3(0.0, 4.0, 0.0), 90.0, 1.2)
+	if not v.VarethArt.has("vk_colossus"):     # else civilisation.gd raises the civic arch
+		v.arch(self, "door_frame", ap, 90.0, 0.85, "mesh")
+		v.root(self, "arch", ap + Vector3(0.0, 4.0, 0.0), 90.0, 1.2)
 	# Trail signs toward the canopy (north) and the river (south), pollen-glow arrow caps.
 	for q in [[Vector3(-221, 0, -16), -20.0], [Vector3(-224, 0, 14), 160.0]]:
 		var qp: Vector3 = q[0]

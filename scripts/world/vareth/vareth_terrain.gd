@@ -152,6 +152,8 @@ func _h(x: float, z: float) -> float:
 	if dbn < 44.0:
 		var bowl := BASIN_FLOOR + pow(clampf((dbn - 24.0) / 16.0, 0.0, 1.0), 0.8) * 46.0
 		h = minf(h, bowl)
+	elif dbn < 64.0:
+		h = minf(h, BASIN_FLOOR + 46.0 + (dbn - 44.0) * 2.0)   # the western rim used to drop sheer here
 	# The Ancient Way tunnel runs under the mountain to the far door at x -150: no ground inside it
 	# (its own floor, walls and roof are Sanctuary geometry).
 	if x > -150.0 and absf(z - GATE_TUNNEL_Z) < 5.0:
