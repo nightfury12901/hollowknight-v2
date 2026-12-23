@@ -17,6 +17,8 @@ const VARETH_LOCATIONS := [
 	"res://scripts/world/vareth/locations/sanctum.gd",
 	"res://scripts/world/vareth/locations/river_road.gd",
 	"res://scripts/world/vareth/locations/life.gd",
+	"res://scripts/world/vareth/locations/landmarks.gd",
+	"res://scripts/world/vareth/locations/civilisation.gd",
 ]
 
 var terrain: VarethTerrain
@@ -73,7 +75,30 @@ const V_MOODS := {
 	"The River Road": {"ambient": Color("#6e8688"), "energy": 1.25, "fog": Color("#263638"), "sun": Color("#ffe0b0"), "sun_energy": 1.4},
 }
 
+## The painted look's forest light: brighter air and sun, each place still its own.
+const V_MOODS_GOLD := {
+	"The Root-Cut Gorge: Lower Falls": {"ambient": Color("#a3b8b2"), "energy": 1.05, "fog": Color("#a9bdb4"), "sun": Color("#ffe0a8"), "sun_energy": 2.6},
+	"The Verdant Approach": {"ambient": Color("#b0b4a8"), "energy": 0.9, "fog": Color("#86a090"), "sun": Color("#ffe2a4"), "sun_energy": 3.2},
+	"The Whispering Canopy": {"ambient": Color("#a0ab9e"), "energy": 0.8, "fog": Color("#5f8070"), "sun": Color("#ffdf98"), "sun_energy": 3.2},
+	"The River of Returning": {"ambient": Color("#a4bcbc"), "energy": 0.9, "fog": Color("#84a8a4"), "sun": Color("#ffe6b4"), "sun_energy": 3.1},
+	"The Hollow Roots": {"ambient": Color("#847a68"), "energy": 0.95, "fog": Color("#1d1a12"), "sun": Color("#000000"), "sun_energy": 0.0},
+	"The Overgrown Aqueduct": {"ambient": Color("#b0b5a8"), "energy": 0.88, "fog": Color("#7c9a90"), "sun": Color("#ffe0a0"), "sun_energy": 3.2},
+	"Hearthward": {"ambient": Color("#b0ae98"), "energy": 0.88, "fog": Color("#8a9c7c"), "sun": Color("#ffd08a"), "sun_energy": 3.2},
+	"The Forgotten Grove": {"ambient": Color("#9fabaa"), "energy": 0.85, "fog": Color("#6d958e"), "sun": Color("#eef0cc"), "sun_energy": 2.9},
+	"The Rootbound Sanctum": {"ambient": Color("#74887a"), "energy": 1.3, "fog": Color("#17211a"), "sun": Color("#000000"), "sun_energy": 0.0},
+	"The Heartwood Basin": {"ambient": Color("#7c8482"), "energy": 1.15, "fog": Color("#3c423e"), "sun": Color("#f0c88a"), "sun_energy": 1.7},
+	"The River Road": {"ambient": Color("#a0b6b2"), "energy": 0.9, "fog": Color("#84a49a"), "sun": Color("#ffe2ac"), "sun_energy": 3.0},
+}
+
 func mood_at(p: Vector3) -> Dictionary:
+	var m := _mood_legacy(p)
+	if VKit.VarethArt.on():
+		for key in V_MOODS:
+			if is_same(V_MOODS[key], m):
+				return V_MOODS_GOLD.get(key, m)
+	return m
+
+func _mood_legacy(p: Vector3) -> Dictionary:
 	var best: Dictionary = {}
 	var best_vol := INF
 	for z in zones:

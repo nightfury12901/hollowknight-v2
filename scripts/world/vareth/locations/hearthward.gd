@@ -58,8 +58,10 @@ func _monolith() -> void:
 	# One stone civic tower wrapped and lifted by a single giant trunk.
 	var base := Vector3(C.x, _gy(C.x, C.z) - 0.3, C.z)
 	v.arch(self, "canopy_monolith", base, 18.0, 1.1, "mesh")
-	v.tree("elder_beech", C.x - 2.8, C.z + 3.2, 1.35, 2.6, 0.6)
-	for i in range(4):
+	var colossus: bool = v.VarethArt.has("vk_colossus")     # civilisation.gd raises the great tree here
+	if not colossus:
+		v.tree("elder_beech", C.x - 2.8, C.z + 3.2, 1.35, 2.6, 0.6)
+	for i in range(0 if colossus else 4):
 		var a := TAU * float(i) / 4.0 + 0.6
 		v.root(self, "tangle", base + Vector3(cos(a) * 3.0, 0.0, sin(a) * 2.2), rad_to_deg(a), 1.2)
 	v.root(self, "climb", base + Vector3(2.4, 0.0, -1.6), -30.0, 1.6)

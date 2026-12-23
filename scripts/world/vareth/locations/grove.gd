@@ -32,7 +32,7 @@ func build() -> void:
 ## Region pass 4: the grove's ancient boundary, a ring of warden colonnade bays at the clearing's
 ## edge, some standing, some fallen, roots through all of them. Columns carry colliders.
 func _region_colonnade() -> void:
-	if not v.has_region_piece("vr_grove_arc_a"):
+	if not v.has_region_piece("vr_grove_arc_a") or v.VarethArt.has("vk_arcade"):   # landmarks.gd builds the arcade
 		return
 	for i in range(9):
 		if i == 2 or i == 6:
@@ -51,6 +51,8 @@ func _stumps() -> void:
 	for i in range(13):
 		var a := TAU * float(i) / 13.0
 		var p := Vector3(C.x + cos(a) * 13.0, 0.0, C.y + sin(a) * 13.0)
+		if v.VarethArt.has("vk_colossus") and cos(a) * -0.6 + sin(a) * -0.8 > 0.35:
+			continue   # the pool under the great arches (civilisation.gd)
 		p.y = v.terrain.height_at(p.x, p.z)
 		var s := 1.4 + fposmod(float(i) * 0.37, 0.6)
 		var body: MeshInstance3D = k.cyl(self, 1.0 * s, 1.25 * s, 1.1, p + Vector3(0, 0.45, 0), v.m("v_bark"), true, 12)
@@ -77,7 +79,9 @@ func _shrine() -> void:
 		var holder := Node3D.new()
 		holder.position = c + Vector3(0.0, 0.6, zo)
 		add_child(holder)
-		v.root(holder, "bridge", Vector3.ZERO, 0.0, 1.2)
+		var road: Node3D = v.root(holder, "bridge", Vector3.ZERO, 0.0, 1.2)
+		if road != null and v.VarethArt.has("vk_colossus"):
+			road.scale *= Vector3(0.95, 0.5, 0.55)   # low enough to see the falls over
 		var glow := MeshInstance3D.new()
 		var cm := CapsuleMesh.new()
 		cm.radius = 0.12
