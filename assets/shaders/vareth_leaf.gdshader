@@ -13,7 +13,7 @@ uniform float alpha_cut = 0.42;
 uniform bool primary_uv = false;
 uniform float cam_fade = 3.2;      // cards closer than this to the camera dither out (no camera inside foliage)   // v2 branchlet cards carry their UVs in UV (v1 ivy cards: UV2)
 varying float vhue;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	vhue = hash(origin.xz * 0.37 + floor(VERTEX.xz * 0.2));

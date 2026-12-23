@@ -32,6 +32,7 @@ uniform vec4 corrupt_amber : source_color = vec4(1.0, 0.55, 0.18, 1.0);
 uniform vec4 heal_a = vec4(0.0, 0.0, 1.0, 0.0);
 uniform vec4 heal_b = vec4(0.0, 0.0, 1.0, 0.0);
 
+global uniform float overhaul;   // 1 = the painted look (golden_look.gd)
 varying vec3 wpos;
 varying vec3 wnrm;
 varying vec4 vcol;
@@ -42,7 +43,7 @@ void vertex() {
 	vcol = COLOR;
 }
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vnoise(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p);
 	vec2 u = f * f * (3.0 - 2.0 * f);
@@ -66,7 +67,7 @@ vec3 tri_nrm(sampler2D t, vec3 p, vec3 n, vec3 w, float tile, float s) {
 }
 
 // Voronoi edge distance (F2 - F1): thin crack networks.
-vec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+vec2 hash2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
 float crack(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p);
 	float f1 = 8.0; float f2 = 8.0;
@@ -126,9 +127,35 @@ void fragment() {
 		rough = mix(rough, 0.55, face * runnel * 0.5 * floor_detail);
 	}
 
+	// Painted look: broad emerald, olive and leaf-litter tones; the scan only lends its grain.
+	if (overhaul > 0.5) {
+		float gl = clamp(dot(texture(ground_albedo, wpos.xz / ground_tile).rgb, vec3(0.33)) / max(dot(textureLod(ground_albedo, wpos.xz / ground_tile, 7.0).rgb, vec3(0.33)), 0.02), 0.45, 1.6);
+		float rl = clamp(dot(tri_col(rock_albedo, wpos, w, rock_tile), vec3(0.33)) * 9.0, 0.5, 1.5);
+		float b1 = fbm(wpos.xz * 0.07 + 2.0);
+		float b2 = fbm(wpos.xz * 0.33 + 19.0);
+		float st = floor(fbm(wpos.xz * vec2(1.1, 0.7)) * 6.0) / 6.0;
+		vec3 grass = mix(vec3(0.040, 0.082, 0.026), vec3(0.118, 0.172, 0.044), smoothstep(0.32, 0.68, b1));
+		grass = mix(grass, vec3(0.030, 0.088, 0.042), smoothstep(0.5, 0.75, b2) * 0.7);
+		vec3 litter = mix(vec3(0.082, 0.054, 0.028), vec3(0.150, 0.098, 0.044), st);
+		float li = smoothstep(0.46, 0.66, fbm(wpos.xz * 0.12 + 11.0) + (vnoise(wpos.xz * 1.3) - 0.5) * 0.16);
+		vec3 flat_c = mix(grass, litter, li * 0.62) * (0.8 + 0.4 * st) * mix(1.0, gl, 0.45);
+		float strata = fbm(vec2(wpos.y * 0.9 + b2 * 1.5, (wpos.x + wpos.z) * 0.07));
+		vec3 rock = mix(vec3(0.150, 0.150, 0.128), vec3(0.330, 0.305, 0.235), smoothstep(0.3, 0.72, strata)) * mix(1.0, rl, 0.4);
+		float drape = smoothstep(0.42, 0.62, fbm(vec2((wpos.x + wpos.z) * 0.32, wpos.y * 0.09) + 4.0) + (up - 0.3) * 0.5);
+		rock = mix(rock, mix(vec3(0.055, 0.115, 0.032), vec3(0.150, 0.215, 0.055), b2) * mix(1.0, gl, 0.4), drape * 0.85);
+		alb = mix(rock, flat_c, slope);
+		nrm = normalize(mix(n, nrm, 0.55));
+		rough = mix(0.82, 0.96, slope);
+	}
+
 	// old road: flagstones half-buried, broken at the edges
 	float path = smoothstep(0.35, 0.75, vcol.r + (fbm(wpos.xz * 0.6) - 0.5) * 0.5) * slope;
 	vec3 pa = texture(path_albedo, wpos.xz / path_tile).rgb * path_mul;
+	if (overhaul > 0.5) {
+		float pl = clamp(dot(pa, vec3(0.33)) / 0.075, 0.45, 1.5);
+		pa = mix(vec3(0.190, 0.162, 0.108), vec3(0.300, 0.255, 0.170), fbm(wpos.xz * 0.5)) * mix(1.0, pl, 0.6);
+		pa = mix(pa, vec3(0.050, 0.100, 0.028), smoothstep(0.5, 0.68, fbm(wpos.xz * 0.8 + 6.0)) * 0.75);
+	}
 	alb = mix(alb, pa, path);
 	nrm = normalize(mix(nrm, tri_nrm(path_normal, wpos, n, vec3(0.0, 1.0, 0.0), path_tile, 1.0), path));
 
