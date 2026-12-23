@@ -32,6 +32,21 @@ uniform bool top_is_snow = false;
 uniform bool top_snow_tex = false;   // snow from top_albedo/top_normal scans instead of flat colour
 uniform vec4 snow_color : source_color = vec4(0.86, 0.9, 0.96, 1.0);
 
+// Stylised overhaul (2026-12): outdoors in the Sanctuary the scan is softened toward broad painted
+// tone, and snow lies only in the high pass (north of snow_line) and on the far summits; below it
+// the same tops are grass and moss. `overhaul` = 0 restores the previous look (--legacy-look).
+global uniform float overhaul;
+uniform float paint = 0.62;
+uniform vec2 snow_line = vec2(-78.0, -54.0);   // world z: full snow, no snow
+uniform float ivory = 0.0;                     // masonry: pull the scan toward the painted ivory stone
+uniform vec3 ivory_col : source_color = vec3(0.79, 0.72, 0.59);
+uniform float melt_cover = 0.0;                // 1 = terrain: grass covers every walkable face
+uniform bool is_snow = false;                  // a snow mesh: turns to mossy stone below the line
+uniform vec3 grass_a : source_color = vec3(0.20, 0.31, 0.10);
+uniform vec3 grass_b : source_color = vec3(0.43, 0.50, 0.18);
+uniform vec3 grass_dry : source_color = vec3(0.60, 0.53, 0.27);
+uniform vec3 soil : source_color = vec3(0.42, 0.33, 0.22);
+
 varying vec3 wpos;
 varying vec3 wnrm;
 varying vec4 vcol;
@@ -45,7 +60,7 @@ void vertex() {
 	vcol = COLOR;
 }
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vnoise(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p);
 	vec2 u = f * f * (3.0 - 2.0 * f);
@@ -88,13 +103,40 @@ vec3 tri_n(sampler2D t, vec3 p, vec3 n, vec3 w, float s, float k) {
 void fragment() {
 	vec3 n = normalize(wnrm);
 	vec3 w = tri_w(n);
-	vec3 alb = TRI(albedo_tex, wpos, w, tile_m).rgb * albedo_mul * tint.rgb;
+	float out_mix = overhaul * smoothstep(-8.0, -4.0, wpos.y) * smoothstep(-122.0, -112.0, wpos.x);
+	float snow_here = 1.0;
+	if (out_mix > 0.0) {
+		float ragged = (fbm(wpos.xz * 0.09) - 0.5) * 26.0;
+		snow_here = 1.0 - smoothstep(snow_line.x, snow_line.y, wpos.z + ragged);
+		snow_here = max(snow_here, smoothstep(58.0, 82.0, wpos.y + ragged));
+		snow_here = mix(1.0, snow_here, out_mix);
+	}
+	vec3 scan = TRI(albedo_tex, wpos, w, tile_m).rgb;
+	if (out_mix > 0.0) {
+		vec3 q = wpos / tile_m;
+		vec3 soft = textureLod(albedo_tex, q.zy, 5.0).rgb * w.x + textureLod(albedo_tex, q.xz, 5.0).rgb * w.y + textureLod(albedo_tex, q.xy, 5.0).rgb * w.z;
+		scan = mix(scan, soft, max(paint, min(ivory * 1.05, 0.9)) * out_mix);
+	}
+	vec3 alb = scan * albedo_mul * tint.rgb;
+	if (out_mix > 0.0) {
+		vec2 suv = abs(n.y) > 0.6 ? wpos.xz : vec2(wpos.x + wpos.z, wpos.y);
+		float st = fbm(vec2(suv.x * 1.1, suv.y * 0.55));
+		vec3 warmed = alb * mix(vec3(0.86, 0.86, 0.92), vec3(1.22, 1.12, 0.94), smoothstep(0.3, 0.7, st));
+		alb = mix(alb, warmed, out_mix);
+		if (ivory > 0.0) {
+			float lum = dot(scan * albedo_mul * tint.rgb, vec3(0.33));
+			vec3 iv = ivory_col * (0.66 + 0.40 * smoothstep(0.02, 0.4, lum)) * (0.8 + 0.4 * floor(st * 7.0 + 0.5) / 7.0);
+			iv = mix(iv, iv * vec3(0.78, 0.80, 0.88), smoothstep(0.5, 0.75, fbm(suv * 0.45 + 9.0)));
+			alb = mix(alb, iv, ivory * out_mix);
+		}
+	}
 	float macro = fbm(wpos.xz * 0.07 + wpos.y * 0.05);
 	alb *= mix(1.0 - macro_variation, 1.0 + macro_variation * 0.6, macro);
 	// Roughness and AO read only the dominant projection (4 fewer fetches; their seams don't show).
 	vec2 duv = (w.y >= w.x && w.y >= w.z) ? wpos.xz : ((w.x >= w.z) ? wpos.zy : wpos.xy);
 	float rough = clamp(texture(rough_tex, duv / tile_m).r * rough_mul, 0.04, 1.0);
-	float ao = mix(1.0, texture(ao_tex, duv / tile_m).r, ao_strength);
+	float ao = mix(1.0, texture(ao_tex, duv / tile_m).r, ao_strength * (1.0 - 0.8 * out_mix));
+	rough = mix(rough, 0.86, 0.8 * out_mix);
 	if (ashlar_size.x > 0.0) {
 		vec2 ax = ashlar(wpos.zy, ashlar_size);
 		vec2 ay = ashlar(wpos.xz, ashlar_size * vec2(1.0, 1.6));
@@ -109,16 +151,33 @@ void fragment() {
 		rough = mix(rough, 1.0, joint);
 		ao *= mix(1.0, 0.45, joint);
 	}
-	vec3 wn = tri_n(normal_tex, wpos, n, w, tile_m, normal_strength);
+	vec3 wn = tri_n(normal_tex, wpos, n, w, tile_m, normal_strength * mix(1.0, 0.4, out_mix));
 	float streak = fbm(vec2((wpos.x + wpos.z) * 1.7, wpos.y * 0.09));
 	alb *= 1.0 - grime * smoothstep(0.42, 0.85, streak) * (1.0 - abs(n.y));
 
 	if (top_amount > 0.0) {
-		float up = clamp(wn.y, 0.0, 1.0);
+		float up = clamp(mix(wn.y, n.y, out_mix * 0.85), 0.0, 1.0);
 		float patch = fbm(wpos.xz * 0.45);
 		float m = smoothstep(1.0 - top_amount, 1.0 - top_amount + 0.18, pow(up, 1.0 / max(top_sharp, 0.1)) * 0.65 + patch * 0.45);
 		m *= smoothstep(0.25, 0.55, up);
 		if (top_is_snow) {
+			float mg = 0.0;
+			vec3 gc = vec3(0.0);
+			if (snow_here < 1.0) {
+				float f1 = fbm(wpos.xz * 0.16 + 5.0);
+				float f2 = fbm(wpos.xz * 0.9 + 21.0);
+				gc = mix(grass_a, grass_b, smoothstep(0.3, 0.72, f1 * 0.7 + f2 * 0.3));
+				gc = mix(gc, grass_dry, smoothstep(0.62, 0.82, f2) * 0.45);
+				gc *= 0.86 + 0.28 * vnoise(wpos.xz * 9.0);
+				float bare = smoothstep(0.60, 0.70, fbm(wpos.xz * 0.33 + 60.0));
+				gc = mix(gc, soil * (0.8 + 0.4 * f2), bare * 0.7 * melt_cover);
+				float slope = smoothstep(0.62 - 0.1 * f2, 0.86 - 0.1 * f2, n.y);
+				mg = mix(m * 0.55, slope, melt_cover) * (1.0 - snow_here);
+			}
+			m *= snow_here;
+			alb = mix(alb, gc, mg);
+			rough = mix(rough, 0.95, mg);
+			wn = normalize(mix(wn, n, mg * 0.7));
 			if (top_snow_tex) {
 				vec3 sa = TRI(top_albedo, wpos, w, top_tile_m).rgb * top_mul;
 				vec3 sn = tri_n(top_normal, wpos, n, w, top_tile_m, 1.0);
@@ -141,6 +200,11 @@ void fragment() {
 		}
 	}
 
+	if (is_snow && snow_here < 1.0) {
+		float f = fbm(wpos.xz * 0.8);
+		vec3 mossy = mix(vec3(0.50, 0.43, 0.32), mix(grass_a, grass_b, f), smoothstep(0.35, 0.6, f));
+		alb = mix(mossy, alb, snow_here);
+	}
 	if (vcol_weather > 0.0) {
 		// Worn, paler arrises (broken up so they read as chipped, not painted); darker, damp feet;
 		// baked occlusion in recesses and under mouldings.

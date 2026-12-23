@@ -5,6 +5,7 @@ extends Node3D
 ## Coordinates are Godot world space: +X east, -Z north, Y up. The valley floor sits near y = 0;
 ## the Sunken Archive and Guardian's Sanctum are built beneath it (floor y = -22 / -24).
 
+const CourtyardArt := preload("res://scripts/world/sanctuary/courtyard_art.gd")
 const ToneSynth := preload("res://scripts/world/sanctuary/tone_synth.gd")
 
 const LOCATIONS := [
@@ -32,6 +33,8 @@ const CLEAR_ZONES := [
 	Vector3(1.5, -91.0, 12.0),      # Gate of Arrival
 	Vector3(0.0, 97.0, 9.0),        # Archive door
 	Vector3(66.0, 92.0, 7.0),       # Ashen road portal
+	Vector3(0.0, 62.0, 11.0), Vector3(0.0, 74.0, 11.5), Vector3(0.0, 86.0, 11.0),   # Archive Court
+	Vector3(46.0, -4.0, 9.0),       # Pilgrims' Round, east of the courtyard
 	# Region pass 4: keep the scanned dressing off the new ruins.
 	Vector3(-82.0, -17.0, 6.0), Vector3(-87.0, -24.0, 6.0), Vector3(-90.0, -53.0, 6.0),
 	Vector3(-27.0, -66.0, 6.0), Vector3(-9.0, -77.0, 6.0), Vector3(14.0, -100.0, 6.0), Vector3(-14.0, -104.0, 8.0),
@@ -68,6 +71,11 @@ func _ready() -> void:
 		add_child(loc)
 		loc.call("build")
 		locations.append(loc)
+	if CourtyardArt.on():
+		var outer: Node3D = load("res://scripts/world/sanctuary/outer_art.gd").new()
+		outer.name = "OuterArt"
+		add_child(outer)
+		outer.build(kit)
 	_build_map_edges()
 	_ground_pieces.call_deferred()
 	print("SANCTUARY_REGION locations=", locations.size(), " zones=", zones.size(), " interactables=", get_tree().get_nodes_in_group("interactables").size(), " lights=", kit.light_count)
@@ -202,8 +210,12 @@ func record(parent: Node, pos: Vector3, lore_id: String, style: String = "lecter
 			kit.box(holder, Vector3(0.75, 0.08, 0.55), Vector3(0.0, 1.08, 0.0), kit.m("wood"), false, Vector3(-18.0, 0.0, 0.0))
 			kit.box(holder, Vector3(0.55, 0.03, 0.4), Vector3(0.0, 1.13, 0.0), kit.m("parchment"), false, Vector3(-18.0, 0.0, 0.0))
 		"plaque":
-			kit.box(holder, Vector3(1.4, 1.0, 0.18), Vector3(0.0, 1.4, 0.0), kit.m("bronze"), false)
-			kit.box(holder, Vector3(1.6, 0.12, 0.22), Vector3(0.0, 1.95, 0.0), kit.m("granite_pale"), false)
+			if CourtyardArt.on():
+				CourtyardArt.piece(holder, "hc_grave", Vector3.ZERO, 180.0, 1.05)
+				kit.box(holder, Vector3(0.62, 0.42, 0.05), Vector3(0.0, 0.42, 0.16), CourtyardArt.mat("hc_bronze"), false)
+			else:
+				kit.box(holder, Vector3(1.4, 1.0, 0.18), Vector3(0.0, 1.4, 0.0), kit.m("bronze"), false)
+				kit.box(holder, Vector3(1.6, 0.12, 0.22), Vector3(0.0, 1.95, 0.0), kit.m("granite_pale"), false)
 		"note":
 			kit.box(holder, Vector3(0.7, 0.55, 0.7), Vector3(0.0, 0.27, 0.0), kit.m("rubble"))
 			kit.box(holder, Vector3(0.36, 0.02, 0.26), Vector3(0.0, 0.56, 0.0), kit.m("parchment"), false, Vector3(0.0, 20.0, 0.0))
@@ -247,9 +259,12 @@ func waystone(parent: Node, pos: Vector3, yaw: float, label: String) -> Node3D:
 	holder.position = pos
 	holder.rotation_degrees.y = yaw
 	parent.add_child(holder)
-	kit.box(holder, Vector3(2.4, 0.3, 2.4), Vector3(0.0, 0.15, 0.0), kit.m("paving"))
-	kit.box(holder, Vector3(0.8, 2.2, 0.55), Vector3(0.0, 1.4, 0.0), kit.m("granite_pale"), true, Vector3(0.0, 0.0, 2.0))
-	kit.box(holder, Vector3(0.36, 0.36, 0.06), Vector3(0.0, 1.9, -0.3), kit.m("glow_cold"), false, Vector3(0.0, 0.0, 45.0))
+	if CourtyardArt.on():
+		CourtyardArt.waystone(kit, holder)
+	else:
+		kit.box(holder, Vector3(2.4, 0.3, 2.4), Vector3(0.0, 0.15, 0.0), kit.m("paving"))
+		kit.box(holder, Vector3(0.8, 2.2, 0.55), Vector3(0.0, 1.4, 0.0), kit.m("granite_pale"), true, Vector3(0.0, 0.0, 2.0))
+		kit.box(holder, Vector3(0.36, 0.36, 0.06), Vector3(0.0, 1.9, -0.3), kit.m("glow_cold"), false, Vector3(0.0, 0.0, 45.0))
 	kit.light(holder, Vector3(0.0, 2.1, -0.8), Color("#9fd0ff"), 0.6, 5.0)
 	interact(holder, Vector3(0.0, 0.2, -0.9), "Rest at", "the Waystone", func(gm):
 		gm.player_health = gm.player_max_health

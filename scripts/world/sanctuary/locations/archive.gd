@@ -115,14 +115,18 @@ func _region_interiors() -> void:
 
 func _build_exterior() -> void:
 	var p := Vector3(0.0, k.gy(0.0, 100.0) - 0.2, 100.8)
-	k.box(self, Vector3(16.0, 12.0, 3.0), p + Vector3(0.0, 6.0, 2.0), k.m("archive"))
-	k.box(self, Vector3(18.0, 1.0, 3.6), p + Vector3(0.0, 12.4, 2.0), k.m("archive_dark"), false)
-	k.arch(self, p + Vector3(0.0, 0.0, 0.2), 0.0, 4.4, 6.0, 1.4, k.m("granite_pale"), 1.2)
+	if r.CourtyardArt.on():
+		r.CourtyardArt.archive_front(self, k, p)
+	else:
+		k.box(self, Vector3(16.0, 12.0, 3.0), p + Vector3(0.0, 6.0, 2.0), k.m("archive"))
+		k.box(self, Vector3(18.0, 1.0, 3.6), p + Vector3(0.0, 12.4, 2.0), k.m("archive_dark"), false)
+		k.arch(self, p + Vector3(0.0, 0.0, 0.2), 0.0, 4.4, 6.0, 1.4, k.m("granite_pale"), 1.2)
 	k.box(self, Vector3(4.4, 6.0, 0.2), p + Vector3(0.0, 3.0, 0.6), k.m("black"), false)
 	r.door(self, "archive_main", p + Vector3(0.0, 0.0, 0.1), 0.0, Vector3(4.4, 6.0, 0.5), k.m("archive_dark"), k.m("bronze"), "lift")
 	k.sign_text(self, p + Vector3(0.0, 9.6, 0.4), 180.0, "THE SUNKEN ARCHIVE", 54, Color("#d8cdb4"))
 	for s in [-1.0, 1.0]:
-		k.statue(self, p + Vector3(s * 5.2, 0.0, -0.6), 180.0, "lowered", k.m("granite_pale"), 1.15, s > 0.0)
+		if not r.CourtyardArt.on():
+			k.statue(self, p + Vector3(s * 5.2, 0.0, -0.6), 180.0, "lowered", k.m("granite_pale"), 1.15, s > 0.0)
 		k.brazier(self, p + Vector3(s * 3.2, 0.0, -2.6), true, false, 1.0)
 	r.interact(self, p + Vector3(0.0, 0.0, -1.8), "Present", "the Gatewarden's Sigil", func(gm):
 		r.open_door("archive_main")

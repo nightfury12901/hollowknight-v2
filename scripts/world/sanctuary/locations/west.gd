@@ -359,7 +359,15 @@ func _build_shrine() -> void:
 	add_child(roots_holder)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
-	for i in range(16):
+	var Art = load("res://scripts/world/vareth/vareth_art.gd")
+	var sculpted: bool = Art.has("vk_root_arch")
+	if sculpted:
+		# The same roots that split Vareth's stone, sick at the heart.
+		for e in [["vk_root_arch", -1.6, -0.6, 90.0, 0.52, "vk_corrupt"], ["vk_root_arch", 1.4, -0.4, 78.0, 0.62, "vk_root"], ["vk_root_arch", 0.2, -1.6, 104.0, 0.46, "vk_root"], ["vk_root_crawl", 0.6, 0.4, 84.0, 0.42, "vk_corrupt"], ["vk_root_crawl", -0.4, 1.7, 96.0, 0.4, "vk_root"]]:
+			var n: Node3D = Art.piece(roots_holder, e[0], c + Vector3(8.0, e[2], e[1]), e[3], e[4])
+			for m in n.find_children("*", "MeshInstance3D", true, false):
+				(m as MeshInstance3D).material_override = Art.mat(e[5])
+	for i in range(0 if sculpted else 16):
 		var p := c + Vector3(8.0 + rng.randf_range(-0.4, 0.4), rng.randf_range(0.2, 3.6), rng.randf_range(-2.6, 2.6))
 		k.cyl(roots_holder, 0.16, 0.28, rng.randf_range(2.5, 5.0), p, k.m("wood") if i % 3 else k.m("corrupt_dim"), false, 6, Vector3(rng.randf_range(-70, 70), rng.randf() * 180.0, rng.randf_range(-70, 70)))
 	k.collider(roots_holder, Vector3(1.2, 5.0, 6.0), c + Vector3(8.0, 2.5, 0.0))

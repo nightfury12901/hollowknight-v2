@@ -1,0 +1,273 @@
+extends Node3D
+## The Last Sanctuary beyond its courtyard, in the painted look (2026-12 finish pass): the Archive
+## Court on the south road (a paired colonnade leading to a fountain and the Archive's front), the
+## Pilgrims' Round east of the courtyard, valley trees and a wider meadow. Uses courtyard_art.gd's kit.
+
+const Court := preload("res://scripts/world/sanctuary/courtyard_art.gd")
+const GoldenLook := preload("res://scripts/visual/golden_look.gd")
+const FOUNTAIN := Vector3(0.0, 0.0, 75.0)
+const ROUND := Vector3(46.0, 0.0, -4.0)
+
+var k
+var rng := RandomNumberGenerator.new()
+
+static func ready() -> bool:
+	return Court.on() and ResourceLoader.exists(Court.DIR + "hc_fountain.glb")
+
+func build(kit) -> void:
+	k = kit
+	rng.seed = 611
+	if not ready():
+		return
+	_archive_court()
+	_pilgrims_round()
+	_meadow()
+
+func _top(pts: Array) -> float:
+	var y := -INF
+	for p in pts:
+		y = maxf(y, k.gy(p.x, p.y))
+	return y
+
+# ================================================================== Archive Court
+func _archive_court() -> void:
+	var bays := 6
+	for side: float in [-1.0, 1.0]:
+		var x := side * 9.0
+		for i in range(bays):
+			var z := 62.0 + i * 5.0
+			var y := _top([Vector2(x, z - 2.5), Vector2(x, z + 2.5), Vector2(x, z)]) + 0.05
+			var gone := (side > 0.0 and i == 1) or (side < 0.0 and i == 4)
+			if not gone:
+				Court.piece(self, "hc_colonnade", Vector3(x, y + 0.3, z), 90.0)
+				k.collider(self, Vector3(1.2, 4.4, 1.9), Vector3(x, y + 2.2, z + 2.5))
+				Court.piece(self, "hc_ivy_curtain", Vector3(x - side * 0.5, y + 7.3, z + 2.3), 90.0 * side, 1.15)
+				var bloom := Court.piece(self, "hc_ivy_curtain", Vector3(x - side * 0.62, y + 6.9, z + 2.6), 90.0 * side, 1.0)
+				_tint(bloom, "hc_bloom")
+				if i % 2 == 0:
+					_tint(Court.piece(self, "hc_ivy_tress", Vector3(x - side * 0.6, y + 5.2, z + 2.5), 90.0 * side, 1.0), "hc_bloom")
+			else:
+				for j in range(4):
+					Court.piece(self, ["hc_frag_drum", "hc_frag_cap", "hc_frag_block", "hc_frag_arch"][j], k.seat(Vector3(x + rng.randf_range(-1.6, 1.6), 0.0, z + rng.randf_range(-2.0, 2.0)), -0.12), rng.randf() * 360.0, rng.randf_range(0.8, 1.15))
+			k.box(self, Vector3(1.9, 2.4, 5.0), Vector3(x, y - 0.95, z), Court.mat("hc_plain"))
+			var shrub := Vector3(x - side * 1.9, 0.0, z)
+			Court.piece(self, "hc_shrub_0", k.seat(shrub, -0.05), rng.randf() * 360.0, rng.randf_range(0.8, 1.1))
+	# Paving down the middle, parting round the fountain.
+	var st := MultiMesh.new()
+	st.transform_format = MultiMesh.TRANSFORM_3D
+	var xf: Array[Transform3D] = []
+	var z := 46.0
+	while z < 97.0:
+		var half := 2.1 if z < 58.0 or z > 90.0 else 6.4
+		var x := -half
+		while x < half:
+			var w := rng.randf_range(0.9, 1.5)
+			var c := Vector2(x + w * 0.5, z)
+			x += w + 0.07
+			var rr := Vector2(c.x - FOUNTAIN.x, c.y - FOUNTAIN.z).length()
+			if rr < 4.6 or rng.randf() < 0.12 + 0.03 * absf(c.x):
+				continue
+			var h: float = k.gy(c.x, c.y)
+			var n := Vector3(k.gy(c.x - 0.6, c.y) - k.gy(c.x + 0.6, c.y), 1.2, k.gy(c.x, c.y - 0.6) - k.gy(c.x, c.y + 0.6)).normalized()
+			var b := Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, rng.randf_range(-0.05, 0.05))
+			xf.append(Transform3D(b.scaled_local(Vector3(w, 0.16, 0.98)), Vector3(c.x, h - 0.02, c.y)))
+		z += 1.06
+	st.mesh = _slab_mesh()
+	st.instance_count = xf.size()
+	for i in range(xf.size()):
+		st.set_instance_transform(i, xf[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = st
+	mi.material_override = Court.mat("hc_paving")
+	add_child(mi)
+	_fountain()
+	for s: float in [-1.0, 1.0]:
+		Court.brazier(k, self, k.seat(Vector3(s * 3.6, 0.0, 57.5)), 1.0)
+		Court.knight(k, self, k.seat(Vector3(s * 5.8, 0.0, 56.0)), 0.0, 0.5)
+
+func _slab_mesh() -> ArrayMesh:
+	# A unit flagstone with softened arrises and painted edge wear.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var ring := func(h: float, inset: float) -> Array:
+		return [Vector3(-0.5 + inset, h, -0.5 + inset), Vector3(0.5 - inset, h, -0.5 + inset), Vector3(0.5 - inset, h, 0.5 - inset), Vector3(-0.5 + inset, h, 0.5 - inset)]
+	var levels := [ring.call(-0.5, 0.0), ring.call(0.2, 0.0), ring.call(0.5, 0.05)]
+	var cols := [Color(0.4, 0.0, 0.5), Color(0.75, 0.5, 0.2), Color(0.95, 0.25, 0.0)]
+	for l in range(2):
+		for i in range(4):
+			var j := (i + 1) % 4
+			var q := [levels[l][i], levels[l][j], levels[l + 1][j], levels[l + 1][i]]
+			var c := [cols[l], cols[l], cols[l + 1], cols[l + 1]]
+			for t in [0, 1, 2, 0, 2, 3]:
+				st.set_color(c[t])
+				st.add_vertex(q[t])
+	for t in [0, 1, 2, 0, 2, 3]:
+		st.set_color(cols[2])
+		st.add_vertex(levels[2][t])
+	st.generate_normals()
+	return st.commit()
+
+func _tint(n: Node3D, id: String) -> void:
+	if n == null:
+		return
+	for c in n.find_children("*", "MeshInstance3D", true, false):
+		(c as MeshInstance3D).material_override = Court.mat(id)
+
+func _fountain() -> void:
+	var y := _top([Vector2(0, 71), Vector2(0, 79), Vector2(-4, 75), Vector2(4, 75), Vector2(0, 75)])
+	var c := Vector3(FOUNTAIN.x, y + 0.1, FOUNTAIN.z)
+	Court.piece(self, "hc_fountain", c)
+	k.cyl(self, 4.7, 5.0, 2.0, c + Vector3(0.0, -1.1, 0.0), Court.mat("hc_plain"), false, 40)
+	for i in range(12):
+		var a := TAU * i / 12.0
+		k.collider(self, Vector3(0.8, 1.7, 2.3), c + Vector3(cos(a) * 3.9, 0.6, sin(a) * 3.9), Vector3(0.0, -rad_to_deg(a), 0.0))
+	Court.pool(self, c + Vector3(0, 1.12, 0), 3.55, "#7fe6dc", "#2a9aa6", 0.6)
+	Court.pool(self, c + Vector3(0, 2.8, 0), 1.75, "#a8f0ea", "#4ab8c0", 0.4)
+	Court.pool(self, c + Vector3(0, 4.3, 0), 1.0, "#a8f0ea", "#4ab8c0", 0.4)
+	for tier in [[4.36, 1.14, 2.8, 1.65, 7, 0.34], [2.9, 2.0, 1.12, 2.75, 9, 0.5]]:
+		for i in range(int(tier[4])):
+			var a := TAU * i / float(tier[4])
+			var d := Vector3(cos(a), 0.0, sin(a))
+			var path := PackedVector3Array()
+			for j in range(9):
+				var t := j / 8.0
+				path.append(c + d * lerpf(tier[1], tier[3], sqrt(t)) + Vector3.UP * lerpf(tier[0], tier[2], t * t))
+			Court.fall(self, path, tier[5])
+
+# ================================================================== the Pilgrims' Round
+## A stepped round where the pilgrim roads met: seen through the broken gate from the courtyard side.
+func _pilgrims_round() -> void:
+	var y := _top([Vector2(ROUND.x, ROUND.z), Vector2(ROUND.x - 5, ROUND.z), Vector2(ROUND.x + 5, ROUND.z), Vector2(ROUND.x, ROUND.z - 5), Vector2(ROUND.x, ROUND.z + 5)])
+	var c := Vector3(ROUND.x, y, ROUND.z)
+	for i in range(3):
+		k.cyl(self, 6.4 - i * 1.3, 6.5 - i * 1.3, 1.4, c + Vector3(0.0, -0.62 + i * 0.16, 0.0), Court.mat("hc_plain" if i % 2 == 0 else "hc_plain_dark"), false, 36)
+	# One smooth ramp under the steps, so Kael walks up from any side.
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var hull := ConvexPolygonShape3D.new()
+	var pts := PackedVector3Array()
+	for i in range(24):
+		var a := TAU * i / 24.0
+		pts.append(Vector3(cos(a) * 3.6, 0.4, sin(a) * 3.6))
+		pts.append(Vector3(cos(a) * 8.4, -1.0, sin(a) * 8.4))
+	hull.points = pts
+	cs.shape = hull
+	body.add_child(cs)
+	body.position = c
+	add_child(body)
+	Court.piece(self, "hc_armillary", c + Vector3(0.0, 3.6, 0.0), 0.0, 0.85)
+	k.collider(self, Vector3(1.6, 4.0, 1.6), c + Vector3(0.0, 2.0, 0.0))
+	for i in range(7):
+		var a := TAU * (i + 0.5) / 7.0
+		var p: Vector3 = k.seat(c + Vector3(cos(a) * 8.2, 0.0, sin(a) * 8.2), -0.1)
+		if absf(sin(a)) < 0.45:
+			continue
+		Court.piece(self, "hc_pier", p, rng.randf() * 90.0, 0.9)
+		k.collider(self, Vector3(1.5, 4.0, 1.5), p + Vector3(0.0, 2.0, 0.0))
+		Court.piece(self, "hc_ivy_tress", p + Vector3(0.0, 4.0, 0.0), rad_to_deg(-a) + 90.0, 1.0)
+	var t := 0
+	for s in [[Vector2(41.0, 6.5), 1, "hc_leaf_gold"], [Vector2(53.5, 5.5), 0, "hc_leaf_gold"], [Vector2(40.5, -14.5), 2, "hc_leaf"]]:
+		var p: Vector2 = s[0]
+		var tr := Court.piece(self, "hc_redtree_%d" % s[1], k.seat(Vector3(p.x, 0.0, p.y), -0.1), rng.randf() * 360.0, 1.05)
+		_leaves(tr, s[2])
+		k.collider(self, Vector3(0.9, 4.0, 0.9), k.seat(Vector3(p.x, 0.0, p.y), 2.0))
+		t += 1
+
+func _leaves(n: Node3D, id: String) -> void:
+	if n == null:
+		return
+	for c in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var sm := mi.mesh.surface_get_material(i)
+			if sm != null and sm.resource_name == "hc_leaf":
+				mi.set_surface_override_material(i, Court.mat(id))
+
+# ================================================================== trees and meadow
+## Tree-for-tree stand-ins for the old firs below the snow line ("variant|leaf material" -> transforms).
+static func valley_trees(parent: Node, groups: Dictionary) -> void:
+	var total := 0
+	for key: String in groups:
+		var src := (load(Court.DIR + "hc_redtree_%s.glb" % key.get_slice("|", 0)) as PackedScene).instantiate()
+		var chunks := {}
+		for t: Transform3D in groups[key]:
+			var ck := Vector2i(floori(t.origin.x / 28.0), floori(t.origin.z / 28.0))
+			if not chunks.has(ck):
+				chunks[ck] = []
+			chunks[ck].append(t)
+			total += 1
+		for n in src.find_children("*", "MeshInstance3D", true, false):
+			var m := n as MeshInstance3D
+			var leafy := false
+			var mesh: Mesh = m.mesh.duplicate()
+			for i in mesh.get_surface_count():
+				var id := String(mesh.surface_get_material(i).resource_name)
+				if id == "hc_leaf":
+					leafy = true
+					id = key.get_slice("|", 1)
+				mesh.surface_set_material(i, Court.mat(id))
+			for ck in chunks:
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.mesh = mesh
+				mm.instance_count = chunks[ck].size()
+				for i in range(mm.instance_count):
+					mm.set_instance_transform(i, (chunks[ck][i] as Transform3D) * m.transform)
+				var mi := MultiMeshInstance3D.new()
+				mi.multimesh = mm
+				mi.visibility_range_end = 170.0
+				mi.visibility_range_end_margin = 12.0
+				if leafy:
+					mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+				parent.add_child(mi)
+		src.free()
+	print("VALLEY_TREES ", total)
+
+## Grass and flowers over the valley beyond the courtyard (its own meadow covers |x| < 36, z < 34).
+func _meadow() -> void:
+	var art := Court.new()
+	art.rng.seed = 97
+	var meshes := [art._tuft_mesh(11, 0.36, 0.24), art._tuft_mesh(9, 0.27, 0.3)]
+	var bloom := [art._flower_mesh()]
+	art.free()
+	var nz := FastNoiseLite.new()
+	nz.seed = 12
+	nz.frequency = 0.05
+	var buckets := {}
+	for i in range(30000):
+		var x := rng.randf_range(-106.0, 104.0)
+		var z := rng.randf_range(-56.0, 98.0)
+		if absf(x) < 36.0 and z < 34.0:
+			continue
+		var d := nz.get_noise_2d(x, z)
+		if d < -0.2 or absf(x) < 2.4 and z > 34.0 or Vector2(x - ROUND.x, z - ROUND.z).length() < 6.6 or Vector2(x, z - FOUNTAIN.z).length() < 5.2:
+			continue
+		var y: float = k.gy(x, z)
+		if y > 14.0 or y < -5.0 or absf(k.gy(x + 1.0, z) - y) + absf(k.gy(x, z + 1.0) - y) > 1.0:
+			continue
+		var kind := 0
+		if d > 0.12 and rng.randf() < 0.22:
+			kind = 1 + rng.randi() % 3
+		var key := Vector4i(kind, rng.randi() % 2 if kind == 0 else 0, floori(x / 16.0), floori(z / 16.0))
+		if not buckets.has(key):
+			buckets[key] = []
+		var s := rng.randf_range(0.8, 1.5)
+		buckets[key].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(x, y - 0.03, z)))
+	for key: Vector4i in buckets:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = meshes[key.y] if key.x == 0 else bloom[0]
+		mm.instance_count = buckets[key].size()
+		for i in range(mm.instance_count):
+			mm.set_instance_transform(i, buckets[key][i])
+		mm.visible_instance_count = int(mm.instance_count * GoldenLook.density())
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = Court.mat(["grass", "petal_white", "petal_gold", "petal_blue"][key.x])
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		mi.visibility_range_end = 50.0
+		mi.visibility_range_end_margin = 6.0
+		mi.add_to_group("density_scaled")
+		add_child(mi)

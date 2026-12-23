@@ -195,7 +195,12 @@ func _build_overlook() -> void:
 	# The Fallen Citadel: front faces north up the valley, base on the south ridge above the archive.
 	var cz := 190.0
 	var ridge := maxf(k.gy(0.0, 112.0), k.gy(0.0, 120.0))
-	var cit := Monuments.place(self, "citadel", Vector3(0.0, ridge - 10.0, cz), 0.0, 1.55)
+	const CourtyardArt := preload("res://scripts/world/sanctuary/courtyard_art.gd")
+	var cit: Node3D = null
+	if CourtyardArt.on():
+		CourtyardArt.cathedral(self, ridge)
+	else:
+		cit = Monuments.place(self, "citadel", Vector3(0.0, ridge - 10.0, cz), 0.0, 1.55)
 	if cit != null:
 		_haze_silhouette(cit, Color("#3e4a5c"), 0.35)
 		k.light(self, Vector3(0.0, ridge + 36.0, cz - 70.0), Color("#ffb060"), 1.2, 50.0)

@@ -12,6 +12,8 @@ extends Node3D
 ## Each asset is one MultiMeshInstance3D with a visibility range, so the cost is a few draw calls.
 ## Disable with the user arg --no-dressing.
 
+const GoldenLook := preload("res://scripts/visual/golden_look.gd")
+const OuterArt := preload("res://scripts/world/sanctuary/outer_art.gd")
 const DIR := "res://assets/megascans/sanctuary/"
 const OUTDOOR_MIN_Y := -4.0
 const INTERACT_CLEAR := 4.5
@@ -196,8 +198,13 @@ func _replace_pines() -> int:
 	for f in FIRS:
 		per[f] = [] as Array[Transform3D]
 	var n := 0
+	var broadleaf := GoldenLook.on() and OuterArt.ready()
+	var valley := {}
 	for mmi in env.find_children("Batched_*", "MultiMeshInstance3D", true, false):
 		var mm: MultiMesh = (mmi as MultiMeshInstance3D).multimesh
+		if broadleaf and mm != null and mm.mesh != null and _has_mat(mm.mesh, "Env_Grass"):
+			(mmi as Node3D).visible = false   # the pack's near-black blades; the painted meadow replaces them
+			continue
 		if mm == null or mm.mesh == null or not _is_pine(mm.mesh):
 			continue
 		var h := mm.mesh.get_aabb().size.y
@@ -205,6 +212,8 @@ func _replace_pines() -> int:
 		for i in mm.instance_count:
 			var t := base * mm.get_instance_transform(i)
 			var old_h := h * t.basis.get_scale().y
+			if broadleaf and absf(t.origin.x) < 8.0 and t.origin.z < -56.0:
+				continue   # the pass keeps its view of the gate and the keep beyond
 			var pick: String
 			if old_h > 7.0:
 				pick = FIRS[(i + n) % 3]          # large firs
@@ -214,13 +223,31 @@ func _replace_pines() -> int:
 				pick = FIRS[(i + n) % FIRS.size()]
 			var sc := clampf(old_h / float(FIR_H[pick]), 0.6, 1.8)
 			var yaw := Basis(Vector3.UP, rng.randf() * TAU)
+			if broadleaf and t.origin.z > -50.0 and t.origin.y < 9.0:
+				# Below the snow line the valley's trees are broadleaf, green to gold, a few oath maples.
+				var kind := (i + n) % 3
+				var tint: String = ["hc_leaf_green", "hc_leaf_green", "hc_leaf_gold", "hc_leaf_green", "hc_leaf_gold", "hc_leaf"][(i * 5 + n) % 6]
+				var key := "%d|%s" % [kind, tint]
+				if not valley.has(key):
+					valley[key] = []
+				valley[key].append(Transform3D(yaw.scaled(Vector3.ONE * clampf(old_h / 6.2, 1.05, 1.7)), t.origin - Vector3(0, 0.1, 0)))
+				n += 1
+				continue
 			(per[pick] as Array[Transform3D]).append(Transform3D(yaw.scaled(Vector3.ONE * sc), t.origin))
 			n += 1
 		(mmi as Node3D).visible = false
 	for f in FIRS:
 		_build_tree(f, per[f])
+	OuterArt.valley_trees(self, valley)
 	placed["firs_replacing_pines"] = n
 	return n
+
+func _has_mat(mesh: Mesh, part: String) -> bool:
+	for i in mesh.get_surface_count():
+		var m := mesh.surface_get_material(i)
+		if m != null and String(m.resource_name).contains(part):
+			return true
+	return false
 
 func _is_pine(mesh: Mesh) -> bool:
 	for i in mesh.get_surface_count():
@@ -450,6 +477,8 @@ func _tilt(b: Basis, normal: Vector3) -> Basis:
 const CHUNK := 24.0   # metres; per-chunk MultiMeshes so culling, mesh LOD and fade work locally
 
 func _build(id: String, xf: Array[Transform3D], vis_end: float) -> void:
+	if GoldenLook.on():
+		xf = xf.filter(func(t: Transform3D): return GoldenLook.keep_scan(id, t.origin))
 	placed[id] = xf.size()
 	if xf.is_empty() or not ResourceLoader.exists(DIR + id + ".glb"):
 		return
