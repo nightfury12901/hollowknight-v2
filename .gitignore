@@ -52,3 +52,6 @@ docs/region_pass/wip/
 docs/region_pass/wip2/
 docs/visual_benchmark/before/
 docs/visual_benchmark/after/
+
+# Rock relief sampled from Megascans cliffs: a derivative, so it stays local like the scans.
+tools/aetherion/rock_relief.npz
