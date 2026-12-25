@@ -1,0 +1,73 @@
+"""Hair as overlapping locks (cards) grown from the scalp along a combing field."""
+from garments import *
+from mathutils.bvhtree import BVHTree
+import math
+
+LINE = [(0, .070), (18, .073), (38, .060), (52, .050), (62, .020), (70, -.022), (80, -.026), (88, .010), (100, .030), (118, .012), (140, -.040), (180, -.058)]   # hairline: degrees from the front, height over the eyes
+
+
+def region(P, c, eye):
+    a = np.degrees(np.abs(np.arctan2(P[:, 0], -(P[:, 1] - c[1])))); h = np.interp(a, [l[0] for l in LINE], [l[1] for l in LINE]); return P[:, 2] - (eye + h)
+
+
+def short_swept(b, seed=5, n=1250, length=1.0):
+    """Dark hair, cut short at the sides, longer on top, swept back off a left parting with a few loose locks."""
+    rng = np.random.default_rng(seed); eye = b.J("l-eye")[2]; hd = b.head > .5; top = b.P[hd][:, 2].max(); ys = b.P[hd & (b.P[:, 2] > eye)][:, 1]; c = np.array([0, (ys.min() + ys.max()) / 2, eye + .02])
+    fs = [f for f in b.faces if hd[f].all()]; bvh = BVHTree.FromPolygons([tuple(p) for p in b.P], fs); m = region(b.P, c, eye)
+    cen = np.array([b.P[f].mean(0) for f in fs]); ar = np.array([np.linalg.norm(np.cross(b.P[f[2]] - b.P[f[0]], b.P[f[-1]] - b.P[f[1]])) / 2 for f in fs]); fm = np.array([m[f].min() for f in fs]); nrm_ = np.array([b.N[f].mean(0) for f in fs])
+    nrm_ /= np.linalg.norm(nrm_, axis=1, keepdims=True); ok = (fm > 0) & ~((np.abs(cen[:, 0]) > .066) & (cen[:, 2] < eye + .025) & (cen[:, 1] < c[1] + .045) & (cen[:, 1] > c[1] - .02))
+    pr = ar * ok * (1 + 2.0 * (fm < .012)); pick = rng.choice(len(fs), n, p=pr / pr.sum()); V, N, U, F, W = [], [], [], [], []; hw = np.zeros(len(b.names)); hw[b.names.index("head")] = 1
+    order = np.argsort(cen[pick][:, 2] - 1.2 * np.maximum(0, cen[pick][:, 1] - c[1]))        # low ones first: the top covers the sides
+    for k, fi in enumerate(pick[order]):
+        p = cen[fi] + rng.normal(0, .003, 3); nn = nrm_[fi]; up = np.clip((p[2] - (eye + .035)) / .06, 0, 1); az = math.atan2(p[0], -(p[1] - c[1])); front = max(0, math.cos(az)); back = max(0, -math.cos(az))
+        part = p[0] > .028; L = (.030 + .078 * up + .012 * back * (1 - up)) * rng.uniform(.75, 1.2) * length
+        side = -1 if not part else 1
+        d = np.array([side * .55 * up + .25 * math.copysign(1 - up, p[0]) * 0, .95 * (.5 + .5 * up) + .15, .55 * up * front - .75 * (1 - up) - .3 * back]) + rng.normal(0, .16, 3)
+        loose = up > .45 and front > .75 and rng.random() < .16
+        if loose: d = np.array([side * .5, -.55, .55]) + rng.normal(0, .15, 3); L *= 1.05
+        lift = .003 + .024 * up * rng.uniform(.3, 1.15) + .004 * front * up; w0 = rng.uniform(.0055, .0095) * (.8 + .35 * up); seg = 6; d /= np.linalg.norm(d); q = p.copy(); pts, sd = [], []
+        for i in range(seg + 1):
+            t = i / seg; co_, no_, _, _ = bvh.find_nearest(Vector(q)); no_ = np.array(no_); co_ = np.array(co_); hgt = lift * math.sin(min(1, t * 1.7) * math.pi / 2) * (1 - .55 * t * (0 if loose else 1)) + .0012
+            q2 = co_ + no_ * (hgt if not loose or t < .45 else max(hgt, .004 + (q - co_) @ no_)); pts.append(q2); tg = d - no_ * (d @ no_); tg /= max(np.linalg.norm(tg), 1e-6); s_ = np.cross(tg, no_); sd.append((s_, no_))
+            d = d + np.array([0, 0, -.16 if not loose else -.42]) + rng.normal(0, .05, 3); d /= np.linalg.norm(d); q = q2 + tg * L / seg
+        ph = rng.uniform(-.35, .35); cl = rng.integers(0, 4) if up > .3 else rng.integers(0, 3); fl = rng.random() < .5; base = len(V)
+        for i, (p2, (s_, no_)) in enumerate(zip(pts, sd)):
+            t = i / seg; ww = w0 * (1 - .45 * t ** 2); s2 = s_ * math.cos(ph) + no_ * math.sin(ph)
+            for e in (-1, 1): V.append(p2 + s2 * e * ww * (1 if i else .55)); nv = no_ * .8 + s_ * e * .45; N.append(nv / np.linalg.norm(nv)); u = (e * (-1 if fl else 1) + 1) / 2; U.append(((cl + .02 + .96 * u) / 4, .01 + .97 * t))
+            if i: a = base + i * 2; F.append([a - 2, a - 1, a + 1, a])
+    s = Shell(np.array(V), np.repeat(hw[None], len(V), 0), F); s.uv = np.array(U); s.hn = np.array(N); return s
+
+
+def tousled(b, seed=5, n=1500, length=1.0, line=None, part=.022, curl=1.0, volume=1.0, fringe=1.0, nape=1.0, sides=0.):
+    """Medium length, never combed: thrown back off an off-centre parting, falling over the brow, ears and collar."""
+    rng = np.random.default_rng(seed); eye = b.J("l-eye")[2]; hd = b.head > .5; ys = b.P[hd & (b.P[:, 2] > eye)][:, 1]; c = np.array([0, (ys.min() + ys.max()) / 2, eye + .02])
+    fs = [f for f in b.faces if hd[f].all()]; bvh = BVHTree.FromPolygons([tuple(p) for p in b.P], fs); m = region(b.P, c, eye)
+    cen = np.array([b.P[f].mean(0) for f in fs]); ar = np.array([np.linalg.norm(np.cross(b.P[f[2]] - b.P[f[0]], b.P[f[-1]] - b.P[f[1]])) / 2 for f in fs]); fm = np.array([m[f].min() for f in fs]); nrm_ = np.array([b.N[f].mean(0) for f in fs]); nrm_ /= np.linalg.norm(nrm_, axis=1, keepdims=True)
+    ok = (fm > 0) & ~((np.abs(cen[:, 0]) > .066) & (cen[:, 2] < eye + .025) & (cen[:, 1] < c[1] + .045) & (cen[:, 1] > c[1] - .02))
+    hi = np.clip((cen[:, 2] - (eye + .02)) / .07, 0, 1); pr = ar * ok * (1 + 1.4 * (fm < .014) + .8 * hi); pick = rng.choice(len(fs), n, p=pr / pr.sum())
+    V, N, U, F = [], [], [], []; hw = np.zeros(len(b.names)); hw[b.names.index("head")] = 1; lay = rng.random(n); order = np.argsort(cen[pick][:, 2] + .05 * lay)
+    # locks: neighbouring cards share a bend, so hair falls in strands and not as fur
+    seeds = cen[rng.choice(len(fs), 95, p=ar * ok / (ar * ok).sum())]; sb = rng.normal(0, 1, (95, 3)); flick = rng.uniform(-1, 1, 95); sl = rng.uniform(.55, 1.30, 95); sphase = rng.uniform(0, 6.28, 95)
+    for r_, k in enumerate(order):
+        fi = pick[k]; p = cen[fi] + rng.normal(0, .003, 3); nn = nrm_[fi]; up = float(np.clip((p[2] - (eye + .02)) / .075, 0, 1)); az = math.atan2(p[0], -(p[1] - c[1])); front = max(0, math.cos(az)); back = max(0, -math.cos(az)); q0 = int(np.argmin(((seeds - p) ** 2).sum(1)))
+        s_ = 1 if p[0] > part else -1; top_layer = lay[k] > .45
+        L = (.046 + .046 * up + .040 * back * (1 - up) * nape + sides * (1 - up)) * (.62 + .5 * lay[k]) * sl[q0] * rng.uniform(.82, 1.1) * length
+        side = s_ * (.75 * up + .15); d = np.array([side, .75 * up * (1 - .2 * front) + .45 * (1 - up) + .30, .75 * up * front + .15 * up - .55 * (1 - up)])
+        fall = front > .62 and up > .25 and fmz(fm[fi]) and rng.random() < .40 * fringe
+        if fall: d = np.array([s_ * rng.uniform(.55, 1.25), -.60, .62]); L *= 1.12
+        d = d + sb[q0] * .42 + rng.normal(0, .10, 3); d /= np.linalg.norm(d); g_ = -.30 - .10 * (1 - up) - (.30 if fall else 0)
+        lift = (.004 + (.027 * up + .008) * (.30 + .70 * lay[k]) * rng.uniform(.5, 1.3) * (.7 + .5 * sl[q0])) * volume; w0 = rng.uniform(.0060, .0105) * (.85 + .3 * up); seg = 8; q = p.copy(); pts, sd = [], []
+        for i in range(seg + 1):
+            t = i / seg; co_, no_, _, _ = bvh.find_nearest(Vector(q)); no_ = np.array(no_); co_ = np.array(co_); out_ = (q - co_) @ no_
+            hgt = max(lift * math.sin(min(1, t * 1.9) * math.pi / 2), out_ if t > .5 else 0) + .0010; q2 = co_ + no_ * hgt if out_ < .035 else q; pts.append(q2)
+            lat = np.cross(d, no_); lat /= max(np.linalg.norm(lat), 1e-6); wv = .42 * curl * math.sin(sphase[q0] + t * 7.0) * (.4 + t); tg = d - no_ * min(0, d @ no_) - no_ * max(0, d @ no_) * (.55 if t > .45 else .2); tg = tg + lat * wv; tg /= max(np.linalg.norm(tg), 1e-6)
+            s2_ = np.cross(tg, no_); s2_ /= max(np.linalg.norm(s2_), 1e-6); sd.append((s2_, no_)); d = d + np.array([0, 0, g_ * (1 if t < .62 else -.9 * max(0, flick[q0]))]) + no_ * (.30 * max(0, flick[q0]) if t > .6 else 0) + rng.normal(0, .035, 3); d /= np.linalg.norm(d); q = q2 + tg * L / seg
+        ph = rng.uniform(-.55, .55); cl = rng.integers(0, 4); fl = rng.random() < .5; base = len(V)
+        for i, (p2, (s2_, no_)) in enumerate(zip(pts, sd)):
+            t = i / seg; ww = w0 * (1 - .55 * t ** 1.8); tw = ph + .5 * t * (1 if fl else -1); s3 = s2_ * math.cos(tw) + no_ * math.sin(tw); o_ = p2 - c; o_ /= np.linalg.norm(o_)
+            for e in (-1, 1): V.append(p2 + s3 * e * ww * (1 if i else .55)); nv = no_ * .35 + o_ * .65 + s2_ * e * .40; N.append(nv / np.linalg.norm(nv)); u = (e * (-1 if fl else 1) + 1) / 2; U.append(((cl + .02 + .96 * u) / 4, .01 + .97 * t))
+            if i: a = base + i * 2; F.append([a - 2, a - 1, a + 1, a])
+    s = Shell(np.array(V), np.repeat(hw[None], len(V), 0), F); s.uv = np.array(U); s.hn = np.array(N); return s
+
+
+def fmz(x): return x < .034
