@@ -105,6 +105,33 @@ static func grade(env: Environment) -> void:
 	env.fog_sky_affect = 0.15
 	env.fog_sun_scatter = 0.08
 
+## The heavier picture (Aetherion first): sun against real shade. The flat fill drops, recesses close up,
+## shadows fall to blue-black and only sunlit stone reaches the top of the scale. `m` = how far in, `up` = outdoors.
+static var _curves := {}
+static var old_grade := OS.get_cmdline_user_args().has("--old-grade")      # the flatter picture this replaced
+static func deep(env: Environment, sun: DirectionalLight3D, m: float, up: float, fill := 0.74, tint := Color("#7d97c8")) -> void:
+	var o := m * up
+	env.ambient_light_energy *= lerpf(1.0, fill, o) * lerpf(1.0, 0.72, m * (1.0 - up))
+	env.ambient_light_color = env.ambient_light_color.lerp(tint, o * 0.65)
+	env.tonemap_exposure = lerpf(env.tonemap_exposure, 0.98, m)
+	env.adjustment_contrast = lerpf(1.06, 1.16, m)
+	env.ssao_radius = lerpf(1.4, 2.4, m)
+	env.ssao_intensity = lerpf(1.7, 3.2, m)
+	env.fog_aerial_perspective = lerpf(0.55, 0.25, o)
+	var step := clampi(int(round(m * 10.0)), 0, 10)      # the grade fades in with m, so doorways do not snap
+	if step > 0 and not _curves.has(step):
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.12, 0.30, 0.55, 0.80, 1.0])
+		g.colors = PackedColorArray([Color(0.022, 0.028, 0.044), Color(0.088, 0.100, 0.132), Color(0.232, 0.244, 0.280), Color(0.475, 0.480, 0.495), Color(0.795, 0.780, 0.755), Color(1.0, 0.985, 0.955)])
+		var c := g.colors
+		for i in range(c.size()):
+			c[i] = Color(g.offsets[i], g.offsets[i], g.offsets[i]).lerp(c[i], step / 10.0)
+		g.colors = c
+		_curves[step] = GradientTexture1D.new()
+		_curves[step].gradient = g
+		_curves[step].width = 256
+	env.adjustment_color_correction = _curves.get(step)
+
 static func sky() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/golden_sky.gdshader")
@@ -114,9 +141,22 @@ static func sky() -> ShaderMaterial:
 
 ## Vareth's paler green sky takes over as `vm` rises.
 static func blend_sky(m: ShaderMaterial, vm: float) -> void:
-	m.set_shader_parameter("top", Color("#336ba8").lerp(Color("#5d86a6"), vm))
+	m.set_shader_parameter("cumulus", 0.0 if old_grade else 0.75 * (1.0 - vm))
+	m.set_shader_parameter("top", Color("#336ba8" if old_grade else "#28589a").lerp(Color("#5d86a6"), vm))
 	m.set_shader_parameter("mid", Color("#86b4d8").lerp(Color("#8fb0b4"), vm))
-	m.set_shader_parameter("horizon", Color("#ffcc8f").lerp(Color("#bccac6"), vm))
+	m.set_shader_parameter("horizon", Color("#ffcc8f" if old_grade else "#f3d3ae").lerp(Color("#bccac6"), vm))
 	m.set_shader_parameter("ground", Color("#6b665c").lerp(Color("#3a452f"), vm))
 	m.set_shader_parameter("ridges", 1.0 - vm)
 	m.set_shader_parameter("clouds", 1.0 - 0.6 * vm)
+
+## Above the cloud: deeper blue overhead, a pale warm horizon and no mountains to look up at.
+static func aetherion_sky(m: ShaderMaterial, am: float) -> void:
+	blend_sky(m, 0.0)
+	m.set_shader_parameter("top", Color("#336ba8").lerp(Color("#1c478a"), am))
+	m.set_shader_parameter("mid", Color("#86b4d8").lerp(Color("#6f9ed4"), am))
+	m.set_shader_parameter("horizon", Color("#ffcc8f").lerp(Color("#c3d3e8"), am))
+	m.set_shader_parameter("ground", Color("#6b665c").lerp(Color("#d9dadb"), am))
+	m.set_shader_parameter("ridges", 1.0 - am)
+	m.set_shader_parameter("cumulus", maxf(am, 0.0 if old_grade else 0.75))
+	m.set_shader_parameter("cloud_lit", Color("#ffdcad").lerp(Color("#fff6ea"), am))
+	m.set_shader_parameter("cloud_shade", Color("#9994ad").lerp(Color("#7388ad"), am))
