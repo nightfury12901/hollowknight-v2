@@ -173,7 +173,7 @@ static func dress(body: Node3D, overlay: ShaderMaterial = null) -> void:
 					m.subsurf_scatter_strength = 0.12
 					m.subsurf_scatter_skin_mode = true
 					m.metallic_specular = 0.42
-					m.albedo_color = Color(0.93, 0.95, 1.0)
+					m.albedo_color = Color(0.90, 0.93, 0.98)   # the golden light adds the warmth
 				"kael_eyes":
 					m.roughness = 0.08
 					m.metallic_specular = 0.7
@@ -183,9 +183,9 @@ static func dress(body: Node3D, overlay: ShaderMaterial = null) -> void:
 					m.alpha_scissor_threshold = 0.34 if src.resource_name == "kael_hair" else 0.3
 					m.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
 					m.cull_mode = BaseMaterial3D.CULL_DISABLED
-					m.metallic_specular = 0.16          # no grey sheen under the open sky
+					m.metallic_specular = 0.26          # enough to read the strands, no grey sheen under the open sky
 					m.roughness = 0.72
-					m.albedo_color = Color(1.35, 1.22, 1.14)
+					m.albedo_color = Color(1.4, 1.52, 1.6) if src.resource_name == "kael_hair" else Color(1.2, 1.16, 1.14)   # neutral: warm light turned a brown one rust red
 					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF    # the fringe only made soot on his face
 			# Pushed against a wall the camera may come this close: he dissolves instead of filling the view.
 			m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
