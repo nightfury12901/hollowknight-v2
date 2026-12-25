@@ -13,6 +13,7 @@ uniform vec3 sun_dir = vec3(0.6, 0.35, 0.7);
 uniform vec3 sun_col : source_color = vec3(1.0, 0.82, 0.52);
 uniform float clouds = 1.0;
 uniform float ridges = 1.0;
+uniform float cumulus = 0.0;     // 1 = heaped, hard-edged high cloud (Aetherion)
 uniform float gain = 1.0;
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) {
@@ -37,6 +38,20 @@ void sky() {
 		lit = mix(lit, smoothstep(0.25, 0.75, lit), 0.7);
 		vec3 cc = mix(cloud_shade, cloud_lit, lit) + sun_col * pow(s, 10.0) * 0.5;
 		c = mix(c, cc, cov * clouds * smoothstep(0.015, 0.12, d.y) * 0.92);
+	}
+	if (cumulus > 0.0 && d.y > 0.0) {
+		vec2 uv = d.xz / (d.y + 0.22) * 1.25;
+		vec2 to = normalize(sd.xz) * 0.055;
+		float e = fbm(uv * 1.15 + 9.0) * 0.62 + (1.0 - abs(fbm(uv * 3.1 + 2.0) * 2.0 - 1.0)) * 0.16 + fbm(uv * 8.5 + 5.0) * 0.13;
+		float e2 = fbm((uv + to * 2.0) * 1.15 + 9.0) * 0.62 + (1.0 - abs(fbm((uv + to) * 3.1 + 2.0) * 2.0 - 1.0)) * 0.16 + fbm((uv + to * 0.5) * 8.5 + 5.0) * 0.13;
+		float cv = smoothstep(0.525, 0.575, e + 0.045 * (1.0 - h));
+		float thick = smoothstep(0.55, 0.70, e);
+		float l2 = clamp(0.62 + (e - e2) * 6.5 - thick * 0.42, 0.0, 1.0);
+		vec3 k = mix(cloud_shade, cloud_lit, l2) + sun_col * pow(s, 14.0) * 0.5 * (1.0 - thick);
+		k = mix(k, horizon, (1.0 - smoothstep(0.02, 0.30, d.y)) * 0.55);
+		vec3 clear = mix(mix(mid, top, smoothstep(0.05, 0.60, h)), horizon, (1.0 - smoothstep(0.0, 0.22, h)) * 0.8);
+		clear += sun_col * (pow(s, 8.0) * 0.16 + pow(s, 90.0) * 0.5 + smoothstep(0.9992, 0.9996, s) * 6.0);
+		c = mix(c, mix(clear, k, cv * smoothstep(0.0, 0.10, d.y) * 0.95), cumulus);
 	}
 	float a = atan(d.x, d.z);
 	vec2 rp = vec2(cos(a), sin(a));

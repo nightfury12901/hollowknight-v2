@@ -103,7 +103,8 @@ vec3 tri_n(sampler2D t, vec3 p, vec3 n, vec3 w, float s, float k) {
 void fragment() {
 	vec3 n = normalize(wnrm);
 	vec3 w = tri_w(n);
-	float out_mix = overhaul * smoothstep(-8.0, -4.0, wpos.y) * smoothstep(-122.0, -112.0, wpos.x);
+	// Terrain (melt_cover) is always outdoors, even on a ravine floor below the rooms' level.
+	float out_mix = overhaul * (melt_cover > 0.0 ? 1.0 : smoothstep(-8.0, -4.0, wpos.y)) * smoothstep(-122.0, -112.0, wpos.x);
 	float snow_here = 1.0;
 	if (out_mix > 0.0) {
 		float ragged = (fbm(wpos.xz * 0.09) - 0.5) * 26.0;
@@ -129,6 +130,25 @@ void fragment() {
 			iv = mix(iv, iv * vec3(0.78, 0.80, 0.88), smoothstep(0.5, 0.75, fbm(suv * 0.45 + 9.0)));
 			alb = mix(alb, iv, ivory * out_mix);
 		}
+	}
+	// Steep ground is bedded limestone: broken ledges, dark seams, a few upright cracks.
+	float cliff = melt_cover > 0.0 ? out_mix * (1.0 - smoothstep(0.52, 0.76, n.y)) : 0.0;
+	float bed_f = 0.5;
+	if (cliff > 0.0) {
+		vec2 al = vec2(wpos.x * 0.8 + wpos.z, wpos.x - wpos.z * 0.7);
+		float yy = (wpos.y + 2.6 * fbm(wpos.xz * 0.09) + 0.5 * vnoise(al * 0.4)) / 1.9;
+		bed_f = fract(yy);
+		float row = floor(yy);
+		float cell = floor(al.x * 0.24 + hash(vec2(row, 5.0)) * 7.0);
+		float tone = hash(vec2(row, cell));
+		float edge_x = abs(fract(al.x * 0.24 + hash(vec2(row, 5.0)) * 7.0) - 0.5);
+		vec3 rk = mix(ivory_col * 0.62, ivory_col * 0.98, 0.25 + 0.6 * tone);
+		rk = mix(rk, vec3(0.42, 0.42, 0.43), smoothstep(0.45, 0.8, fbm(al * 0.11 + 3.0)) * 0.55);
+		rk *= 0.86 + 0.28 * fbm(vec2(al.x * 1.6, wpos.y * 2.2));
+		float seam = smoothstep(0.10, 0.0, bed_f) * smoothstep(0.32, 0.6, fbm(al * 0.3 + 7.0)) * 1.2 + 0.7 * smoothstep(0.47, 0.5, edge_x) * step(0.4, tone);
+		rk = mix(rk, vec3(0.20, 0.17, 0.145), clamp(seam, 0.0, 1.0) * 0.7);
+		rk = mix(rk, ivory_col * 1.12, smoothstep(0.8, 0.97, bed_f) * 0.45);
+		alb = mix(alb, rk, cliff * 0.85);
 	}
 	float macro = fbm(wpos.xz * 0.07 + wpos.y * 0.05);
 	alb *= mix(1.0 - macro_variation, 1.0 + macro_variation * 0.6, macro);
@@ -174,7 +194,7 @@ void fragment() {
 				float slope = smoothstep(0.62 - 0.1 * f2, 0.86 - 0.1 * f2, n.y);
 				mg = mix(m * 0.55, slope, melt_cover) * (1.0 - snow_here);
 			}
-			m *= snow_here;
+			m *= snow_here * (1.0 - cliff * (1.0 - 0.6 * smoothstep(0.75, 0.95, bed_f)));
 			alb = mix(alb, gc, mg);
 			rough = mix(rough, 0.95, mg);
 			wn = normalize(mix(wn, n, mg * 0.7));
@@ -218,6 +238,7 @@ void fragment() {
 		alb *= occ;
 		ao *= occ;
 	}
+	wn = normalize(wn + vec3(0.0, (bed_f - 0.5) * 0.7 * smoothstep(0.25, 0.65, fbm(wpos.xz * 0.3 + wpos.y * 0.2)), 0.0) * cliff);
 	ALBEDO = alb;
 	ROUGHNESS = rough;
 	AO = ao;

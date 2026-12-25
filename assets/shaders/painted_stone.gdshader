@@ -13,6 +13,7 @@ uniform vec3 moss_b : source_color = vec3(0.47, 0.55, 0.22);
 uniform float moss = 0.4;
 uniform float grain = 0.45;
 uniform float grain_tile = 1.7;
+uniform float grain_mix = 0.32;     // how strongly the scan shows in the colour (bark wants more than stone)
 uniform sampler2D grain_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grain_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 wp;
@@ -46,7 +47,7 @@ void fragment() {
 	c *= 0.84 + stroke * 0.34;
 	float g = dot(texture(grain_alb, uv / grain_tile).rgb, vec3(0.33));
 	float gs = dot(textureLod(grain_alb, uv / grain_tile, 6.0).rgb, vec3(0.33));
-	c *= clamp(mix(1.0, g / max(gs, 0.02), 0.32), 0.62, 1.3);
+	c *= clamp(mix(1.0, g / max(gs, 0.02), grain_mix), 0.62 - 0.3 * max(grain_mix - 0.32, 0.0), 1.3 + max(grain_mix - 0.32, 0.0));
 	// Rain streaks on upright faces.
 	float streak = fbm(vec2((wp.x + wp.z) * 1.4, wp.y * 0.13));
 	c *= 1.0 - 0.22 * smoothstep(0.5, 0.8, streak) * (1.0 - abs(n.y));
