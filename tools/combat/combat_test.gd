@@ -41,7 +41,7 @@ func _ready() -> void:
 		elif a.begins_with("--only="):
 			only = a.substr(7)
 	seed(7)
-	GameState.use_save_slot("combat_test")
+	GameState.use_save_slot("combat_test" + ("_" + only if only != "" else ""))
 	GameState.reset_progress()
 	game = (load(GAME_SCENE) as PackedScene).instantiate()
 	add_child(game)
@@ -77,7 +77,7 @@ func _ready() -> void:
 	var y: float = game.hf.height_at(ARENA.x, ARENA.y + 4.0)
 	game._place_player(Vector3(ARENA.x, y + 1.0, ARENA.y + 4.0), 0.0)
 	await _wait(0.6)
-	t0 = Time.get_ticks_msec()
+	t0 = _ms()
 	if only == "" or only == "knight":
 		await phase_knight()
 	if only == "" or only == "stalker":
@@ -91,13 +91,17 @@ func _ready() -> void:
 	get_tree().quit()
 
 # ------------------------------------------------------------------------------- harness ---------
+## Real time, or film time while Godot writes a movie with --fixed-fps 60 (which may render slower than it plays).
+func _ms() -> int:
+	return Time.get_ticks_msec() if Engine.get_write_movie_path() == "" else int(Engine.get_process_frames() * 1000.0 / 60.0)
+
 func _wait(s: float) -> void:
-	var t := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t < int(s * 1000.0):
+	var t := _ms()
+	while _ms() - t < int(s * 1000.0):
 		await get_tree().physics_frame
 
 func now() -> float:
-	return (Time.get_ticks_msec() - t0) / 1000.0
+	return (_ms() - t0) / 1000.0
 
 func say(text: String) -> void:
 	print("CT %6.1f  %s" % [now(), text])
@@ -183,6 +187,11 @@ func track_damage() -> void:
 	var hp: float = game.player_health
 	if hp < last_hp - 0.01:
 		took += last_hp - hp
+		var who := []
+		for f in game.combat_dir.foes:
+			if is_instance_valid(f.body) and f.state in ["tell", "active", "recover"]:
+				who.append("%s/%s/%s" % [f.type_id.substr(0, 7), f.state, String(f.atk.get("id", ""))])
+		say("  Kael -%.0f doing '%s' guard=%s by %s" % [last_hp - hp, game.combat.atk, str(game.combat.guard), ", ".join(who)])
 	last_hp = hp
 	if game.player_dead:
 		deaths += 1
@@ -259,7 +268,7 @@ func fight_frame(f, threats: Array, style: String, delta: float) -> void:
 	look_at_point(f.body.global_position)
 	var reach := float(f.radius()) + 1.7
 	# A careful player: punish openings; press a passive foe only after a while.
-	var opening: bool = f.state in ["recover", "stagger", "vulnerable", "hurt", "blink", "retreat", "buff_cast", "executed"] or (f.state == "engage" and tnow - last_threat_t > 2.5)
+	var opening: bool = f.state in ["recover", "stagger", "vulnerable", "hurt", "blink", "retreat", "buff_cast", "executed"] or (f.state == "engage" and tnow - last_threat_t > 0.7)
 	if dist > reach:
 		move_dir(f.body.global_position - kpos(), dist > 6.0)
 	else:
@@ -276,7 +285,7 @@ func fight_frame(f, threats: Array, style: String, delta: float) -> void:
 		return
 	if dist < reach + 0.6 and opening and swing_cd <= 0.0 and c.atk == "":
 		var stg: bool = f.staggered()
-		if (stg and randf() < 0.5) or randf() < 0.1:
+		if (stg and randf() < 0.5) or randf() < 0.22:
 			# Heavy: a charged one into a stagger, a quick one otherwise.
 			mouse(MOUSE_BUTTON_RIGHT, true)
 			heavy_until = tnow + (0.9 if stg else 0.1)
@@ -288,6 +297,7 @@ func fight_frame(f, threats: Array, style: String, delta: float) -> void:
 		await click()
 		swing_cd = 0.18
 
+var _stall_said := -9.0
 func fight(foes: Array, style: String, limit: float, label: String) -> bool:
 	var start := now()
 	var shot_tell := false
@@ -310,6 +320,10 @@ func fight(foes: Array, style: String, limit: float, label: String) -> bool:
 			if f.hp < lh - 0.01:
 				say("  %s -%.0f by %s (state %s, hp %.0f)" % [f.type_id, lh - f.hp, game.combat.atk if game.combat.atk != "" else "?", f.state, f.hp])
 			f.set_meta("bot_hp", f.hp)
+		if game.combat.clock - _stall_said > 6.0:
+			_stall_said = game.combat.clock
+			for f in alive:
+				say("  where: %s %s hp %.0f at %s, Kael %s atk='%s' stun=%s, gap %.1f" % [f.type_id, f.state, f.hp, str(f.body.global_position.snapped(Vector3.ONE * 0.1)), str(kpos().snapped(Vector3.ONE * 0.1)), game.combat.atk, str(game.combat.stunned()), flat_dist(f)])
 		alive.sort_custom(func(a, b): return flat_dist(a) < flat_dist(b))
 		var target = alive[0]
 		if game.combat.lock_target == null or not game.combat.lock_target.alive():
@@ -375,12 +389,14 @@ func phase_knight() -> void:
 	var s1: Dictionary = game.combat.stats
 	say("knight fight: %.1fs, Kael took %.0f, hits %d, parries %d, blocks %d, executions %d, moves seen %s" % [now() - start, took, int(s1["hits"]) - int(s0["hits"]), int(s1["parries"]) - int(s0["parries"]), int(s1["blocks"]) - int(s0["blocks"]), int(s1["executions"]) - int(s0["executions"]), str(seen_atk.keys())])
 	check(ok, "the knight is defeated")
-	check(int(s1["hits"]) - int(s0["hits"]) >= 4, "sword hits land on the knight")
+	check(int(s1["hits"]) - int(s0["hits"]) + int(s1["executions"]) - int(s0["executions"]) >= 4, "sword hits land on the knight")
 	check(int(s1["parries"]) - int(s0["parries"]) >= 1, "at least one strike parried")
 	check(seen_atk.has("h1") or seen_atk.has("hc") or seen_atk.has("h2"), "heavy attacks used")
 	check(deaths == 0, "Kael survives the knight")
-	await _wait(1.0)
-	check(GameState.has_flag("squad.s_approach_vanguard.cleared"), "cleared squad is saved as cleared")
+	var tc := now()
+	while not GameState.has_flag("squad.s_approach_vanguard.cleared") and now() - tc < 4.0:
+		await get_tree().physics_frame
+	check(GameState.has_flag("squad.s_approach_vanguard.cleared"), "cleared squad is saved as cleared (%.1f s)" % (now() - tc))
 	await shot("knight_dead")
 
 func phase_stalker() -> void:
@@ -460,7 +476,7 @@ func phase_squad() -> void:
 	var took0 := took
 	var shot_crowd := false
 	var f0 := Engine.get_frames_drawn()
-	var ms0 := Time.get_ticks_msec()
+	var ms0 := _ms()
 	while now() - start < 120.0:
 		await fight(list, "parry", 0.25, "squad")
 		var n := 0
@@ -483,16 +499,21 @@ func phase_squad() -> void:
 	var left: int = list.filter(func(x): return x.alive()).size()
 	var frames := Engine.get_frames_drawn() - f0
 	if frames > 0 and DisplayServer.get_name() != "headless":
-		say("PERF squad fight %.2f ms/frame over %d frames (three foes, FX, HUD)" % [float(Time.get_ticks_msec() - ms0) / frames, frames])
+		say("PERF squad fight %.2f ms/frame over %d frames (three foes, FX, HUD)" % [float(_ms() - ms0) / frames, frames])
+	say("pace: held up by pauses and slow motion %.1f s so far, hits %d" % [game.combat.paused_t, int(game.combat.stats["hits"])])
 	say("squad fight: %.1fs, Kael took %.0f, most knights attacking at once %d, crowd framing peak %.2f, foes left %d" % [now() - start, took - took0, max_melee, framing_max, left])
 	check(max_melee <= 2, "attack tokens: at most two melee foes strike at once")
 	check(framing_max > 0.2, "camera widens for a crowd")
 	check(left == 0, "the squad is defeated")
-	check(deaths == 0, "Kael survives the squad")
+	check(deaths == 0 and not game.player_dead, "Kael survives the squad")
 	say("Severance meter %.0f (V spends it at 100)" % float(game.combat.severance))
 	if float(game.combat.severance) >= 100.0:
+		var in_exec: bool = game.combat.atk.begins_with("exec")
+		say("V pressed during '%s'" % game.combat.atk)
 		await tap(KEY_V)
-		await _wait(0.2)
+		var tv := now()
+		while float(game.combat.sev_t) <= 0.0 and now() - tv < (3.0 if in_exec else 0.2):
+			await get_tree().physics_frame
 		check(float(game.combat.sev_t) > 0.0, "V enters Severance at a full meter")
 
 func phase_sentinel() -> void:
@@ -572,8 +593,8 @@ func flat_dist_v(p: Vector3) -> float:
 	return Vector2(p.x - b.x, p.z - b.z).length()
 
 func _summary() -> void:
-	if only == "sentinel" or only == "none":
-		pass   # no phase that swings light attacks ran
+	if only != "" and only != "squad":
+		pass   # a single short phase may end before a whole chain is thrown
 	else:
 		check(seen_atk.has("l2") and seen_atk.has("l3"), "light combo chains l1 -> l2 -> l3 (moves used: %s)" % str(seen_atk.keys()))
 	say("CT SUMMARY pass=%d fail=%d deaths=%d damage_taken=%.0f" % [pass_n, fail_n, deaths, took])

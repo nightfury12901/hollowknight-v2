@@ -4,7 +4,7 @@ extends Node
 func _ready() -> void:
 	var bad := 0
 	var n := 0
-	for dir in ["res://scripts/world/vareth", "res://scripts/world/vareth/locations", "res://scripts/world/sanctuary", "res://scripts/world/sanctuary/locations", "res://scripts/autoload", "res://tools/vareth"]:
+	for dir in ["res://scripts/world/vareth", "res://scripts/world/vareth/locations", "res://scripts/world/sanctuary", "res://scripts/world/sanctuary/locations", "res://scripts/world/aetherion", "res://scripts/world/aetherion/locations", "res://tools/aetherion", "res://scripts/ui", "res://scripts/autoload", "res://tools/vareth"]:
 		var d := DirAccess.open(dir)
 		if d == null:
 			continue

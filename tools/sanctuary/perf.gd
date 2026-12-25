@@ -26,6 +26,20 @@ const VARETH_SPOTS := [
 	["v_basin", Vector3(-440, -23, -30), 180.0],
 ]
 
+## --aetherion measures the Aetherion areas.
+const AETHERION_SPOTS := [
+	["a_causeway", Vector3(118, 52.1, -4), 270.0],
+	["a_approach", Vector3(150, 0, -4), 270.0],
+	["a_bridge", Vector3(215, 0, -4), 270.0],
+	["a_plaza", Vector3(366, 0, -8), 270.0],
+	["a_aqueduct", Vector3(304, 74.2, -84), 0.0],
+	["a_gallery", Vector3(298, 65.6, -120), 80.0],
+	["a_houses", Vector3(396, 92.2, 80), 300.0],
+	["a_nest", Vector3(372, 108.2, 112), 210.0],
+	["a_sanctum", Vector3(499, 84.4, -28), 20.0],
+	["a_mine", Vector3(476, 72.3, 60), 250.0],
+]
+
 func _ready() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
@@ -38,6 +52,8 @@ func _ready() -> void:
 		await get_tree().process_frame
 	var total := 0.0
 	var spots: Array = VARETH_SPOTS if OS.get_cmdline_user_args().has("--vareth") else SPOTS
+	if OS.get_cmdline_user_args().has("--aetherion"):
+		spots = AETHERION_SPOTS
 	for s in spots:
 		var p: Vector3 = s[1]
 		if p.y == 0.0:
