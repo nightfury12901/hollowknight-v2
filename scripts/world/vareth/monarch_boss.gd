@@ -379,6 +379,16 @@ func on_hurt() -> void:
 	hurt_cd = 1.2
 	_play("Hurt", 0.08, true)
 
+## Its stance gives way (scripts/combat/duel.gd): down on one knee, the core open, for `secs`.
+func break_stance(secs: float) -> bool:
+	if defeated or phase == 2 or state in ["intro", "falling", "phase_shift", "climbing"]:
+		return false
+	_cancel_attack()
+	state = "stagger"
+	t = (1.7 if phase == 1 else 1.1) - secs
+	_play("Stagger", 0.2, true)
+	return true
+
 ## Called instead of a killing blow: the Monarch yields and the choice opens.
 func on_defeated() -> void:
 	if defeated:
@@ -615,8 +625,8 @@ func _show_tele(name: String, ramp: float) -> void:
 	zm.set_shader_parameter("alpha", 0.52 + 0.34 * r)
 	zm.set_shader_parameter("energy", (1.0 + 0.45 * r) * pre)
 	var rim: MeshInstance3D = n.get_meta("rim")
-	rim.scale = Vector3(1.0, 0.32 + 0.8 * r, 1.0)
-	(rim.material_override as ShaderMaterial).set_shader_parameter("alpha", 0.3 + 0.35 * r)
+	rim.scale = Vector3(1.0, 0.1 + 0.16 * r, 1.0)   # a lip of light on the ground, not a fence round it
+	(rim.material_override as ShaderMaterial).set_shader_parameter("alpha", 0.34 + 0.4 * r)
 	(rim.material_override as ShaderMaterial).set_shader_parameter("scroll", r * 14.0)
 	(n.get_meta("light") as OmniLight3D).light_energy = (0.6 + 2.4 * r) * pre
 
@@ -671,7 +681,7 @@ func _make_path_tele(name: String) -> Node3D:
 	var rim := MeshInstance3D.new()
 	rim.mesh = wt.commit()
 	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	rim.material_override = g.fx3d._glow({"a": g.fx3d.DANGER, "b": Color("#ff6a5a")}, 1.05, {"profile": 1, "core_width": 0.2, "steps": 3.0, "glitch": 0.45, "rim_outline": 0.45})
+	rim.material_override = g.fx3d._glow({"a": g.fx3d.DANGER, "b": Color("#ff6a5a")}, 1.05, {"profile": 1, "core_width": 0.2, "steps": 8.0, "glitch": 0.0, "rim_outline": 0.2})
 	root.add_child(rim)
 	var lt := OmniLight3D.new()
 	lt.light_color = g.fx3d.DANGER
@@ -710,6 +720,12 @@ func _union_outline(segs: Array, r: float) -> PackedVector2Array:
 				best_area = ar
 				best = pl
 		acc = best
+	# Close the saw-teeth between the samples (grow, then shrink back): the marked ground only gains.
+	var grown := Geometry2D.offset_polygon(acc, 0.7, Geometry2D.JOIN_ROUND)
+	if grown.size() == 1:
+		var closed := Geometry2D.offset_polygon(grown[0], -0.7, Geometry2D.JOIN_ROUND)
+		if closed.size() == 1:
+			return closed[0]
 	return acc
 
 func _area(pl: PackedVector2Array) -> float:
@@ -839,8 +855,11 @@ func _check_hit() -> void:
 			return
 	var before: float = g.player_health
 	var dmg: Array = ATTACKS[atk]["dmg"]
-	g._damage_player(float(dmg[1] if phase == 3 else dmg[0]) * hit_scale, dir)
-	if float(g.player_health) < before:
+	var res: String = g.boss_blow(float(dmg[1] if phase == 3 else dmg[0]) * hit_scale, dir, {"heavy": atk != "bash", "unblockable": atk in ["slam", "grab"]})
+	if res in ["parried", "blocked", "dodged"]:
+		hit_done = true
+		_log_event(atk + "_" + res, "hitbox")
+	elif float(g.player_health) < before:
 		hit_done = true
 		_log_event(atk + "_hit", "hitbox")
 		if paths.has(atk) and not danger_at(p, 0.05):
@@ -1032,7 +1051,7 @@ func _trigger(h: Dictionary) -> void:
 	var flat := Vector2(p.x - pos.x, p.z - pos.z).length()
 	if flat < 1.5 and absf(p.y - 0.9 - pos.y) < 1.6:
 		var dmg := 14.0 if String(h["kind"]) == "trap" else (16.0 if String(h["kind"]) == "pod" else 18.0)
-		g._damage_player(dmg * hit_scale, Vector3(p.x - pos.x, 0.0, p.z - pos.z))
+		g.boss_blow(dmg * hit_scale, Vector3(p.x - pos.x, 0.0, p.z - pos.z), {"unblockable": true, "heavy": false, "ranged": true})
 	g.cam_shake = maxf(g.cam_shake, 0.25)
 
 func _clear_hazard(h: Dictionary) -> void:

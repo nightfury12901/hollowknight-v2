@@ -69,7 +69,7 @@ static func _dir(deg: float) -> Vector3:
 	return Vector3(cos(deg_to_rad(deg)), 0.0, sin(deg_to_rad(deg)))
 
 func _tint(n: Node3D, id: String) -> void:
-	if n == null:
+	if n == null or n.has_meta("cut"):
 		return
 	for m in n.find_children("*", "MeshInstance3D", true, false):
 		(m as MeshInstance3D).material_override = Art.mat(id)
@@ -256,6 +256,7 @@ func _grove() -> void:
 		if i in [1, 3, 4]:
 			Court.piece(self, "hc_plinth", _at(28.3, lat, 4.35), face, 0.5)
 			_tint(Art.piece(self, "hc_statue", _at(28.3, lat, 5.4), face, 0.72), "vk_stone")
+			k.camera_blocker(self, Vector3(3.6, 6.0, 3.6), _at(28.3, lat, 7.4))
 		for j in range(4):
 			_ivy(_at(27.3, lat - 3.6 + j * 2.4, (13.0 if broken else 17.0) + rng.randf_range(-0.6, 0.6)), face, rng.randf_range(1.6, 2.6), "hc_ivy_curtain" if j % 2 else "hc_ivy_tress")
 	k.collider(self, Vector3(46.0, 9.0, 0.6), _at(30.4, 0.0, 8.4), Vector3(0, face, 0))
@@ -346,7 +347,7 @@ func _aqueduct() -> void:
 		for j in range(5):
 			_ivy(Vector3(A.AX + 2.35 * (1.0 if j % 2 else -1.0), A.DECK_BASE + (17.4 if j < 3 else 14.2), z - 5.0 + j * 2.4), 90.0 if j % 2 == 0 else -90.0, rng.randf_range(1.5, 2.6), "hc_ivy_curtain" if j % 3 else "hc_ivy_tress")
 		if i in [1, 3, 7, 9]:
-			_tint(Art.piece(self, "vk_root_drape", Vector3(A.AX + side * 1.6, _gy(A.AX + side * 3.0, z - 5.6) - 0.4, z - 5.6), -90.0 * side, 1.35), "vk_root_pale" if i != 3 else "vk_root")
+			_tint(Art.piece(self, "vk_root_drape", Vector3(A.AX + side * 2.9, _gy(A.AX + side * 3.6, z - 5.6) - 0.4, z - 5.6), -90.0 * side, 1.35), "vk_root_pale" if i != 3 else "vk_root")
 	# The stagnant south reach leaks through its wall: a thin fall into a flooded hollow.
 	for e in [[7, 1.0], [9, 1.0]]:
 		var z: float = A._bay_z(e[0]) + 2.0
@@ -397,6 +398,8 @@ func _living_road() -> void:
 		var s: float = e[2]
 		var yaw := _yaw(Vector3(d.x, 0, d.y))
 		v.clear(p, 10.0)
+		if p.x > -230.0 and Art.cut():
+			continue        # the wardens' banner towers and gate stand here now (city.gd)
 		var y := _gy(p.x, p.y)
 		Art.piece(self, "vk_tree_gate", Vector3(p.x, y - 0.25, p.y), yaw, s)
 		for q: float in [-1.0, 1.0]:

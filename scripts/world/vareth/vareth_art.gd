@@ -7,6 +7,58 @@ const GoldenLook := preload("res://scripts/visual/golden_look.gd")
 const Court := preload("res://scripts/world/sanctuary/courtyard_art.gd")
 const DIR := "res://assets/environment/vareth/overhaul/"
 
+## The soft sculpted buildings, and the cut stone and timber that now stand in their frames, on their colliders
+## (tools/blender/build_vareth_city.py): [piece, scale]. `--old-vareth` brings the first ones back.
+const CITY := "res://assets/environment/vareth/city/"
+const CUT := {"vk_aqueduct": ["vc_aqueduct", 1.0], "vk_great_arch": ["vc_great_arch", 1.0], "vk_great_arch_broken": ["vc_great_arch_broken", 1.0], "vk_arcade": ["vc_arcade", 1.0],
+	"vk_arcade_broken": ["vc_arcade_broken", 1.0], "vk_terrace": ["vc_terrace", 1.0], "vk_terrace_open": ["vc_terrace_open", 1.0], "vk_grand_steps": ["vc_steps", 1.0], "vk_bridge": ["vc_bridge", 1.0],
+	"vk_spire": ["vc_spire", 1.0], "vk_temple": ["vc_temple", 1.0], "vk_column": ["vc_column", 1.0], "vk_wall_face": ["vc_wall_face", 1.0], "hc_ruin_arch": ["vc_gate", 1.0],
+	"rl_wheelhouse": ["vc_wheelhouse", 1.0], "rl_moot": ["vc_moot", 0.92], "rl_lodge": ["vc_lodge", 1.0], "rl_watch": ["vc_watch", 0.92], "rl_gatetower": ["vc_gatetower", 1.0], "rl_tollpost": ["vc_tollpost", 1.0]}
+## Pieces placed by vkit.arch(): the old mesh stays as the collider, unseen.
+const CUT_ARCH := {"herbalist_hut": ["vc_house_a", 1.0], "workshop": ["vc_house_b", 0.95], "storehouse": ["vc_store", 1.0], "vr_cottage": ["vc_house_c", 1.12], "palisade_segment": ["vc_wallseg", 1.0],
+	"market_stall": ["vc_stall", 1.0], "vr_hearth_gate": ["vc_hgate", 1.0], "vr_junction_tower": ["vc_junction", 1.0]}
+const SLOT := {"ae_lime": "vc_stone", "ae_dark": "vc_void", "ae_glass": "vc_window", "ae_lapis": "vc_slate", "ae_cloth": "vc_banner", "ae_gold": "vc_bronze", "ae_wood": "vc_timber",
+	"ae_paper": "vc_plaster", "ae_crag": "vc_awning", "ae_leaf": "vc_ivy"}
+static var _cut := -1
+
+static func cut() -> bool:
+	if _cut < 0:
+		_cut = 1 if on() and ResourceLoader.exists(CITY + "vc_temple.glb") and not OS.get_cmdline_user_args().has("--old-vareth") else 0
+	return _cut == 1
+
+static func _paint(base: String, warm: String, cool: String, edge: String, deep: String, moss: float, grain: float, more := {}) -> ShaderMaterial:
+	var p := {"moss_a": Color("#28401c"), "moss_b": Color("#66783a"), "lichen": 0.35}
+	p.merge(more, true)
+	return load("res://scripts/world/aetherion/aetherion_art.gd")._paint(base, warm, cool, edge, deep, moss, grain, p)
+
+## A cut-stone piece. shadow = false for far scenery.
+static func city(parent: Node, kind: String, pos: Vector3, yaw := 0.0, s := 1.0, vis := 0.0, shadow := true) -> Node3D:
+	var path := CITY + kind + ".glb"
+	if not _scenes.has(path):
+		_scenes[path] = load(path) if ResourceLoader.exists(path) else null
+	if _scenes[path] == null:
+		push_warning("Vareth city piece missing: " + kind)
+		return null
+	var inst := (_scenes[path] as PackedScene).instantiate() as Node3D
+	for n in inst.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var sm := mi.mesh.surface_get_material(i)
+			if sm != null:
+				mi.set_surface_override_material(i, mat(SLOT.get(sm.resource_name, sm.resource_name)))
+		if vis > 0.0:
+			mi.visibility_range_end = vis
+			mi.visibility_range_end_margin = vis * 0.1
+		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		if not shadow:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	inst.position = pos
+	inst.rotation_degrees.y = yaw
+	inst.scale = Vector3.ONE * s
+	inst.set_meta("cut", true)
+	parent.add_child(inst)
+	return inst
+
 static var _mats := {}
 static var _scenes := {}
 
@@ -15,6 +67,8 @@ static func on() -> bool:
 
 # ================================================================== materials
 static func _wall(base: String, warm: String, cool: String, moss: float, course := Vector3(0.95, 0.42, 0.42)) -> ShaderMaterial:
+	if cut():
+		return _paint(base, warm, cool, "#bdb69c", "#22251f", moss * 0.6, 0.6, {"plain": 1.0, "course": course, "bed_mix": 0.4, "grain_mix": 0.34})
 	return Court._stone({"base": Color(base), "warm": Color(warm), "cool": Color(cool), "moss": moss, "plain": 1.0, "course": course,
 		"moss_a": Color("#2c4a1c"), "moss_b": Color("#66823a"), "edge_col": Color("#d6d0b0"), "deep_col": Color("#2c2f26")})
 
@@ -24,7 +78,22 @@ static func mat(id: String) -> Material:
 		return _mats[id]
 	var green := {"moss_a": Color("#2c4a1c"), "moss_b": Color("#6f8a3c"), "edge_col": Color("#ddd6b8"), "deep_col": Color("#2a2e26")}
 	var m: Material
+	if cut() and id in ["vk_stone", "hc_ivory"]:
+		m = _paint("#7a766a", "#8f8468", "#565f5d", "#c4bca4", "#23261f", 0.55, 0.7, {"bed_mix": 0.4, "grain_mix": 0.34})
+		_mats[id] = m
+		return m
 	match id:
+		"vc_stone": m = _paint("#7a766a", "#8f8468", "#565f5d", "#c6bea6", "#23261f", 0.42, 0.7, {"course": Vector3(1.05, 0.5, 0.5), "bed_mix": 0.38, "grain_mix": 0.34})
+		"vc_timber": m = _paint("#59422e", "#6e5236", "#3f362d", "#a07e56", "#1c140e", 0.1, 0.8, {"bed_mix": 0.0, "lichen": 0.1})
+		"vc_root": m = _paint("#77624a", "#8d7354", "#544a3b", "#bba481", "#2b2118", 0.4, 0.9, {"bed_mix": 0.3, "lichen": 0.2, "grain_mix": 0.5})
+		"vc_plaster": m = _paint("#978b72", "#a89772", "#726f63", "#c9bc9a", "#3d3527", 0.12, 0.6, {"bed_mix": 0.3, "lichen": 0.2})
+		"vc_slate": m = _paint("#4b5150", "#5c5a4d", "#39423f", "#868a7c", "#141715", 0.4, 0.7, {"bed_mix": 0.3})
+		"vc_banner": m = _paint("#27396e", "#31457c", "#1c2950", "#6c7fb4", "#0d142c", -0.6, 0.4, {"bed_mix": 0.0, "lichen": 0.0})
+		"vc_awning": m = _paint("#9a5a30", "#ad6c3a", "#774a2e", "#c9945c", "#3a180c", -0.6, 0.35, {"bed_mix": 0.0, "lichen": 0.0})
+		"vc_bronze": m = Court._metal("#7d683e", 0.55, 0.8)
+		"vc_window": m = load("res://scripts/world/aetherion/aetherion_art.gd")._glow("#e8923c", 1.0, 0.5)
+		"vc_void": m = Court._metal("#0b0d0c", 0.95, 0.0)
+		"vc_ivy": m = Court._leaf("#10240f", "#2f5a24", "#7d9c42", "#4c7420", 0.03)
 		"vk_stone", "hc_ivory": m = Court._stone(green.merged({"base": Color("#87836a"), "warm": Color("#a3946a"), "cool": Color("#5a665a"), "moss": 0.74, "grain": 0.7}))
 		"vk_dark", "hc_dark": m = Court._stone(green.merged({"base": Color("#6c7060"), "warm": Color("#7d7657"), "cool": Color("#525c54"), "moss": 0.6}))
 		"vk_root": m = Court._stone(green.merged({"base": Color("#554430"), "warm": Color("#6d5538"), "cool": Color("#3d3a2e"), "edge_col": Color("#b79c72"), "deep_col": Color("#2a2018"), "moss": 0.62, "grain": 0.9}, true))
@@ -125,6 +194,8 @@ static func has(kind: String) -> bool:
 	return on() and ResourceLoader.exists(DIR + kind + ".glb")
 
 static func piece(parent: Node, kind: String, pos: Vector3, yaw: float = 0.0, s: float = 1.0, vis: float = 0.0) -> Node3D:
+	if cut() and CUT.has(kind):
+		return city(parent, CUT[kind][0], pos, yaw, s * float(CUT[kind][1]), vis)
 	var path := DIR + kind + ".glb" if ResourceLoader.exists(DIR + kind + ".glb") else Court.DIR + kind + ".glb"
 	if not on() or not ResourceLoader.exists(path):
 		return null

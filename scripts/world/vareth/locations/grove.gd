@@ -72,8 +72,18 @@ func _shrine() -> void:
 	k.cyl(self, 4.2, 4.4, 0.8, c + Vector3(0, 0.2, 0), v.m("civic"), true, 20)
 	k.cyl(self, 3.4, 3.4, 0.2, c + Vector3(0, 0.62, 0), v.m("slate"), false, 20)
 	spring_water = v.water_plane(self, c + Vector3(0, 0.72, 0), Vector2(6.4, 6.4), Vector2.ZERO, 0.0)
-	v.arch(self, "crown_sigil", c + Vector3(0, 3.6, -4.8), 0.0, 0.9, "")
-	k.box(self, Vector3(1.0, 3.0, 0.6), c + Vector3(0, 1.5, -4.8), v.m("slate"))
+	var disc := CylinderMesh.new()     # the basin is round: a square sheet stuck out at the corners
+	disc.top_radius = 3.4
+	disc.bottom_radius = 3.4
+	disc.height = 0.02
+	disc.radial_segments = 32
+	spring_water.mesh = disc
+	if load("res://scripts/world/hero_set.gd").on():   # a carved way-stone, out of the moon gate's line
+		load("res://scripts/world/region_landmarks.gd").put(self, "rl_marker", c + Vector3(1.6, -0.1, -5.2), 180.0, Vector3.ONE * 1.2, "vareth")
+		k.collider(self, Vector3(1.3, 3.0, 0.8), c + Vector3(1.6, 1.5, -5.2))
+	else:
+		v.arch(self, "crown_sigil", c + Vector3(0, 3.6, -4.8), 0.0, 0.9, "")
+		k.box(self, Vector3(1.0, 3.0, 0.6), c + Vector3(0, 1.5, -4.8), v.m("slate"))
 	# The living root road: two great roots crossing the basin east-west, pale and pulsing.
 	for zo in [-1.2, 1.2]:
 		var holder := Node3D.new()

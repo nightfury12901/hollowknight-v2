@@ -13,6 +13,7 @@ var k
 var g
 var v
 
+const Land := preload("res://scripts/world/region_landmarks.gd")
 const AX := -350.0
 const Z0 := 44.0
 const BAYS := 11
@@ -110,7 +111,7 @@ func _bays() -> void:
 		# Ivy and roots climbing the piers; a few with trees growing out of the channel.
 		if i % 3 == 1:
 			v.root(self, "wall", Vector3(AX + 1.8, DECK_BASE, z - BAY * 0.5), 90.0, 1.1)
-		if i == 2 or i == 8:
+		if (i == 2 or i == 8) and not Land.on():   # crowns in the channel filled the camera
 			v.add(v.TREES2 + "young.glb", v.xf_at(Vector3(AX - 0.6, floor_y - 0.2, z + 3.0), float(i), 0.7), 300.0)
 	# Dry channel water (south of the break holds stagnant water; the rest fills when it runs).
 	var zs := _bay_z(BROKEN) + BAY * 0.5
@@ -193,6 +194,10 @@ func _crane() -> void:
 	k.box(trough, Vector3(3.4, 0.4, BAY + 0.4), Vector3(0, -0.2, 0), v.m("slate"))
 	for side in [-1.0, 1.0]:
 		k.box(trough, Vector3(0.4, 1.0, BAY + 0.4), Vector3(side * 1.7, 0.5, 0), v.m("civic"))
+	k.box(trough, Vector3(0.3, 0.3, BAY), Vector3(0.0, 2.6, 0.0), v.m("timber_dark"), false)      # spreader beam and its chains
+	for zz in [-5.0, 0.0, 5.0]:
+		for sx in [-1.0, 1.0]:
+			k.cyl(trough, 0.05, 0.05, 2.35, Vector3(sx * 0.85, 1.8, zz), v.m("copper"), false, 5, Vector3(0.0, 0.0, sx * 45.0))
 	for zz in [-5.0, 5.0]:
 		k.cyl(trough, 0.04, 0.04, 2.0, Vector3(2.8, 1.0, zz), v.m("copper"), false, 5)
 	v.lever(self, Vector3(AX + 1.0, floor_y, cz - 1.6), 180.0, "Release", "the crane brake", func(gm):

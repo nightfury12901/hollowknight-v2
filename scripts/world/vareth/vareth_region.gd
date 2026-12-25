@@ -9,6 +9,7 @@ const VARETH_LOCATIONS := [
 	"res://scripts/world/vareth/locations/gorge.gd",
 	"res://scripts/world/vareth/locations/approach.gd",
 	"res://scripts/world/vareth/locations/canopy.gd",
+	"res://scripts/world/vareth/locations/borrowed_light.gd",
 	"res://scripts/world/vareth/locations/river.gd",
 	"res://scripts/world/vareth/locations/hollow_roots.gd",
 	"res://scripts/world/vareth/locations/aqueduct.gd",
@@ -19,6 +20,9 @@ const VARETH_LOCATIONS := [
 	"res://scripts/world/vareth/locations/life.gd",
 	"res://scripts/world/vareth/locations/landmarks.gd",
 	"res://scripts/world/vareth/locations/civilisation.gd",
+	"res://scripts/world/vareth/locations/completion.gd",
+	"res://scripts/world/vareth/locations/hero.gd",
+	"res://scripts/world/vareth/locations/city.gd",
 ]
 
 var terrain: VarethTerrain
@@ -56,6 +60,7 @@ func prepare(game_node: Node, kit_script) -> void:
 	terrain.name = "VarethTerrain"
 	add_child(terrain)
 	kit = kit_script.new(terrain)
+	kit.art_theme = "vareth"
 	vkit = VKit.new(self, kit, terrain)
 
 ## Moods: deep emerald forest, warm canopy gold, wet violet shadow; each place its own identity.
@@ -78,19 +83,26 @@ const V_MOODS := {
 ## The painted look's forest light: brighter air and sun, each place still its own.
 const V_MOODS_GOLD := {
 	"The Root-Cut Gorge: Lower Falls": {"ambient": Color("#a3b8b2"), "energy": 1.05, "fog": Color("#a9bdb4"), "sun": Color("#ffe0a8"), "sun_energy": 2.6},
-	"The Verdant Approach": {"ambient": Color("#b0b4a8"), "energy": 0.9, "fog": Color("#86a090"), "sun": Color("#ffe2a4"), "sun_energy": 3.2},
-	"The Whispering Canopy": {"ambient": Color("#a0ab9e"), "energy": 0.8, "fog": Color("#5f8070"), "sun": Color("#ffdf98"), "sun_energy": 3.2},
+	"The Verdant Approach": {"ambient": Color("#93a3a8"), "energy": 0.85, "fog": Color("#7e98a0"), "sun": Color("#ffdaa0"), "sun_energy": 2.6},
+	"The Whispering Canopy": {"ambient": Color("#8ba09c"), "energy": 0.78, "fog": Color("#587c7a"), "sun": Color("#ffdc98"), "sun_energy": 2.7},
 	"The River of Returning": {"ambient": Color("#a4bcbc"), "energy": 0.9, "fog": Color("#84a8a4"), "sun": Color("#ffe6b4"), "sun_energy": 3.1},
-	"The Hollow Roots": {"ambient": Color("#847a68"), "energy": 0.95, "fog": Color("#1d1a12"), "sun": Color("#000000"), "sun_energy": 0.0},
-	"The Overgrown Aqueduct": {"ambient": Color("#b0b5a8"), "energy": 0.88, "fog": Color("#7c9a90"), "sun": Color("#ffe0a0"), "sun_energy": 3.2},
-	"Hearthward": {"ambient": Color("#b0ae98"), "energy": 0.88, "fog": Color("#8a9c7c"), "sun": Color("#ffd08a"), "sun_energy": 3.2},
-	"The Forgotten Grove": {"ambient": Color("#9fabaa"), "energy": 0.85, "fog": Color("#6d958e"), "sun": Color("#eef0cc"), "sun_energy": 2.9},
-	"The Rootbound Sanctum": {"ambient": Color("#74887a"), "energy": 1.3, "fog": Color("#17211a"), "sun": Color("#000000"), "sun_energy": 0.0},
+	"The Hollow Roots": {"ambient": Color("#7c8878"), "energy": 0.9, "under": 1.15, "fog": Color("#1d1a12"), "sun": Color("#000000"), "sun_energy": 0.0},
+	"The Overgrown Aqueduct": {"ambient": Color("#94a6ae"), "energy": 0.86, "fog": Color("#84a0ae"), "sun": Color("#ffe0ac"), "sun_energy": 2.6},
+	"Hearthward": {"ambient": Color("#9a9c9c"), "energy": 0.82, "fog": Color("#8a949a"), "sun": Color("#ffc684"), "sun_energy": 2.6},
+	"The Forgotten Grove": {"ambient": Color("#8a9ba6"), "energy": 0.82, "fog": Color("#66858e"), "sun": Color("#e6eacb"), "sun_energy": 2.3},
+	"The Forgotten Archives": {"ambient": Color("#80746a"), "energy": 0.85, "under": 1.1, "fog": Color("#1a1610"), "sun": Color("#000000"), "sun_energy": 0.0},
+	"The Heartwood Descent": {"ambient": Color("#6f6a80"), "energy": 0.9, "under": 1.15, "fog": Color("#18141c"), "sun": Color("#000000"), "sun_energy": 0.0},
+	"The Rootbound Sanctum": {"ambient": Color("#8a9088"), "energy": 0.9, "under": 1.1, "fog": Color("#17211a"), "sun": Color("#000000"), "sun_energy": 0.0},
 	"The Heartwood Basin": {"ambient": Color("#7c8482"), "energy": 1.15, "fog": Color("#3c423e"), "sun": Color("#f0c88a"), "sun_energy": 1.7},
 	"The River Road": {"ambient": Color("#a0b6b2"), "energy": 0.9, "fog": Color("#84a49a"), "sun": Color("#ffe2ac"), "sun_energy": 3.0},
 }
 
+## Canopy Deep: under the oldest crowns the sun hardly lands; blue-green shade, a few hard shafts.
+const DEEP := {"ambient": Color("#7f9d9a"), "energy": 0.72, "fog": Color("#3f665f"), "sun": Color("#e6e2a0"), "sun_energy": 2.0}
+
 func mood_at(p: Vector3) -> Dictionary:
+	if VKit.VarethArt.on() and p.z < -126.0 and p.z > -172.0 and p.x > -266.0 and p.x < -196.0 and p.y > -9.0:
+		return DEEP
 	var m := _mood_legacy(p)
 	if VKit.VarethArt.on():
 		for key in V_MOODS:

@@ -124,6 +124,10 @@ func _make_materials() -> void:
 	var bark_tex: Texture2D = load(TREETEX + "bark_albedo.png") if ResourceLoader.exists(TREETEX + "bark_albedo.png") else null
 	if bark_tex != null:
 		var bu: ShaderMaterial = bark.duplicate()
+		for m: ShaderMaterial in [bark, bark_dark, corrupt]:
+			m.set_shader_parameter("grain_on", true)
+			m.set_shader_parameter("grain_tex", bark_tex)
+			m.set_shader_parameter("grain_nrm", load(TREETEX + "bark_normal.png"))
 		bu.set_shader_parameter("use_tex", true)
 		bu.set_shader_parameter("use_uv", true)
 		bu.set_shader_parameter("bark_tex", bark_tex)
@@ -215,6 +219,9 @@ func ground_material() -> ShaderMaterial:
 	var rock_id := "black_slate" if not OS.get_cmdline_user_args().has("--no-region-kit") else "rocky_forest_floor"
 	g.set_shader_parameter("rock_albedo", tex.call(rock_id, "BaseColor"))
 	g.set_shader_parameter("rock_normal", tex.call(rock_id, "Normal"))
+	# The slate scan is close to a plain black sheet; the painted cliffs take their relief from bedded stone.
+	g.set_shader_parameter("cliff_albedo", tex.call("old_stone_wall", "BaseColor"))
+	g.set_shader_parameter("cliff_normal", tex.call("old_stone_wall", "Normal"))
 	if rock_id == "black_slate":
 		g.set_shader_parameter("rock_tile", 7.5)
 	g.set_shader_parameter("moss_albedo", tex.call("nordic_moss", "BaseColor"))
@@ -641,7 +648,10 @@ func build_water(t) -> void:
 	var river_mat := water_material(Vector2(1.0, 0.1), 0.9, 0.2)
 	mats["river"] = river_mat
 	t.water_ribbon(t.RIVER, 19.0, t.RIVER_SURFACE, river_mat)
-	t.water_ribbon(t.STREAM, 2.8, NAN, water_material(Vector2(0.3, 1.0), 1.4, 0.35, Color("#3aa090")), 0.45)
+	var stream: Array = t.STREAM
+	if load("res://scripts/world/region_landmarks.gd").on():
+		stream = stream.slice(1)   # completion.gd pours the steep first drop as a proper fall
+	t.water_ribbon(stream, 2.8, NAN, water_material(Vector2(0.3, 1.0), 1.4, 0.35, Color("#3aa090")), 0.45)
 
 ## Soft round particle sprite (radial alpha falloff) so foam and smoke never read as squares.
 func soft_puff() -> GradientTexture2D:
@@ -904,6 +914,11 @@ func arch(parent: Node, piece: String, pos: Vector3, yaw_deg: float = 0.0, s: fl
 	inst.scale = Vector3.ONE * s
 	parent.add_child(inst)
 	bind(inst)
+	if VarethArt.cut() and VarethArt.CUT_ARCH.has(piece):      # new masonry over the old collider
+		for n in inst.find_children("*", "MeshInstance3D", true, false):
+			(n as MeshInstance3D).visible = false
+		var e: Array = VarethArt.CUT_ARCH[piece]
+		VarethArt.city(inst, e[0], Vector3.ZERO, 0.0, e[1], 170.0 if piece in ["palisade_segment", "market_stall"] else 0.0)
 	if collide.is_empty():
 		return inst
 	var body := StaticBody3D.new()
@@ -911,6 +926,8 @@ func arch(parent: Node, piece: String, pos: Vector3, yaw_deg: float = 0.0, s: fl
 	inst.add_child(body)
 	for n in inst.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
+		if mi.owner != inst:
+			continue
 		var cs := CollisionShape3D.new()
 		if collide == "mesh":
 			cs.shape = _trimesh(mi.mesh)

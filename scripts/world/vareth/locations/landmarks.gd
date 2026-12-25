@@ -146,7 +146,7 @@ func _grove() -> void:
 		Art.piece(self, "hc_rock_%d" % (rng.randi() % 4), _seat(e[0], e[1], 0.6), rng.randf() * 360.0, e[2])
 	var arch := Vector3(-424.4, 4.7, fz)
 	var ruin := Art.piece(self, "hc_ruin_arch", arch, -90.0)
-	if ruin != null:
+	if ruin != null and not ruin.has_meta("cut"):
 		for m in ruin.find_children("*", "MeshInstance3D", true, false):
 			(m as MeshInstance3D).material_override = Art.mat("vk_stone")
 	for s: float in [-1.0, 1.0]:
@@ -238,6 +238,10 @@ func _sanctum_tower() -> void:
 		path.append(Vector3(-414.0, maxf(_gy(-414.0, z) + 0.35, lerpf(10.4, -1.9, smoothstep(0.35, 1.0, t))), z))
 	Court.fall(self, path, 2.6)
 	_rocks(Vector3(-414.0, 0.0, 40.0), 2.4, 3.6, 7, 0.9, 1.7)
+	var keep := rng.state
+	_rocks(Vector3(-414.0, 0.0, 34.6), 0.3, 1.7, 8, 0.45, 0.8)      # the foot breaks on stones, not a cut edge
+	rng.state = keep      # later scatter stays where it was
+	k.mist_sheet(self, Vector3(-414.0, _gy(-414.0, 34.6) + 0.6, 34.6), Vector2(4.0, 2.2), 0.2, Color("#e4f4ea"))
 
 # ================================================================== along the roads
 func _road_markers() -> void:

@@ -40,6 +40,11 @@ const HEARTH_Y := 6.0
 const GROVE_C := Vector2(-415, -120)
 const BASIN_C := Vector2(-440, -40)
 const BASIN_FLOOR := -24.0
+## Openings through the sheet (x0, z0, x1, z1; even metres): a height field cannot leave a doorway in a
+## cliff by itself, and without these the hill ran straight across the Sanctum's front door and the
+## passage from the Heartwood into the basin. Each is faced with masonry by its location.
+const OPENINGS := [Rect2i(-444, 26, 4, 8), Rect2i(-414, -38, 4, 6),
+	Rect2i(-250, -44, 6, 4), Rect2i(-296, -18, 6, 4)]      # the sinkhole and root-lift shafts
 const SANCTUM_CUT := [Vector2(-392, 30), Vector2(-420, 30)]
 ## Corrupted ground centres (x, z, radius): the basin, the gate roots, the first corrupted growth.
 const CORRUPT := [Vector3(-440, -48, 28), Vector3(-262, -5, 14), Vector3(-214, -24, 9), Vector3(-410, 30, 14), Vector3(-300, 120, 8)]
@@ -248,6 +253,9 @@ func build(material: ShaderMaterial) -> void:
 			st.add_vertex(Vector3(x, y, z))
 	for jz in range(rows - 1):
 		for jx in range(cols - 1):
+			var cell := Vector2i(int(X0) + jx * step, int(Z0) + jz * step)
+			if OPENINGS.any(func(o: Rect2i) -> bool: return o.has_point(cell)):
+				continue
 			var a := jz * cols + jx
 			var b := a + 1
 			var c := a + cols
@@ -260,18 +268,42 @@ func build(material: ShaderMaterial) -> void:
 	mesh_instance.mesh = mesh
 	mesh_instance.material_override = material
 	add_child(mesh_instance)
-	# Collision: one HeightMapShape3D at 1 m spacing, centred on the region.
+	# Collision: height maps at 1 m spacing, in panels around the openings (edges shared).
 	var body := StaticBody3D.new()
 	body.name = "VarethTerrainCollision"
+	var panels: Array[Rect2i] = [Rect2i(0, 0, NX - 1, NZ - 1)]
+	for o: Rect2i in OPENINGS:
+		var h := Rect2i(o.position - Vector2i(int(X0), int(Z0)), o.size)
+		var next: Array[Rect2i] = []
+		for p in panels:
+			if not p.intersects(h):
+				next.append(p)
+				continue
+			for q: Rect2i in [Rect2i(p.position, Vector2i(p.size.x, h.position.y - p.position.y)),
+					Rect2i(p.position.x, h.end.y, p.size.x, p.end.y - h.end.y),
+					Rect2i(p.position.x, h.position.y, h.position.x - p.position.x, h.size.y),
+					Rect2i(h.end.x, h.position.y, p.end.x - h.end.x, h.size.y)]:
+				if q.has_area():
+					next.append(q)
+		panels = next
+	for p in panels:
+		_collision_panel(body, p.position.x, p.position.y, p.end.x, p.end.y)
+	add_child(body)
+
+func _collision_panel(body: StaticBody3D, ix0: int, iz0: int, ix1: int, iz1: int) -> void:
+	var w := ix1 - ix0 + 1
+	var d := iz1 - iz0 + 1
+	var data := PackedFloat32Array()
+	for iz in range(iz0, iz1 + 1):
+		data.append_array(heights.slice(iz * NX + ix0, iz * NX + ix1 + 1))
 	var shape := HeightMapShape3D.new()
-	shape.map_width = NX
-	shape.map_depth = NZ
-	shape.map_data = heights
+	shape.map_width = w
+	shape.map_depth = d
+	shape.map_data = data
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
-	body.position = Vector3(X0 + float(NX - 1) * 0.5, 0.0, Z0 + float(NZ - 1) * 0.5)
+	cs.position = Vector3(X0 + (ix0 + ix1) * 0.5, 0.0, Z0 + (iz0 + iz1) * 0.5)
 	body.add_child(cs)
-	add_child(body)
 
 ## A water ribbon following a line. `surface` is a constant height or, if NAN, follows the bed + depth.
 func water_ribbon(pts: Array, width: float, surface: float, mat: Material, bed_depth: float = 0.55) -> MeshInstance3D:
