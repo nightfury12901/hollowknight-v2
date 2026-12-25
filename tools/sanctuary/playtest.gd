@@ -242,6 +242,17 @@ func _run() -> void:
 	await _wait(1.2)
 	# --- Frozen Aqueduct ----------------------------------------------------------------------------
 	await tp(Vector3(80.0, 4.6, -10.5), PI)
+	# A fall into the ravine before the wheel turns must not trap the player.
+	var ladder := it("Climb:the aqueduct ladder")
+	check("ravine ladder exists", ladder != null)
+	if ladder != null:
+		game.player.global_position = ladder.global_position + Vector3(0.0, 1.2, 0.5)
+		await _frames(30)
+		check("ladder reachable from the ravine floor", game.player.global_position.y < -6.0 and game.player.global_position.distance_to(ladder.global_position) < 2.6)
+		ladder.use(game)
+		await get_tree().create_timer(4.5).timeout
+		check("ladder climbs out of the ravine", game.player.global_position.y > 3.5 and absf(game.player.global_position.z + 12.0) < 2.4)
+		print("PT ladder top ", game.player.global_position)
 	await read("aqueduct_plaque")
 	check("Aqueduct quest started", Quests.status("side.frozen_aqueduct") == "active")
 	await use("aqueduct:ice")
