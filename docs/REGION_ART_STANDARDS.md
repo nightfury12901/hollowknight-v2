@@ -121,3 +121,22 @@ The painted look now covers both regions. `-- --legacy-look` still shows the old
 - Keep sight lines: `v.clear()` along roads and in front of landmarks. One strong view per place, then dressing.
 - Leave a grid margin past any cut face in a sculpted bay (black end faces otherwise).
 - Walk routes `tree_up` and `steps` cover the new stairs.
+
+## Two-region completion pass (2026-12-24, awaiting review)
+
+- Interiors: every `kit.room()` in both regions is dressed by `scripts/world/interior_art.gd` (wall bays, door frames, vaults, floors, furniture). Pieces: `tools/blender/build_interior_kit.py`. Per-room options go in `kit.room_opts` just before the call. Vaults only in rooms 4.6 m or taller.
+- Outdoor landmarks: `scripts/world/region_landmarks.gd` places the `rl_*` pieces (`tools/blender/build_region_landmarks.py`) and batches crags on ground too steep to walk (no colliders needed there).
+- Vareth's additions build last, in `locations/completion.gd`.
+- Stone boxes no longer bulge in the painted look (`kit.rough_mesh`): built walls stay true.
+- Steep terrain draws bedded rock in `scan_triplanar.gdshader` (Sanctuary) and `vareth_ground.gdshader` (Vareth). Snow lies on ledges only.
+- Whispering Woods: no trees or dead wood within 5 m of `WOOD_PATH` (`megascans_dressing.gd`).
+- Rollback: `-- --no-landmarks`, `-- --no-interior-kit`, or `-- --legacy-look`.
+
+## Environment overhaul (2026-12-24, awaiting review)
+
+- New hand-sculpted landmarks: Sanctuary in `scripts/world/hero_set.gd` (`tools/blender/build_hero_set.py`), Vareth in `scripts/world/vareth/locations/hero.gd` (`tools/blender/build_hero_vareth.py`). `hero.gd` builds last. Rollback: `-- --no-hero-set`.
+- Vareth structures follow one family: stone foot, timber above, flared shingle roof, lit windows, crimson hanging with the gold tree.
+- Turn a building with `Land.facing()` toward where the player comes from, and check that no bank stands in front of it.
+- After placing anything, run `tools/sanctuary/seat_audit.tscn` (add `-- --vareth` for Vareth): it lists landmarks that are buried or hang in the air. Pieces standing on built floors show as "FLOATS"; that is expected. `point_probe.tscn` names whatever mesh is at a point (run it windowed to include batched rocks and trees).
+- Any `v.clear()` reshuffles the forest scatter. Trails that are not terrain roads are kept open by `_open_trails()` in `hero.gd`; rerun `walk_test` afterwards.
+- Vareth light: exposure 0.98, saturation 0.93, blue haze, outdoors only (`_update_vareth_light` in `sanctuary_game.gd`). Lamps, banners and corruption carry the colour.
