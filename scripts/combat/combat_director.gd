@@ -9,19 +9,26 @@ const Foe := preload("res://scripts/combat/foe.gd")
 ## Each squad: where, when it wakes, who. Positions are x/z; y comes from the ground.
 const SQUADS := {
 	"s_approach_vanguard": {"region": "sanctuary", "name": "THE HOLLOWED VANGUARD", "center": Vector3(3.0, 0.0, -96.0), "trigger": 18.0, "leash": 30.0,
-		"foes": [["hollowed_knight", Vector2(4.0, -90.0), 180.0, {}]]},
+		"foes": [["hollowed_knight", Vector2(4.0, -90.0), 180.0, {"patrol": [Vector2(-4, 0), Vector2(4, 1)]}]]},
 	"s_frozen_aqueduct": {"region": "sanctuary", "name": "THE OATHBREAKER'S WATCH", "center": Vector3(78.0, 0.0, -12.0), "trigger": 20.0, "leash": 34.0,
-		"foes": [["oathbreaker_sentinel", Vector2(84.0, -10.0), 90.0, {}], ["hollowed_knight", Vector2(76.0, -16.0), 90.0, {}], ["hollowed_knight", Vector2(77.0, -6.0), 90.0, {}], ["frostbound_archer", Vector2(90.0, -18.0), 90.0, {}]]},
+		"foes": [["oathbreaker_sentinel", Vector2(84.0, -10.0), 90.0, {}], ["hollowed_knight", Vector2(76.0, -16.0), 90.0, {"patrol": [Vector2(0, 0), Vector2(-3, 4)]}], ["hollowed_knight", Vector2(77.0, -6.0), 90.0, {}], ["frostbound_archer", Vector2(90.0, -18.0), 90.0, {}]]},
 	"s_watchtower_wraiths": {"region": "sanctuary", "name": "THE PALE WATCH", "center": Vector3(-14.0, 0.0, -62.0), "trigger": 16.0, "leash": 28.0,
 		"foes": [["pale_wraith", Vector2(-12.0, -60.0), 0.0, {}], ["pale_wraith", Vector2(-18.0, -64.0), 0.0, {}], ["frostbound_archer", Vector2(-20.0, -56.0), 0.0, {}]]},
 	"v_canopy_pack": {"region": "vareth", "name": "THE BLIGHTED PACK", "center": Vector3(-245.0, 0.0, -95.0), "trigger": 20.0, "leash": 34.0,
 		"foes": [["blightmaw", Vector2(-252.0, -100.0), 90.0, {}], ["blightcaller", Vector2(-258.0, -92.0), 90.0, {}], ["rootbound_stalker", Vector2(-240.0, -101.0), 90.0, {"ambush": true}], ["rootbound_stalker", Vector2(-241.0, -88.0), 90.0, {"ambush": true}]]},
 	"v_aqueduct_thornbound": {"region": "vareth", "name": "THE THORNBOUND", "center": Vector3(-347.0, 0.0, 22.0), "trigger": 18.0, "leash": 30.0,
 		"foes": [["thornbound", Vector2(-348.0, 16.0), 0.0, {}], ["rootbound_stalker", Vector2(-340.0, 24.0), 0.0, {"ambush": true}]]},
+	# Aetherion: the Order's own, still keeping posts nobody relieves. Well clear of the residents.
+	"a_first_court": {"region": "aetherion", "name": "THE UNRELIEVED WATCH", "center": Vector3(296.0, 66.5, 26.0), "trigger": 15.0, "leash": 26.0, "own_y": true,
+		"foes": [["hollowed_knight", Vector2(294.0, 24.0), 90.0, {"patrol": [Vector2(-3, 0), Vector2(3, 2)]}], ["hollow_acolyte", Vector2(301.0, 28.0), 90.0, {}]]},
+	"a_sanctum_court": {"region": "aetherion", "name": "THE CAPTAIN OF THE LAST OATH", "center": Vector3(454.0, 84.1, -10.0), "trigger": 13.0, "leash": 24.0, "own_y": true,
+		"foes": [["oathbound_captain", Vector2(458.0, -10.0), 90.0, {}], ["hollow_acolyte", Vector2(459.0, -16.5), 90.0, {}]]},
 }
 const SPAWN_RANGE := 55.0
 const DESPAWN_RANGE := 80.0
 const MAX_MELEE_TOKENS := 2
+## Where the ones waiting their turn stand, in degrees round Kael from whoever is pressing him.
+const SLOTS := {"agile": [140.0, -140.0, 105.0, -105.0, 180.0], "other": [62.0, -62.0, 100.0, -100.0, 140.0]}
 
 var g
 var foes: Array = []
@@ -31,6 +38,9 @@ var projectiles: Array[Dictionary] = []
 var hazards: Array[Dictionary] = []
 var _sid := 0
 var _check_t := 0.0
+var _frame := 0
+var _slot_t := 0.0
+var _slots := {}                 # foe -> angle round Kael (radians)
 
 func setup(game) -> void:
 	g = game
@@ -53,8 +63,18 @@ func tick(delta: float) -> void:
 	if _check_t <= 0.0:
 		_check_t = 0.5
 		_spawn_check()
+	_slot_t -= delta
+	if _slot_t <= 0.0:
+		_slot_t = 0.4
+		_deal_slots()
+	# Foes nobody can see or fight think at a quarter of the rate.
+	_frame += 1
 	for f in foes:
-		f.update(delta)
+		var far: bool = is_instance_valid(f.body) and f.state in ["dormant", "hidden"] and f.to_kael().length() > 38.0
+		if not far:
+			f.update(delta)
+		elif (_frame + f.sid) % 4 == 0:
+			f.update(delta * 4.0)
 	for i in range(foes.size() - 1, -1, -1):
 		if not is_instance_valid(foes[i].body):
 			foes.remove_at(i)
@@ -82,9 +102,12 @@ func _spawn_check() -> void:
 			continue
 		if GameState.has_flag(_flag(id)) or OS.get_cmdline_user_args().has("--no-squads"):
 			continue
-		if String(sq["region"]) == "vareth" and g.vareth == null:
+		if String(sq["region"]) == "vareth" and g.vareth == null or String(sq["region"]) == "aetherion" and g.aetherion == null:
 			continue
-		if dist < SPAWN_RANGE and absf(p.y - _ground(c.x, c.z, p.y)) < 12.0:
+		if sq.has("needs") and not GameState.has_flag(String(sq["needs"])):
+			continue
+		var cy: float = c.y if sq.has("own_y") else _ground(c.x, c.z, p.y)
+		if dist < SPAWN_RANGE and absf(p.y - cy) < 12.0:
 			spawn_squad(id)
 
 func spawn_squad(id: String) -> void:
@@ -93,6 +116,11 @@ func spawn_squad(id: String) -> void:
 	for entry in sq["foes"]:
 		var xz: Vector2 = entry[1]
 		var y := _ground(xz.x, xz.y, g.player.global_position.y)
+		if sq.has("own_y"):
+			# Built floors: stand on whatever is there at the squad's own height.
+			var cy2 := float((sq["center"] as Vector3).y)
+			var fl: Dictionary = g.combat._los(Vector3(xz.x, cy2 + 3.0, xz.y), Vector3(xz.x, cy2 - 6.0, xz.y), [g.player.get_rid()])
+			y = (fl["position"] as Vector3).y if not fl.is_empty() else cy2
 		var opts: Dictionary = (entry[3] as Dictionary).duplicate()
 		opts["leash"] = float(sq["leash"])
 		var f = Foe.new()
@@ -130,6 +158,20 @@ func on_foe_died(f) -> void:
 	if g.combat != null and g.combat.lock_target == f:
 		g.combat.lock_target = null
 
+## True when no other foe is left in this fight (the last blow is shown for what it is).
+func last_of_them(f) -> bool:
+	for o in foes:
+		if o != f and is_instance_valid(o.body) and o.state not in ["dead", "dormant", "hidden"] and o.to_kael().length() < 30.0:
+			return false
+	return g.current_encounter.is_empty()
+
+## True while any foe is awake, near, and has not given up (HUD and quest marker ask this).
+func fighting(within: float = 24.0) -> bool:
+	for f in foes:
+		if is_instance_valid(f.body) and f.state not in ["dead", "dormant", "hidden", "idle", "return"] and f.to_kael().length() < within:
+			return true
+	return false
+
 func alert_all(source) -> void:
 	var sid = source.get_meta("squad", "")
 	for f in foes:
@@ -137,7 +179,7 @@ func alert_all(source) -> void:
 			f.wake()
 	if active.has(sid) and not bool(active[sid]["engaged"]):
 		active[sid]["engaged"] = true
-		g.show_title_card(String(SQUADS[sid]["name"]))
+		g.show_title_card(String(SQUADS[sid]["name"]), 2.4)
 
 # ------------------------------------------------------------------------------------------------
 # Attack tokens: at most two foes may press Kael with melee at once (one if a heavy is among them).
@@ -158,9 +200,108 @@ func request_token(f) -> bool:
 		return false
 	if tokens.size() >= cap:
 		return false
+	# One the player cannot see waits longer, and never starts while Kael is being struck or getting up.
+	if breather():
+		return false
+	if g.combat.stunned() or not _on_screen(f) and randf() > 0.004:
+		return false
 	tokens.append(f)
 	f.has_token = true
 	return true
+
+## Shots take their turn too: none is started while a comrade's swing is on its way (one read cannot
+## answer both), and a group keeps a gap between them. Alone, an archer shoots as it likes.
+const SHOT_GAP := 2.2
+var _shot_at := -99.0
+
+func shot_ok(f) -> bool:
+	if breather():
+		return false
+	var others := 0
+	for o in foes:
+		if o == f or not is_instance_valid(o.body) or o.state in ["dead", "dormant", "hidden", "idle", "return"] or o.to_kael().length() > 24.0:
+			continue
+		others += 1
+		if o.state in ["tell", "active"] and o.atk.has("hits"):
+			return false
+	if others > 0 and g.combat.clock - _shot_at < SHOT_GAP:
+		return false
+	_shot_at = g.combat.clock
+	return true
+
+## In a group, a blow that lands (or a finisher) buys Kael a moment: whoever is already swinging
+## finishes, and nobody new starts. Alone with one foe there is no such mercy.
+func breather() -> bool:
+	if g.combat.clock >= g.combat.breather_until:
+		return false
+	var n := 0
+	for f in foes:
+		if is_instance_valid(f.body) and f.state not in ["dead", "dormant", "hidden", "idle", "return"] and f.to_kael().length() < 24.0:
+			n += 1
+	return n > 1
+
+## In a crowd of three or more the blows come one after another, far enough apart to read each one.
+const CROWD_GAP := 0.7
+var last_blow_at := -9.0
+func turn_ok(f) -> bool:
+	if g.combat.clock - last_blow_at >= CROWD_GAP:
+		return true
+	var n := 0
+	for o in foes:
+		if o != f and is_instance_valid(o.body) and o.state not in ["dead", "dormant", "hidden", "idle", "return"] and o.to_kael().length() < 16.0:
+			n += 1
+	return n < 2
+
+func _on_screen(f) -> bool:
+	var p: Vector3 = f.body.global_position + Vector3.UP
+	var c: Camera3D = g.camera
+	if c.is_position_behind(p):
+		return false
+	return Rect2(Vector2.ZERO, Vector2(g.render_viewport.size)).grow(40.0).has_point(c.unproject_position(p))
+
+## Hands out places round Kael: one or two in front of him, the rest spread to his sides and back, each
+## to the free place nearest to where it already is. Being behind him is a threat, not a cheap shot:
+## request_token still keeps anyone off the screen waiting.
+func _deal_slots() -> void:
+	_slots.clear()
+	var wait: Array = []
+	var front = null
+	for f in foes:
+		if not is_instance_valid(f.body) or f.state in ["dead", "dormant", "hidden", "idle", "return"] or f.to_kael().length() > 14.0:
+			continue
+		if front == null or f.has_token and not front.has_token or f.has_token == front.has_token and f.to_kael().length() < front.to_kael().length():
+			front = f
+		if not f.has_token and String(f.T["arch"]) not in ["ranged", "heavy"]:
+			wait.append(f)
+	if front == null or wait.is_empty() or wait == [front]:
+		return
+	var face: Vector3 = -front.to_kael()
+	var a0 := atan2(face.x, face.z)
+	var used: Array = [a0]
+	for f in wait:
+		if f == front:
+			continue
+		var at: Vector3 = -f.to_kael()
+		var cur := atan2(at.x, at.z)
+		var best := cur
+		var cost := 99.0
+		for deg in SLOTS["agile" if String(f.T["arch"]) == "agile" else "other"]:
+			var a := a0 + deg_to_rad(deg)
+			if used.any(func(u): return absf(wrapf(a - float(u), -PI, PI)) < 0.6):
+				continue
+			var c := absf(wrapf(a - cur, -PI, PI))
+			if c < cost:
+				cost = c
+				best = a
+		used.append(best)
+		_slots[f] = best
+
+## How far round (radians, signed) this foe still has to go to its place. Zero when it has none.
+func slot(f) -> float:
+	if not _slots.has(f):
+		return 0.0
+	var at: Vector3 = -f.to_kael()
+	return wrapf(float(_slots[f]) - atan2(at.x, at.z), -PI, PI)
 
 func release_token(f) -> void:
 	tokens.erase(f)
@@ -194,7 +335,7 @@ func empower_allies(caster) -> void:
 			o.buff_t = 9.0
 			g.combat.fx.burst("amber", o.body.global_position + Vector3.UP * 1.2, Vector3.UP, 1.2)
 			g.combat.fx.ring(o.body.global_position, 1.6, Color(1.0, 0.7, 0.3, 0.8), 0.5)
-	g._show_message("THE BLIGHTCALLER EMPOWERS ITS PACK")
+	g._show_message("THE " + String(caster.T["name"]).to_upper() + " CALLS ITS OWN TO FIGHT")
 
 # ------------------------------------------------------------------------------------------------
 # Projectiles (arrows, frost bolts, corruption orbs, spectral lances). Parry reflects them.
@@ -206,7 +347,13 @@ func spawn_projectile(owner, a: Dictionary, origin: Vector3, target: Vector3) ->
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var kind := String(owner.type_id)
 	var col := Color("#bfefff")
-	if kind == "blightcaller":
+	if kind == "hollow_acolyte":
+		col = Color("#b070ff")
+		var vs := SphereMesh.new()
+		vs.radius = 0.2
+		vs.height = 0.4
+		mi.mesh = vs
+	elif kind == "blightcaller":
 		col = Color("#9cff6a")
 		var s := SphereMesh.new()
 		s.radius = 0.22
@@ -225,6 +372,8 @@ func spawn_projectile(owner, a: Dictionary, origin: Vector3, target: Vector3) ->
 		mi.mesh = b2
 	m.albedo_color = col
 	mi.material_override = m
+	if mi.mesh is SphereMesh:
+		_dress_orb(mi, col)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	g.world_root.add_child(mi)
 	mi.global_position = origin
@@ -237,7 +386,38 @@ func spawn_projectile(owner, a: Dictionary, origin: Vector3, target: Vector3) ->
 	mi.add_child(light)
 	projectiles.append({"node": mi, "pos": origin, "dir": dir, "speed": float(a.get("speed", 20.0)), "life": 2.5, "dmg": float(a.get("dmg", 10.0)) * (1.3 if owner.buff_t > 0.0 else 1.0),
 		"owner": owner, "unblockable": bool(a.get("unblockable", false)), "homing": float(a.get("homing", 0.0)), "reflected": false, "kind": kind,
-		"mat": "spirit" if kind == "pale_wraith" else ("amber" if kind == "blightcaller" else "frost")})
+		"a": a, "mat": "void" if kind == "hollow_acolyte" else "spirit" if kind == "pale_wraith" else ("amber" if kind == "blightcaller" else "frost")})
+
+## A thrown orb: dark heart, burning edge, soft halo and a tail that thins out behind it (local +Z).
+func _dress_orb(mi: MeshInstance3D, col: Color) -> void:
+	mi.material_override = _orb_mat(col, 0)
+	var halo := MeshInstance3D.new()
+	var hs := SphereMesh.new()
+	hs.radius = 0.44
+	hs.height = 0.88
+	halo.mesh = hs
+	halo.material_override = _orb_mat(col, 1)
+	var tail := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = 0.0
+	c.bottom_radius = 0.17
+	c.height = 1.1
+	c.cap_bottom = false
+	tail.mesh = c
+	tail.material_override = _orb_mat(col, 2)
+	tail.rotation.x = PI * 0.5
+	tail.position.z = 0.55
+	for n: MeshInstance3D in [halo, tail]:
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_child(n)
+
+func _orb_mat(col: Color, part: int) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://assets/shaders/orb.gdshader")
+	m.set_shader_parameter("tint", col)
+	m.set_shader_parameter("heart", col.darkened(0.93))
+	m.set_shader_parameter("part", part)
+	return m
 
 func _update_projectiles(delta: float) -> void:
 	for i in range(projectiles.size() - 1, -1, -1):
@@ -277,6 +457,8 @@ func _update_projectiles(delta: float) -> void:
 				elif res == "dodged":
 					pass
 				else:
+					if res == "hit" and is_instance_valid(p["owner"].body):
+						p["owner"].stain(p["a"])
 					if res == "hit" and String(p["kind"]) == "frostbound_archer":
 						g.combat.fx.burst("frost", kc, -dir, 1.0)
 					done = true
@@ -396,4 +578,5 @@ func clear_all() -> void:
 		if is_instance_valid(p["node"]):
 			(p["node"] as Node).queue_free()
 	projectiles.clear()
+	_slots.clear()
 	hazards.clear()

@@ -56,8 +56,14 @@ func _regulator() -> void:
 	for side in [-1.0, 1.0]:
 		k.box(self, Vector3(len, 1.6, 0.8), Vector3((x0 + x1) * 0.5, chan_y + 0.8, CHAN_Z + side * 2.4), v.m("civic"))
 	# The feed: a short channel west to the river.
-	k.box(self, Vector3(4.0, 0.4, 10.0), Vector3(x0 - 2.0, chan_y - 0.6, CHAN_Z + 6.0), v.m("slate"))
-	v.water_plane(self, Vector3(x0 - 2.0, chan_y + 0.1, CHAN_Z + 6.0), Vector2(3.4, 10.0), Vector2(0.0, -1.0), 0.6)
+	k.box(self, Vector3(4.0, 0.4, 13.0), Vector3(x0 - 2.3, chan_y - 0.6, CHAN_Z + 4.5), v.m("slate"))
+	v.water_plane(self, Vector3(x0 - 2.3, chan_y + 0.1, CHAN_Z + 4.5), Vector2(3.6, 12.6), Vector2(0.0, -1.0), 0.6)
+	# Kerbs hold the feed, and a headwall closes the trough: without them the water hung in the air.
+	for side in [-1.0, 1.0]:
+		k.box(self, Vector3(0.5, 1.2, 13.0), Vector3(x0 - 2.3 + side * 1.95, chan_y - 0.3, CHAN_Z + 4.5), v.m("civic"))
+	k.box(self, Vector3(4.4, 1.2, 0.5), Vector3(x0 - 2.3, chan_y - 0.3, CHAN_Z - 2.0), v.m("civic"))
+	k.box(self, Vector3(0.7, 2.0, 5.6), Vector3(x0 + 0.1, chan_y + 0.35, CHAN_Z), v.m("civic"))
+	k.box(self, Vector3(0.9, 1.0, 4.0), Vector3(x0 + 0.9, chan_y + 0.2, CHAN_Z), v.m("slate"))   # a step to climb back out
 	# Water in the four segments between the sluices (level shows each gate's effect).
 	var bounds := [x0, SLUICE_X[0], SLUICE_X[1], SLUICE_X[2], x1]
 	for i in range(4):

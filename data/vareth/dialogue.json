@@ -1,261 +1,1402 @@
 {
-	"nera": {
-		"speaker": "Nera Vale",
-		"entries": [
-			{"if": {"flag": "npc.nera.shrine_done"}, "node": "idle_late"},
-			{"if": {"all": [{"quest_active": "side.v_shrine_roots"}, {"flag": "vareth.shrine.cleared"}]}, "node": "shrine_good"},
-			{"if": {"all": [{"quest_active": "side.v_shrine_roots"}, {"flag": "vareth.shrine.cut_road"}]}, "node": "shrine_bad"},
-			{"if": {"flag": "boss.monarch.choice_made"}, "node": "after_monarch"},
-			{"if": {"all": [{"item": "key.v_waterworks_map"}, {"not_flag": "npc.nera.map_delivered"}]}, "node": "map"},
-			{"if": {"all": [{"flag": "puzzle.v_canopy.solved"}, {"not_flag": "npc.nera.canopy_reported"}]}, "node": "canopy_report"},
-			{"if": {"all": [{"flag": "npc.nera.met"}, {"not_flag": "npc.nera.shrine_asked"}, {"flag": "npc.nera.canopy_reported"}]}, "node": "shrine_ask"},
-			{"if": {"flag": "npc.nera.met"}, "node": "idle"},
-			{"if": {"always": true}, "node": "meet"}
-		],
-		"nodes": {
-			"meet": {"lines": [
-				["Nera Vale", "You came through the ridge gate. Nobody has come through the ridge gate in eleven years."],
-				["Nera Vale", "Order colours, Order blade. If you are here to restore anything, turn round. We have been restored before."],
-				["Kael", "I'm here because the road was open."],
-				["Nera Vale", "Then you're here for the same reason as everyone else. Fine. I'm Nera. I map where the forest grows and where it lets us live."]],
-				"choices": [
-					{"id": "ask_forest", "text": "What's wrong with the forest?", "next": "forest", "actions": [{"set_flag": "npc.nera.met"}]},
-					{"id": "ask_order", "text": "What did the Order do here?", "next": "order", "actions": [{"set_flag": "npc.nera.met"}, {"corruption": -1}]}
-				]},
-			"forest": {"lines": [
-				["Nera Vale", "It's drinking from the west. Roots going black, canopy going quiet, the river forgetting its own bed."],
-				["Nera Vale", "The Elder Beech in the north canopy sees further than anything alive. Climb it. Follow the pollen light, never the short way."]]},
-			"order": {"lines": [
-				["Nera Vale", "Planted swords in our trees, edge out, and called it a defence. Then they went home."],
-				["Nera Vale", "The trees kept the swords. That's Vareth. It keeps what you give it. Climb the Elder Beech in the north canopy, then we'll see what you're for."]]},
-			"canopy_report": {"lines": [
-				["Kael", "The Beech's crown has a plate in it. 'The warden will go down into the roots, and keep the water, and keep the road.' The dark is west, along the waterworks."],
-				["Nera Vale", "The warden. Gods. My grandmother used to say it walked the channels at night."],
-				["Nera Vale", "The waterworks start at the river. The southern regulator still stands. If the river runs right, we'll see where the dark is drinking."],
-				["Nera Vale", "Take this. Bark-woven. You climb like someone who's going to fall."]],
-				"choices": [{"id": "ok", "text": "I'll go to the river.", "next": "end", "actions": [{"set_flag": "npc.nera.canopy_reported"}]}]},
-			"map": {"lines": [
-				["Nera Vale", "Wren's map. And Wren, limping, cursing you for being slow. Good."],
-				["Nera Vale", "A water lock. The Sanctum opens on water from the aqueduct, and the aqueduct's choked with root."],
-				["Nera Vale", "The aqueduct runs south of here over the river. Get on top of it. Make it run."]],
-				"choices": [{"id": "give", "text": "Give Nera the map.", "next": "end", "actions": [{"set_flag": "npc.nera.map_delivered"}]}]},
-			"shrine_ask": {"lines": [
-				["Nera Vale", "One more thing, if you're walking anyway. The shrine in the Forgotten Grove sits on a spring. Aune wants the water for her salves."],
-				["Nera Vale", "There's a root road across the basin. Living. If you cut it, the forest remembers. Find the dead growth and clear that. Only that."]],
-				"choices": [{"id": "yes", "text": "I'll look at the shrine.", "next": "end", "actions": [{"set_flag": "npc.nera.shrine_asked"}]},
-					{"id": "later", "text": "Later.", "next": "end"}]},
-			"shrine_good": {"lines": [
-				["Nera Vale", "Aune says the spring's running and the road's whole. You read it right."],
-				["Nera Vale", "Most people can't tell a road from a weed. Most people don't look."]],
-				"choices": [{"id": "ok", "text": "It was the dead wood that was choking it.", "next": "end", "actions": [{"set_flag": "npc.nera.shrine_done"}, {"corruption": -2}]}]},
-			"shrine_bad": {"lines": [
-				["Nera Vale", "You cut the road."],
-				["Nera Vale", "The spring runs. Aune's grateful. The roots round the Grove went still this morning and they haven't moved since. That's what a cut road looks like."]],
-				"choices": [{"id": "ok", "text": "I'm sorry.", "next": "end", "actions": [{"set_flag": "npc.nera.shrine_done"}, {"corruption": 2}]}]},
-			"after_monarch": {"lines": [
-				["Nera Vale", "The roots stopped going black. Just like that, mid-afternoon."],
-				["Nera Vale", "Whatever you did down there, the forest felt it. So did I. I don't know if I'm grateful yet."]]},
-			"idle": {"lines": [["Nera Vale", "Follow the light, not the short way. And don't cut anything that's still growing."]]},
-			"idle_late": {"lines": [["Nera Vale", "If the Way to your Sanctuary stays open, I might walk it. Somebody should see what the Order kept for itself."]]},
-			"end": {"lines": []}
-		}
-	},
-	"hollis": {
-		"speaker": "Hollis Brack",
-		"entries": [
-			{"if": {"flag": "npc.hollis.debt_done"}, "node": "idle_done"},
-			{"if": {"all": [{"flag": "vareth.debt.resolved"}, {"flag": "vareth.debt.returned"}]}, "node": "returned"},
-			{"if": {"all": [{"flag": "vareth.debt.resolved"}, {"flag": "vareth.debt.shared"}]}, "node": "shared"},
-			{"if": {"flag": "npc.hollis.debt_asked"}, "node": "waiting"},
-			{"if": {"flag": "npc.nera.met"}, "node": "ask"},
-			{"if": {"always": true}, "node": "stranger"}
-		],
-		"nodes": {
-			"stranger": {"lines": [["Hollis Brack", "Talk to Nera first. I build platforms, I don't vouch for people."]]},
-			"ask": {"lines": [
-				["Hollis Brack", "Hollis. I build. Platforms round the trunks, never nailed in. Lashings and pressure. You nail a living tree, it lets go of you in a storm."],
-				["Hollis Brack", "Three sacks of seed went out of the store two nights ago. Planting's in a month. The tracks go south, toward the river."]],
-				"choices": [{"id": "help", "text": "I'll find your seed.", "next": "end", "actions": [{"set_flag": "npc.hollis.debt_asked"}]},
-					{"id": "no", "text": "Not now.", "next": "end"}]},
-			"waiting": {"lines": [["Hollis Brack", "South, toward the river. Whoever it is, they're careful. They tied the sack shut again after they opened it."]]},
-			"returned": {"lines": [
-				["Hollis Brack", "All three sacks. You took them back off them?"],
-				["Kael", "They gave them back. They're river folk. Their village went under."],
-				["Hollis Brack", "...I'll leave a sack at the south path after planting. Don't tell Nera I'm soft."]],
-				"choices": [{"id": "ok", "text": "Done.", "next": "end", "actions": [{"set_flag": "npc.hollis.debt_done"}]}]},
-			"shared": {"lines": [
-				["Hollis Brack", "One sack. One. You gave them the rest?"],
-				["Kael", "They have children. They planted nothing this year because they had nowhere to plant."],
-				["Hollis Brack", "...Then they owe Hearthward, and I'll collect it in labour. Tell them the south platform needs lashing. Tell them they can sleep under it."]],
-				"choices": [{"id": "ok", "text": "I'll tell them.", "next": "end", "actions": [{"set_flag": "npc.hollis.debt_done"}, {"set_flag": "vareth.river_folk.welcome"}, {"corruption": -2}]}]},
-			"idle_done": {"lines": [["Hollis Brack", "Platform's holding. Mind the third step, it moves when the tree breathes."]]},
-			"end": {"lines": []}
-		}
-	},
-	"aune": {
-		"speaker": "Mother Aune",
-		"entries": [
-			{"if": {"flag": "npc.aune.gatherer_done"}, "node": "idle_done"},
-			{"if": {"flag": "vareth.ama.freed"}, "node": "ama_home"},
-			{"if": {"flag": "npc.aune.gatherer_asked"}, "node": "waiting"},
-			{"if": {"flag": "npc.nera.met"}, "node": "ask"},
-			{"if": {"always": true}, "node": "stranger"}
-		],
-		"nodes": {
-			"stranger": {"lines": [["Mother Aune", "You're bleeding on my floor. Sit. Don't talk."]]},
-			"ask": {"lines": [
-				["Mother Aune", "Aune. I boil resin into salve and listen to people complain about it."],
-				["Mother Aune", "Ama Fennick went up into the canopy for resin two days ago. She knows the pollen paths better than anyone. She's not back."],
-				["Mother Aune", "I'm not worried. I'm making salve. That's a lot of salve, yes."]],
-				"choices": [{"id": "help", "text": "I'll look for Ama in the canopy.", "next": "heal", "actions": [{"set_flag": "npc.aune.gatherer_asked"}]},
-					{"id": "heal_only", "text": "Can you treat these cuts?", "next": "heal"}]},
-			"heal": {"lines": [["Mother Aune", "Hold still. Resin and willow. It stings because it's working."]], "choices": [{"id": "ok", "text": "Thank you.", "next": "end", "actions": [{"call": "vareth_heal"}]}]},
-			"waiting": {"lines": [["Mother Aune", "The canopy, north of the Approach. She'll be somewhere high and stubborn."]], "choices": [{"id": "heal", "text": "Treat my wounds.", "next": "end", "actions": [{"call": "vareth_heal"}]}, {"id": "bye", "text": "I'm going.", "next": "end"}]},
-			"ama_home": {"lines": [
-				["Mother Aune", "She walked in an hour ago with a bag of resin and a sprained wrist and told me she'd been fine the whole time."],
-				["Mother Aune", "Here. Resin she brought. And one of your Order draughts. I don't know what's in them and I don't want to."]],
-				"choices": [{"id": "ok", "text": "I'm glad she's home.", "next": "end", "actions": [{"set_flag": "npc.aune.gatherer_done"}]}]},
-			"idle_done": {"lines": [["Mother Aune", "Sit if you're hurt. Talk if you must."]], "choices": [{"id": "heal", "text": "Treat my wounds.", "next": "end", "actions": [{"call": "vareth_heal"}]}, {"id": "bye", "text": "Thanks, Aune.", "next": "end"}]},
-			"end": {"lines": []}
-		}
-	},
-	"wren": {
-		"speaker": "Wren Tallow",
-		"entries": [
-			{"if": {"flag": "npc.nera.map_delivered"}, "node": "home"},
-			{"if": {"flag": "npc.wren.found"}, "node": "after"},
-			{"if": {"always": true}, "node": "found"}
-		],
-		"nodes": {
-			"found": {"lines": [
-				["Wren Tallow", "Don't move. Don't - oh. You're not a husk. You walk like a person."],
-				["Wren Tallow", "Nera sent you? Course she did. Leg's twisted, I'm fine. The map's in the vault behind me, I couldn't reach the shelf."],
-				["Wren Tallow", "Get it, and I'll follow you up. There's a root lift to Hearthward at the north end. Pull the pin and it'll come down for us."]],
-				"choices": [{"id": "ok", "text": "Stay here. I'll get the map.", "next": "end", "actions": [{"set_flag": "npc.wren.found"}]}]},
-			"after": {"lines": [["Wren Tallow", "Vault's behind me. Lift's north. I'll be right behind you, slowly."]]},
-			"home": {"lines": [["Wren Tallow", "Nera told me off for an hour. Worth it. You should see the size of that aqueduct from underneath."]]},
-			"end": {"lines": []}
-		}
-	},
-	"dov": {
-		"speaker": "Dov Marren",
-		"entries": [
-			{"if": {"flag": "vareth.river_folk.welcome"}, "node": "welcome"},
-			{"if": {"flag": "puzzle.v_river.solved"}, "node": "river_ran"},
-			{"if": {"always": true}, "node": "first"}
-		],
-		"nodes": {
-			"first": {"lines": [
-				["Dov Marren", "I'm from the river villages. Downstream. Were. The water came up one spring and didn't go back down."],
-				["Dov Marren", "Some of us came here. Some went into the trees and wouldn't come out. I hear them at night sometimes, setting snares."]]},
-			"river_ran": {"lines": [
-				["Dov Marren", "The river's running its old bed. I went down and looked. It's like seeing your house again with someone else's door on it."]]},
-			"welcome": {"lines": [
-				["Dov Marren", "My cousin's lot are sleeping under the south platform. Hollis has them lashing beams. First time I've heard them laugh in a year."]]},
-			"end": {"lines": []}
-		}
-	},
-	"sefa": {
-		"speaker": "Sefa Rook",
-		"entries": [
-			{"if": {"flag": "boss.monarch.choice_made"}, "node": "after"},
-			{"if": {"flag": "npc.nera.met"}, "node": "known"},
-			{"if": {"always": true}, "node": "gate"}
-		],
-		"nodes": {
-			"gate": {"lines": [
-				["Sefa Rook", "Stop there. Hands where I can see the blade."],
-				["Sefa Rook", "Order steel. Hm. Nera's at the monolith. If she says you're welcome, you're welcome. Until then you're a sword with legs."]]},
-			"known": {"lines": [
-				["Sefa Rook", "Stag's been on the ridge again. Briar Stag. Charges along the roots like they're a road. When it hits a trunk its antlers stick a moment. A moment's enough."],
-				["Sefa Rook", "And the moths in the low hollows. Don't breathe in when they burst."]]},
-			"after": {"lines": [["Sefa Rook", "Quiet night. First in years. I keep waiting for it to stop."]]},
-			"end": {"lines": []}
-		}
-	},
-	"ketter": {
-		"speaker": "Old Ketter",
-		"entries": [
-			{"if": {"flag": "npc.ketter.done"}, "node": "idle_done"},
-			{"if": {"flag": "vareth.watch.lit"}, "node": "lit"},
-			{"if": {"flag": "npc.ketter.asked"}, "node": "waiting"},
-			{"if": {"always": true}, "node": "ask"}
-		],
-		"nodes": {
-			"ask": {"lines": [
-				["Old Ketter", "Thirty years I lit the beacon on the Approach watch post. Every night. Nobody came up the road, and every night I lit it."],
-				["Old Ketter", "Lens cracked last winter. I brought it down to mend, and my knees decided they were done climbing."],
-				["Old Ketter", "The lens is on Hollis's bench, mended, and he keeps forgetting it. The chain's still up at the post somewhere, fell when the cage did."]],
-				"choices": [{"id": "help", "text": "I'll light your beacon.", "next": "end", "actions": [{"set_flag": "npc.ketter.asked"}]},
-					{"id": "why", "text": "Why light it if nobody came?", "next": "why"}]},
-			"why": {"lines": [
-				["Old Ketter", "Because you came. Took you eleven years, but you came."]],
-				"choices": [{"id": "help", "text": "Then I'll light it for you.", "next": "end", "actions": [{"set_flag": "npc.ketter.asked"}]}]},
-			"waiting": {"lines": [["Old Ketter", "Lens on Hollis's bench. Chain at the post. Mind the top rung, it's rotten."]]},
-			"lit": {"lines": [
-				["Old Ketter", "I saw it from the platform last night. Green, through the trees. Like it used to be."],
-				["Old Ketter", "Here. Resin. It's all I've got that isn't knees."]],
-				"choices": [{"id": "ok", "text": "The watch is kept.", "next": "end", "actions": [{"set_flag": "npc.ketter.done"}]}]},
-			"idle_done": {"lines": [["Old Ketter", "Still burning. I check every night."]]},
-			"end": {"lines": []}
-		}
-	},
-	"ama": {
-		"speaker": "Ama Fennick",
-		"entries": [
-			{"if": {"flag": "vareth.ama.freed"}, "node": "freed"},
-			{"if": {"always": true}, "node": "stuck"}
-		],
-		"nodes": {
-			"stuck": {"lines": [
-				["Ama Fennick", "Before you say anything: I'm fine. I'm on a ledge with a bag of resin and a wrist that doesn't bend, and I'm fine."],
-				["Ama Fennick", "The scarred root I came up on swung away when the branch shifted. There's a peg on the trunk below me. Knock it out and the root drops back."]],
-				"choices": [{"id": "ok", "text": "Hold on.", "next": "end", "actions": [{"set_flag": "npc.ama.found"}]}]},
-			"freed": {"lines": [["Ama Fennick", "Don't tell Aune I needed help. Tell her I was resting."]]},
-			"end": {"lines": []}
-		}
-	},
-	"tobin": {
-		"speaker": "Tobin Reed",
-		"entries": [
-			{"if": {"flag": "vareth.debt.resolved"}, "node": "after"},
-			{"if": {"always": true}, "node": "confront"}
-		],
-		"nodes": {
-			"confront": {"lines": [
-				["Tobin Reed", "Easy. Easy. We've got hooks, not swords. You're here for the sacks."],
-				["Tobin Reed", "We took them. There's nine of us and four are children, and the snares stopped catching in autumn."],
-				["Tobin Reed", "We only opened one. Wanted to see if it was seed or grain. It's seed. We can't eat seed for long."]],
-				"choices": [
-					{"id": "return", "text": "Hearthward needs it for planting. Give it back.", "next": "return", "actions": [{"set_flag": "vareth.debt.resolved"}, {"set_flag": "vareth.debt.returned"}, {"give_item": ["quest.v_seed_stores", 1]}]},
-					{"id": "share", "text": "Keep two sacks. Plant them. I'll square it with Hearthward.", "next": "share", "actions": [{"set_flag": "vareth.debt.resolved"}, {"set_flag": "vareth.debt.shared"}, {"corruption": -2}]}
-				]},
-			"return": {"lines": [["Tobin Reed", "...Here. Tell them we tied it shut again. Tell them we're not thieves. Tell them something."]]},
-			"share": {"lines": [["Tobin Reed", "You can't promise that for them."], ["Kael", "No. But I'll ask."], ["Tobin Reed", "Then we'll plant them by the river where it's running right again. Thank you."]]},
-			"after": {"lines": [["Tobin Reed", "Snares are catching again, since the river came back. Funny, that."]]},
-			"end": {"lines": []}
-		}
-	},
-	"monarch_choice": {
-		"speaker": "The Rootbound Monarch",
-		"entries": [{"if": {"always": true}, "node": "choice"}],
-		"nodes": {
-			"choice": {"lines": [
-				["Narrator", "The Monarch sinks against the buttress roots. Its crown of seed has split; the sap core in its chest beats slowly, pale and bright."],
-				["The Fragment", "Take it. Sever the bindings and the core is yours. Growth, Kael. You could grow anything."],
-				["Narrator", "The roots around the clearing are still. They are waiting, the way the road waited."]],
-				"choices": [
-					{"id": "offer", "text": "Give the core back to the forest. Let the warden rest in the roots.", "next": "offer", "actions": [{"set_flag": "boss.monarch.choice"}, {"set_flag": "boss.monarch.offered"}, {"set_flag": "boss.monarch.choice_made"}, {"corruption": -6}, {"call": "monarch_resolve"}]},
-					{"id": "sever", "text": "Sever the bindings. Cut the warden free of the forest.", "next": "sever", "actions": [{"set_flag": "boss.monarch.choice"}, {"set_flag": "boss.monarch.severed"}, {"set_flag": "boss.monarch.choice_made"}, {"corruption": 6}, {"call": "monarch_resolve"}]}
-				]},
-			"offer": {"lines": [["Narrator", "You press the core back into the roots. They close over it like a hand over a hand. Above, all through Vareth, the black seams in the bark begin to fade."], ["Narrator", "A single seed falls from the broken crown into your palm. It is warm."]]},
-			"sever": {"lines": [["Narrator", "Varynth parts the bindings one by one. The warden's copper shell comes free of the wood and falls open, empty. The forest flinches and goes still."], ["The Fragment", "Good. You see? Nothing keeps you."], ["Narrator", "A seed falls from the broken crown. It is cold, and it is still alive."]]},
-			"end": {"lines": []}
-		}
-	},
-	"tutorial_gate": {
-		"speaker": "Kael",
-		"entries": [{"if": {"always": true}, "node": "a"}],
-		"nodes": {"a": {"lines": [["Kael", "Two housings, two counterweights. One chain is choked with root. The other housing is missing its gear."]]}}
-	}
+ "nera": {
+  "speaker": "Nera Vale",
+  "entries": [
+   {
+    "if": {
+     "flag": "npc.nera.shrine_done"
+    },
+    "node": "idle_late"
+   },
+   {
+    "if": {
+     "all": [
+      {
+       "quest_active": "side.v_shrine_roots"
+      },
+      {
+       "flag": "vareth.shrine.cleared"
+      }
+     ]
+    },
+    "node": "shrine_good"
+   },
+   {
+    "if": {
+     "all": [
+      {
+       "quest_active": "side.v_shrine_roots"
+      },
+      {
+       "flag": "vareth.shrine.cut_road"
+      }
+     ]
+    },
+    "node": "shrine_bad"
+   },
+   {
+    "if": {
+     "flag": "boss.monarch.choice_made"
+    },
+    "node": "after_monarch"
+   },
+   {
+    "if": {
+     "all": [
+      {
+       "item": "key.v_waterworks_map"
+      },
+      {
+       "not_flag": "npc.nera.map_delivered"
+      }
+     ]
+    },
+    "node": "map"
+   },
+   {
+    "if": {
+     "all": [
+      {
+       "flag": "puzzle.v_canopy.solved"
+      },
+      {
+       "not_flag": "npc.nera.canopy_reported"
+      }
+     ]
+    },
+    "node": "canopy_report"
+   },
+   {
+    "if": {
+     "all": [
+      {
+       "flag": "npc.nera.met"
+      },
+      {
+       "not_flag": "npc.nera.shrine_asked"
+      },
+      {
+       "flag": "npc.nera.canopy_reported"
+      }
+     ]
+    },
+    "node": "shrine_ask"
+   },
+   {
+    "if": {
+     "flag": "npc.nera.met"
+    },
+    "node": "idle"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "meet"
+   }
+  ],
+  "nodes": {
+   "meet": {
+    "lines": [
+     [
+      "Nera Vale",
+      "You came through the ridge gate. Nobody has come through the ridge gate in eleven years."
+     ],
+     [
+      "Nera Vale",
+      "Order colours, Order blade. If you are here to restore anything, turn round. We have been restored before."
+     ],
+     [
+      "Kael",
+      "I'm here because the road was open."
+     ],
+     [
+      "Nera Vale",
+      "Then you're here for the same reason as everyone else. Fine. I'm Nera. I map where the forest grows and where it lets us live."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "ask_forest",
+      "text": "What's wrong with the forest?",
+      "next": "forest",
+      "actions": [
+       {
+        "set_flag": "npc.nera.met"
+       }
+      ]
+     },
+     {
+      "id": "ask_order",
+      "text": "What did the Order do here?",
+      "next": "order",
+      "actions": [
+       {
+        "set_flag": "npc.nera.met"
+       },
+       {
+        "corruption": -1
+       }
+      ]
+     }
+    ]
+   },
+   "forest": {
+    "lines": [
+     [
+      "Nera Vale",
+      "It's drinking from the west. Roots going black, canopy going quiet, the river forgetting its own bed."
+     ],
+     [
+      "Nera Vale",
+      "The Elder Beech in the north canopy sees further than anything alive. Climb it. Follow the pollen light, never the short way."
+     ]
+    ]
+   },
+   "order": {
+    "lines": [
+     [
+      "Nera Vale",
+      "Planted swords in our trees, edge out, and called it a defence. Then they went home."
+     ],
+     [
+      "Nera Vale",
+      "The trees kept the swords. That's Vareth. It keeps what you give it. Climb the Elder Beech in the north canopy, then we'll see what you're for."
+     ]
+    ]
+   },
+   "canopy_report": {
+    "lines": [
+     [
+      "Kael",
+      "The Beech's crown has a plate in it. 'The warden will go down into the roots, and keep the water, and keep the road.' The dark is west, along the waterworks."
+     ],
+     [
+      "Nera Vale",
+      "The warden. Gods. My grandmother used to say it walked the channels at night."
+     ],
+     [
+      "Nera Vale",
+      "The waterworks start at the river. The southern regulator still stands. If the river runs right, we'll see where the dark is drinking."
+     ],
+     [
+      "Nera Vale",
+      "Take this. Bark-woven. You climb like someone who's going to fall."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "ok",
+      "text": "I'll go to the river.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.nera.canopy_reported"
+       }
+      ]
+     }
+    ]
+   },
+   "map": {
+    "lines": [
+     [
+      "Nera Vale",
+      "Wren's map. And Wren, limping, cursing you for being slow. Good."
+     ],
+     [
+      "Nera Vale",
+      "A water lock. The Sanctum opens on water from the aqueduct, and the aqueduct's choked with root."
+     ],
+     [
+      "Nera Vale",
+      "The aqueduct runs south of here over the river. Get on top of it. Make it run."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "give",
+      "text": "Give Nera the map.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.nera.map_delivered"
+       }
+      ]
+     }
+    ]
+   },
+   "shrine_ask": {
+    "lines": [
+     [
+      "Nera Vale",
+      "One more thing, if you're walking anyway. The shrine in the Forgotten Grove sits on a spring. Aune wants the water for her salves."
+     ],
+     [
+      "Nera Vale",
+      "There's a root road across the basin. Living. If you cut it, the forest remembers. Find the dead growth and clear that. Only that."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "yes",
+      "text": "I'll look at the shrine.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.nera.shrine_asked"
+       }
+      ]
+     },
+     {
+      "id": "later",
+      "text": "Later.",
+      "next": "end"
+     }
+    ]
+   },
+   "shrine_good": {
+    "lines": [
+     [
+      "Nera Vale",
+      "Aune says the spring's running and the road's whole. You read it right."
+     ],
+     [
+      "Nera Vale",
+      "Most people can't tell a road from a weed. Most people don't look."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "ok",
+      "text": "It was the dead wood that was choking it.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.nera.shrine_done"
+       },
+       {
+        "corruption": -2
+       }
+      ]
+     }
+    ]
+   },
+   "shrine_bad": {
+    "lines": [
+     [
+      "Nera Vale",
+      "You cut the road."
+     ],
+     [
+      "Nera Vale",
+      "The spring runs. Aune's grateful. The roots round the Grove went still this morning and they haven't moved since. That's what a cut road looks like."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "ok",
+      "text": "I'm sorry.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.nera.shrine_done"
+       },
+       {
+        "corruption": 2
+       }
+      ]
+     }
+    ]
+   },
+   "after_monarch": {
+    "lines": [
+     [
+      "Nera Vale",
+      "The roots stopped going black. Just like that, mid-afternoon."
+     ],
+     [
+      "Nera Vale",
+      "Whatever you did down there, the forest felt it. So did I. I don't know if I'm grateful yet."
+     ]
+    ]
+   },
+   "idle": {
+    "lines": [
+     [
+      "Nera Vale",
+      "Follow the light, not the short way. And don't cut anything that's still growing."
+     ]
+    ],
+    "again": [
+     [
+      [
+       "Nera Vale",
+       "The moss has moved a hand's width since you asked. That's an answer."
+      ]
+     ],
+     [
+      [
+       "Nera Vale",
+       "If you must cut, cut above the fork, and say what it was."
+      ]
+     ]
+    ]
+   },
+   "idle_late": {
+    "lines": [
+     [
+      "Nera Vale",
+      "If the Way to your Sanctuary stays open, I might walk it. Somebody should see what the Order kept for itself."
+     ]
+    ]
+   },
+   "end": {
+    "lines": []
+   }
+  }
+ },
+ "hollis": {
+  "speaker": "Hollis Brack",
+  "entries": [
+   {
+    "if": {
+     "flag": "npc.hollis.debt_done"
+    },
+    "node": "idle_done"
+   },
+   {
+    "if": {
+     "all": [
+      {
+       "flag": "vareth.debt.resolved"
+      },
+      {
+       "flag": "vareth.debt.returned"
+      }
+     ]
+    },
+    "node": "returned"
+   },
+   {
+    "if": {
+     "all": [
+      {
+       "flag": "vareth.debt.resolved"
+      },
+      {
+       "flag": "vareth.debt.shared"
+      }
+     ]
+    },
+    "node": "shared"
+   },
+   {
+    "if": {
+     "flag": "npc.hollis.debt_asked"
+    },
+    "node": "waiting"
+   },
+   {
+    "if": {
+     "flag": "npc.nera.met"
+    },
+    "node": "ask"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "stranger"
+   }
+  ],
+  "nodes": {
+   "stranger": {
+    "lines": [
+     [
+      "Hollis Brack",
+      "Talk to Nera first. I build platforms, I don't vouch for people."
+     ]
+    ]
+   },
+   "ask": {
+    "lines": [
+     [
+      "Hollis Brack",
+      "Hollis. I build. Platforms round the trunks, never nailed in. Lashings and pressure. You nail a living tree, it lets go of you in a storm."
+     ],
+     [
+      "Hollis Brack",
+      "Three sacks of seed went out of the store two nights ago. Planting's in a month. The tracks go south, toward the river."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "help",
+      "text": "I'll find your seed.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.hollis.debt_asked"
+       }
+      ]
+     },
+     {
+      "id": "no",
+      "text": "Not now.",
+      "next": "end"
+     }
+    ]
+   },
+   "waiting": {
+    "lines": [
+     [
+      "Hollis Brack",
+      "South, toward the river. Whoever it is, they're careful. They tied the sack shut again after they opened it."
+     ]
+    ]
+   },
+   "returned": {
+    "lines": [
+     [
+      "Hollis Brack",
+      "All three sacks. You took them back off them?"
+     ],
+     [
+      "Kael",
+      "They gave them back. They're river folk. Their village went under."
+     ],
+     [
+      "Hollis Brack",
+      "...I'll leave a sack at the south path after planting. Don't tell Nera I'm soft."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "ok",
+      "text": "Done.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.hollis.debt_done"
+       }
+      ]
+     }
+    ]
+   },
+   "shared": {
+    "lines": [
+     [
+      "Hollis Brack",
+      "One sack. One. You gave them the rest?"
+     ],
+     [
+      "Kael",
+      "They have children. They planted nothing this year because they had nowhere to plant."
+     ],
+     [
+      "Hollis Brack",
+      "...Then they owe Hearthward, and I'll collect it in labour. Tell them the south platform needs lashing. Tell them they can sleep under it."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "ok",
+      "text": "I'll tell them.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.hollis.debt_done"
+       },
+       {
+        "set_flag": "vareth.river_folk.welcome"
+       },
+       {
+        "corruption": -2
+       }
+      ]
+     }
+    ]
+   },
+   "idle_done": {
+    "lines": [
+     [
+      "Hollis Brack",
+      "Platform's holding. Mind the third step, it moves when the tree breathes."
+     ]
+    ],
+    "again": [
+     [
+      [
+       "Hollis Brack",
+       "Third step's fixed. Now the fourth moves."
+      ]
+     ],
+     [
+      [
+       "Hollis Brack",
+       "Rain by morning. You can hear the lashings think about it."
+      ]
+     ]
+    ]
+   },
+   "end": {
+    "lines": []
+   }
+  }
+ },
+ "aune": {
+  "speaker": "Mother Aune",
+  "entries": [
+   {
+    "if": {
+     "flag": "npc.aune.gatherer_done"
+    },
+    "node": "idle_done"
+   },
+   {
+    "if": {
+     "flag": "vareth.ama.freed"
+    },
+    "node": "ama_home"
+   },
+   {
+    "if": {
+     "flag": "npc.aune.gatherer_asked"
+    },
+    "node": "waiting"
+   },
+   {
+    "if": {
+     "flag": "npc.nera.met"
+    },
+    "node": "ask"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "stranger"
+   }
+  ],
+  "nodes": {
+   "stranger": {
+    "lines": [
+     [
+      "Mother Aune",
+      "You're bleeding on my floor. Sit. Don't talk."
+     ]
+    ]
+   },
+   "ask": {
+    "lines": [
+     [
+      "Mother Aune",
+      "Aune. I boil resin into salve and listen to people complain about it."
+     ],
+     [
+      "Mother Aune",
+      "Ama Fennick went up into the canopy for resin two days ago. She knows the pollen paths better than anyone. She's not back."
+     ],
+     [
+      "Mother Aune",
+      "I'm not worried. I'm making salve. That's a lot of salve, yes."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "help",
+      "text": "I'll look for Ama in the canopy.",
+      "next": "heal",
+      "actions": [
+       {
+        "set_flag": "npc.aune.gatherer_asked"
+       }
+      ]
+     },
+     {
+      "id": "heal_only",
+      "text": "Can you treat these cuts?",
+      "next": "heal"
+     }
+    ]
+   },
+   "heal": {
+    "lines": [
+     [
+      "Mother Aune",
+      "Hold still. Resin and willow. It stings because it's working."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "ok",
+      "text": "Thank you.",
+      "next": "end",
+      "actions": [
+       {
+        "call": "vareth_heal"
+       }
+      ]
+     }
+    ]
+   },
+   "waiting": {
+    "lines": [
+     [
+      "Mother Aune",
+      "The canopy, north of the Approach. She'll be somewhere high and stubborn."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "heal",
+      "text": "Treat my wounds.",
+      "next": "end",
+      "actions": [
+       {
+        "call": "vareth_heal"
+       }
+      ]
+     },
+     {
+      "id": "bye",
+      "text": "I'm going.",
+      "next": "end"
+     }
+    ]
+   },
+   "ama_home": {
+    "lines": [
+     [
+      "Mother Aune",
+      "She walked in an hour ago with a bag of resin and a sprained wrist and told me she'd been fine the whole time."
+     ],
+     [
+      "Mother Aune",
+      "Here. Resin she brought. And one of your Order draughts. I don't know what's in them and I don't want to."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "ok",
+      "text": "I'm glad she's home.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.aune.gatherer_done"
+       }
+      ]
+     }
+    ]
+   },
+   "idle_done": {
+    "lines": [
+     [
+      "Mother Aune",
+      "Sit if you're hurt. Talk if you must."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "heal",
+      "text": "Treat my wounds.",
+      "next": "end",
+      "actions": [
+       {
+        "call": "vareth_heal"
+       }
+      ]
+     },
+     {
+      "id": "bye",
+      "text": "Thanks, Aune.",
+      "next": "end"
+     }
+    ],
+    "again": [
+     [
+      [
+       "Mother Aune",
+       "Sit down. No, you're not hurt. Sit down anyway."
+      ]
+     ],
+     [
+      [
+       "Mother Aune",
+       "Eat something. You people in armour never eat."
+      ]
+     ]
+    ]
+   },
+   "end": {
+    "lines": []
+   }
+  }
+ },
+ "wren": {
+  "speaker": "Wren Tallow",
+  "entries": [
+   {
+    "if": {
+     "flag": "npc.nera.map_delivered"
+    },
+    "node": "home"
+   },
+   {
+    "if": {
+     "flag": "npc.wren.found"
+    },
+    "node": "after"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "found"
+   }
+  ],
+  "nodes": {
+   "found": {
+    "lines": [
+     [
+      "Wren Tallow",
+      "Don't move. Don't - oh. You're not a husk. You walk like a person."
+     ],
+     [
+      "Wren Tallow",
+      "Nera sent you? Course she did. Leg's twisted, I'm fine. The map's in the vault behind me, I couldn't reach the shelf."
+     ],
+     [
+      "Wren Tallow",
+      "Get it, and I'll follow you up. There's a root lift to Hearthward at the north end. Pull the pin and it'll come down for us."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "ok",
+      "text": "Stay here. I'll get the map.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.wren.found"
+       }
+      ]
+     }
+    ]
+   },
+   "after": {
+    "lines": [
+     [
+      "Wren Tallow",
+      "Vault's behind me. Lift's north. I'll be right behind you, slowly."
+     ]
+    ]
+   },
+   "home": {
+    "lines": [
+     [
+      "Wren Tallow",
+      "Nera told me off for an hour. Worth it. You should see the size of that aqueduct from underneath."
+     ]
+    ]
+   },
+   "end": {
+    "lines": []
+   }
+  }
+ },
+ "dov": {
+  "speaker": "Dov Marren",
+  "entries": [
+   {
+    "if": {
+     "all": [
+      {
+       "flag": "npc.perrin.dov"
+      },
+      {
+       "not_flag": "npc.dov.list"
+      }
+     ]
+    },
+    "node": "list"
+   },
+   {
+    "if": {
+     "flag": "vareth.river_folk.welcome"
+    },
+    "node": "welcome"
+   },
+   {
+    "if": {
+     "flag": "puzzle.v_river.solved"
+    },
+    "node": "river_ran"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "first"
+   }
+  ],
+  "nodes": {
+   "first": {
+    "lines": [
+     [
+      "Dov Marren",
+      "I'm from the river villages. Downstream. Were. The water came up one spring and didn't go back down."
+     ],
+     [
+      "Dov Marren",
+      "Some of us came here. Some went into the trees and wouldn't come out. I hear them at night sometimes, setting snares."
+     ]
+    ]
+   },
+   "river_ran": {
+    "lines": [
+     [
+      "Dov Marren",
+      "The river's running its old bed. I went down and looked. It's like seeing your house again with someone else's door on it."
+     ]
+    ]
+   },
+   "welcome": {
+    "lines": [
+     [
+      "Dov Marren",
+      "My cousin's lot are sleeping under the south platform. Hollis has them lashing beams. First time I've heard them laugh in a year."
+     ]
+    ]
+   },
+   "end": {
+    "lines": []
+   },
+   "list": {
+    "lines": [
+     [
+      "Dov Marren",
+      "A woman with a list and a boy with no shoes?"
+     ],
+     [
+      "Dov Marren",
+      "She bought four blankets and made me write it down. Two copies. One for her and one, she said, for whoever came asking."
+     ],
+     [
+      "Dov Marren",
+      "They went on by the river road. She said her mother would be along when she'd finished the row."
+     ]
+    ],
+    "actions": [
+     {
+      "set_flag": "npc.dov.list"
+     }
+    ],
+    "next": "end"
+   }
+  }
+ },
+ "sefa": {
+  "speaker": "Sefa Rook",
+  "entries": [
+   {
+    "if": {
+     "flag": "boss.monarch.choice_made"
+    },
+    "node": "after"
+   },
+   {
+    "if": {
+     "flag": "npc.nera.met"
+    },
+    "node": "known"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "gate"
+   }
+  ],
+  "nodes": {
+   "gate": {
+    "lines": [
+     [
+      "Sefa Rook",
+      "Stop there. Hands where I can see the blade."
+     ],
+     [
+      "Sefa Rook",
+      "Order steel. Hm. Nera's at the monolith. If she says you're welcome, you're welcome. Until then you're a sword with legs."
+     ]
+    ]
+   },
+   "known": {
+    "lines": [
+     [
+      "Sefa Rook",
+      "Stag's been on the ridge again. Briar Stag. Charges along the roots like they're a road. When it hits a trunk its antlers stick a moment. A moment's enough."
+     ],
+     [
+      "Sefa Rook",
+      "And the moths in the low hollows. Don't breathe in when they burst."
+     ]
+    ]
+   },
+   "after": {
+    "lines": [
+     [
+      "Sefa Rook",
+      "Quiet night. First in years. I keep waiting for it to stop."
+     ]
+    ],
+    "again": [
+     [
+      [
+       "Sefa Rook",
+       "Quiet night. I keep listening for what isn't there."
+      ]
+     ],
+     [
+      [
+       "Sefa Rook",
+       "Two families came in by the gorge. First since the frost year."
+      ]
+     ]
+    ]
+   },
+   "end": {
+    "lines": []
+   }
+  }
+ },
+ "ketter": {
+  "speaker": "Old Ketter",
+  "entries": [
+   {
+    "if": {
+     "flag": "npc.ketter.done"
+    },
+    "node": "idle_done"
+   },
+   {
+    "if": {
+     "flag": "vareth.watch.lit"
+    },
+    "node": "lit"
+   },
+   {
+    "if": {
+     "flag": "npc.ketter.asked"
+    },
+    "node": "waiting"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "ask"
+   }
+  ],
+  "nodes": {
+   "ask": {
+    "lines": [
+     [
+      "Old Ketter",
+      "Thirty years I lit the beacon on the Approach watch post. Every night. Nobody came up the road, and every night I lit it."
+     ],
+     [
+      "Old Ketter",
+      "Lens cracked last winter. I brought it down to mend, and my knees decided they were done climbing."
+     ],
+     [
+      "Old Ketter",
+      "The lens is on Hollis's bench, mended, and he keeps forgetting it. The chain's still up at the post somewhere, fell when the cage did."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "help",
+      "text": "I'll light your beacon.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.ketter.asked"
+       }
+      ]
+     },
+     {
+      "id": "why",
+      "text": "Why light it if nobody came?",
+      "next": "why"
+     }
+    ]
+   },
+   "why": {
+    "lines": [
+     [
+      "Old Ketter",
+      "Because you came. Took you eleven years, but you came."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "help",
+      "text": "Then I'll light it for you.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.ketter.asked"
+       }
+      ]
+     }
+    ]
+   },
+   "waiting": {
+    "lines": [
+     [
+      "Old Ketter",
+      "Lens on Hollis's bench. Chain at the post. Mind the top rung, it's rotten."
+     ]
+    ]
+   },
+   "lit": {
+    "lines": [
+     [
+      "Old Ketter",
+      "I saw it from the platform last night. Green, through the trees. Like it used to be."
+     ],
+     [
+      "Old Ketter",
+      "Here. Resin. It's all I've got that isn't knees."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "ok",
+      "text": "The watch is kept.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.ketter.done"
+       }
+      ]
+     }
+    ]
+   },
+   "idle_done": {
+    "lines": [
+     [
+      "Old Ketter",
+      "Still burning. I check every night."
+     ]
+    ],
+    "again": [
+     [
+      [
+       "Old Ketter",
+       "Still lit. I check. I don't need to check. I check."
+      ]
+     ],
+     [
+      [
+       "Old Ketter",
+       "There was a light from the east, high up, last night. Three of them. I waved. Old fool."
+      ]
+     ]
+    ]
+   },
+   "end": {
+    "lines": []
+   }
+  }
+ },
+ "ama": {
+  "speaker": "Ama Fennick",
+  "entries": [
+   {
+    "if": {
+     "flag": "vareth.ama.freed"
+    },
+    "node": "freed"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "stuck"
+   }
+  ],
+  "nodes": {
+   "stuck": {
+    "lines": [
+     [
+      "Ama Fennick",
+      "Before you say anything: I'm fine. I'm on a ledge with a bag of resin and a wrist that doesn't bend, and I'm fine."
+     ],
+     [
+      "Ama Fennick",
+      "The scarred root I came up on swung away when the branch shifted. There's a peg on the trunk below me. Knock it out and the root drops back."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "ok",
+      "text": "Hold on.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.ama.found"
+       }
+      ]
+     }
+    ]
+   },
+   "freed": {
+    "lines": [
+     [
+      "Ama Fennick",
+      "Don't tell Aune I needed help. Tell her I was resting."
+     ]
+    ]
+   },
+   "end": {
+    "lines": []
+   }
+  }
+ },
+ "tobin": {
+  "speaker": "Tobin Reed",
+  "entries": [
+   {
+    "if": {
+     "flag": "vareth.debt.resolved"
+    },
+    "node": "after"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "confront"
+   }
+  ],
+  "nodes": {
+   "confront": {
+    "lines": [
+     [
+      "Tobin Reed",
+      "Easy. Easy. We've got hooks, not swords. You're here for the sacks."
+     ],
+     [
+      "Tobin Reed",
+      "We took them. There's nine of us and four are children, and the snares stopped catching in autumn."
+     ],
+     [
+      "Tobin Reed",
+      "We only opened one. Wanted to see if it was seed or grain. It's seed. We can't eat seed for long."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "return",
+      "text": "Hearthward needs it for planting. Give it back.",
+      "next": "return",
+      "actions": [
+       {
+        "set_flag": "vareth.debt.resolved"
+       },
+       {
+        "set_flag": "vareth.debt.returned"
+       },
+       {
+        "give_item": [
+         "quest.v_seed_stores",
+         1
+        ]
+       }
+      ]
+     },
+     {
+      "id": "share",
+      "text": "Keep two sacks. Plant them. I'll square it with Hearthward.",
+      "next": "share",
+      "actions": [
+       {
+        "set_flag": "vareth.debt.resolved"
+       },
+       {
+        "set_flag": "vareth.debt.shared"
+       },
+       {
+        "corruption": -2
+       }
+      ]
+     }
+    ]
+   },
+   "return": {
+    "lines": [
+     [
+      "Tobin Reed",
+      "...Here. Tell them we tied it shut again. Tell them we're not thieves. Tell them something."
+     ]
+    ]
+   },
+   "share": {
+    "lines": [
+     [
+      "Tobin Reed",
+      "You can't promise that for them."
+     ],
+     [
+      "Kael",
+      "No. But I'll ask."
+     ],
+     [
+      "Tobin Reed",
+      "Then we'll plant them by the river where it's running right again. Thank you."
+     ]
+    ]
+   },
+   "after": {
+    "lines": [
+     [
+      "Tobin Reed",
+      "Snares are catching again, since the river came back. Funny, that."
+     ]
+    ]
+   },
+   "end": {
+    "lines": []
+   }
+  }
+ },
+ "monarch_choice": {
+  "speaker": "The Rootbound Monarch",
+  "entries": [
+   {
+    "if": {
+     "always": true
+    },
+    "node": "choice"
+   }
+  ],
+  "nodes": {
+   "choice": {
+    "lines": [
+     [
+      "Narrator",
+      "The Monarch sinks against the buttress roots. Its crown of seed has split; the sap core in its chest beats slowly, pale and bright."
+     ],
+     [
+      "The Fragment",
+      "Take it. Sever the bindings and the core is yours. Growth, Kael. You could grow anything."
+     ],
+     [
+      "Narrator",
+      "The roots around the clearing are still. They are waiting, the way the road waited."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "offer",
+      "text": "Give the core back to the forest. Let the warden rest in the roots.",
+      "next": "offer",
+      "actions": [
+       {
+        "set_flag": "boss.monarch.choice"
+       },
+       {
+        "set_flag": "boss.monarch.offered"
+       },
+       {
+        "set_flag": "boss.monarch.choice_made"
+       },
+       {
+        "corruption": -6
+       },
+       {
+        "call": "monarch_resolve"
+       }
+      ]
+     },
+     {
+      "id": "sever",
+      "text": "Sever the bindings. Cut the warden free of the forest.",
+      "next": "sever",
+      "actions": [
+       {
+        "set_flag": "boss.monarch.choice"
+       },
+       {
+        "set_flag": "boss.monarch.severed"
+       },
+       {
+        "set_flag": "boss.monarch.choice_made"
+       },
+       {
+        "corruption": 6
+       },
+       {
+        "call": "monarch_resolve"
+       }
+      ]
+     }
+    ]
+   },
+   "offer": {
+    "lines": [
+     [
+      "Narrator",
+      "You press the core back into the roots. They close over it like a hand over a hand. Above, all through Vareth, the black seams in the bark begin to fade."
+     ],
+     [
+      "Narrator",
+      "A single seed falls from the broken crown into your palm. It is warm."
+     ]
+    ]
+   },
+   "sever": {
+    "lines": [
+     [
+      "Narrator",
+      "Varynth parts the bindings one by one. The warden's copper shell comes free of the wood and falls open, empty. The forest flinches and goes still."
+     ],
+     [
+      "The Fragment",
+      "Good. You see? Nothing keeps you."
+     ],
+     [
+      "Narrator",
+      "A seed falls from the broken crown. It is cold, and it is still alive."
+     ]
+    ]
+   },
+   "end": {
+    "lines": []
+   }
+  }
+ },
+ "tutorial_gate": {
+  "speaker": "Kael",
+  "entries": [
+   {
+    "if": {
+     "always": true
+    },
+    "node": "a"
+   }
+  ],
+  "nodes": {
+   "a": {
+    "lines": [
+     [
+      "Kael",
+      "Two housings, two counterweights. One chain is choked with root. The other housing is missing its gear."
+     ]
+    ]
+   }
+  }
+ }
 }

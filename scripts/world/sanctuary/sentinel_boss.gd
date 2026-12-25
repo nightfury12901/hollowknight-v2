@@ -14,6 +14,8 @@ extends RefCounted
 ## At 18 % it is knocked to a kneel. Strike it (or press F) to climb its back for the finisher.
 
 const RIGGED := "res://assets/megascans/characters/death_samurai_rigged.glb"
+## The colossus sculpted for the game, on the same skeleton (tools/blender/people/bestiary.py). `--old-cast` keeps the scan.
+const COLOSSUS := "res://assets/characters/cast/sentinel.glb"
 const HEIGHT := 4.4                 # the colossus (was 2.35)
 const FEET_Y := -1.15
 const HIPS_K := HEIGHT / 2.35       # pose hip drops were authored for the 2.35 m figure
@@ -141,23 +143,30 @@ const POSES := {
 }
 const SWORD_GUARD_DIR := Vector3(0.0, 0.42, -1.0)   # in "guard", the blade points forward and up
 
+var colossus := false
+const COLOSSUS_TOP := 1.90          # crown of the helm, below its spikes
 func setup(game, visual: Node3D) -> bool:
-	if not ResourceLoader.exists(RIGGED):
+	colossus = ResourceLoader.exists(COLOSSUS) and not "--old-cast" in OS.get_cmdline_user_args()
+	var body := COLOSSUS if colossus else RIGGED
+	if not ResourceLoader.exists(body):
 		return false
 	g = game
-	model = (load(RIGGED) as PackedScene).instantiate() as Node3D
+	model = (load(body) as PackedScene).instantiate() as Node3D
 	model.name = "SentinelSamurai"
 	var found := model.find_children("*", "Skeleton3D", true, false)
 	if found.is_empty():
 		model.free()
 		return false
 	skel = found[0] as Skeleton3D
-	var top := 0.0
+	var top := COLOSSUS_TOP if colossus else 0.0
 	for m in model.find_children("*", "MeshInstance3D", true, false):
-		top = maxf(top, (m as MeshInstance3D).get_aabb().end.y)
+		if not colossus:
+			top = maxf(top, (m as MeshInstance3D).get_aabb().end.y)
 	model.scale = Vector3.ONE * (HEIGHT / maxf(top, 0.1))
 	model.position = Vector3(0.0, FEET_Y, 0.0)
 	visual.add_child(model)
+	if colossus:
+		preload("res://scripts/character/cast_look.gd").apply(model)
 	for i in skel.get_bone_count():
 		var nm := skel.get_bone_name(i)
 		bones[nm] = i
@@ -412,12 +421,12 @@ func _build_halo() -> void:
 	halo.name = "OathHalo"
 	att.add_child(halo)
 	var s := 1.0 / model.scale.x
-	halo.position = Vector3(0, 0.18, 0.32) * s
+	halo.position = Vector3(0, 0.34, -0.40) * s      # behind the helm: the head bone looks along +Z
 	var gold := StandardMaterial3D.new()
 	gold.albedo_color = Color("#d8b060")
 	gold.emission_enabled = true
 	gold.emission = Color("#ffc65a")
-	gold.emission_energy_multiplier = 1.6
+	gold.emission_energy_multiplier = 0.55
 	gold.metallic = 0.8
 	var ring := MeshInstance3D.new()
 	var tm := TorusMesh.new()
@@ -446,7 +455,7 @@ func _make_halo_blade() -> Node3D:
 	steel.roughness = 0.25
 	steel.emission_enabled = true
 	steel.emission = Color("#ffd27a")
-	steel.emission_energy_multiplier = 0.6
+	steel.emission_energy_multiplier = 0.25
 	var bl := MeshInstance3D.new()
 	var bm := PrismMesh.new()
 	bm.size = Vector3(0.12, 0.9, 0.03)
@@ -588,7 +597,7 @@ func _land_blade(hb: Dictionary) -> void:
 	var along := rel.dot(dir)
 	var side := absf(rel.dot(dir.cross(Vector3.UP)))
 	if g.player_iframes <= 0.0 and ((along > -7.5 and along < 0.8 and side < 0.75) or rel.length() < 1.1):
-		g._damage_player(_hit(VOLLEY_DMG), dir)
+		g.boss_blow(_hit(VOLLEY_DMG), dir, {"heavy": false, "ranged": true})
 
 # --- Oath-statues (built by courtyard.gd, group "sentinel_arena_statue") ----------------------
 func _statues() -> Array:
@@ -656,7 +665,7 @@ func _build_eyes(visual: Node3D) -> void:
 		e.mesh = sm
 		e.material_override = eye_mat
 		att.add_child(e)
-		e.position = Vector3(side * 0.045, 0.05, -0.12) * s   # in head-bone space; refined visually
+		e.position = Vector3(side * 0.034, 0.128, 0.100) if colossus else Vector3(side * 0.045, 0.05, 0.12) * s   # in the slit of the helm
 
 # --- Pose layer ---------------------------------------------------------------------------------
 func _q(v: Vector3) -> Quaternion:
@@ -981,7 +990,7 @@ func update(delta: float) -> bool:
 				g._fx_spawn("slam", slam, slam)
 				g.cam_shake = maxf(g.cam_shake, float(spec2["shake"]))
 				if _in_zone(attack):
-					g._damage_player(_hit(float(spec2["dmg"])) * (1.15 if phase == 2 else 1.0), strike_dir)
+					g.boss_blow(_hit(float(spec2["dmg"])) * (1.15 if phase == 2 else 1.0), strike_dir, {"heavy": attack != "slash", "unblockable": attack in ["stomp", "leap"], "more": attack == "slash" and combo_left > 0})
 			if t >= 0.16:
 				state = RECOVER
 				t = 0.0
@@ -1109,6 +1118,21 @@ func _update_finisher(_delta: float) -> void:
 		g._place_player(down, g.player.rotation.y)
 		g._add_floater(e.global_position + Vector3.UP * 3.4, "OATH RELEASED", Color("#ffd27a"), 28)
 		g._damage_enemy(g.enemy_health + 100.0, "OATH RELEASED")
+
+## Its stance gives way (scripts/combat/duel.gd): staggered for `secs`. Not while it leaps, kneels or
+## is already waiting for the finisher.
+func break_stance(secs: float) -> bool:
+	if invulnerable or state in [INTRO, AIR, KNEEL, BROKEN, FINISHER]:
+		return false
+	poise = 0.0
+	_hide_teles()
+	combo_left = 0
+	state = STAGGER
+	t = 1.5 - secs
+	return true
+
+func finishing() -> bool:
+	return state in [BROKEN, FINISHER, KNEEL]
 
 ## Damage taken (before it is applied). Returns false to ignore the hit (invulnerable).
 var quiet_block := false   # read by the game: a refused hit with no "UNMOVED" floater

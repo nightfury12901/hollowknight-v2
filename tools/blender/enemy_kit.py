@@ -444,9 +444,9 @@ class Model:
             for n, (h, t) in segs.items():
                 if vallow[i] is not None and n not in vallow[i]:
                     continue
-                if n.endswith(".L") and co.x < -0.05:
+                if n.endswith(".L") and co.x > 0.05:
                     continue
-                if n.endswith(".R") and co.x > 0.05:
+                if n.endswith(".R") and co.x < -0.05:
                     continue
                 ab = t - h
                 k = max(0.0, min(1.0, (co - h).dot(ab) / max(ab.length_squared, 1e-8)))

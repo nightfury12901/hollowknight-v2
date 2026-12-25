@@ -10,14 +10,14 @@ const IRON := "res://assets/megascans/sanctuary/iron_gate_fence_Historic_Medieva
 
 # name: [albedo tint, albedo tex, normal tex ("noise:<kind>" for procedural), roughness, metallic, uv scale, normal strength, extra]
 const DEFS := {
-	"en_plate": [Color("#8a8c90"), IRON + "albedo.jpg", IRON + "normal.jpg", 0.42, 0.85, 3.0, 0.8, ""],
-	"en_plate_dark": [Color("#55575c"), IRON + "albedo.jpg", IRON + "normal.jpg", 0.5, 0.8, 3.0, 0.8, ""],
-	"en_mail": [Color("#4a4b4e"), "", "noise:mail", 0.5, 0.75, 14.0, 1.0, ""],
-	"en_bronze": [Color("#8a6a3a"), IRON + "albedo.jpg", IRON + "normal.jpg", 0.36, 0.9, 2.0, 0.6, ""],
+	"en_plate": [Color("#85888f"), "", IRON + "normal.jpg", 0.42, 0.85, 3.0, 0.8, ""],
+	"en_plate_dark": [Color("#5b5f68"), "", IRON + "normal.jpg", 0.5, 0.8, 3.0, 0.8, ""],
+	"en_mail": [Color("#66686d"), "", "noise:mail", 0.5, 0.75, 14.0, 1.0, ""],
+	"en_bronze": [Color("#a07a42"), "", IRON + "normal.jpg", 0.36, 0.9, 2.0, 0.6, ""],
 	"en_cloth_burgundy": [Color("#5a1e22"), "", "noise:weave", 0.95, 0.0, 10.0, 0.7, "cloth"],
 	"en_cloth_scraped": [Color("#30141a"), "", "noise:grain", 1.0, 0.0, 6.0, 0.8, ""],
-	"en_shield_paint": [Color("#5a2226"), IRON + "albedo.jpg", IRON + "normal.jpg", 0.7, 0.25, 2.0, 0.7, ""],
-	"en_leather": [Color("#3a2a1e"), "", "noise:grain", 0.82, 0.0, 6.0, 0.6, ""],
+	"en_shield_paint": [Color("#6a282c"), "", IRON + "normal.jpg", 0.7, 0.25, 2.0, 0.7, ""],
+	"en_leather": [Color("#56402e"), "", "noise:grain", 0.82, 0.0, 6.0, 0.6, ""],
 	"en_cloth_frozen": [Color("#46525e"), "", "noise:weave", 0.88, 0.0, 9.0, 0.7, "cloth"],
 	"en_frost": [Color("#d6eef8"), "", "noise:frost", 0.22, 0.0, 4.0, 1.0, "frost"],
 	"en_frost_skin": [Color("#9aa6b2"), "", "noise:skin", 0.55, 0.0, 5.0, 0.5, ""],
@@ -33,10 +33,21 @@ const DEFS := {
 	"en_bark": [Color("#8a7458"), MT + "bark_albedo.png", MT + "bark_normal.png", 0.9, 0.0, 2.5, 1.2, ""],
 	"en_bark_dark": [Color("#5e4c3a"), MT + "bark_albedo.png", MT + "bark_normal.png", 0.92, 0.0, 2.5, 1.2, ""],
 	"en_moss": [Color("#7a9a58"), MT + "moss_albedo.png", MT + "moss_normal.png", 0.95, 0.0, 2.0, 0.9, ""],
-	"en_hide": [Color("#4a3c30"), "", "noise:hide", 0.82, 0.0, 4.0, 1.0, ""],
+	"en_hide": [Color("#5f4e3e"), "", "noise:hide", 0.82, 0.0, 4.0, 1.0, ""],
 	"en_cloth_robe": [Color("#3c3e2a"), "", "noise:weave", 0.95, 0.0, 9.0, 0.7, "cloth"],
 	"en_cloth_robe_light": [Color("#5c5a40"), "", "noise:weave", 0.95, 0.0, 9.0, 0.7, "cloth"],
 	"en_mask_wood": [Color("#8a6a48"), MT + "bark_albedo.png", MT + "bark_normal.png", 0.6, 0.0, 1.5, 0.8, ""],
+	# Combat overhaul (build_combat_overhaul.py)
+	"en_ash_skin": [Color("#756e7c"), "", "noise:skin", 0.6, 0.0, 4.0, 0.6, ""],
+	"en_cloth_ash": [Color("#a89f90"), "", "noise:weave", 0.95, 0.0, 9.0, 0.7, "cloth"],
+	"en_cloth_night": [Color("#1e1a2a"), "", "noise:weave", 0.95, 0.0, 9.0, 0.7, "cloth"],
+	"en_cloth_order": [Color("#26365e"), "", "noise:weave", 0.95, 0.0, 9.0, 0.7, "cloth"],
+	"en_voidglass": [Color("#2c1e40"), "", "noise:frost", 0.12, 0.35, 3.0, 0.5, ""],
+	"en_plate_pale": [Color("#b9b2a2"), "", IRON + "normal.jpg", 0.4, 0.55, 3.0, 0.5, ""],
+	"en_plate_rust": [Color("#7c5c48"), "", IRON + "normal.jpg", 0.66, 0.6, 1.4, 1.2, ""],
+	"en_gold": [Color("#c4953e"), "", IRON + "normal.jpg", 0.32, 0.8, 2.0, 0.5, ""],
+	"en_brute_skin": [Color("#a5927f"), "", "noise:hide", 0.78, 0.0, 2.0, 1.0, ""],
+	"en_rope": [Color("#8c7650"), "", "noise:mail", 0.95, 0.0, 5.0, 1.0, ""],
 	"en_void": [Color("#040404"), "", "", 1.0, 0.0, 1.0, 0.0, ""],
 }
 
@@ -114,6 +125,11 @@ static func material_for(name: String) -> Material:
 	m.metallic_specular = 0.5
 	var s := float(d[5])
 	m.uv1_scale = Vector3(s, s, s)
+	# A thin edge of sky on everything, so a dark foe still reads against dark trees.
+	m.rim_enabled = true
+	m.rim = 0.35
+	m.rim_tint = 0.4
+	m.metallic *= 0.75
 	match String(d[7]):
 		"cloth":
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED

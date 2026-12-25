@@ -20,6 +20,8 @@ var k
 var g
 var v
 
+const Hero := preload("res://scripts/world/hero_set.gd")
+const Furnish := preload("res://scripts/world/vareth/vareth_interiors.gd")
 const CUT_END := -440.0
 const S1 := Vector3(-450.0, -4.0, 30.0)
 const S3 := Vector3(-452.0, -4.0, 0.0)
@@ -34,6 +36,8 @@ const NODE := Vector3(-438.5, -16.6, -57.2)
 var lock_water: MeshInstance3D
 var seal_discs: Array = []
 var seal_steps := [0, 0, 0]
+var seal_lines: Array = []             # per seal: the lit inlays shown while it faces its root
+var regulator: Array = []              # the Growth regulator's turning wheels
 const SEAL_START := [4, 2, 4]          # sixths; target 0 for all (solvable: A x2, B x2 -> see doc)
 var seal_roots: Array = []
 var rings: Array = []
@@ -83,7 +87,19 @@ func _water_lock() -> void:
 	v.arch(self, "door_frame", Vector3(door_x, S1.y, S1.z), 90.0, 1.0, "mesh")
 	# Mass over the doorway so the cliff face reads as built into.
 	var mass: MeshInstance3D = k.box(self, Vector3(4.0, 14.0, 16.0), Vector3(door_x - 1.0, S1.y + 16.0, S1.z), _ws())
-	v.wall_run(self, mass, Vector3(door_x - 1.0, S1.y + 9.0, S1.z - 8.0), Vector3(door_x - 1.0, S1.y + 9.0, S1.z + 8.0), 14.0, Vector3(1, 0, 0))
+	if v.VarethArt.has("vk_temple"):
+		mass.visible = false   # the Rootbound tower (landmarks.gd) stands over the door
+	else:
+		v.wall_run(self, mass, Vector3(door_x - 1.0, S1.y + 9.0, S1.z - 8.0), Vector3(door_x - 1.0, S1.y + 9.0, S1.z + 8.0), 14.0, Vector3(1, 0, 0))
+	# The front itself: jambs, lintel and the wall above, filling the opening cut in the hill.
+	var front: Material = load("res://scripts/world/interior_art.gd").mat("ik_stone", "vareth")
+	for s: float in [-1.0, 1.0]:
+		k.box(self, Vector3(2.8, 9.6, 2.4), Vector3(door_x + 1.7, S1.y + 4.3, S1.z + s * 3.35), front)
+		k.box(self, Vector3(3.2, 0.7, 2.7), Vector3(door_x + 1.8, S1.y + 0.2, S1.z + s * 3.45), front)
+		k.box(self, Vector3(3.1, 0.45, 2.6), Vector3(door_x + 1.8, S1.y + 6.2, S1.z + s * 3.4), front, false)
+	k.box(self, Vector3(2.8, 3.1, 4.4), Vector3(door_x + 1.7, S1.y + 7.55, S1.z), front)
+	k.box(self, Vector3(3.4, 0.6, 9.4), Vector3(door_x + 1.9, S1.y + 9.3, S1.z), front, false)
+	k.box(self, Vector3(4.4, 13.0, 9.6), Vector3(door_x + 0.6, S1.y + 15.6, S1.z), front)
 	r.door(self, "v_sanctum", Vector3(door_x, S1.y, S1.z), 90.0, Vector3(4.2, 6.0, 0.6), v.m("copper"), v.m("slate"), "lift")
 	# The float channel in the sill: dry until the aqueduct runs.
 	k.box(self, Vector3(3.0, 0.5, 6.0), Vector3(door_x + 2.5, S1.y - 0.2, S1.z), v.m("slate"))
@@ -92,12 +108,20 @@ func _water_lock() -> void:
 	k.light(self, Vector3(door_x + 4.0, S1.y + 4.0, S1.z), Color("#a8e0ff"), 0.6, 10.0)
 	# Hall.
 	var g1 := [{"side": "e", "center": 0.0, "width": 4.2, "height": 6.0},
-		{"side": "w", "center": 0.0, "width": 3.2, "height": 3.6}]
+		{"side": "n", "center": S3.x - S1.x, "width": 3.6, "height": 4.0}]
 	k.room(self, S1, Vector3(12.0, 7.0, 10.0), _ws(), v.m("paving"), g1, true, 1.0, _ws())
-	_dress(S1, Vector3(12.0, 7.0, 10.0), g1, true, Color("#7fd8c0"), ["n", "s"], [Vector2(-4.8, -3.8), Vector2(4.8, 3.8)])
-	for p in [Vector2(-3, -3), Vector2(3, -3), Vector2(-3, 3), Vector2(3, 3)]:
-		v.arch(self, "column_capital", S1 + Vector3(p.x, 0.0, p.y), 0.0, 1.0, "box")
-	k.statue(self, S1 + Vector3(-4.6, 0.0, 0.0), 90.0, "crossed", v.m("copper"), 1.1)
+	_dress(S1, Vector3(12.0, 7.0, 10.0), g1, true, Color("#7fd8c0"), ["s"], [Vector2(-4.8, -3.8), Vector2(4.8, 3.8)])
+	# The door sill: the hall slab stopped a metre short of it, over nothing.
+	k.box(self, Vector3(1.6, 0.6, 6.0), Vector3(door_x + 0.6, S1.y - 0.3, S1.z), v.m("slate"))
+	for p in [Vector2(3, -3), Vector2(-3, 3), Vector2(3, 3)]:      # the north-west bay is the way on
+		if k.InteriorArt.on():
+			k.InteriorArt.piece(self, "ik_column_v", S1 + Vector3(p.x, 0.0, p.y), p.x * 20.0, Vector3(1.0, 1.0, 1.0), "vareth", true)
+			k.collider(self, Vector3(1.0, 6.0, 1.0), S1 + Vector3(p.x, 3.0, p.y))
+		else:
+			v.arch(self, "column_capital", S1 + Vector3(p.x, 0.0, p.y), 0.0, 1.0, "box")
+	if k.InteriorArt.on():
+		Furnish.lock_hall(k, self, S1)
+	k.statue(self, S1 + Vector3(-4.6, 0.0, 0.0), 90.0, "crossed", load("res://scripts/world/interior_art.gd").mat("ik_stone", "vareth"), 1.1)
 	k.light(self, S1 + Vector3(0, 5.0, 0), Color("#a8c8a0"), 0.9, 14.0)
 
 ## Lines a room with the v2 dungeon kit: pilasters along every wall (clear of doorways), a carved
@@ -105,6 +129,11 @@ func _water_lock() -> void:
 ## walls, braziers at the given corners (their light gives each room its own colour), and roots
 ## pouring through a crack in the vault. Visual only: no colliders, so routes are unchanged.
 func _dress(c: Vector3, size: Vector3, gaps: Array, ribs: bool, tint: Color, niches: Array, braziers: Array) -> void:
+	if k.InteriorArt.on():   # kit.room() already lined the walls and vault
+		for b in braziers:
+			v.arch(self, "brazier", c + Vector3(b.x, 0.0, b.y), 0.0, 1.0, "")
+			k.light(self, c + Vector3(b.x, 1.8, b.y), tint, 1.1, 8.0)
+		return
 	var hx := size.x * 0.5
 	var hz := size.z * 0.5
 	var walls := {"n": [hz, size.x, 180.0], "s": [hz, size.x, 0.0], "w": [hx, size.z, -90.0], "e": [hx, size.z, 90.0]}
@@ -167,6 +196,8 @@ func _corridor(a: Vector3, b: Vector3, w: float = 3.6, h: float = 4.0) -> void:
 		k.stairs(self, a, b, w, v.m("paving"))
 	else:
 		k.box(self, Vector3(length, 0.6, w), mid + Vector3(0, -0.3, 0), v.m("paving"), true, Vector3(0, yaw, 0))
+	if k.InteriorArt.on():
+		k.InteriorArt.corridor(k, self, a, b, w, h, "vareth")
 	var top := maxf(a.y, b.y) + h
 	k.box(self, Vector3(length + 1.0, 0.8, w + 2.0), Vector3(mid.x, top + 0.4, mid.z), _ws(), true, Vector3(0, yaw, 0))
 	var right := Vector3(-flat.z, 0.0, flat.x).normalized()
@@ -178,13 +209,14 @@ func _corridor(a: Vector3, b: Vector3, w: float = 3.6, h: float = 4.0) -> void:
 func _gallery() -> void:
 	var a := Vector3(S1.x - 2.0, S1.y, S1.z - 6.0)
 	var b := Vector3(S3.x, S3.y, S3.z + 7.5)
-	# S1's west door leads round: short link west, then the long gallery south (-z).
-	_corridor(Vector3(S1.x - 7.0, S1.y, S1.z), Vector3(S3.x, S1.y, S1.z))
-	_corridor(Vector3(S3.x, S1.y, S1.z - 2.0), b)
+	# From the hall's north arch straight down to the seals. (An older link ran out of a west door
+	# into open air and left this gallery walled off from the hall.)
+	_corridor(Vector3(S3.x, S1.y, S1.z - 6.0), b)
 	for i in range(5):
 		var z := S1.z - 5.0 - i * 4.0
 		v.root(self, "tangle", Vector3(S3.x + (1.2 if i % 2 else -1.2), S1.y + 3.6, z), i * 60.0, 0.8)
-		v.root(self, "climb", Vector3(S3.x + (1.6 if i % 2 == 0 else -1.6), S1.y, z + 1.0), i * 40.0, 0.7)
+		if not k.InteriorArt.on():
+			v.root(self, "climb", Vector3(S3.x + (1.6 if i % 2 == 0 else -1.6), S1.y, z + 1.0), i * 40.0, 0.7)
 	k.light(self, Vector3(S3.x, S1.y + 3.0, S1.z - 12.0), Color("#a8c8a0"), 0.5, 9.0)
 
 # ------------------------------------------------------------------------------- S3 seals --------
@@ -197,10 +229,12 @@ func _seal_chamber() -> void:
 	r.record(self, S3 + Vector3(0.0, 0.0, 5.6), "v_seals", "plaque", 180.0, "Read")
 	var spots := [Vector3(-4.0, 0.0, -1.0), Vector3(0.0, 0.0, -3.4), Vector3(4.0, 0.0, -1.0)]
 	# Living roots in the walls: each seal's root, at the angle its pointer must face.
-	var root_dirs := [Vector3(-1, 0, -0.4), Vector3(0, 0, -1), Vector3(1, 0, -0.4)]
+	var root_dirs := [Vector3(-1, 0, -0.4), Vector3(0, 0, -1), Vector3(1, 0, 0.45)]
 	for i in range(3):
 		var sp: Vector3 = S3 + spots[i]
 		v.arch(self, "seal_plinth", sp, 0.0, 1.0, "box")
+		if Hero.on():
+			Hero.seal_mount(k, self, i, sp)
 		var disc = v.arch(self, "seal_disc", sp + Vector3(0, 1.62, 0), 0.0, 1.0, "")
 		seal_discs.append(disc)
 		var rd: Vector3 = (root_dirs[i] as Vector3).normalized()
@@ -208,27 +242,36 @@ func _seal_chamber() -> void:
 		var rh := Node3D.new()
 		rh.position = wall_p
 		add_child(rh)
-		v.root(rh, "climb", Vector3.ZERO, rad_to_deg(atan2(rd.x, rd.z)), 1.3)
+		var behind_dial: bool = i == 1 and k.InteriorArt.on()   # the regulator hangs there
+		if not behind_dial:
+			v.root(rh, "climb", Vector3.ZERO, rad_to_deg(atan2(rd.x, rd.z)), 1.3)
 		var glow := MeshInstance3D.new()
 		var cm := CapsuleMesh.new()
-		cm.radius = 0.16
+		cm.radius = 0.09 if k.InteriorArt.on() else 0.16
+		glow.visible = not behind_dial
 		cm.height = 6.0
 		glow.mesh = cm
 		glow.material_override = v.m("v_pollen").duplicate()
 		glow.position = Vector3(0, 3.0, 0)
 		rh.add_child(glow)
 		seal_roots.append(glow)
+		if k.InteriorArt.on():
+			seal_lines.append(Furnish.seal_channel(k, self, sp, wall_p, S3 + Vector3(0.0, 0.0, -6.4)))
 		var idx := i
 		r.interact(self, sp + Vector3(0.0, 0.0, 2.0), "Turn", "the " + ["west", "middle", "east"][i] + " seal", func(gm):
 			_turn_seal(idx, gm), {"id": "v_seal:" + str(i + 1), "color": Color("#ffd8a0"),
 				"condition": func() -> bool: return not GameState.has_flag("puzzle.v_seals.solved"), "blocked": "The seals face their roots."})
+	if k.InteriorArt.on():
+		regulator = Furnish.regulator(k, self, S3)
+		if Hero.on():
+			Hero.seal_wall(k, self, S3)
 	# The disc pointers start in their scrambled positions.
 	for i in range(3):
 		seal_steps[i] = SEAL_START[i]
 	k.light(self, S3 + Vector3(0, 6.0, 0), Color("#c8e0a0"), 0.9, 16.0)
 
 func _seal_target_yaw(i: int) -> float:
-	var dirs := [Vector3(-1, 0, -0.4), Vector3(0, 0, -1), Vector3(1, 0, -0.4)]
+	var dirs := [Vector3(-1, 0, -0.4), Vector3(0, 0, -1), Vector3(1, 0, 0.45)]
 	var d: Vector3 = dirs[i]
 	# The disc pointer is local +Y in Blender = Godot -Z; yaw that turns -Z toward d.
 	return rad_to_deg(atan2(-d.x, -d.z))
@@ -239,6 +282,9 @@ func _apply_seals(animate: bool) -> void:
 		if disc == null:
 			continue
 		var yaw := _seal_target_yaw(i) + float(int(_seal_state(i))) * 60.0
+		if i < seal_lines.size():   # a seal that faces its root feeds its channel
+			for n in seal_lines[i]:
+				(n as Node3D).visible = _seal_state(i) == 0
 		if animate:
 			v.tween_to(disc, "rotation_degrees:y", yaw, 0.7)
 		else:
@@ -267,6 +313,8 @@ func _descent() -> void:
 	var a := Vector3(S3.x + 9.0, S3.y, S3.z - 3.0)
 	var b := Vector3(S5.x - 6.0, S5.y, S5.z)
 	_corridor(a + Vector3(1.5, 0, 0), b, 4.0, 5.0)
+	# Landing under the seal door, between the chamber's slab and the first stair.
+	k.box(self, Vector3(2.4, 0.6, 6.0), a + Vector3(0.6, -0.3, 0.0), v.m("paving"))
 	# Moth hive: pale sacs on the walls and ceiling.
 	for i in range(6):
 		var t := float(i) / 5.0
@@ -289,6 +337,8 @@ func _archives() -> void:
 			k.bookcase(self, S5.x - 3.5, S5.x + 3.5, S5.z + zz, S5.y, 3.6, 0.8, 31 + int(zz))
 		for i in range(6):
 			k.box(self, Vector3(0.9, 0.5, 0.5), S5 + Vector3(-2.8 + i * 1.1, 1.0 + (i % 3) * 1.0, zz - sign(zz) * 0.5), v.m("copper"), false).visible = not shelves
+	if k.InteriorArt.on():
+		Furnish.archives(k, self, S5)
 	r.record(self, S5 + Vector3(-1.6, 0.0, 1.2), "v_archive", "lectern", 0.0, "Read")
 	r.waystone(self, S5 + Vector3(2.4, 0.0, 1.6), 0.0, "The Forgotten Archives")
 	v.cache(self, S5 + Vector3(3.2, 0.0, -2.0), 0.0, "v_archives", {"material.root_resin": 2, "consumable.ember_draught": 1}, 60, "the archivist's chest")
@@ -299,9 +349,11 @@ func _chasm() -> void:
 	# Room with a pit across its middle; root spans bridge it and drop a moment after use.
 	var c := S6
 	var size := Vector3(14.0, 6.0, 8.0)
+	k.room_opts = {"floor": false, "rise": 1.9}
 	k.room(self, c + Vector3(0, -18.0, 0), Vector3(size.x, 24.0, size.z), _ws(), _ws(), [
 		{"side": "w", "center": 0.0, "width": 3.6, "height": 21.6},
 		{"side": "n", "center": 4.0, "width": 3.6, "height": 21.6}], true, 1.0, _ws())
+	k.box(self, Vector3(1.6, 1.0, 3.6), Vector3(c.x - 7.5, c.y - 0.5, c.z), v.m("paving"))   # the sill from the archives
 	# Landings at the two ends (the pit is between x -411 and -403).
 	k.box(self, Vector3(3.0, 1.0, size.z), Vector3(c.x - 5.5, c.y - 0.5, c.z), v.m("paving"))
 	k.box(self, Vector3(3.0, 1.0, size.z), Vector3(c.x + 5.5, c.y - 0.5, c.z), v.m("paving"))
@@ -365,7 +417,11 @@ func _heartwood() -> void:
 		tm.mesh = torus
 		tm.material_override = v.m("copper")
 		ring.add_child(tm)
-		k.box(ring, Vector3(2.8, 0.08, 0.12), Vector3.ZERO, v.m("copper"), false)
+		if k.InteriorArt.on():
+			tm.visible = false
+			k.InteriorArt.piece(ring, "ik_lens", Vector3.ZERO, 0.0, Vector3.ONE, "vareth", true)
+		else:
+			k.box(ring, Vector3(2.8, 0.08, 0.12), Vector3.ZERO, v.m("copper"), false)
 		var lens := MeshInstance3D.new()
 		var cy := CylinderMesh.new()
 		cy.top_radius = 0.42
@@ -395,10 +451,17 @@ func _heartwood() -> void:
 	bm.emission = Color("#ffe8a0")
 	beam.material_override = bm
 	add_child(beam)
+	if k.InteriorArt.on():
+		Furnish.shaft(k, self, S7)
 	r.record(self, S7 + Vector3(3.8, 0.0, -3.0), "v_heartwood", "plaque", -90.0, "Read")
 	# The living door to the basin.
 	r.door(self, "v_heartwood", Vector3(S7.x - 5.5, S7.y, EXIT.z), 90.0, Vector3(4.0, 5.0, 0.8), v.m("v_bark"), v.m("v_scar"), "slide")
 	_corridor(Vector3(S7.x - 6.0, S7.y, EXIT.z), Vector3(EXIT.x - 1.0, S7.y, EXIT.z), 4.0, 5.0)
+	# Masonry over the passage mouth, filling the opening cut in the basin wall.
+	var face: Material = load("res://scripts/world/interior_art.gd").mat("ik_stone", "vareth")
+	k.box(self, Vector3(3.2, 14.4, 6.8), Vector3(-412.6, -11.2, -35.0), face)
+	k.box(self, Vector3(4.6, 3.8, 6.8), Vector3(-411.9, -4.1, -35.0), face)
+	k.box(self, Vector3(2.2, 6.6, 0.9), Vector3(-413.1, -21.1, -32.1), face)
 	r.waystone(self, S7 + Vector3(3.0, 0.0, 2.4), -90.0, "The Heartwood Descent")
 	k.light(self, S7 + Vector3(0, 3.0, 0), Color("#ffd8a0"), 0.6, 10.0)
 

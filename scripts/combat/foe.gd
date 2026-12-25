@@ -12,70 +12,11 @@ const CombatAudio := preload("res://scripts/combat/combat_audio.gd")
 const EnemyMaterials := preload("res://scripts/combat/enemy_materials.gd")
 
 const MODEL_DIR := "res://assets/characters/enemies/"
+const ModelSwap := preload("res://scripts/combat/model_swap.gd")
 const LOOPING := ["Idle", "Walk", "Run", "Stagger", "Block", "Cast", "Charge", "Hidden"]
 
-# hits: [[start s, end s, damage, range m, arc deg], ...] measured from the start of the attack.
-# tell = anticipation length (the clip is retimed so its strike frame lands on the first hit).
-# kind: "melee" | "proj" | "aoe" | "special". unblockable = red tell, must be dodged.
-const TYPES := {
-	"hollowed_knight": {"name": "Hollowed Knight", "region": "sanctuary", "hp": 200.0, "poise": 90.0, "speed": 2.0, "run": 4.4, "radius": 0.45, "height": 2.0,
-		"mass": 1.0, "mat": "metal", "xp": 22, "pref": 2.3, "aggro": 15.0, "brain": "knight", "turn": 6.0, "eye": Color("#ffb070"),
-		"attacks": [
-			{"id": "combo", "clip": "Attack1", "tell": 0.6, "hits": [[0.6, 0.72, 13.0, 2.5, 90.0], [1.05, 1.17, 15.0, 2.6, 90.0]], "dur": 1.75, "w": 3.0, "cd": 1.6, "min": 0.0, "max": 2.8, "lunge": 2.4},
-			{"id": "thrust", "clip": "Attack2", "tell": 0.75, "hits": [[0.75, 0.88, 18.0, 3.2, 40.0]], "dur": 1.5, "w": 2.0, "cd": 2.0, "min": 1.6, "max": 3.6, "lunge": 4.0},
-			{"id": "bash", "clip": "Special", "tell": 0.55, "hits": [[0.55, 0.66, 12.0, 2.0, 70.0]], "dur": 1.2, "w": 1.0, "cd": 4.0, "min": 0.0, "max": 2.2, "lunge": 2.0, "heavy": true, "poise_hit": 0.0},
-		]},
-	"frostbound_archer": {"name": "Frostbound Archer", "region": "sanctuary", "hp": 80.0, "poise": 18.0, "speed": 2.6, "run": 5.2, "radius": 0.38, "height": 2.15,
-		"mass": 0.6, "mat": "flesh", "xp": 18, "pref": 11.0, "aggro": 22.0, "brain": "archer", "turn": 8.0, "eye": Color("#a8e8ff"),
-		"attacks": [
-			{"id": "arrow", "clip": "Attack1", "tell": 0.85, "kind": "proj", "dmg": 11.0, "dur": 1.4, "w": 3.0, "cd": 1.8, "min": 4.0, "max": 20.0, "speed": 24.0},
-			{"id": "charged", "clip": "Attack2", "tell": 1.5, "kind": "proj", "dmg": 22.0, "dur": 2.0, "w": 1.2, "cd": 6.0, "min": 6.0, "max": 22.0, "speed": 34.0, "unblockable": true, "pierce": true},
-			{"id": "frost_trap", "clip": "Special", "tell": 0.7, "kind": "aoe", "dmg": 10.0, "dur": 1.2, "w": 1.0, "cd": 8.0, "min": 3.0, "max": 14.0, "radius": 2.2, "delay": 1.1, "at_target": true},
-			{"id": "kick", "clip": "Attack3", "tell": 0.45, "hits": [[0.45, 0.55, 8.0, 1.9, 80.0]], "dur": 0.9, "w": 2.0, "cd": 2.5, "min": 0.0, "max": 2.0, "lunge": 1.0, "knock": 8.0},
-		]},
-	"oathbreaker_sentinel": {"name": "Oathbreaker Sentinel", "region": "sanctuary", "hp": 360.0, "poise": 140.0, "speed": 1.5, "run": 2.6, "radius": 1.05, "height": 4.2,
-		"mass": 4.0, "mat": "stone", "xp": 60, "pref": 3.6, "aggro": 16.0, "brain": "golem", "turn": 2.2, "armor": 90.0, "eye": Color("#ffcf70"),
-		"attacks": [
-			{"id": "overhead", "clip": "Attack1", "tell": 1.25, "hits": [[1.25, 1.4, 34.0, 4.4, 34.0]], "dur": 2.6, "w": 2.0, "cd": 3.0, "min": 0.0, "max": 4.2, "lunge": 1.5, "unblockable": true, "heavy": true, "shock": 2.6},
-			{"id": "sweep", "clip": "Attack2", "tell": 1.0, "hits": [[1.0, 1.25, 24.0, 4.6, 200.0]], "dur": 2.2, "w": 2.0, "cd": 3.0, "min": 0.0, "max": 4.2, "heavy": true},
-			{"id": "slam", "clip": "Special", "tell": 1.35, "kind": "aoe", "dmg": 28.0, "dur": 2.6, "w": 1.4, "cd": 7.0, "min": 0.0, "max": 6.0, "radius": 4.6, "delay": 0.0, "unblockable": true},
-		]},
-	"pale_wraith": {"name": "Pale Wraith", "region": "sanctuary", "hp": 95.0, "poise": 30.0, "speed": 3.2, "run": 6.0, "radius": 0.4, "height": 2.4,
-		"mass": 0.7, "mat": "spirit", "xp": 24, "pref": 3.0, "aggro": 16.0, "brain": "wraith", "turn": 9.0, "float": 0.35, "eye": Color("#d8f4ff"),
-		"attacks": [
-			{"id": "rend", "clip": "Attack1", "tell": 0.42, "hits": [[0.42, 0.52, 11.0, 2.6, 100.0], [0.72, 0.82, 11.0, 2.6, 100.0]], "dur": 1.3, "w": 3.0, "cd": 1.4, "min": 0.0, "max": 2.8, "lunge": 3.0},
-			{"id": "wail", "clip": "Special", "tell": 1.0, "kind": "aoe", "dmg": 16.0, "dur": 2.6, "w": 1.0, "cd": 7.0, "min": 0.0, "max": 3.5, "radius": 3.6, "delay": 0.0, "unblockable": true, "vuln": 1.4},
-			{"id": "lance", "clip": "Attack2", "tell": 0.7, "kind": "proj", "dmg": 12.0, "dur": 1.2, "w": 1.5, "cd": 3.5, "min": 4.0, "max": 14.0, "speed": 18.0},
-		]},
-	"rootbound_stalker": {"name": "Rootbound Stalker", "region": "vareth", "hp": 110.0, "poise": 22.0, "speed": 3.6, "run": 8.0, "radius": 0.5, "height": 1.3,
-		"mass": 0.7, "mat": "wood", "xp": 18, "pref": 5.0, "aggro": 14.0, "brain": "stalker", "turn": 10.0, "eye": Color("#9cff7a"),
-		"attacks": [
-			{"id": "claws", "clip": "Attack1", "tell": 0.38, "hits": [[0.38, 0.46, 8.0, 2.2, 90.0], [0.6, 0.68, 8.0, 2.2, 90.0], [0.86, 0.96, 11.0, 2.4, 90.0]], "dur": 1.35, "w": 3.0, "cd": 1.8, "min": 0.0, "max": 2.4, "lunge": 2.2},
-			{"id": "pounce", "clip": "Leap", "tell": 0.55, "hits": [[0.75, 0.95, 16.0, 2.0, 120.0]], "dur": 1.5, "w": 2.0, "cd": 3.5, "min": 3.5, "max": 9.0, "leap": true, "unblockable": true, "miss_recover": 1.3},
-		]},
-	"blightmaw": {"name": "Blightmaw", "region": "vareth", "hp": 260.0, "poise": 90.0, "speed": 2.4, "run": 5.0, "radius": 1.1, "height": 2.2,
-		"mass": 3.0, "mat": "wood", "xp": 45, "pref": 4.0, "aggro": 18.0, "brain": "beast", "turn": 3.0, "eye": Color("#ffb040"),
-		"attacks": [
-			{"id": "bite", "clip": "Attack1", "tell": 0.55, "hits": [[0.55, 0.68, 18.0, 3.4, 60.0]], "dur": 1.3, "w": 3.0, "cd": 1.6, "min": 0.0, "max": 3.4, "lunge": 2.5},
-			{"id": "charge", "clip": "Charge", "tell": 1.0, "kind": "special", "dmg": 24.0, "dur": 3.2, "w": 2.0, "cd": 6.0, "min": 5.0, "max": 16.0, "unblockable": true, "heavy": true},
-			{"id": "tackle", "clip": "Attack2", "tell": 0.8, "hits": [[0.8, 0.98, 20.0, 3.2, 70.0]], "dur": 1.6, "w": 1.5, "cd": 3.0, "min": 1.5, "max": 4.0, "lunge": 5.0, "heavy": true},
-			{"id": "stomp", "clip": "Special", "tell": 1.0, "kind": "aoe", "dmg": 18.0, "dur": 2.0, "w": 1.0, "cd": 6.0, "min": 0.0, "max": 3.0, "radius": 3.6, "delay": 0.0, "unblockable": true},
-		]},
-	"thornbound": {"name": "Thornbound", "region": "vareth", "hp": 320.0, "poise": 120.0, "speed": 1.6, "run": 2.6, "radius": 0.95, "height": 3.9,
-		"mass": 3.5, "mat": "wood", "xp": 60, "pref": 4.5, "aggro": 17.0, "brain": "thornbound", "turn": 2.6, "eye": Color("#ffb84a"),
-		"attacks": [
-			{"id": "sweep", "clip": "Attack1", "tell": 0.95, "hits": [[0.95, 1.2, 22.0, 4.4, 180.0]], "dur": 2.1, "w": 2.5, "cd": 2.4, "min": 0.0, "max": 4.2, "heavy": true},
-			{"id": "eruption", "clip": "Special", "tell": 1.0, "kind": "roots", "dmg": 20.0, "dur": 2.2, "w": 2.0, "cd": 5.0, "min": 3.0, "max": 14.0, "radius": 1.6, "delay": 0.9, "unblockable": true},
-			{"id": "thorn_ring", "clip": "Attack2", "tell": 1.2, "kind": "ring", "dmg": 16.0, "dur": 2.2, "w": 1.2, "cd": 8.0, "min": 0.0, "max": 6.0, "radius": 1.4, "delay": 1.0, "unblockable": true},
-		]},
-	"blightcaller": {"name": "Blightcaller", "region": "vareth", "hp": 110.0, "poise": 28.0, "speed": 2.4, "run": 4.4, "radius": 0.42, "height": 2.3,
-		"mass": 0.8, "mat": "wood", "xp": 30, "pref": 11.0, "aggro": 20.0, "brain": "caller", "turn": 6.0, "eye": Color("#8aff6a"),
-		"attacks": [
-			{"id": "orb", "clip": "Attack1", "tell": 0.8, "kind": "proj", "dmg": 12.0, "dur": 1.4, "w": 3.0, "cd": 2.0, "min": 3.0, "max": 20.0, "speed": 14.0, "homing": 1.6},
-			{"id": "blight_zone", "clip": "Special", "tell": 1.0, "kind": "zone", "dmg": 5.0, "dur": 1.6, "w": 1.5, "cd": 9.0, "min": 3.0, "max": 16.0, "radius": 2.8, "delay": 0.8, "linger": 5.0, "at_target": true},
-			{"id": "empower", "clip": "Cast", "tell": 1.6, "kind": "buff", "dur": 2.2, "w": 2.0, "cd": 12.0, "min": 0.0, "max": 30.0},
-		]},
-}
+const Data := preload("res://scripts/combat/enemy_data.gd")
+const TYPES := Data.TYPES
 
 var g
 var d                         # director
@@ -111,6 +52,14 @@ var phase_t := 0.0
 var aim_point := Vector3.ZERO
 var charge_dir := Vector3.ZERO
 var executed := false
+var umbral_t := 0.0
+var exec_at := 0.75
+var down_len := 1.3
+var patrol: Array = []
+var patrol_i := 0
+var tip := 0.0                # how far the model has gone over onto its back (launched, down)
+var _los_t := 0.0
+var _los_ok := false
 var dead_t := 0.0
 var rng := RandomNumberGenerator.new()
 var eye_mat: StandardMaterial3D
@@ -119,6 +68,23 @@ var ambush := false
 var hidden := false
 var sid := 0
 var damage_taken := 0.0
+var flinches := 0             # light blows taken in a row; at the third it answers through them
+var press_t := 0.0            # how long it keeps its turn while closing in
+var press_cd := 0.0
+var answer_t := 0.0           # cannot be flinched while it answers
+var read_n := 0               # how many of its blows Kael has parried: it starts to hold them back
+var hp_lag := 0.0             # the pale end of its health bar, draining after a blow
+var back_t := 0.0             # giving ground after its own attack
+var guard_cd := 0.0           # combat clock before which it will not raise its shield again
+var _stuck_t := 0.0           # wants to move and does not: it goes round
+var _stuck_at := Vector3.ZERO
+var _detour_t := 0.0
+var _detour := 1.0
+var spin := 0.0               # the figure wrenched round by a side cut
+var spin_v := 0.0
+var jit := Vector3.ZERO       # the shudder of a blow, felt through the hit-stop
+var jit_end := 0
+var over_back := false        # a killing blow that lifts it off its feet
 
 func setup(game, director, id: String, pos: Vector3, yaw: float, opts: Dictionary = {}) -> void:
 	g = game
@@ -132,6 +98,8 @@ func setup(game, director, id: String, pos: Vector3, yaw: float, opts: Dictionar
 	armor = float(T.get("armor", 0.0))
 	leash = float(opts.get("leash", 30.0))
 	ambush = bool(opts.get("ambush", false))
+	for q in opts.get("patrol", []):
+		patrol.append(pos + Vector3(q.x, 0.0, q.y))
 	body = CharacterBody3D.new()
 	body.name = String(T["name"]).replace(" ", "")
 	body.collision_layer = 4
@@ -163,7 +131,7 @@ func setup(game, director, id: String, pos: Vector3, yaw: float, opts: Dictionar
 		cds[String(a["id"])] = rng.randf_range(0.4, 1.6)
 
 func _build_model() -> void:
-	var path := MODEL_DIR + type_id + ".glb"
+	var path := ModelSwap.path_for(type_id, MODEL_DIR + type_id + ".glb")
 	if ResourceLoader.exists(path):
 		var packed := load(path) as PackedScene
 		if packed != null:
@@ -171,6 +139,7 @@ func _build_model() -> void:
 			model.name = "Model"
 			visual.add_child(model)
 			EnemyMaterials.apply(model)
+			ModelSwap.fit(type_id, model)
 			var found := model.find_children("*", "AnimationPlayer", true, false)
 			if found.size() > 0:
 				anim = found[0] as AnimationPlayer
@@ -261,8 +230,27 @@ func executable() -> bool:
 func boss() -> bool:
 	return false
 
-func begin_execution(from: Vector3) -> void:
+func mass() -> float:
+	return float(T["mass"])
+
+## The blow will be turned aside: a shield is up, or there is still plate in front.
+func turns(dir: Vector3, strength: String) -> bool:
+	return state == "block" and -dir.dot(face) > 0.3 or armor > 0.0 and strength != "heavy" and dir.dot(face) <= 0.35
+
+func tainted() -> bool:
+	return String(T["arch"]) == "corrupted"
+
+func downed() -> bool:
+	return state == "down"
+
+## Umbral: slowed, and its poise breaks faster (shadow_arts.gd puts it on).
+func afflict(what: String, t: float) -> void:
+	if what == "umbral" and alive():
+		umbral_t = maxf(umbral_t, t)
+
+func begin_execution(from: Vector3, at: float = 0.75) -> void:
 	executed = true
+	exec_at = at
 	state = "executed"
 	st = 0.0
 	var rel := Vector3(from.x - body.global_position.x, 0.0, from.z - body.global_position.z)
@@ -284,6 +272,9 @@ func hit(info: Dictionary) -> void:
 		g._add_floater(body.global_position + Vector3.UP * 2.4, "PHASED", Color("#d8f4ff"), 15)
 		return
 	# Knight's shield: frontal blows are turned aside; a heavy one breaks the guard.
+	if state == "block" and -dir.dot(face) > 0.3 and bool(info.get("break", false)):
+		_stagger(1.6)
+		g._show_message("GUARD TORN OPEN")
 	if state == "block" and -dir.dot(face) > 0.3:
 		g.combat.fx.burst("metal", info["pos"], -dir + Vector3.UP * 0.4, 1.0)
 		g.combat.sfx("guard", info["pos"], 0.0, 0.8)
@@ -295,7 +286,14 @@ func hit(info: Dictionary) -> void:
 			g._add_floater(body.global_position + Vector3.UP * 2.3, "BLOCKED", Color("#c8c0b0"), 15)
 			if poise <= 0.0:
 				_stagger(1.6)
+			elif String(T["brain"]) == "captain":
+				_begin_attack(_attack_by_id("counter"))   # it answers at once
 		return
+	if umbral_t > 0.0:
+		dmg *= 1.15
+		pd *= 1.4
+	if state in ["launched", "down"]:
+		dmg *= 1.2
 	# Oathbreaker armour: frontal hits are dulled until heavy blows crack it; strikes from behind
 	# reach the exposed core.
 	if armor > 0.0:
@@ -307,7 +305,7 @@ func hit(info: Dictionary) -> void:
 			if heavy:
 				armor -= pd
 				if armor <= 0.0:
-					g._show_message("THE SENTINEL'S ARMOUR CRACKS")
+					g._show_message("THE " + String(T["name"]).to_upper() + "'S ARMOUR CRACKS")
 					g.combat.fx.burst("stone", info["pos"], -dir + Vector3.UP, 2.5)
 					g.combat.sfx("slam", info["pos"], 0.0, 1.3)
 					if eye_mat != null:
@@ -321,22 +319,52 @@ func hit(info: Dictionary) -> void:
 	damage_taken += dmg
 	last_hit_t = 0.0
 	poise -= pd
-	g._add_floater(body.global_position + Vector3.UP * (height() + 0.2), str(roundi(dmg)), Color("#ffe9a8"), 22 if dmg >= 40.0 else 18)
+	g._add_floater(body.global_position + Vector3.UP * (height() + 0.2), str(roundi(dmg)), Color("#ffe9a8") if dmg < 40.0 else Color("#ffc870"), 19 if dmg >= 40.0 else 15)
+	g.floaters[g.floaters.size() - 1]["life"] = 0.6
 	# Knockback by mass; small foes are thrown, giants barely move.
 	var mass := float(T["mass"])
 	knock += dir * float(info.get("knock", 2.0)) / maxf(mass, 0.6)
 	# Directional flinch on the visual (always, scaled by mass) so every hit reads.
 	var local := visual.global_transform.basis.inverse() * dir
-	flinch_v += Vector2(-local.z, local.x) * (6.0 if heavy else 3.5) / sqrt(mass)
+	flinch_v += Vector2(-local.z, local.x) * (15.0 if heavy else 8.5) / sqrt(mass) * (0.45 if turns(dir, String(info["str"])) else 1.0)
+	spin_v += float(info.get("side", 0.0)) * (11.0 if heavy else 7.5) / sqrt(maxf(mass, 0.6))
+	jit = dir * (0.09 if heavy else 0.05) / sqrt(maxf(mass, 0.6))
+	jit_end = Time.get_ticks_msec() + (130 if heavy else 70)
 	if hp <= 0.0:
+		over_back = (heavy or info.has("launch") or bool(info.get("down", false)) or state == "launched") and mass < 1.6 and not T.has("float") and state != "executed"
+		if over_back:
+			knock += dir * 6.0
+			vy = 3.6
 		_die()
 		return
 	if state == "buff_cast" or state == "tell" and type_id == "blightcaller":
 		_stagger(2.0)   # the Blightcaller is vulnerable when interrupted
 		g._show_message("INTERRUPTED")
 		return
+	# The Grasp drags light foes to Kael.
+	if info.has("pull") and mass < 1.6:
+		var to: Vector3 = _flat((info["pull"] as Vector3) - body.global_position)
+		knock = to.normalized() * sqrt(maxf(0.0, 2.0 * 26.0 * to.length()))
+		_break_off("hurt")
+		_play("Hurt", true)
+		return
+	if state in ["launched", "down"]:
+		if state == "launched":
+			vy = maxf(vy, 2.6)   # struck while falling: held up a moment longer
+		return
+	# Off its feet: the small ones fly, the man-sized go down, giants stay up.
+	if info.has("launch") and mass < 1.2 and state != "executed":
+		vy = float(info["launch"]) / maxf(mass, 0.8)
+		_break_off("launched")
+		_play("Hurt", true)
+		return
 	if poise <= 0.0:
 		_stagger(2.4 if mass >= 2.0 else 1.8)
+		return
+	if bool(info.get("down", false)) and mass < 1.2 and state != "executed" and not T.has("float"):
+		vy = 3.4
+		_break_off("launched")
+		_play("Hurt", true)
 		return
 	# Hurt reaction: light foes flinch on every hit (interrupting a tell); medium on heavy hits or
 	# in recovery; heavy foes keep going (hyper armour) until their poise breaks.
@@ -344,7 +372,20 @@ func hit(info: Dictionary) -> void:
 	if mass < 0.9:
 		interrupt = state != "active" or heavy
 	elif mass < 2.0:
-		interrupt = heavy and state != "active" or state == "recover"
+		# Man-sized: a light rocks it unless it has already begun its own blow; a heavy stops that too.
+		interrupt = state != "active" if heavy else state not in ["tell", "active", "block"]
+	if not heavy and interrupt and mass < 2.0 and state != "recover" and state != "vulnerable":
+		# It will not stand there and be cut to pieces: the third light in a row it answers through.
+		if answer_t > 0.0:
+			interrupt = false
+		else:
+			flinches += 1
+			if flinches >= 3:
+				flinches = 0
+				answer_t = 1.1
+				interrupt = false
+				_answer()
+				return
 	if interrupt and state not in ["stagger", "executed"]:
 		state = "hurt"
 		st = 0.0
@@ -353,12 +394,52 @@ func hit(info: Dictionary) -> void:
 	elif state in ["dormant", "idle", "hidden"]:
 		_alert()
 
+## Leaves whatever it was doing (and gives its place in the attack back).
+## The shudder of a hit: a few hundredths of a second of the whole figure shaking in place.
+func jolt(dir: Vector3, k: float = 1.0) -> void:
+	jit = dir * 0.07 * k / sqrt(maxf(float(T["mass"]), 0.6))
+	jit_end = Time.get_ticks_msec() + int(70.0 + 50.0 * k)
+	flinch_v += Vector2(-3.0, 0.0) * k / sqrt(maxf(float(T["mass"]), 0.6))
+
+## Kael stepped through it as it struck: it hits nothing, and he is behind it.
+func crossed() -> void:
+	poise -= float(T["poise"]) * 0.45
+	if poise <= 0.0:
+		_stagger(2.0)
+		return
+	_break_off("vulnerable")
+	set_meta("vuln_len", 1.3)
+	_play("Stagger", true, 1.2)
+
+func _break_off(to: String) -> void:
+	state = to
+	st = 0.0
+	atk = {}
+	_set_tell(false)
+	if d != null:
+		d.release_token(self)
+
+## Pushed too far: whatever quick blow it has, now (a shimmer at the eyes says so).
+func _answer() -> void:
+	var best := {}
+	for a in T["attacks"]:
+		if a.has("hits") and not a.has("leap") and to_kael().length() <= float(a["max"]) + 0.6 and (best.is_empty() or float(a["tell"]) < float(best["tell"])):
+			best = a
+	if best.is_empty():
+		return
+	if not d.request_token(self):
+		return
+	g.combat.fx.star(body.global_position + Vector3.UP * height() * 0.88, Color(1.0, 1.0, 1.0, 0.8), 0.8, 0.2, body)
+	_begin_attack(best)
+
 func _stagger(t: float, exec_ok: bool = true) -> void:
 	state = "stagger"
 	st = 0.0
 	set_meta("exec_ok", exec_ok)
 	atk = {}
 	_set_tell(false)
+	d.release_token(self)
+	g.combat.fx.star(body.global_position + Vector3.UP * height() * 0.8, Color(1.0, 0.9, 0.6, 0.9), 1.0, 0.3, body)
 	set_meta("stagger_len", t)
 	poise = float(T["poise"])
 	_play("Stagger", true)
@@ -369,7 +450,13 @@ func _die() -> void:
 	st = 0.0
 	hp = 0.0
 	_set_tell(false)
-	_play("Death", true)
+	if over_back:
+		_play("Hurt", true, 0.7)   # it does not fold: it is thrown
+		tell_node.visible = false
+	else:
+		_play("Death", true)
+	if d != null and d.last_of_them(self):
+		g.combat.last_blow(body.global_position + Vector3.UP)
 	body.collision_layer = 0
 	body.collision_mask = 1 | 2
 	g.combat.sfx("death", body.global_position + Vector3.UP, 0.0, 1.2 if float(T["mass"]) < 1.0 else 0.8)
@@ -417,7 +504,7 @@ func _play_attack(a: Dictionary) -> void:
 	var first := float(a["tell"])
 	if a.has("hits"):
 		first = float((a["hits"] as Array)[0][0])
-	var speed := clampf((length * STRIKE_FRAC) / maxf(first, 0.05), 0.3, 3.0)
+	var speed := clampf((length * ModelSwap.strike(type_id, clip, STRIKE_FRAC)) / maxf(first, 0.05), 0.3, 3.0)
 	_play(clip, true, speed, 0.08)
 
 func _set_tell(on: bool, red: bool = false) -> void:
@@ -449,15 +536,26 @@ func to_kael() -> Vector3:
 func update(delta: float) -> void:
 	if not is_instance_valid(body):
 		return
-	st += delta
+	st += delta * (1.3 if state == "recover" else 1.0)      # the wind-up is for reading; the way back is not
 	last_hit_t += delta
+	back_t = maxf(0.0, back_t - delta)
+	if last_hit_t > 0.3 or hp_lag <= 0.0:
+		hp_lag = maxf(hp, hp_lag - max_hp * 0.7 * delta) if hp_lag > 0.0 else hp
 	phase_t = maxf(0.0, phase_t - delta)
 	buff_t = maxf(0.0, buff_t - delta)
+	umbral_t = maxf(0.0, umbral_t - delta)
+	answer_t = maxf(0.0, answer_t - delta)
+	if last_hit_t > 1.6:
+		flinches = 0
+	_los_t -= delta
+	if umbral_t > 0.0 and fmod(umbral_t, 0.35) < delta:
+		g.combat.fx.burst("void", body.global_position + Vector3.UP * height() * 0.5, Vector3.UP, 0.4)
 	for k in cds.keys():
 		cds[k] = maxf(0.0, float(cds[k]) - delta * (1.35 if buff_t > 0.0 else 1.0))
 	# Poise recovers when left alone.
-	if last_hit_t > 2.0 and state != "stagger":
-		poise = minf(float(T["poise"]), poise + float(T["poise"]) * 0.35 * delta)
+	if last_hit_t > 2.2 and state not in ["stagger", "executed"]:
+		# Posture comes back when it is left alone; a badly hurt foe can hardly hold itself up.
+		poise = minf(float(T["poise"]), poise + float(T["poise"]) * lerpf(0.05, 0.24, clampf(hp / max_hp, 0.0, 1.0)) * delta)
 	# Tell glint fades.
 	if is_instance_valid(tell_node):
 		var tm := tell_node.material_override as StandardMaterial3D
@@ -467,6 +565,9 @@ func update(delta: float) -> void:
 	flinch_v += -flinch * 90.0 * delta
 	flinch_v *= exp(-12.0 * delta)
 	flinch += flinch_v * delta
+	spin_v += -spin * 80.0 * delta
+	spin_v *= exp(-11.0 * delta)
+	spin += spin_v * delta
 	if state == "dead":
 		_update_dead(delta)
 		return
@@ -495,21 +596,22 @@ func update(delta: float) -> void:
 				st = 0.0
 				executed = false
 		"executed":
-			if st > 0.75 and hp > 0.0 and not bool(get_meta("exec_dealt", false)):
+			if st > exec_at and hp > 0.0 and not bool(get_meta("exec_dealt", false)):
 				# Lethal on a worn-down foe; otherwise a heavy blow (about a third of its health).
 				set_meta("exec_dealt", true)
-				var exec_dmg := max_hp * 0.3 + 10.0
+				# A broken man-sized foe dies of it. The big ones and the captains lose a third or more.
+				var exec_dmg := max_hp + 1.0 if float(T["mass"]) < 1.5 else max_hp * (0.35 if hp > max_hp * 0.45 else 0.55) + 10.0
 				damage_taken += minf(hp, exec_dmg)
 				hp -= exec_dmg
 				g.combat.fx.burst(material(), body.global_position + Vector3.UP * 1.2, Vector3.UP, 2.4)
 				g.combat.fx.flash(body.global_position + Vector3.UP * 1.2, Color("#ffd9a0"), 4.0, 6.0)
 				g.combat.sfx(CombatAudio.hit_sound_for(material()), body.global_position + Vector3.UP, 4.0, 0.7)
-				g.combat.hitstop(0.14)
+				g.combat.hitstop(0.1)
 				g._add_floater(body.global_position + Vector3.UP * (height() + 0.3), "EXECUTED" if hp <= 0.0 else str(roundi(exec_dmg)), Color("#ffd27a"), 22)
 				if hp <= 0.0:
 					_die()
 					return
-			if st > 1.6 and hp > 0.0:
+			if st > exec_at + 0.85 and hp > 0.0:
 				# Survived: thrown down, it rises with its posture restored.
 				state = "engage"
 				st = 0.0
@@ -522,7 +624,7 @@ func update(delta: float) -> void:
 			if st > 0.9:
 				state = "engage"
 				st = 0.0
-				if to_kael().length() < 2.6 and float(cds["bash"]) <= 0.0:
+				if to_kael().length() < 2.6 and cds.has("bash") and float(cds["bash"]) <= 0.0:
 					_begin_attack(_attack_by_id("bash"))
 		"retreat":
 			_update_retreat(delta)
@@ -540,14 +642,37 @@ func update(delta: float) -> void:
 				d.empower_allies(self)
 				state = "recover"
 				st = 0.0
-				atk = _attack_by_id("empower")
+				atk = _attack_by_id("empower") if type_id == "blightcaller" else _attack_by_id("order")
 		"return":
 			_update_return(delta)
+		"launched":
+			if st > 0.15 and body.is_on_floor():
+				state = "down"
+				st = 0.0
+				down_len = 1.0 + 0.5 * float(T["mass"])
+				g.combat.fx.burst("dust", body.global_position, Vector3.UP, 1.3)
+				g.combat.sfx("hit_stone", body.global_position, -6.0, 0.7)
+		"down":
+			if st > down_len:
+				state = "engage"
+				st = 0.0
+				cds_floor(0.5)
 	_move(delta)
 	_animate_visual(delta)
 
+## Nothing may start before this many seconds (a foe getting up does not strike as it rises).
+func cds_floor(t: float) -> void:
+	for k in cds.keys():
+		cds[k] = maxf(float(cds[k]), t)
+
 func _update_dead(delta: float) -> void:
 	dead_t += delta
+	if over_back and dead_t < 2.2:
+		_move(delta)
+		var was := tip
+		_animate_visual(delta)
+		if was < 1.2 and tip >= 1.2:
+			g.combat.fx.burst("dust", body.global_position, Vector3.UP, 1.4)
 	if dead_t > 2.2 and is_instance_valid(visual):
 		visual.position.y -= delta * 0.6   # settle into the ground, then go
 	if dead_t > 4.0:
@@ -571,11 +696,27 @@ func _update_hidden() -> void:
 			_begin_attack(pounce)
 
 func _update_dormant() -> void:
-	_play("Idle")
 	var dist := to_kael().length()
-	if dist < float(T["aggro"]) and not g.player_dead and _sees_kael():
+	# On watch: a slow round between a few points, a pause at each.
+	if patrol.is_empty() or dist > 45.0:
+		_play("Idle")
+	else:
+		var to := _flat((patrol[patrol_i] as Vector3) - body.global_position)
+		if to.length() < 0.7 or st > 9.0:
+			patrol_i = (patrol_i + 1) % patrol.size()
+			st = -rng.randf_range(1.5, 3.5)
+		elif st < 0.0:
+			_play("Idle")
+		else:
+			_face_to(to, get_process_step(), 3.0)
+			_play("Walk", false, 0.7)
+			vel = _steer(to.normalized()) * float(T["speed"]) * 0.55
+	if dist < float(T["aggro"]) and not g.player_dead and _sees_kael_soon():
 		_alert()
 		d.alert_all(self)
+
+func get_process_step() -> float:
+	return g.get_physics_process_delta_time()
 
 func _alert() -> void:
 	if state not in ["dormant", "idle", "hidden"]:
@@ -583,6 +724,13 @@ func _alert() -> void:
 	state = "alert"
 	st = 0.0
 	set_meta("alert_len", 0.9 if float(T["mass"]) >= 2.0 else 0.45)
+	if String(T["brain"]) == "acolyte" and GameState.corruption >= 50.0:
+		# Half of him is already theirs. It lowers its blade, and that is the opening.
+		set_meta("alert_len", 2.6)
+		_play("Cast", true)
+		g._add_floater(body.global_position + Vector3.UP * 2.6, "IT KNOWS YOU", Color("#d8b4ff"), 17)
+		return
+	g.combat.fx.star(body.global_position + Vector3.UP * height() * 0.88, Color(1.0, 1.0, 0.9, 0.7), 0.6, 0.25, body)
 	if float(T["mass"]) >= 2.0:
 		_play("Roar", true)
 		g.combat.sfx("roar", body.global_position + Vector3.UP * 2.0, 0.0, 0.8)
@@ -596,6 +744,13 @@ func _sees_kael() -> bool:
 	var b := kael() + Vector3.UP * 1.2
 	var hit: Dictionary = g.combat._los(a, b, [body.get_rid(), g.player.get_rid()])
 	return hit.is_empty()
+
+## The same, asked at most eight times a second (idle and ranged foes ask every frame).
+func _sees_kael_soon() -> bool:
+	if _los_t <= 0.0:
+		_los_t = 0.12
+		_los_ok = _sees_kael()
+	return _los_ok
 
 func _attack_by_id(id: String) -> Dictionary:
 	for a in T["attacks"]:
@@ -630,6 +785,41 @@ func _update_engage(delta: float) -> void:
 		return
 	_face_to(dir, delta)
 	match String(T["brain"]):
+		"knight":
+			# A soldier: covers up when a swing comes at him and it is not his turn, then bashes out of it.
+			if not has_token and dist < 3.6 and g.combat.clock > guard_cd and String(g.combat.atk) != "" and float(g.combat.atk_t) < float(g.combat.atk_def["act"][0]) and rng.randf() < delta * 5.0:
+				guard_cd = g.combat.clock + 6.0
+				state = "block"
+				st = 0.0
+				_play("Block", true)
+				return
+		"acolyte":
+			# Slips out of reach when pressed, then answers from the dark.
+			if dist < 2.6 and float(cds["scythe"]) > 0.0 and rng.randf() < delta * 1.4:
+				_begin_blink()
+				return
+		"captain":
+			if dist < 3.4 and String(g.combat.atk) != "" and float(g.combat.atk_t) < float(g.combat.atk_def["act"][0]) and rng.randf() < delta * 5.0:
+				state = "block"
+				st = 0.0
+				_play("Block", true)
+				return
+			if hp < max_hp * 0.5 and not has_meta("second_wind"):
+				set_meta("second_wind", true)
+				buff_t = 60.0
+				state = "alert"
+				st = 0.0
+				set_meta("alert_len", 1.1)
+				_play("Cast", true)
+				g._show_message("THE CAPTAIN REMEMBERS ITS OATH")
+				g.combat.fx.ring(body.global_position, 3.0, Color(1.0, 0.8, 0.4, 0.8), 0.5)
+				return
+		"stalker":
+			# Slips aside of a blow it can see coming.
+			if dist < 3.6 and String(g.combat.atk).begins_with("h") and float(g.combat.atk_t) < 0.12 and float(get_meta("slip_cd", 0.0)) < g.combat.clock and rng.randf() < 0.3:
+				set_meta("slip_cd", g.combat.clock + 3.0)
+				knock += Vector3(-dir.z, 0.0, dir.x) * (9.0 if rng.randf() < 0.5 else -9.0)
+				g.combat.fx.burst("dust", body.global_position, Vector3.UP, 0.8)
 		"archer", "caller":
 			_engage_ranged(delta, dist, dir)
 			return
@@ -637,28 +827,53 @@ func _update_engage(delta: float) -> void:
 			if dist > 5.0 and dist < 12.0 and rng.randf() < delta * 0.6:
 				_begin_blink()
 				return
+	var arch := String(T["arch"])
+	if back_t > 0.0 and dist < 5.5:
+		# The blow is thrown: it gives ground instead of standing in the answer.
+		vel = _steer((-dir + Vector3(-dir.z, 0.0, dir.x) * strafe_dir * 0.7).normalized()) * float(T["speed"]) * (1.7 if arch == "agile" else 1.15)
+		_play("Walk", false, -1.0)
+		return
 	var choice := _choose_attack(dist)
-	if not choice.is_empty() and (d.request_token(self) or String(choice.get("kind", "melee")) != "melee" and not choice.has("hits")):
+	if not choice.is_empty() and d.turn_ok(self) and (d.request_token(self) or String(choice.get("kind", "melee")) != "melee" and not choice.has("hits") and d.shot_ok(self)):
 		_begin_attack(choice)
 		return
+	# Its turn: nobody else is pressing and something is ready, so it comes in for it.
+	press_cd -= delta
+	if has_token:
+		press_t -= delta
+		if press_t <= 0.0:
+			d.release_token(self)
+			press_cd = rng.randf_range(0.4, 0.9)
+	elif press_cd <= 0.0 and dist < 14.0 and _melee_ready() and d.request_token(self):
+		press_t = 4.0
 	# Without a token (or nothing in range): hold a ring around Kael and circle him, the way a pack
 	# waits its turn, instead of everyone walking into his blade at once.
 	var pref := float(T["pref"]) + (0.0 if has_token else 2.2)
+	var reach_now := minf(pref + 0.8, _melee_reach() * 0.9)
 	var move := Vector3.ZERO
-	if dist > pref + 0.8:
+	if dist > (reach_now if has_token else pref + 0.8):
 		move = dir
-		_play("Run" if dist > pref + 5.0 else "Walk", false, 1.0)
+		_play("Run" if dist > pref + 5.0 or has_token and dist > reach_now + 1.5 else "Walk", false, 1.0)
+	elif arch == "heavy":
+		_play("Idle")      # the big ones neither circle nor give ground: they stand there and turn
 	elif dist < pref - 0.8:
 		move = -dir * 0.7
 		_play("Walk", false, -0.8)
 	else:
-		strafe_t -= delta
-		if strafe_t <= 0.0:
-			strafe_t = rng.randf_range(1.2, 2.6)
-			strafe_dir = -strafe_dir if rng.randf() < 0.6 else strafe_dir
-		move = Vector3(-dir.z, 0.0, dir.x) * strafe_dir * 0.6
-		_play("Walk", false, 0.8)
-	var speed := float(T["run"]) if dist > pref + 5.0 else float(T["speed"])
+		# Its place in the ring (combat_director.slot): soldiers to either hand, the quick ones round behind.
+		var gap: float = 0.0 if has_token else d.slot(self)
+		if absf(gap) > 0.25:
+			strafe_dir = signf(gap)
+			move = Vector3(-dir.z, 0.0, dir.x) * strafe_dir
+			_play("Walk", false, 1.1)
+		else:
+			strafe_t -= delta
+			if strafe_t <= 0.0:
+				strafe_t = rng.randf_range(1.2, 2.6)
+				strafe_dir = 0.0 if strafe_dir != 0.0 and rng.randf() < 0.5 else 1.0 if rng.randf() < 0.5 else -1.0
+			move = Vector3(-dir.z, 0.0, dir.x) * strafe_dir * 0.6
+			_play("Walk" if strafe_dir != 0.0 else "Idle", false, 0.8)
+	var speed := float(T["run"]) if dist > pref + 5.0 or has_token and dist > reach_now + 1.5 else float(T["speed"]) * (1.35 if has_token and move == dir else 1.3 if arch == "agile" else 1.0)
 	vel = _steer(move.normalized() if move.length() > 0.01 else Vector3.ZERO) * speed * (1.2 if buff_t > 0.0 else 1.0)
 
 func _engage_ranged(delta: float, dist: float, dir: Vector3) -> void:
@@ -678,15 +893,15 @@ func _engage_ranged(delta: float, dist: float, dir: Vector3) -> void:
 			_play("Run", true, 1.0)
 			return
 		var arrow := _attack_by_id("arrow")
-		if not arrow.is_empty() and float(cds["arrow"]) <= 0.0 and _sees_kael():
+		if (not arrow.is_empty() and float(cds["arrow"]) <= 0.0 and _sees_kael_soon()) and d.shot_ok(self):
 			_begin_attack(arrow)
 			return
 	var choice := _choose_attack(dist)
-	if not choice.is_empty() and _sees_kael():
+	if (not choice.is_empty() and _sees_kael_soon()) and (choice.has("hits") or String(choice.get("kind", "melee")) == "melee" or d.shot_ok(self)):
 		_begin_attack(choice)
 		return
 	var move := Vector3.ZERO
-	if dist > pref + 3.0 or not _sees_kael():
+	if dist > pref + 3.0 or not _sees_kael_soon():
 		move = dir
 	elif dist < pref - 2.0:
 		move = -dir
@@ -726,12 +941,25 @@ func _update_return(delta: float) -> void:
 		state = "engage"
 		st = 0.0
 
+func _melee_ready() -> bool:
+	for a in T["attacks"]:
+		if a.has("hits") and float(cds.get(String(a["id"]), 0.0)) <= 0.0:
+			return true
+	return false
+
+func _melee_reach() -> float:
+	var r := 0.0
+	for a in T["attacks"]:
+		if a.has("hits") and not a.has("leap") and float(cds.get(String(a["id"]), 0.0)) <= 0.0:
+			r = maxf(r, float(a["max"]))
+	return r if r > 0.0 else 99.0
+
 func _choose_attack(dist: float) -> Dictionary:
 	var total := 0.0
 	var pool: Array = []
 	for a in T["attacks"]:
 		var id := String(a["id"])
-		if float(cds.get(id, 0.0)) > 0.0 or id == "empower" and not d.has_allies(self):
+		if float(cds.get(id, 0.0)) > 0.0 or id in ["empower", "order"] and not d.has_allies(self):
 			continue
 		if dist < float(a["min"]) or dist > float(a["max"]):
 			continue
@@ -754,13 +982,19 @@ func _choose_attack(dist: float) -> Dictionary:
 func _begin_attack(a: Dictionary) -> void:
 	atk = a
 	hits_done.clear()
+	d.last_blow_at = g.combat.clock
 	state = "tell"
 	st = 0.0
 	cds[String(a["id"])] = float(a["cd"]) * rng.randf_range(0.85, 1.2)
 	var red := bool(a.get("unblockable", false))
+	if read_n >= 2 and a.has("hits") and String(T["arch"]) in ["basic", "elite", "corrupted"] and rng.randf() < 0.4:
+		a = _held(a, rng.randf_range(0.16, 0.34))
+		atk = a
 	_set_tell(true, red)
 	g.combat.sfx("tell_red" if red else "tell", body.global_position + Vector3.UP * height(), -4.0)
 	aim_point = kael()
+	var eye := body.global_position + Vector3.UP * height() * 0.88
+	g.combat.fx.star(eye, Color(1.0, 0.3, 0.18) if red else Color(1.0, 0.82, 0.4), 1.7 if red else 1.0, 0.42 if red else 0.28, body)
 	match String(a.get("kind", "melee")):
 		"buff":
 			state = "buff_cast"
@@ -771,6 +1005,16 @@ func _begin_attack(a: Dictionary) -> void:
 			if String(a["id"]) == "charge":
 				_play("Roar", true)
 	_play_attack(a)
+
+## The same attack with its wind-up held a moment longer: it has learned when Kael raises his guard.
+func _held(a: Dictionary, by: float) -> Dictionary:
+	var b := a.duplicate(true)
+	b["tell"] = float(a["tell"]) + by
+	b["dur"] = float(a["dur"]) + by
+	for h in b["hits"]:
+		h[0] = float(h[0]) + by
+		h[1] = float(h[1]) + by
+	return b
 
 func _update_attack(delta: float) -> void:
 	var a := atk
@@ -802,6 +1046,8 @@ func _update_attack(delta: float) -> void:
 					_spawn_ring(a)
 				"zone":
 					_spawn_zone(a)
+				"grasp":
+					_shadow_grasp(a)
 				"special":
 					if String(a["id"]) == "charge":
 						_begin_charge(a)
@@ -819,6 +1065,14 @@ func _update_attack(delta: float) -> void:
 						vel = face * minf(float(a["lunge"]) * 2.6, gap / 0.12)
 				if st >= t0 and st <= t1 + delta and not hits_done.has(i):
 					hits_done.append(i)
+					if a.has("shock"):
+						var gp := body.global_position + face * (float(h[3]) * 0.6 if not a.has("leap") else 0.6)
+						g.combat.fx.ring(gp, float(a["shock"]), Color(1.0, 0.7, 0.45, 0.7), 0.3)
+						g.combat.fx.burst("dust", gp, Vector3.UP, 1.6)
+						g.combat.fx.burst("stone", gp, Vector3.UP, 1.2)
+						g.combat.fx.crack(gp, 1.9, Color("#ff7a30"))
+						g.combat.sfx("slam", gp, -2.0)
+						g.combat.cam_kick += Vector3.DOWN * 0.07
 					_try_melee_hit(a, h)
 		var dur := float(a["dur"])
 		var last_hit_end := tell
@@ -848,6 +1102,10 @@ func _update_attack(delta: float) -> void:
 			st = 0.0
 			atk = {}
 			d.release_token(self)
+			press_cd = maxf(press_cd, 0.35)
+			if String(T["arch"]) in ["basic", "elite", "agile", "corrupted"] and rng.randf() < (0.65 if d.has_allies(self) else 0.35):
+				back_t = rng.randf_range(0.35, 0.6)
+				strafe_dir = 1.0 if rng.randf() < 0.5 else -1.0
 			# The stalker strikes and slips away to circle again.
 			if type_id == "rootbound_stalker" and rng.randf() < 0.6:
 				state = "retreat"
@@ -860,8 +1118,8 @@ func _try_melee_hit(a: Dictionary, h: Array) -> void:
 	var arc := float(h[4])
 	# A Shadow Step that carried Kael just clear of the blade still reads as a perfect dodge.
 	if float(g.combat.since_dodge) < 0.35 and dist - 0.4 <= rng_m + 2.5 and dist - 0.4 > rng_m:
-		g.combat.receive_attack(body.global_position + Vector3.UP, 0.0, {"name": T["name"]})
-		return
+		if g.combat.receive_attack(body.global_position + Vector3.UP, 0.0, {"name": T["name"], "foe": self, "heavy": bool(a.get("heavy", false)), "unblockable": bool(a.get("unblockable", false))}) != "":
+			return
 	if dist - 0.4 > rng_m:
 		return
 	if absf(kael().y - body.global_position.y) > 2.2 + height() * 0.3:
@@ -871,21 +1129,60 @@ func _try_melee_hit(a: Dictionary, h: Array) -> void:
 	if not _sees_kael():
 		return
 	var dmg := float(h[2]) * (1.3 if buff_t > 0.0 else 1.0)
-	var res: String = g.combat.receive_attack(body.global_position + Vector3.UP, dmg, {"unblockable": bool(a.get("unblockable", false)), "heavy": bool(a.get("heavy", false)), "name": T["name"]})
+	var res: String = g.combat.receive_attack(body.global_position + Vector3.UP, dmg, {"unblockable": bool(a.get("unblockable", false)), "heavy": bool(a.get("heavy", false)), "name": T["name"], "foe": self, "more": hits_done.size() < (a["hits"] as Array).size()})
 	if a.has("leap"):
 		set_meta("leap_hit", res == "hit" or res == "blocked")
+	if a.has("shock") and not hits_done.is_empty() and res != "hit":
+		pass
+	if res == "hit":
+		stain(a)
 	if res == "parried":
-		_on_parried()
+		_on_parried(hits_done.size() < (a["hits"] as Array).size())
 	elif res == "hit":
 		if a.has("knock"):
 			g.push_vel += rel.normalized() * float(a["knock"])
 		g._show_message(String(T["name"]).to_upper() + " STRIKES")
 
-func _on_parried() -> void:
+## What the corrupted leave in him: a little more corruption, a little less Umbra.
+func stain(a: Dictionary) -> void:
+	if a.has("taint"):
+		g.combat.arts.taint(float(a["taint"]))
+		g.combat.fx.burst("void", kael(), Vector3.UP, 0.8)
+	if a.has("drink"):
+		g.combat.arts.umbra = maxf(0.0, g.combat.arts.umbra - float(a["drink"]))
+		hp = minf(max_hp, hp + 10.0)
+
+## The acolyte's own Umbral Grasp: a line of shadow that drags Kael in unless he steps aside.
+func _shadow_grasp(a: Dictionary) -> void:
+	var from := body.global_position + Vector3.UP * 1.3
+	var dirn := _flat(aim_point - body.global_position).normalized()
+	var reach := float(a["max"])
+	g.combat.arts._tendril(from, from + dirn * reach, null, from)
+	g.combat.sfx("void", from, -2.0, 0.8)
+	var rel := to_kael()
+	var along := rel.dot(dirn)
+	if along < 0.0 or along > reach or (rel - dirn * along).length() > 0.9 or not _sees_kael():
+		return
+	if g.combat.receive_attack(from, float(a["dmg"]), {"unblockable": true, "name": T["name"], "foe": self}) == "hit":
+		stain(a)
+		g.push_vel = -dirn * minf(18.0, sqrt(2.0 * 32.0 * maxf(0.0, along - 1.8)))
+		cds["scythe"] = 0.0
+
+func _on_parried(more: bool = false) -> void:
+	read_n += 1
+	if more:
+		# Its chain goes on; so does the ringing in its arms.
+		poise -= float(T["poise"]) * 0.12
+		flinch_v += Vector2(2.6, rng.randf_range(-3.0, 3.0))
+		if poise <= 0.0:
+			_stagger(2.0)
+			g._show_message("POSTURE BROKEN")
+		return
 	# A parried strike throws the attacker open; light and medium foes are staggered, giants recoil.
 	g.combat.fx.burst("metal", body.global_position + Vector3.UP * minf(1.6, height() * 0.6), face, 1.0)
-	# A parry breaks posture: enough of them and the guard collapses into an execution.
-	poise -= float(T["poise"]) * 0.5
+	# A parry wears posture. One deflected chain is a little under half of it: the opening it gives
+	# has to be used, or a second chain read as well, before the guard collapses.
+	poise -= float(T["poise"]) * 0.32
 	if poise <= 0.0:
 		_stagger(1.8)
 		g._show_message("POSTURE BROKEN")
@@ -896,7 +1193,7 @@ func _on_parried() -> void:
 		st = 0.0
 		set_meta("vuln_len", 1.2)
 		_play("Hurt", true)
-		poise -= float(T["poise"]) * 0.35
+		poise -= float(T["poise"]) * 0.2
 
 func _launch_leap() -> void:
 	if bool(get_meta("leaping", false)):
@@ -1004,6 +1301,8 @@ func _update_blink(_delta: float) -> void:
 		state = "engage"
 		st = 0.0
 		var rend := _attack_by_id("rend")
+		if rend.is_empty():
+			return
 		if float(cds["rend"]) <= 0.0:
 			cds["rend"] = 0.0
 			_begin_attack(rend)
@@ -1015,8 +1314,23 @@ func _update_blink(_delta: float) -> void:
 ## apart so a group never stacks into one body.
 func _steer(want: Vector3) -> Vector3:
 	if want == Vector3.ZERO:
+		_stuck_t = 0.0
+		_stuck_at = body.global_position
 		return d.separation(self) * 0.6
 	var origin := body.global_position + Vector3.UP * 0.7
+	var dt := body.get_physics_process_delta_time()
+	# Held against something the feelers do not see (a step, a comrade, a corner): go round for a while.
+	_stuck_t += dt
+	if _stuck_t > 0.7:
+		if _flat(body.global_position - _stuck_at).length() < 0.22 and knock.length() < 0.5:
+			_detour_t = 1.0
+			_detour = -_detour
+			set_meta("detours", int(get_meta("detours", 0)) + 1)
+		_stuck_t = 0.0
+		_stuck_at = body.global_position
+	if _detour_t > 0.0:
+		_detour_t -= dt
+		want = want.rotated(Vector3.UP, _detour * 1.25)
 	var out := want
 	var probe := radius() + 1.6
 	var hit: Dictionary = g.combat._los(origin, origin + want * probe, [body.get_rid(), g.player.get_rid()])
@@ -1046,21 +1360,62 @@ func _move(delta: float) -> void:
 		if g.hf != null and absf(g.hf.height_at(body.global_position.x, body.global_position.z) - gy) < 3.0:
 			gy = g.hf.height_at(body.global_position.x, body.global_position.z)
 		vy = (gy - body.global_position.y) * 6.0
-	var v := vel + knock
+	var v := (vel if umbral_t <= 0.0 else vel * 0.62) + knock
+	if not floats and safe_at != Vector3.INF and knock.length_squared() > 1.0 and not bool(get_meta("leaping", false)) and _drop_ahead(v):
+		knock = Vector3.ZERO      # thrown toward a drop: it catches itself at the edge
+		v = Vector3.ZERO
 	body.velocity = Vector3(v.x, vy, v.z)
 	body.move_and_slide()
+	_mind_the_drop()
 	knock = knock.move_toward(Vector3.ZERO, 26.0 * delta)
 	if bool(get_meta("leaping", false)) and body.is_on_floor() and st > float(atk.get("tell", 0.0)) + 0.15:
 		set_meta("leaping", false)
 		g.combat.fx.burst("dust", body.global_position, Vector3.UP, 1.0)
 
+## True when there is no ground within 3.5 m below where this push would carry it next.
+func _drop_ahead(v: Vector3) -> bool:
+	var at := body.global_position + _flat(v).normalized() * 0.7
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.0, Vector3(at.x, safe_at.y - 3.5, at.z), body.collision_mask, [body.get_rid()])
+	return body.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+## A foe that has fallen somewhere Kael cannot follow comes back to the last good ground it stood on,
+## or the fight could never end. Slopes and stairs are walked, so they never look like a fall.
+var safe_at := Vector3.INF
+func _mind_the_drop() -> void:
+	var p := body.global_position
+	if safe_at == Vector3.INF:
+		if body.is_on_floor():
+			safe_at = p
+		return
+	var fell := safe_at.y - p.y
+	if fell > 8.0 or fell > 3.5 and body.is_on_floor():
+		body.global_position = safe_at + Vector3.UP * 0.3
+		vy = 0.0
+		knock = Vector3.ZERO
+		g.combat.fx.burst("dust", safe_at, Vector3.UP, 1.0)
+	elif body.is_on_floor():
+		safe_at = p
+
 func _animate_visual(_delta: float) -> void:
 	if not is_instance_valid(visual):
 		return
-	visual.rotation.y = atan2(-face.x, -face.z)
-	visual.rotation.x = clampf(-flinch.x * 0.12, -0.45, 0.45)
-	visual.rotation.z = clampf(flinch.y * 0.12, -0.45, 0.45)
-	if T.has("float"):
+	visual.rotation.y = atan2(-face.x, -face.z) + clampf(spin, -0.8, 0.8)
+	var over := 1.5 if state == "dead" and over_back else 1.35 if state == "launched" else 1.5 if state == "down" and st < down_len - 0.45 else 0.0
+	tip = lerpf(tip, over, 1.0 - exp(-_delta * (9.0 if over > 0.0 else 7.0)))
+	visual.rotation.x = clampf(-flinch.x * 0.5, -0.5, 0.5) + tip
+	visual.rotation.z = clampf(flinch.y * 0.5, -0.5, 0.5)
+	if tip > 0.02:
+		visual.position.y = 0.16 * clampf(tip, 0.0, 1.0) * minf(height() / 2.0, 1.3)
+	elif not T.has("float"):
+		visual.position.y = 0.0
+	if Time.get_ticks_msec() < jit_end:
+		var s := 1.0 if (Time.get_ticks_msec() / 16) % 2 == 0 else -1.0
+		visual.position.x = jit.x * s
+		visual.position.z = jit.z * s
+	elif visual.position.x != 0.0 or visual.position.z != 0.0:
+		visual.position.x = 0.0
+		visual.position.z = 0.0
+	if T.has("float") and tip < 0.1:
 		visual.position.y = float(T["float"]) + sin(Time.get_ticks_msec() * 0.002 + float(sid)) * 0.08
 	if state in ["engage", "return"] and anim != null:
 		var sp := _flat(body.velocity).length()

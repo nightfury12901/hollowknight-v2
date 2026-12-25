@@ -266,9 +266,9 @@ func _road_ruins() -> void:
 	# A civic warden statue holding a shield, half-swallowed by bark (canon iconography).
 	var sp := Vector3(-214.0, 0.0, 6.0)
 	sp.y = v.terrain.height_at(sp.x, sp.z)
-	k.box(self, Vector3(1.6, 0.8, 1.6), sp + Vector3(0, 0.3, 0), v.m("slate"), true, Vector3(6.0, 20.0, 4.0))
-	k.statue(self, sp + Vector3(0, 0.7, 0), 200.0, "crossed", v.m("copper"), 1.0)
-	k.cyl(self, 0.55, 0.55, 0.1, sp + Vector3(0.0, 2.2, -0.55), v.m("copper"), false, 14, Vector3(80.0, 20.0, 0.0))   # the warden's shield
+	k.box(self, Vector3(1.6, 0.8, 1.6), sp + Vector3(0, 0.3, 0), load("res://scripts/world/interior_art.gd").mat("ik_stone", "vareth"), true, Vector3(6.0, 20.0, 4.0))
+	k.statue(self, sp + Vector3(0, 0.7, 0), 200.0, "crossed", load("res://scripts/world/interior_art.gd").mat("ik_stone", "vareth"), 1.0)
+	k.cyl(self, 0.55, 0.55, 0.1, sp + Vector3(0.0, 2.2, -0.55), load("res://scripts/world/interior_art.gd").mat("ik_bronze", "vareth"), false, 14, Vector3(80.0, 20.0, 0.0))   # the warden's shield
 	v.root(self, "tangle", sp + Vector3(0.4, 0.0, 0.3), 70.0, 0.8)
 	v.root(self, "climb", sp + Vector3(-0.8, 0.0, -0.2), 20.0, 0.5)
 	# A fallen column by the stream, and a broken civic arch over the road.
@@ -279,8 +279,9 @@ func _road_ruins() -> void:
 		col.rotation_degrees.z = 88.0
 	var ap := Vector3(-238.0, 0.0, -6.0)
 	ap.y = v.terrain.height_at(ap.x, ap.z) - 0.4
-	v.arch(self, "door_frame", ap, 90.0, 0.85, "mesh")
-	v.root(self, "arch", ap + Vector3(0.0, 4.0, 0.0), 90.0, 1.2)
+	if not v.VarethArt.has("vk_colossus"):     # else civilisation.gd raises the civic arch
+		v.arch(self, "door_frame", ap, 90.0, 0.85, "mesh")
+		v.root(self, "arch", ap + Vector3(0.0, 4.0, 0.0), 90.0, 1.2)
 	# Trail signs toward the canopy (north) and the river (south), pollen-glow arrow caps.
 	for q in [[Vector3(-221, 0, -16), -20.0], [Vector3(-224, 0, 14), 160.0]]:
 		var qp: Vector3 = q[0]

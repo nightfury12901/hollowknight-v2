@@ -4,9 +4,11 @@ extends RefCounted
 ## Sanctuary HeightField, so gravity, spawning, camera and underground checks work in both.
 
 const SEAM_X := -131.0
+const EAST_X := 131.0     # Aetherion's escarpment begins
 
 var sanctuary  # HeightField (sanctuary/height_field.gd)
 var vareth     # VarethTerrain
+var aetherion  # AetherionTerrain (null with --no-aetherion)
 
 func _init(sanctuary_hf, vareth_terrain) -> void:
 	sanctuary = sanctuary_hf
@@ -22,14 +24,18 @@ var min_h: float:
 
 var max_h: float:
 	get:
-		return maxf(sanctuary.max_h, 80.0)
+		return maxf(sanctuary.max_h, 240.0 if aetherion != null else 80.0)
 
 func height_at(x: float, z: float) -> float:
 	if x < SEAM_X and vareth != null:
 		return vareth.height_at(x, z)
+	if x > EAST_X and aetherion != null:
+		return aetherion.height_at(x, z)
 	return sanctuary.height_at(x, z)
 
 func footprint_range(center: Vector3, half_x: float, half_z: float, yaw: float = 0.0) -> Vector2:
 	if center.x < SEAM_X and vareth != null:
 		return vareth.footprint_range(center, half_x, half_z, yaw)
+	if center.x > EAST_X and aetherion != null:
+		return aetherion.footprint_range(center, half_x, half_z, yaw)
 	return sanctuary.footprint_range(center, half_x, half_z, yaw)

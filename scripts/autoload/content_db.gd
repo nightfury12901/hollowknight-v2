@@ -30,7 +30,7 @@ func reload() -> void:
 			for key in d:
 				target[key] = d[key]
 
-const EXTRA_DIRS := ["res://data/vareth/"]
+const EXTRA_DIRS := ["res://data/vareth/", "res://data/aetherion/"]
 
 func _load(file_name: String) -> Dictionary:
 	return _load_path(DATA_DIR + file_name)
@@ -88,6 +88,9 @@ func check(cond: Variant) -> bool:
 					return false
 			"item":
 				if not GameState.has_item(String(v)):
+					return false
+			"item_count":
+				if GameState.item_count(String(v[0])) < int(v[1]):
 					return false
 			"not_item":
 				if GameState.has_item(String(v)):

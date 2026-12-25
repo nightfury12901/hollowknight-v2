@@ -64,6 +64,12 @@ uniform float shoulder_z = 0.09;
 uniform float arm_split_x = 0.15;     // |x - centre| beyond which vertices count as arm
 uniform float cloak_top_y = 0.55;     // cloak weight fades to zero at this height
 
+// Combat legs (attack_data.gd POSES): x = hip pitch (+ forward), y = knee bend, z = splay. A = left, B = right.
+uniform vec3 leg_pose_a = vec3(0.0);
+uniform vec3 leg_pose_b = vec3(0.0);
+uniform vec2 gait_dir = vec2(0.0, 1.0);  // which way the stride goes: x = sideways, y = forward (-1 backs up)
+uniform vec4 aura = vec4(0.0);            // rim light over the whole figure: colour, strength
+
 varying vec3 mpos;                     // undeformed mesh-space position for the fragment masks
 
 mat3 rot_x(float a) {
@@ -114,7 +120,26 @@ void vertex() {
 	float lc = cos(walk_phase);
 	float leg_sgn = smoothstep(-leg_split, leg_split, dx) * 2.0 - 1.0; // -1 on side B, +1 on side A, 0 on the centre line
 	float leg_f = leg_sgn * ls * leg_swing * leg_w;                  // forward angle
-	mat3 rl = rot_x(-leg_f);
+	// Combat pose: bend the knee, keep the sole level, then swing the whole leg from the hip.
+	vec3 lp = mix(leg_pose_b, leg_pose_a, leg_sgn * 0.5 + 0.5) * abs(leg_sgn);
+	if (dot(abs(lp), vec3(1.0)) > 0.001) {
+		float knee_w = fall(0.13, 0.22, p0.y) * leg_w;
+		float ankle_w = fall(0.035, 0.075, p0.y) * leg_w;
+		vec3 ankle = vec3(p0.x, 0.05, hip_z);
+		mat3 rf = rot_x((lp.x - lp.y) * ankle_w);
+		mat3 rk = rot_x(lp.y * knee_w);
+		vec3 knee = vec3(p0.x, 0.18, hip_z + 0.01);
+		mat3 rh = rot_z(lp.z * leg_sgn * leg_w) * rot_x(-lp.x * leg_w);
+		vec3 hp = vec3(center_x + sign(dx) * 0.06, hip_y, hip_z);
+		p = ankle + rf * (p - ankle);
+		p = knee + rk * (p - knee);
+		p = hp + rh * (p - hp);
+		mat3 rr = rh * rk * rf;
+		n = rr * n;
+		tg = rr * tg;
+		bn = rr * bn;
+	}
+	mat3 rl = rot_z(leg_f * gait_dir.x * 0.7) * rot_x(-leg_f * gait_dir.y);
 	vec3 hip = vec3(center_x, hip_y, hip_z);
 	p = hip + rl * (p - hip);
 	n = rl * n;
@@ -171,7 +196,12 @@ void vertex() {
 	}
 }
 
+// Overhaul: the modelled hood is clipped away above this height; the sculpted head, hair and cowl
+// (kael_v2_parts.glb) take its place. 9 = keep the hood.
+uniform float hood_cut = 9.0;
+
 void fragment() {
+	if (mpos.y > hood_cut) { discard; }
 	vec4 tex = texture(albedo_tex, UV);
 	float l = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
 	float dx = mpos.x - center_x;
@@ -200,5 +230,7 @@ void fragment() {
 	float mask = max(head_m, max(hand_m, hem_m));
 	float rnd = hash12(floor(UV * glint_density));
 	float spark = step(1.0 - glint_amount, rnd);
-	EMISSION = glint_color * (spark * mask * glint_energy + head_m * head_glow);
+	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2);
+	float lick = 0.65 + 0.35 * sin(mpos.y * 38.0 - time_s * 14.0 + mpos.x * 21.0);
+	EMISSION = glint_color * (spark * mask * glint_energy + head_m * head_glow) + aura.rgb * aura.a * rim * lick;
 }

@@ -1,0 +1,33 @@
+{
+ "key.a_counterweight": {
+  "name": "Foundry Core",
+  "category": "key",
+  "description": "The heart of a counterweight, cast in Vareth: no bigger than a loaf, and as much as a strong man can carry. The stamp matches the empty cradle at the Silverspine Lift."
+ },
+ "quest.a_star": {
+  "name": "Loose Star",
+  "category": "quest",
+  "description": "An eight-pointed star of gilt bronze with a square peg on its back. It has come out of a chart."
+ },
+ "quest.a_brass_lens": {
+  "name": "Brass Lens",
+  "category": "quest",
+  "description": "A ground lens in a brass ring, still bright. Aetherion counted in these. The mender in Orison's workshop needs them."
+ },
+ "relic.a_fall_control": {
+  "name": "Plumb-Glass",
+  "category": "relic",
+  "description": "A drop of glass that hangs in its ring and always points down. The bridge crews of Orison wore one, and trusted it over their own feet. (+15 maximum health)",
+  "effect": {
+   "max_health": 15.0
+  }
+ },
+ "relic.a_weather_ring": {
+  "name": "Listening Ring",
+  "category": "relic",
+  "description": "A bronze ring from Orin's instrument, too small to be any use to it. It is cold an hour before snow. (+10 maximum health)",
+  "effect": {
+   "max_health": 10.0
+  }
+ }
+}

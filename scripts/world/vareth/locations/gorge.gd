@@ -60,8 +60,9 @@ func _exit_pad() -> void:
 		if Monuments.place(self, "arch", p + Vector3(0.4, 0.0, 0.0), 90.0, 0.82) != null:
 			for f in frame:
 				(f as MeshInstance3D).visible = false
-	v.mega(self, "ancient_temple_jungle_roots", p + Vector3(-0.4, 4.0, -3.4), 90.0, 3.4, Vector3(-90.0, 0.0, 0.0))
-	v.mega(self, "ancient_temple_jungle_roots", p + Vector3(-0.4, 6.5, 2.6), -80.0, 3.0, Vector3(-90.0, 0.0, 0.0))
+	if not load("res://scripts/world/region_landmarks.gd").on():   # flat scan cards: they hung in the open doorway as brown panels
+		v.mega(self, "ancient_temple_jungle_roots", p + Vector3(-0.4, 4.0, -3.4), 90.0, 3.4, Vector3(-90.0, 0.0, 0.0))
+		v.mega(self, "ancient_temple_jungle_roots", p + Vector3(-0.4, 6.5, 2.6), -80.0, 3.0, Vector3(-90.0, 0.0, 0.0))
 	r.waystone(self, p + Vector3(-5.0, 0.0, 4.0), 120.0, "The Lower Falls")
 
 func _walls() -> void:

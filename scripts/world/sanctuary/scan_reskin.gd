@@ -10,6 +10,7 @@ extends RefCounted
 
 const SHADER := preload("res://assets/shaders/scan_triplanar.gdshader")
 const SURF := "res://assets/megascans/surfaces/"
+const GoldenLook := preload("res://scripts/visual/golden_look.gd")
 
 ## Measured mean linear albedo of each scan (256 px downsample of the 2K BaseColor).
 const AVG := {
@@ -89,6 +90,10 @@ static func configure(m: ShaderMaterial, row: Array) -> void:
 	var top: String = row[3]
 	m.set_shader_parameter("top_amount", row[4] if top != "" else 0.0)
 	m.set_shader_parameter("top_is_snow", top == "snow")
+	if GoldenLook.on():
+		var wall: bool = id.contains("wall") or id.contains("flagstone") or id.contains("granite")
+		m.set_shader_parameter("ivory", 0.88 if wall else (0.45 if id == "black_slate" and float(row[2]) < 3.0 else 0.0))
+	m.set_shader_parameter("is_snow", id == "fresh_snow")
 	if top == "snow" and _tex("trampled_snow", "BaseColor") != null:
 		# terrain gets the trampled scan (4 m tile), rocks and ruins the fresh one (2 m)
 		var sid := "trampled_snow" if row[2] >= 3.0 else "fresh_snow"
@@ -148,7 +153,10 @@ static func apply(kit_mats: Dictionary, env_root: Node) -> Dictionary:
 	var out := {"kit": 0, "env_surfaces": 0}
 	if not ready():
 		return out
+	var painted: bool = load("res://scripts/world/interior_art.gd").on()
 	for key in KIT:
+		if painted and key in ["archive", "archive_dark", "paving"]:
+			continue   # already painted by the interior kit
 		var m = kit_mats.get(key)
 		if m is ShaderMaterial:
 			configure(m, KIT[key])
@@ -158,6 +166,16 @@ static func apply(kit_mats: Dictionary, env_root: Node) -> Dictionary:
 	var made := {}
 	for key in ENV:
 		made[key] = make(ENV[key], key + "_Scan")
+	made["MAT_Terrain_Ground"].set_shader_parameter("melt_cover", 1.0)
+	if GoldenLook.on():
+		# Pale warm limestone cliffs with grass on their ledges, not blue slate.
+		(made["MAT_Cliff_Rock"] as ShaderMaterial).set_shader_parameter("albedo_mul", _gain("black_slate", Color("#a99c8a")))
+		(made["MAT_Cliff_Rock"] as ShaderMaterial).set_shader_parameter("melt_cover", 0.75)
+		(made["MAT_Cliff_Rock"] as ShaderMaterial).set_shader_parameter("paint", 0.9)
+		(made["MAT_Cliff_Rock"] as ShaderMaterial).set_shader_parameter("normal_strength", 1.1)
+		# The cliffs are big plain blocks: painted bedding, seams and grassy ledges give them scale.
+		made["MAT_Cliff_Rock"] = load("res://scripts/world/sanctuary/courtyard_art.gd").mat("hc_cliff")
+		(made["MAT_Terrain_Ground"] as ShaderMaterial).set_shader_parameter("albedo_mul", _gain("rocky_forest_floor", Color("#9c8d76")))
 	var seen := {}
 	for gi in env_root.find_children("*", "GeometryInstance3D", true, false):
 		var mesh: Mesh = null

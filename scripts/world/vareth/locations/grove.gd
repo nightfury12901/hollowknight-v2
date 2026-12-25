@@ -32,7 +32,7 @@ func build() -> void:
 ## Region pass 4: the grove's ancient boundary, a ring of warden colonnade bays at the clearing's
 ## edge, some standing, some fallen, roots through all of them. Columns carry colliders.
 func _region_colonnade() -> void:
-	if not v.has_region_piece("vr_grove_arc_a"):
+	if not v.has_region_piece("vr_grove_arc_a") or v.VarethArt.has("vk_arcade"):   # landmarks.gd builds the arcade
 		return
 	for i in range(9):
 		if i == 2 or i == 6:
@@ -51,6 +51,8 @@ func _stumps() -> void:
 	for i in range(13):
 		var a := TAU * float(i) / 13.0
 		var p := Vector3(C.x + cos(a) * 13.0, 0.0, C.y + sin(a) * 13.0)
+		if v.VarethArt.has("vk_colossus") and cos(a) * -0.6 + sin(a) * -0.8 > 0.35:
+			continue   # the pool under the great arches (civilisation.gd)
 		p.y = v.terrain.height_at(p.x, p.z)
 		var s := 1.4 + fposmod(float(i) * 0.37, 0.6)
 		var body: MeshInstance3D = k.cyl(self, 1.0 * s, 1.25 * s, 1.1, p + Vector3(0, 0.45, 0), v.m("v_bark"), true, 12)
@@ -70,14 +72,26 @@ func _shrine() -> void:
 	k.cyl(self, 4.2, 4.4, 0.8, c + Vector3(0, 0.2, 0), v.m("civic"), true, 20)
 	k.cyl(self, 3.4, 3.4, 0.2, c + Vector3(0, 0.62, 0), v.m("slate"), false, 20)
 	spring_water = v.water_plane(self, c + Vector3(0, 0.72, 0), Vector2(6.4, 6.4), Vector2.ZERO, 0.0)
-	v.arch(self, "crown_sigil", c + Vector3(0, 3.6, -4.8), 0.0, 0.9, "")
-	k.box(self, Vector3(1.0, 3.0, 0.6), c + Vector3(0, 1.5, -4.8), v.m("slate"))
+	var disc := CylinderMesh.new()     # the basin is round: a square sheet stuck out at the corners
+	disc.top_radius = 3.4
+	disc.bottom_radius = 3.4
+	disc.height = 0.02
+	disc.radial_segments = 32
+	spring_water.mesh = disc
+	if load("res://scripts/world/hero_set.gd").on():   # a carved way-stone, out of the moon gate's line
+		load("res://scripts/world/region_landmarks.gd").put(self, "rl_marker", c + Vector3(1.6, -0.1, -5.2), 180.0, Vector3.ONE * 1.2, "vareth")
+		k.collider(self, Vector3(1.3, 3.0, 0.8), c + Vector3(1.6, 1.5, -5.2))
+	else:
+		v.arch(self, "crown_sigil", c + Vector3(0, 3.6, -4.8), 0.0, 0.9, "")
+		k.box(self, Vector3(1.0, 3.0, 0.6), c + Vector3(0, 1.5, -4.8), v.m("slate"))
 	# The living root road: two great roots crossing the basin east-west, pale and pulsing.
 	for zo in [-1.2, 1.2]:
 		var holder := Node3D.new()
 		holder.position = c + Vector3(0.0, 0.6, zo)
 		add_child(holder)
-		v.root(holder, "bridge", Vector3.ZERO, 0.0, 1.2)
+		var road: Node3D = v.root(holder, "bridge", Vector3.ZERO, 0.0, 1.2)
+		if road != null and v.VarethArt.has("vk_colossus"):
+			road.scale *= Vector3(0.95, 0.5, 0.55)   # low enough to see the falls over
 		var glow := MeshInstance3D.new()
 		var cm := CapsuleMesh.new()
 		cm.radius = 0.12

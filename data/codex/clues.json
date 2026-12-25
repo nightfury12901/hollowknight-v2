@@ -1,0 +1,369 @@
+{
+ "seven_blades": {
+  "title": "The Seven Blades",
+  "place": "The Western Bastion",
+  "at": [
+   -51,
+   32,
+   14
+  ],
+  "if": {
+   "any": [
+    {
+     "flag": "lore.seven_blades_reliefs"
+    },
+    {
+     "flag": "visited.The Vault of the Seven"
+    }
+   ]
+  },
+  "done": {
+   "flag": "puzzle.seven_blades.solved"
+  },
+  "text": "Seven stone founders on turning plinths, and a compass in the floor.",
+  "hints": [
+   "Each relief names a road, and each road leaves the Sanctuary in some direction.",
+   "The compass in the floor shows north. Turn each founder until they look down the road the relief gives them.",
+   "Work through the reliefs one founder at a time. The last one is the founder whose road is not on any gate."
+  ],
+  "after": "Every founder faces the road they kept.",
+  "found": []
+ },
+ "aqueduct": {
+  "title": "The Frozen Aqueduct",
+  "place": "The Frozen Aqueduct",
+  "at": [
+   78,
+   -12,
+   24
+  ],
+  "if": {
+   "flag": "lore.aqueduct_plaque"
+  },
+  "done": {
+   "flag": "puzzle.aqueduct.solved"
+  },
+  "text": "Three gates on one channel, and water that wants to run west.",
+  "hints": [
+   "The plaque gives the direction the water runs. Think of each gate as the water meets it.",
+   "Start with the high gate at the east end, then follow the channel down.",
+   "A gate that is wrong shows dry ice below it. Fix the highest wrong gate first."
+  ],
+  "after": "The water is running again.",
+  "found": []
+ },
+ "seven_bells": {
+  "title": "The Seven-Bell Vigil",
+  "place": "The Sunken Archive",
+  "at": [
+   -34,
+   31,
+   14
+  ],
+  "if": {
+   "any": [
+    {
+     "flag": "lore.vigil_mural"
+    },
+    {
+     "flag": "visited.The Bell Chamber"
+    }
+   ]
+  },
+  "done": {
+   "flag": "puzzle.seven_bells.solved"
+  },
+  "text": "Seven bells of seven colours, and a tablet of seven verses cut in the same colours.",
+  "hints": [
+   "The verses are picked out in the colours of the bells. The order can be read, not only heard.",
+   "Read the tablet from the top. Each verse belongs to one bell. Ring them in the order the verses come.",
+   "A wrong bell clashes and the lights go out. Nothing is lost. Begin again with the first verse."
+  ],
+  "after": "The vigil has been rung.",
+  "found": []
+ },
+ "shadow_oath": {
+  "title": "The Shadow of the Oath",
+  "place": "The Antechamber of Shadows",
+  "at": [
+   0,
+   28,
+   12
+  ],
+  "if": {
+   "any": [
+    {
+     "flag": "lore.antechamber_inscription"
+    },
+    {
+     "flag": "visited.The Antechamber of Shadows"
+    }
+   ]
+  },
+  "done": {
+   "flag": "puzzle.shadow_oath.solved"
+  },
+  "text": "A lamp, a wheel of eight rays, and shadows that do not meet.",
+  "hints": [
+   "Seven shadows, and an eighth ray that stays broken. One of the rays is meant to be dark.",
+   "Watch where the shadows fall as you turn. They should close on one point.",
+   "The Guardian waits where they meet: the door."
+  ],
+  "after": "Seven shadows upon the oath.",
+  "found": []
+ },
+ "v_gate": {
+  "title": "The Rootbound Gate",
+  "place": "The Verdant Approach",
+  "at": [
+   -232,
+   -4,
+   24
+  ],
+  "if": {
+   "flag": "lore.v_gate_relief"
+  },
+  "done": {
+   "flag": "puzzle.v_gate.solved"
+  },
+  "text": "Two chain housings, one of them missing its gear.",
+  "hints": [
+   "The relief shows two people hauling. It also shows what they are hauling against.",
+   "The missing gear is copper, and somebody carried it up out of the wet.",
+   "Look on the watch post above the road for the gear."
+  ],
+  "after": "The road is open.",
+  "found": []
+ },
+ "v_river": {
+  "title": "The River's Sluices",
+  "place": "The River of Returning",
+  "at": [
+   -262,
+   118,
+   40
+  ],
+  "if": {
+   "any": [
+    {
+     "flag": "lore.v_river_relief"
+    },
+    {
+     "flag": "vareth.river.regulator_found"
+    }
+   ]
+  },
+  "done": {
+   "flag": "puzzle.v_river.solved"
+  },
+  "text": "Three sluices in a row at the southern regulator.",
+  "hints": [
+   "The carving by the river shows the same three sluices.",
+   "Count which are raised in the carving, and which is shut.",
+   "The outer two up. The middle one down."
+  ],
+  "after": "The river remembers its way.",
+  "found": []
+ },
+ "v_seals": {
+  "title": "The Three Living Seals",
+  "place": "The Rootbound Sanctum",
+  "at": [
+   -450,
+   14,
+   22
+  ],
+  "if": {
+   "flag": "lore.v_seals"
+  },
+  "done": {
+   "flag": "puzzle.v_seals.solved"
+  },
+  "text": "Three discs, each geared to its neighbour.",
+  "hints": [
+   "No disc turns alone. Turn one and see which other moves.",
+   "Settle an end disc first, and use the far one to correct the middle.",
+   "All three pale scars should point the same way as the carved root round the chamber."
+  ],
+  "after": "The seals have let go.",
+  "found": []
+ },
+ "v_light": {
+  "title": "The Root's Borrowed Light",
+  "place": "The Whispering Canopy",
+  "at": [
+   -228,
+   -128,
+   40
+  ],
+  "if": {
+   "flag": "puzzle.v_light.seen"
+  },
+  "done": {
+   "flag": "puzzle.v_light.solved"
+  },
+  "text": "A shaft of afternoon light, two old copper mirrors in the branches, and a root window that wants it.",
+  "hints": [
+   "The light already falls on the first mirror. The question is where the mirror sends it.",
+   "Turn the first until its light lands on the second. Then you have only one more to think about.",
+   "The shadow on the bark must match the living fork beside it. When the branches line up, let go."
+  ],
+  "after": "The window took the light, and the roots drew back from the way down.",
+  "found": []
+ },
+ "a_align": {
+  "title": "The Three Horizons",
+  "place": "The Celestial Observatory",
+  "at": [
+   374,
+   -132,
+   40
+  ],
+  "if": {
+   "any": [
+    {
+     "flag": "lore.a_alignment_rule"
+    },
+    {
+     "flag": "zone.aetherion.orrery"
+    }
+   ]
+  },
+  "done": {
+   "flag": "puzzle.a_align.solved"
+  },
+  "text": "Three glasses, each cut with the name of what it must face.",
+  "hints": [
+   "The numerals were changed. The land was not. Look out from the terrace.",
+   "The horizons are named on the overlook in Cloudfall: the road, the mountain with the water, the empty seat.",
+   "The gate lies south-west, the aqueduct west, the horns of the Crown south-east."
+  ],
+  "after": "The glasses remember where they stand.",
+  "found": [
+   {
+    "if": {
+     "flag": "lore.a_three_horizons"
+    },
+    "text": "The overlook names three horizons: the road we came by, the mountain that gives the water, the seat never filled."
+   },
+   {
+    "if": {
+     "flag": "lore.a_crown_sighting"
+    },
+    "text": "A sighting gives the gate south-west, the aqueduct due west, the Crown south-east."
+   }
+  ]
+ },
+ "a_constellation": {
+  "title": "The Open Hand",
+  "place": "Orison",
+  "at": [
+   392,
+   -68,
+   16
+  ],
+  "if": {
+   "flag": "lore.a_open_hand"
+  },
+  "done": {
+   "flag": "puzzle.a_constellation.solved"
+  },
+  "text": "Seven sockets in the floor and three stars to fill them.",
+  "hints": [
+   "An untouched copy of the figure hangs in the Observatory.",
+   "Three stars are lit in the copy, and only three.",
+   "The first finger, the second finger, and the heel of the hand."
+  ],
+  "after": "The hand is whole.",
+  "found": [
+   {
+    "if": {
+     "flag": "lore.a_intact_chart"
+    },
+    "text": "The whole chart: first finger, second finger, heel of the hand."
+   }
+  ]
+ },
+ "a_lines": {
+  "title": "The Tether Winches",
+  "place": "The Suspended District",
+  "at": [
+   375,
+   85,
+   50
+  ],
+  "if": {
+   "flag": "npc.cass.asked"
+  },
+  "done": {
+   "flag": "puzzle.a_lines.solved"
+  },
+  "text": "Three winches that pull on one line.",
+  "hints": [
+   "If the ends pull first, the middle has nothing to hold.",
+   "Middle, far, near.",
+   "The houses, then the archive, then the dock."
+  ],
+  "after": "One note.",
+  "found": []
+ },
+ "a_bridge": {
+  "title": "The Suspended Bridge",
+  "place": "The Sanctum Forecourt",
+  "at": [
+   415,
+   -14,
+   22
+  ],
+  "if": {
+   "flag": "lore.a_bridge_rule"
+  },
+  "done": {
+   "flag": "puzzle.a_bridge.solved"
+  },
+  "text": "A drum, a brake, and three spans to couple to it.",
+  "hints": [
+   "A span stays up only if there is something beyond it to rest on.",
+   "Begin with the farthest. Brake off to wind, brake on to walk.",
+   "Three studs, then two, then one."
+  ],
+  "after": "The bridge stands.",
+  "found": []
+ },
+ "a_crown": {
+  "title": "Raising the Crown",
+  "place": "The Crown Engine",
+  "at": [
+   540,
+   -10,
+   40
+  ],
+  "if": {
+   "flag": "lore.a_crown_engine"
+  },
+  "done": {
+   "flag": "puzzle.a_crown.solved"
+  },
+  "text": "Water, light and load, and then the lever.",
+  "hints": [
+   "The water comes from the Aqueduct, and it is last and highest on the line.",
+   "The great glass under the orrery must be thrown this way. The load is written in the Sanctum's north chamber.",
+   "Give the Crown the whole river. Set the rings to two, five and three."
+  ],
+  "after": "It rose.",
+  "found": [
+   {
+    "if": {
+     "flag": "lore.a_water_rule"
+    },
+    "text": "The Crown must have the whole of the water, not a third."
+   },
+   {
+    "if": {
+     "flag": "lore.a_load_table"
+    },
+    "text": "The Crown at rest: low ring two, middle ring five, high ring three."
+   }
+  ]
+ }
+}

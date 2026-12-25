@@ -40,6 +40,7 @@ func build() -> void:
 	_folk_shelter()
 	_daily_life()
 	_region_layout()
+	_foundry_stone()
 	v.forest(Vector2(-400, -100), Vector2(-270, -40), 10.5, {"broadleaf_giant_a": 2, "broadleaf_mid_a": 3, "broadleaf_young": 2})
 	v.forest(Vector2(-395, -40), Vector2(-360, 80), 12.0, {"broadleaf_giant_b": 1, "broadleaf_mid_a": 3, "broadleaf_young": 2})
 	v.forest(Vector2(-300, 40), Vector2(-272, 85), 12.0, {"broadleaf_mid_a": 3, "broadleaf_young": 2})
@@ -58,11 +59,15 @@ func _monolith() -> void:
 	# One stone civic tower wrapped and lifted by a single giant trunk.
 	var base := Vector3(C.x, _gy(C.x, C.z) - 0.3, C.z)
 	v.arch(self, "canopy_monolith", base, 18.0, 1.1, "mesh")
-	v.tree("elder_beech", C.x - 2.8, C.z + 3.2, 1.35, 2.6, 0.6)
-	for i in range(4):
+	var colossus: bool = v.VarethArt.has("vk_colossus")     # civilisation.gd raises the great tree here
+	if not colossus:
+		v.tree("elder_beech", C.x - 2.8, C.z + 3.2, 1.35, 2.6, 0.6)
+	for i in range(0 if colossus else 4):
 		var a := TAU * float(i) / 4.0 + 0.6
 		v.root(self, "tangle", base + Vector3(cos(a) * 3.0, 0.0, sin(a) * 2.2), rad_to_deg(a), 1.2)
 	v.root(self, "climb", base + Vector3(2.4, 0.0, -1.6), -30.0, 1.6)
+	if colossus:   # the cleft between tower and trunk swallowed Kael and the camera
+		k.collider(self, Vector3(2.6, 7.0, 3.4), base + Vector3(1.7, 3.5, 2.2))
 	# The beacon (rest point) at the monolith foot; its fire is lifted high on the tower.
 	var stone := base + Vector3(5.0, 0.3, -3.0)
 	r.waystone(self, stone, -60.0, "Hearthward")
@@ -305,14 +310,33 @@ func _npc(id: String, title: String, pos: Vector3, yaw: float, path: Array = [],
 
 func _people() -> void:
 	_npc("nera", "Nera Vale", Vector3(-313.5, 0, 6.0), 60.0)
-	_npc("hollis", "Hollis Brack", Vector3(-332.5, 0, 17.8), 20.0, [], 1.0, "Talk")
-	_npc("aune", "Mother Aune", Vector3(-306.5, 0, 18.4), 200.0, [], 1.0, "Talk")
+	_npc("hollis", "Hollis Brack", Vector3(-332.5, 0, 17.8), 20.0, [], 1.0, "Work")
+	_npc("aune", "Mother Aune", Vector3(-306.5, 0, 18.4), 200.0, [], 1.0, "Work")
 	_npc("sefa", "Sefa Rook", Vector3(-294.5, 0, -3.0), 90.0, [Vector3(-294.5, 0, -3.5), Vector3(-294.5, 0, 6.5), Vector3(-299.0, 0, 9.0), Vector3(-294.5, 0, 6.5)], 1.2)
 	_npc("dov", "Dov Marren", Vector3(-312.0, 0, -6.5), 180.0, [Vector3(-312.0, 0, -6.5), Vector3(-306.0, 0, -6.0), Vector3(-312.0, 0, -6.5), Vector3(-325.0, 0, -4.5)], 0.9)
-	_npc("ketter", "Old Ketter", Vector3(-300.5, 0, 19.5), 250.0)
+	_npc("ketter", "Old Ketter", Vector3(-300.5, 0, 20.2), 340.0, [], 1.0, "Sit")
 	k.box(self, Vector3(1.6, 0.45, 0.5), Vector3(-300.5, _gy(-300.5, 20.2) + 0.22, 20.2), v.m("timber_dark"), true, Vector3(0, 70, 0))
 	_npc("wren", "Wren Tallow", Vector3(-316.5, 0, 3.0), 20.0)
 	_npc("ama", "Ama Fennick", Vector3(-303.5, 0, 17.0), 160.0)
+	_folk()
+
+const Folk := preload("res://scripts/world/folk.gd")
+const AFTER := "boss.monarch.choice_made"
+var folk
+
+## The rest of Hearthward, at the work a settlement always has. Two families come back after the Monarch.
+func _folk() -> void:
+	folk = Folk.new()
+	add_child(folk)
+	folk.setup(r, g, _gy)
+	var p := func(x: float, z: float) -> Vector3: return Vector3(x, 0, z)
+	folk.add("vh_wood", [[p.call(-325.4, 7.4), "Work", 18.0, 120.0], [p.call(-321.4, 4.4), "Idle", 5.0, 60.0], [p.call(-327.6, 3.4), "Idle", 4.0, 200.0]], {"title": "a woodcutter", "says": ["Fallen wood only. You learn to listen for it.", "Hollis counts the nails. I count the axes. We've never compared.", "That one's been dead nine years. Still won't lie down."]})
+	folk.add("vh_weaver", [[p.call(-309.6, -9.4), "Work", 26.0, 30.0], [p.call(-314.6, -2.0), "Idle", 7.0, 330.0]], {"title": "a weaver", "speed": 0.9, "says": ["Nettle. It only stings the first year.", "Red for the gate, green for the roof. Don't ask me why, ask my mother. She didn't know either."]})
+	folk.add("vh_sweep", [[p.call(-316.4, 9.6), "Sweep", 14.0, 80.0], [p.call(-322.0, 9.8), "Sweep", 14.0, 20.0], [p.call(-324.4, -3.0), "Sweep", 12.0, 300.0]], {"title": "a sweeper", "speed": 0.8, "says": ["It's a forest. I know it's a forest. I'm still sweeping.", "Boots. Everyone has boots."]})
+	folk.add("vh_child", [[p.call(-316.0, -1.6), "Idle", 1.5], [p.call(-324.6, 0.6), "Idle", 1.0], [p.call(-322.0, 7.0), "Idle", 2.5], [p.call(-314.4, 4.6), "Idle", 0.6]], {"title": "a child, running", "speed": 2.5, "says": ["I'm a deer.", "I'm not a deer any more. I'm the Monarch. You have to go round me.", "Is that sword heavy? Can I see it be heavy?"]})
+	folk.add("vh_weaver", [[p.call(-299.4, 8.8), "Idle", 10.0, 90.0], [p.call(-303.0, 3.0), "Idle", 10.0, 250.0]], {"title": "someone new to the gate", "flag": AFTER, "dye": Color(0.75, 0.9, 1.3), "says": ["We came by the gorge. The road let us.", "They gave us a roof and didn't ask what we'd pay. I keep waiting for them to ask."]})
+	folk.add("vh_wood", [[p.call(-318.6, -12.4), "Work", 20.0, 200.0], [p.call(-322.6, -10.6), "Idle", 6.0, 40.0]], {"title": "a new hand", "flag": AFTER, "dye": Color(1.3, 0.85, 0.7), "says": ["Three days. Already they've got me carrying.", "It's quieter than it was, isn't it? The forest. I thought it was me."]})
+	folk.add("perrin", [[p.call(-307.6, 10.0), "Idle", 14.0, 60.0], [p.call(-309.8, 13.6), "Work", 14.0, 160.0]], {"id": "perrin", "title": "Perrin", "speed": 0.8, "flag": "npc.perrin.told"})
 
 func _folk_shelter() -> void:
 	# After A Debt to Hearthward is settled kindly, river folk sleep under the south platform.
@@ -330,6 +354,21 @@ func _folk_shelter() -> void:
 	l.position = p + Vector3(0, 1.0, 2.2)
 	folk_shelter.add_child(l)
 	r.npc_figure(folk_shelter, p + Vector3(1.5, 0.0, 1.0), 200.0, "tobin")
+
+## The last casting from Vareth's foundry, used as a boundary stone since. The Silverspine Lift in the
+## Sanctuary's east needs its core; the Monarch's roots hold it until the Monarch is settled.
+func _foundry_stone() -> void:
+	if not preload("res://scripts/world/aetherion/aetherion_region.gd").wanted():
+		return
+	var art := preload("res://scripts/world/aetherion/aetherion_art.gd").new(r, k)
+	var p := Vector3(-309.5, _gy(-309.5, -3.6) - 0.15, -3.6)
+	art.piece(self, "ae_weight", p, 25.0, {"s": 1.5, "tilt": Vector3(4, 0, -6)})
+	r.interact(self, p + Vector3(0, 0, 1.2), "Draw the core from", "the foundry stone", func(gm):
+		GameState.set_flag("route.aetherion_lift.core")
+		r.give("key.a_counterweight")
+		gm.play_rumble(), {"id": "foundry:core", "one_shot": true, "consumed_flag": "route.aetherion_lift.core", "color": Color("#9fd0ff"),
+		"condition": func() -> bool: return GameState.has_flag("boss.monarch.choice_made") or GameState.has_flag("boss.monarch.defeated"),
+		"blocked": "A cast weight with Vareth's foundry mark. Roots run through the core of it, and they are holding on."})
 
 func refresh() -> void:
 	var lit := GameState.has_flag("beacon.hearthward.lit")
@@ -357,6 +396,8 @@ func tick(delta: float) -> void:
 	if hearth_light != null:
 		_flicker_t += delta
 		hearth_light.light_energy = 1.3 + sin(_flicker_t * 7.3) * 0.12 + sin(_flicker_t * 13.1) * 0.08
+	if folk != null:
+		folk.tick(delta)
 	# Activity loops: walkers follow their paths and pause at each point; workers play Talk loops.
 	for id in npcs:
 		var e: Dictionary = npcs[id]
@@ -366,8 +407,8 @@ func tick(delta: float) -> void:
 		var model: Node = node.get_node_or_null("Model")
 		var path: Array = e["path"]
 		if path.size() < 2:
-			if model != null and String(e["clip"]) == "Talk" and g.get("talking_npc") != id:
-				CharacterModel.play(model, "Talk")
+			if model != null and String(e["clip"]) != "Idle" and g.get("talking_npc") != id:
+				CharacterModel.play(model, String(e["clip"]))
 			continue
 		if g.get("talking_npc") == id:
 			if model != null:

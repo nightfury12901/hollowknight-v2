@@ -12,6 +12,8 @@ extends Node3D
 ## Each asset is one MultiMeshInstance3D with a visibility range, so the cost is a few draw calls.
 ## Disable with the user arg --no-dressing.
 
+const GoldenLook := preload("res://scripts/visual/golden_look.gd")
+const OuterArt := preload("res://scripts/world/sanctuary/outer_art.gd")
 const DIR := "res://assets/megascans/sanctuary/"
 const OUTDOOR_MIN_Y := -4.0
 const INTERACT_CLEAR := 4.5
@@ -196,8 +198,13 @@ func _replace_pines() -> int:
 	for f in FIRS:
 		per[f] = [] as Array[Transform3D]
 	var n := 0
+	var broadleaf := GoldenLook.on() and OuterArt.ready()
+	var valley := {}
 	for mmi in env.find_children("Batched_*", "MultiMeshInstance3D", true, false):
 		var mm: MultiMesh = (mmi as MultiMeshInstance3D).multimesh
+		if broadleaf and mm != null and mm.mesh != null and _has_mat(mm.mesh, "Env_Grass"):
+			(mmi as Node3D).visible = false   # the pack's near-black blades; the painted meadow replaces them
+			continue
 		if mm == null or mm.mesh == null or not _is_pine(mm.mesh):
 			continue
 		var h := mm.mesh.get_aabb().size.y
@@ -205,6 +212,8 @@ func _replace_pines() -> int:
 		for i in mm.instance_count:
 			var t := base * mm.get_instance_transform(i)
 			var old_h := h * t.basis.get_scale().y
+			if broadleaf and absf(t.origin.x) < 8.0 and t.origin.z < -56.0:
+				continue   # the pass keeps its view of the gate and the keep beyond
 			var pick: String
 			if old_h > 7.0:
 				pick = FIRS[(i + n) % 3]          # large firs
@@ -214,13 +223,48 @@ func _replace_pines() -> int:
 				pick = FIRS[(i + n) % FIRS.size()]
 			var sc := clampf(old_h / float(FIR_H[pick]), 0.6, 1.8)
 			var yaw := Basis(Vector3.UP, rng.randf() * TAU)
+			if broadleaf and t.origin.z > -50.0 and t.origin.y < 9.0:
+				# Below the snow line the valley's trees are broadleaf, green to gold, a few oath maples.
+				var kind := (i + n) % 3
+				var tint: String = ["hc_leaf_green", "hc_leaf_green", "hc_leaf_gold", "hc_leaf_green", "hc_leaf_gold", "hc_leaf"][(i * 5 + n) % 6]
+				var key := "%d|%s" % [kind, tint]
+				if not valley.has(key):
+					valley[key] = []
+				var grow := clampf(old_h / 6.2, 1.05, 1.7)
+				if t.origin.x < -62.0 and t.origin.z < -8.0:
+					# The Whispering Woods are old and open: tall crowns, clear paths, room round the shrine.
+					grow = 1.5 + 0.35 * absf(sin(t.origin.x * 3.7))
+					var at := Vector2(t.origin.x, t.origin.z)
+					if _near_line(at, WOOD_PATH) < 5.5 or at.distance_to(Vector2(-85.0, -39.0)) < 13.0:
+						n += 1
+						continue
+				valley[key].append(Transform3D(yaw.scaled(Vector3.ONE * grow), t.origin - Vector3(0, 0.1, 0)))
+				n += 1
+				continue
 			(per[pick] as Array[Transform3D]).append(Transform3D(yaw.scaled(Vector3.ONE * sc), t.origin))
 			n += 1
 		(mmi as Node3D).visible = false
 	for f in FIRS:
 		_build_tree(f, per[f])
+	OuterArt.valley_trees(self, valley)
 	placed["firs_replacing_pines"] = n
 	return n
+
+## The walk through the Whispering Woods: courtyard side, hermitage, shrine door, West Gate.
+const WOOD_PATH := [Vector2(-60, -8), Vector2(-74, -20), Vector2(-72, -34), Vector2(-75, -39), Vector2(-74, -20), Vector2(-86, -10), Vector2(-100, -4.5)]
+
+static func _near_line(p: Vector2, line: Array) -> float:
+	var d := INF
+	for i in range(line.size() - 1):
+		d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, line[i], line[i + 1])))
+	return d
+
+func _has_mat(mesh: Mesh, part: String) -> bool:
+	for i in mesh.get_surface_count():
+		var m := mesh.surface_get_material(i)
+		if m != null and String(m.resource_name).contains(part):
+			return true
+	return false
 
 func _is_pine(mesh: Mesh) -> bool:
 	for i in mesh.get_surface_count():
@@ -256,6 +300,8 @@ func _candidate(role: String, s: float):
 		# grow natural clusters instead of an even speckle across the paving
 		var c: Vector3 = _last_open[rng.randi() % _last_open.size()]
 		xz = Vector2(c.x, c.z) + Vector2(rng.randf_range(-1.8, 1.8), rng.randf_range(-1.8, 1.8))
+	if role == "woods" and GoldenLook.on() and _near_line(xz, WOOD_PATH) < 5.0:
+		return null   # bare branches at head height filled the camera
 	var x := xz.x
 	var z := xz.y
 	var hit := _down(Vector3(x, 90.0, z))
@@ -362,11 +408,21 @@ func _rim(s: float):
 	var hit := _down(Vector3(p.x, 120.0, p.z))
 	if hit.is_empty():
 		return null
-	p.y = float(hit.position.y) - minf(2.0 * s, 2.6)
+	# Seat the piece on the lowest ground under its foot, or it hangs off the ridge in mid-air.
+	var low := float(hit.position.y)
+	for i in range(8):
+		var u := Vector3(cos(TAU * i / 8.0), 0.0, sin(TAU * i / 8.0)) * s * 1.1
+		var under := _down(Vector3(p.x, 120.0, p.z) + u)
+		if not under.is_empty():
+			low = minf(low, maxf(float(under.position.y), float(hit.position.y) - 9.0))
+	p.y = low - minf(2.0 * s, 2.6)
 	if _protected(p):
 		return null
 	var to_centre := Vector3(-p.x, 0, -p.z).normalized()
 	var b := Basis.looking_at(to_centre, Vector3.UP).rotated(Vector3.UP, rng.randf_range(-0.5, 0.5))
+	# The pass east of the Silverspine Lift stays open: Aetherion's causeway crosses there.
+	if p.x > 92.0 and absf(p.z + 4.0) < 26.0 and preload("res://scripts/world/aetherion/aetherion_region.gd").wanted():
+		return null
 	return Transform3D(b.scaled(Vector3.ONE * s), p)
 
 func _protected(p: Vector3) -> bool:
@@ -450,6 +506,8 @@ func _tilt(b: Basis, normal: Vector3) -> Basis:
 const CHUNK := 24.0   # metres; per-chunk MultiMeshes so culling, mesh LOD and fade work locally
 
 func _build(id: String, xf: Array[Transform3D], vis_end: float) -> void:
+	if GoldenLook.on():
+		xf = xf.filter(func(t: Transform3D): return GoldenLook.keep_scan(id, t.origin))
 	placed[id] = xf.size()
 	if xf.is_empty() or not ResourceLoader.exists(DIR + id + ".glb"):
 		return
@@ -480,6 +538,16 @@ func _build_from(path: String, id: String, xf: Array[Transform3D], vis_end: floa
 					sm.cull_mode = BaseMaterial3D.CULL_DISABLED
 					sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 					sm.alpha_scissor_threshold = 0.45
+					# Needles near the lens thin out, so a branch never hides Kael (the painted leaves do the same).
+					sm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+					sm.distance_fade_min_distance = 2.6
+					sm.distance_fade_max_distance = 5.2
+					mesh.surface_set_material(si, sm)
+				elif sm is BaseMaterial3D and id.begins_with("fir_"):
+					sm = sm.duplicate()      # and the wood with them, or black twigs are left across the lens
+					sm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+					sm.distance_fade_min_distance = 2.2
+					sm.distance_fade_max_distance = 4.6
 					mesh.surface_set_material(si, sm)
 		for key in buckets:
 			var list: Array = buckets[key]

@@ -13,6 +13,8 @@ uniform sampler2D moss_albedo : source_color, filter_linear_mipmap_anisotropic, 
 uniform sampler2D moss_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D path_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D path_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D cliff_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;   // bedded stone for the painted look
+uniform sampler2D cliff_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 ground_mul = vec3(1.0);
 uniform vec3 rock_mul = vec3(1.0);
 uniform vec3 moss_mul = vec3(1.0);
@@ -32,6 +34,7 @@ uniform vec4 corrupt_amber : source_color = vec4(1.0, 0.55, 0.18, 1.0);
 uniform vec4 heal_a = vec4(0.0, 0.0, 1.0, 0.0);
 uniform vec4 heal_b = vec4(0.0, 0.0, 1.0, 0.0);
 
+global uniform float overhaul;   // 1 = the painted look (golden_look.gd)
 varying vec3 wpos;
 varying vec3 wnrm;
 varying vec4 vcol;
@@ -42,7 +45,7 @@ void vertex() {
 	vcol = COLOR;
 }
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vnoise(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p);
 	vec2 u = f * f * (3.0 - 2.0 * f);
@@ -65,8 +68,14 @@ vec3 tri_nrm(sampler2D t, vec3 p, vec3 n, vec3 w, float tile, float s) {
 	return normalize(n + nx * w.x + ny * w.y + nz * w.z);
 }
 
+// Brightness of a scan against its own average: grain without the scan's colour.
+float tri_grain(sampler2D t, vec3 p, vec3 w, float tile) {
+	float a = dot(textureLod(t, p.xz / tile, 7.0).rgb, vec3(0.33));
+	return clamp(dot(tri_col(t, p, w, tile), vec3(0.33)) / max(a, 0.004), 0.3, 2.0);
+}
+
 // Voronoi edge distance (F2 - F1): thin crack networks.
-vec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+vec2 hash2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
 float crack(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p);
 	float f1 = 8.0; float f2 = 8.0;
@@ -83,9 +92,14 @@ float crack(vec2 p) {
 
 void fragment() {
 	vec3 n = normalize(wnrm);
-	vec3 w = pow(abs(n), vec3(4.0));
+	// The real facet, not only the smoothed normal: at the lip of a cut the smoothed normal still
+	// points up while the face is sheer, and textures laid from above smeared into streaks.
+	vec3 facet = normalize(cross(dFdx(wpos), dFdy(wpos)));
+	facet *= dot(facet, n) < 0.0 ? -1.0 : 1.0;
+	vec3 nw = mix(n, facet, 0.6 * overhaul);
+	vec3 w = pow(abs(nw), vec3(4.0));
 	w /= (w.x + w.y + w.z);
-	float up = clamp(n.y, 0.0, 1.0);
+	float up = clamp(mix(n.y, min(n.y, facet.y + 0.12), overhaul), 0.0, 1.0);
 	float macro = fbm(wpos.xz * 0.035);
 	float slope = smoothstep(0.62, 0.86, up + (macro - 0.5) * 0.12);   // 1 = flat ground, 0 = rock face
 
@@ -96,6 +110,7 @@ void fragment() {
 	vec3 alb = mix(r, g, slope);
 	vec3 nrm = normalize(mix(rn, gn, slope));
 	float rough = mix(0.88, 0.95, slope);
+	float bed_f = 0.5;
 
 	// moss: settles on flat-to-gentle ground and on the tops of rock faces, in patches
 	float mpatch = fbm(wpos.xz * 0.21 + 3.0) * 0.7 + macro * 0.5;
@@ -126,9 +141,55 @@ void fragment() {
 		rough = mix(rough, 0.55, face * runnel * 0.5 * floor_detail);
 	}
 
+	// Painted look: broad emerald, olive and leaf-litter tones; the scan only lends its grain.
+	if (overhaul > 0.5) {
+		// Rock faces up close: coarse fracture and fine pitting, and moss projected onto the face
+		// (it used to be projected from above, which smeared it into long green streaks).
+		float face_w = 1.0 - smoothstep(0.70, 0.88, up);
+		float rg = mix(tri_grain(cliff_albedo, wpos, w, 6.0), tri_grain(cliff_albedo, wpos + 3.7, w, 2.1), 0.4);
+		float mg = tri_grain(moss_albedo, wpos, w, 1.8);
+		float gl = clamp(dot(texture(ground_albedo, wpos.xz / ground_tile).rgb, vec3(0.33)) / max(dot(textureLod(ground_albedo, wpos.xz / ground_tile, 7.0).rgb, vec3(0.33)), 0.02), 0.45, 1.6);
+		float rl = clamp(dot(tri_col(rock_albedo, wpos, w, rock_tile), vec3(0.33)) * 9.0, 0.5, 1.5);
+		slope = smoothstep(0.70, 0.88, up + (macro - 0.5) * 0.14 + (fbm(wpos.xz * 0.6) - 0.5) * 0.1);   // banks show their rock
+		float b1 = fbm(wpos.xz * 0.07 + 2.0);
+		float b2 = fbm(wpos.xz * 0.33 + 19.0);
+		float st = floor(fbm(wpos.xz * vec2(1.1, 0.7)) * 6.0) / 6.0;
+		vec3 grass = mix(vec3(0.040, 0.082, 0.026), vec3(0.118, 0.172, 0.044), smoothstep(0.32, 0.68, b1));
+		grass = mix(grass, vec3(0.030, 0.088, 0.042), smoothstep(0.5, 0.75, b2) * 0.7);
+		vec3 litter = mix(vec3(0.082, 0.054, 0.028), vec3(0.150, 0.098, 0.044), st);
+		float li = smoothstep(0.46, 0.66, fbm(wpos.xz * 0.12 + 11.0) + (vnoise(wpos.xz * 1.3) - 0.5) * 0.16);
+		vec3 flat_c = mix(grass, litter, li * 0.62) * (0.8 + 0.4 * st) * mix(1.0, gl, 0.45);
+		float strata = fbm(vec2(wpos.y * 0.9 + b2 * 1.5, (wpos.x + wpos.z) * 0.07));
+		vec3 rock = mix(vec3(0.150, 0.150, 0.128), vec3(0.330, 0.305, 0.235), smoothstep(0.3, 0.72, strata)) * mix(1.0, rl, 0.4);
+		vec2 al = vec2(wpos.x * 0.8 + wpos.z, wpos.x - wpos.z * 0.7);
+		float yy = (wpos.y + 2.4 * fbm(wpos.xz * 0.1) + 0.5 * vnoise(al * 0.4)) / 1.5;
+		bed_f = fract(yy);
+		float row = floor(yy);
+		float jx = al.x * 0.3 + hash(vec2(row, 5.0)) * 7.0;
+		rock *= 0.72 + 0.5 * hash(vec2(row, floor(jx)));
+		rock = mix(rock, vec3(0.05, 0.052, 0.042), clamp(smoothstep(0.12, 0.0, bed_f) * smoothstep(0.35, 0.6, fbm(al * 0.35 + 7.0)) * 1.3 + 0.6 * smoothstep(0.47, 0.5, abs(fract(jx) - 0.5)), 0.0, 1.0) * 0.65);
+		// Relief is shaded into the colour too: most cliffs stand in shade, where bumps alone vanish.
+		vec3 rel = tri_nrm(cliff_normal, wpos, n, w, 6.0, 2.0) + (tri_nrm(cliff_normal, wpos + 3.7, n, w, 2.1, 1.8) - n) * 0.8 - n;
+		float lit = clamp(1.0 + rel.y * 1.1 + (rel.x + rel.z) * 0.35, 0.35, 1.6);
+		rock *= mix(1.0, rg, 0.85) * mix(1.0, lit, 0.8);
+		float drape = smoothstep(0.46, 0.60, fbm(vec2((wpos.x + wpos.z) * 0.32, wpos.y * 0.16) + 4.0) * 0.8 + (mg - 1.0) * 0.14 + 0.2 * vnoise(al * 1.7 + wpos.y * 1.3) + (up - 0.3) * 0.5);
+		rock = mix(rock, mix(vec3(0.055, 0.115, 0.032), vec3(0.150, 0.215, 0.055), b2) * clamp(mg * mg, 0.25, 1.5) * mix(1.0, lit, 0.5), drape * 0.85);
+		alb = mix(rock, flat_c, slope);
+		vec3 rough_n = tri_nrm(cliff_normal, wpos, n, w, 6.0, 2.0);
+		rough_n = normalize(rough_n + (tri_nrm(cliff_normal, wpos + 3.7, n, w, 2.1, 1.2) - n) * 0.7);
+		rough_n = normalize(mix(rough_n, tri_nrm(moss_normal, wpos, n, w, 1.8, 1.6), drape * 0.8));
+		nrm = normalize(mix(mix(n, nrm, 0.55), rough_n, face_w) + vec3(0.0, (bed_f - 0.5) * 0.45, 0.0) * (1.0 - slope) * (1.0 - drape));
+		rough = mix(0.82, 0.96, slope);
+	}
+
 	// old road: flagstones half-buried, broken at the edges
 	float path = smoothstep(0.35, 0.75, vcol.r + (fbm(wpos.xz * 0.6) - 0.5) * 0.5) * slope;
 	vec3 pa = texture(path_albedo, wpos.xz / path_tile).rgb * path_mul;
+	if (overhaul > 0.5) {
+		float pl = clamp(dot(pa, vec3(0.33)) / 0.075, 0.45, 1.5);
+		pa = mix(vec3(0.190, 0.162, 0.108), vec3(0.300, 0.255, 0.170), fbm(wpos.xz * 0.5)) * mix(1.0, pl, 0.6);
+		pa = mix(pa, vec3(0.050, 0.100, 0.028), smoothstep(0.5, 0.68, fbm(wpos.xz * 0.8 + 6.0)) * 0.75);
+	}
 	alb = mix(alb, pa, path);
 	nrm = normalize(mix(nrm, tri_nrm(path_normal, wpos, n, vec3(0.0, 1.0, 0.0), path_tile, 1.0), path));
 
@@ -148,7 +209,7 @@ void fragment() {
 	float front = fbm(wpos.xz * 0.18 + 11.0);
 	c = smoothstep(0.2, 0.75, c + (front - 0.5) * 0.7);
 	float islands = smoothstep(0.55, 0.7, fbm(wpos.xz * 0.45 + 5.0));
-	float dark = c * (1.0 - islands * 0.75);
+	float dark = c * (1.0 - islands * 0.75) * mix(1.0, mix(0.3, 1.0, slope), overhaul);   // cliffs keep their stone
 	alb = mix(alb, corrupt_color.rgb * (0.7 + fbm(wpos.xz * 2.3) * 0.6), dark * 0.9);
 	rough = mix(rough, 0.55, dark * 0.6);
 	float cw = crack(wpos.xz * 0.55 + vec2(fbm(wpos.xz * 0.9), fbm(wpos.xz * 0.9 + 4.0)) * 1.2);

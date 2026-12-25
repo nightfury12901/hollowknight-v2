@@ -62,9 +62,15 @@ func _build_swarm(visual: Node3D) -> void:
 	var wing := StandardMaterial3D.new()
 	wing.albedo_color = Color("#3a3428")
 	wing.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var modelled := ResourceLoader.exists("res://assets/characters/cast/moth_body.glb") and not "--old-cast" in OS.get_cmdline_user_args()
 	for i in range(9):
 		var m := Node3D.new()
 		visual.add_child(m)
+		if modelled:
+			_moth(m)
+			m.set_meta("phase", randf() * TAU)
+			moths.append(m)
+			continue
 		var body := MeshInstance3D.new()
 		var cm := CapsuleMesh.new()
 		cm.radius = 0.06
@@ -92,6 +98,28 @@ func _build_swarm(visual: Node3D) -> void:
 	l.position = Vector3(0, 0.4, 0)
 	visual.add_child(l)
 
+## A spore moth: furred body with a lit belly, and two eyed wings that hinge at the shoulder.
+func _moth(m: Node3D) -> void:
+	var b := (load("res://assets/characters/cast/moth_body.glb") as PackedScene).instantiate() as Node3D
+	b.scale = Vector3.ONE * randf_range(0.95, 1.35)
+	m.add_child(b)
+	# The belly light is the warning before a burst, so every body shares the one glow material.
+	var bm := b.find_children("body*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	if not glow_mat.has_meta("moth"):
+		glow_mat = (bm.mesh.surface_get_material(0) as StandardMaterial3D).duplicate()
+		glow_mat.emission_energy_multiplier = 1.2
+		glow_mat.set_meta("moth", true)
+	bm.material_override = glow_mat
+	for side in [-1.0, 1.0]:
+		var hinge := Node3D.new()
+		hinge.position = Vector3(side * 0.02, 0.02, -0.03)
+		hinge.scale = b.scale * 1.15
+		hinge.set_meta("side", side)
+		m.add_child(hinge)
+		var w := (load("res://assets/characters/cast/moth_wing.glb") as PackedScene).instantiate() as Node3D
+		w.scale.x = side
+		hinge.add_child(w)
+
 ## Returns true when this controller drove the enemy this frame (else the shared AI runs).
 func update(delta: float) -> bool:
 	if g.enemy_dead or not is_instance_valid(g.enemy):
@@ -118,6 +146,24 @@ func update(delta: float) -> bool:
 			_update_stag(delta)
 			return true
 	return false
+
+## Its stance gives way (scripts/combat/duel.gd). The husk and the poacher run on the shared melee AI.
+func break_stance(secs: float) -> bool:
+	match kind:
+		"root_husk", "poacher":
+			if state == "hidden":
+				return false
+			g.enemy_stun = maxf(g.enemy_stun, secs)
+			CharacterModel.play(model, "Hurt", true, 0.08)
+		"briar_stag":
+			if state == "charge":
+				return false
+			if is_instance_valid(tele):
+				tele.visible = false
+			state = "stuck"
+			t = 2.6 - secs
+			CharacterModel.play(model, "Stuck")
+	return true
 
 ## Damage multiplier for a hit (0 blocks it).
 func damage_scale() -> float:
@@ -168,7 +214,7 @@ func _update_swarm(delta: float) -> void:
 				g._fx_spawn("slam", g._feet(e), g._feet(e))
 				var dp: float = (p - e.global_position).length()
 				if dp < 2.9:
-					g._damage_player(10.0, to.normalized())
+					g.boss_blow(10.0, to.normalized(), {"unblockable": true, "heavy": false})
 					GameState.add_corruption(1.0)
 		"burst":
 			glow_mat.emission_energy_multiplier = maxf(1.2, 6.0 - t * 8.0)
@@ -217,7 +263,7 @@ func _update_stag(delta: float) -> void:
 			e.velocity = Vector3(dir.x * 14.0, -0.5, dir.z * 14.0)
 			e.move_and_slide()
 			if Vector3(p.x - e.global_position.x, 0.0, p.z - e.global_position.z).length() < 1.6:
-				g._damage_player(22.0, dir)
+				g.boss_blow(22.0, dir, {"unblockable": true, "heavy": true})
 			var hit_trunk := false
 			for i in e.get_slide_collision_count():
 				var c := e.get_slide_collision(i)

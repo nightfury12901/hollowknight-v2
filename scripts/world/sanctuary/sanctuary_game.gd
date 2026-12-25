@@ -17,12 +17,17 @@ const ScanReskin := preload("res://scripts/world/sanctuary/scan_reskin.gd")
 const SentinelBoss := preload("res://scripts/world/sanctuary/sentinel_boss.gd")
 const DialogueUI := preload("res://scripts/dialogue/dialogue_ui.gd")
 const JournalUI := preload("res://scripts/ui/journal_ui.gd")
+const SkillUI := preload("res://scripts/ui/skill_ui.gd")
 const MapUI := preload("res://scripts/ui/map_ui.gd")
 const ToneSynth := preload("res://scripts/world/sanctuary/tone_synth.gd")
 const VarethRegion := preload("res://scripts/world/vareth/vareth_region.gd")
 const WorldHeight := preload("res://scripts/world/vareth/world_height.gd")
+const AetherionRegion := preload("res://scripts/world/aetherion/aetherion_region.gd")
 const VarethFoe := preload("res://scripts/world/vareth/vareth_foe.gd")
 const MonarchBoss := preload("res://scripts/world/vareth/monarch_boss.gd")
+const GoldenLook := preload("res://scripts/visual/golden_look.gd")
+const CourtyardArt := preload("res://scripts/world/sanctuary/courtyard_art.gd")
+const KaelLook := preload("res://scripts/character/kael_look.gd")
 const KaelCombat := preload("res://scripts/combat/kael_combat.gd")
 const CombatDirector := preload("res://scripts/combat/combat_director.gd")
 const CombatHUD := preload("res://scripts/combat/combat_hud.gd")
@@ -52,9 +57,13 @@ const VARETH_ENCOUNTERS := {
 const VARETH_SEAM_X := -131.0
 var vareth: Node3D
 var vareth_mix := 0.0
+var aetherion: Node3D          # east, above the Silverspine lift (--no-aetherion skips it)
+var aeth_mix := 0.0
+var _sky_am := -1.0
 var _vdiag_t := 0
 var _vdiag := OS.get_cmdline_user_args().has("--vareth-diag")
 var _sky_mat: ProceduralSkyMaterial
+var _gold_sky: ShaderMaterial
 var _moon_rot := Vector3.ZERO
 var _sanctuary_nodes: Array = []
 
@@ -77,6 +86,7 @@ var zone_min_pitch := -90.0
 var zone_max_pitch := 90.0
 var zone_shoulder := CAMERA_SHOULDER
 var cam_shoulder := CAMERA_SHOULDER
+var cam_low := 0.0           # how far the pivot has come down: in a fight, and when a wall pushes the lens in
 var mood_ambient := Color("#2e3648")
 var mood_energy := -1.0
 var mood_fog := Color("#2a3240")
@@ -104,9 +114,15 @@ var last_safe_pos := START_POS
 var dialogue_ui: Control
 var map_ui: Control
 var journal_ui: Control
+var skill_ui: Control
+var hop_v := 0.0             # an attack asks to leave the ground
+var boss_ctl = null          # the running boss_base.gd fight, if any
+## Bosses built on scripts/combat/boss_base.gd: encounter kind -> script.
+const BOSSES := {"gatebreaker": preload("res://scripts/combat/gate_breaker.gd")}
 var prompt_label: Label
 var quest_label: RichTextLabel
 var goal_marker: Control
+const HudScript := preload("res://scripts/ui/hud.gd")
 const GoalMarker := preload("res://scripts/ui/goal_marker.gd")
 const Cinematic := preload("res://scripts/ui/cinematic.gd")
 const StoryCinematics := preload("res://scripts/world/sanctuary/story_cinematics.gd")
@@ -151,7 +167,10 @@ func _apply_3d_look() -> void:
 		world_env.glow_intensity = 0.6
 		world_env.glow_bloom = 0.05
 		var forward := RenderingServer.get_current_rendering_method() == "forward_plus"
-		if forward:
+		if GoldenLook.on():
+			GoldenLook.grade(world_env)
+			_apply_quality()
+		elif forward:
 			world_env.ssao_enabled = true
 			world_env.ssao_radius = 1.6
 			world_env.ssao_intensity = 2.2
@@ -167,9 +186,95 @@ func _apply_3d_look() -> void:
 	if kit != null and not OS.get_cmdline_user_args().has("--no-reskin"):
 		var env_node := world_root.get_node_or_null("LastSanctuaryEnvironment")
 		print("SCAN_RESKIN ", ScanReskin.apply(kit.mats, env_node))
+	print("SURFACE_DETAIL ", load("res://scripts/world/surface_detail.gd").apply(world_root))
+
+## Graphics preset (Low / Medium / High), also from the pause menu.
+func _apply_quality() -> void:
+	if world_env == null or not GoldenLook.on():
+		return
+	_gi_outdoors = GoldenLook.apply(world_env, moonlight, world_root.get_viewport(), get_tree())
+	if _forest_shadows and moonlight != null:
+		_sanct_shadow = [moonlight.directional_shadow_mode, moonlight.directional_shadow_max_distance]
+		moonlight.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		moonlight.directional_shadow_max_distance = VARETH_SHADOW_DISTANCE
+	print("QUALITY ", GoldenLook.LEVELS[GoldenLook.level()])
+
+const UIStyle := preload("res://scripts/ui/ui_style.gd")
+const UserSettings := preload("res://scripts/ui/user_settings.gd")
+const Codex := preload("res://scripts/ui/codex.gd")
+const Route := preload("res://scripts/ui/route.gd")
+var _pause_pages: Array[Control] = []
+
+func _build_pause_menu() -> void:
+	UserSettings.ready_()
+	super._build_pause_menu()
+	pause_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	var panel := pause_layer.find_children("*", "PanelContainer", true, false)[0] as PanelContainer
+	panel.add_theme_stylebox_override("panel", UIStyle.panel(0.95, 30.0))
+	panel.custom_minimum_size = Vector2(860.0, 470.0)
+	for c in panel.get_children():
+		c.queue_free()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 36)
+	panel.add_child(row)
+	var menu := VBoxContainer.new()
+	menu.custom_minimum_size.x = 230
+	row.add_child(menu)
+	menu.add_child(UIStyle.label("THE HOLLOW CROWN", 21, UIStyle.GOLD))
+	menu.add_child(UIStyle.rule())
+	var side := MarginContainer.new()
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(side)
+	var controls := VBoxContainer.new()
+	controls.add_theme_constant_override("separation", 12)
+	controls.add_child(UIStyle.label("CONTROLS", 14, UIStyle.GOLD))
+	_add_controls_list(controls)
+	_pause_pages = [controls, UserSettings.page(_apply_quality)]
+	for p in _pause_pages:
+		side.add_child(p)
+	_pause_pages[1].visible = false
+	var turn := func(i: int) -> void:
+		for q in 2:
+			_pause_pages[q].visible = q == i
+	for e in [["Resume", _resume_game], ["Journal", func(): _from_pause(_open_journal)], ["Map", func(): _from_pause(open_map)], ["Save", func(): _from_pause(func(): save_now("Saved."))],
+			["Settings", func(): turn.call(1)], ["Controls", func(): turn.call(0)], ["Return to title", func(): _to_title()]]:
+		var b := UIStyle.button(e[0], e[1], 19, 220)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		menu.add_child(b)
+
+func _from_pause(then: Callable) -> void:
+	_resume_game()
+	then.call()
+
+## Leaving for the title keeps what was done since the last rest, unless a fight is on.
+func _to_title() -> void:
+	save_now("")
+	_return_to_title()
+
+func _add_controls_list(column: VBoxContainer) -> void:
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 3)
+	for h in [["WASD", "Move"], ["Space", "Jump"], ["C", "Shadow Step"], ["F", "Interact / execute"], ["LMB", "Light attack"], ["RMB", "Heavy (hold: charge)"],
+			["Q", "Guard / parry"], ["Q+LMB", "Severing Wave"], ["Q+RMB", "Shadow Burst"], ["Q+E", "Umbral Grasp"], ["V", "Hollow Release"], ["MMB", "Lock on"], ["K", "Skills"], ["H", "Ember draught"], ["T  E  R  X  Z", "Shadow arts"], ["G", "Goal marker"], ["J", "Journal"], ["M", "Map and travel"], ["F5", "Save"], ["Wheel", "Zoom"]]:
+		for i in 2:
+			var l := Label.new()
+			l.text = h[i]
+			l.add_theme_font_override("font", HudScript.font())
+			l.add_theme_font_size_override("font_size", 15)
+			l.add_theme_color_override("font_color", Color("#dcb566") if i == 0 else Color("#cfc5b2"))
+			grid.add_child(l)
+	column.add_child(grid)
 
 func _ready() -> void:
+	RenderingServer.global_shader_parameter_set("overhaul", 1.0 if GoldenLook.on() else 0.0)
 	super._ready()
+	if GoldenLook.on() and kael_model == null:
+		var look := KaelLook.new()
+		look.name = "KaelLook"
+		add_child(look)
+		look.setup(self)
 	_dress_varynth.call_deferred()
 	_build_region_ui()
 	_define_encounters()
@@ -190,7 +295,11 @@ func _ready() -> void:
 		_sync_stats_from_state()
 	Quests.evaluate()
 	_setup_combat()
-	_show_message("WASD MOVE | SPACE JUMP | C SHADOW STEP | LMB LIGHT | RMB HEAVY (HOLD: CHARGE) | Q GUARD/PARRY | MMB LOCK-ON | V SEVERANCE | F INTERACT/EXECUTE | T ARCANE | G BOOMERANG | E STORM | R WAVE | X GRAVITY | Z VOID | F5 SAVE")
+	if not loaded:
+		hud.hints_t = 22.0
+	message_label.text = ""   # the base scene's prototype control string
+	if HudScript.dev_allowed():
+		_show_message("WASD MOVE | SPACE JUMP | C SHADOW STEP | LMB LIGHT | RMB HEAVY (HOLD: CHARGE) | Q GUARD/PARRY | MMB LOCK-ON | V HOLLOW RELEASE | K SKILLS | F INTERACT/EXECUTE | T ARCANE | G BOOMERANG | E STORM | R WAVE | X GRAVITY | Z VOID | F5 SAVE")
 	show_title_card("THE BROKEN APPROACH" if not loaded else String(GameState.checkpoint.get("label", "THE LAST SANCTUARY")).to_upper())
 	if not loaded:
 		_play_opening.call_deferred()
@@ -261,7 +370,7 @@ func _cam_sweep(space: PhysicsDirectSpaceState3D, pivot: Vector3, target: Vector
 	params.shape = _cam_probe
 	params.transform = Transform3D(Basis.IDENTITY, pivot)
 	params.motion = target - pivot
-	params.collision_mask = 1 | 2
+	params.collision_mask = 1 | 2 | 8
 	params.exclude = exclude
 	var frac := space.cast_motion(params)
 	if frac.size() < 2 or frac[0] >= 1.0:
@@ -272,7 +381,7 @@ func _cam_overlaps(space: PhysicsDirectSpaceState3D, p: Vector3, exclude: Array[
 	var params := PhysicsShapeQueryParameters3D.new()
 	params.shape = _cam_probe
 	params.transform = Transform3D(Basis.IDENTITY, p)
-	params.collision_mask = 1 | 2
+	params.collision_mask = 1 | 2 | 8
 	params.exclude = exclude
 	return not space.intersect_shape(params, 1).is_empty()
 
@@ -311,8 +420,8 @@ func _build_snowfall() -> void:
 	# flake never fills the screen.
 	var gr := Gradient.new()
 	gr.set_color(0, Color(1, 1, 1, 1))
+	gr.set_color(1, Color(1, 1, 1, 0))      # before add_point: it shifts the indices
 	gr.add_point(0.45, Color(1, 1, 1, 0.8))
-	gr.set_color(1, Color(1, 1, 1, 0))
 	var dot := GradientTexture2D.new()
 	dot.gradient = gr
 	dot.fill = GradientTexture2D.FILL_RADIAL
@@ -333,7 +442,7 @@ func _update_snowfall() -> void:
 	if snowfall == null or not is_instance_valid(camera):
 		return
 	snowfall.global_position = camera.global_position + Vector3(0.0, 9.0, 0.0) - camera.global_transform.basis.z * 6.0
-	snowfall.emitting = underground_mix < 0.5 and vareth_mix < 0.5
+	snowfall.emitting = underground_mix < 0.5 and vareth_mix < 0.5 and aeth_mix < 0.5 and (not GoldenLook.on() or camera.global_position.z < GoldenLook.SNOW_EDGE - 4.0)
 	snowfall.visible = vareth_mix < 0.9
 
 const SKY_FILL_ENERGY := 0.6
@@ -352,6 +461,12 @@ func _build_sanctuary_sky_and_rim() -> void:
 	if moonlight != null:
 		moonlight.light_color = Color("#b8cbe8")
 		_moon_rot = moonlight.rotation
+		if GoldenLook.on():
+			moonlight.light_color = GoldenLook.SUN_COL
+			_moon_rot = Vector3(deg_to_rad(GoldenLook.SUN_ROT.x), deg_to_rad(GoldenLook.SUN_ROT.y), 0.0)
+			moonlight.rotation = _moon_rot
+			base_moon = GoldenLook.SUN_ENERGY
+			sky_fill.rotation = Vector3(-0.7, _moon_rot.y + PI, 0.0)
 	var rim := DirectionalLight3D.new()
 	rim.name = "DawnRim"
 	rim.rotation_degrees = Vector3(-12.0, 105.0, 0.0)   # from the east, low
@@ -371,6 +486,10 @@ func _build_sanctuary_sky_and_rim() -> void:
 		sm.sun_angle_max = 0.0
 		sky.sky_material = sm
 		_sky_mat = sm
+		if GoldenLook.on():
+			_gold_sky = GoldenLook.sky()
+			GoldenLook.blend_sky(_gold_sky, 0.0)
+			sky.sky_material = _gold_sky
 		world_env.sky = sky
 		world_env.background_mode = Environment.BG_SKY
 		world_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -416,6 +535,16 @@ func _build_world() -> void:
 		world_root.add_child(vareth)
 		hf = WorldHeight.new(hf, vareth.terrain)
 		print("VARETH_BUILD ms=", Time.get_ticks_msec() - t0)
+	if AetherionRegion.wanted():
+		var t1 := Time.get_ticks_msec()
+		aetherion = AetherionRegion.new()
+		aetherion.name = "AetherionRegion"
+		aetherion.prepare(self, Kit)
+		if not (hf is WorldHeight):
+			hf = WorldHeight.new(hf, null)
+		hf.aetherion = aetherion.terrain
+		world_root.add_child(aetherion)
+		print("AETHERION_BUILD ms=", Time.get_ticks_msec() - t1)
 	sfx_player = AudioStreamPlayer.new()
 	sfx_player.volume_db = -6.0
 	add_child(sfx_player)
@@ -428,6 +557,8 @@ func _build_courtyard_ground_dressing() -> void:
 	if kit == null or hf == null:
 		super._build_courtyard_ground_dressing()
 		return
+	if CourtyardArt.on():
+		return   # courtyard_art.gd lays the flagstones
 	var pave: Material = kit.m("paving")
 	var pave_b: Material = kit.m("granite_dark")
 	var rng := RandomNumberGenerator.new()
@@ -461,14 +592,29 @@ func _build_courtyard_ground_dressing() -> void:
 
 ## Kerb stones along the path: same layout as the prototype, but seated on the ground in the
 ## scanned granite instead of dark cubes floating at y = 0.08.
+func _build_fireflies() -> void:
+	if not CourtyardArt.on():
+		super._build_fireflies()   # night motes; the golden courtyard has drifting leaves
+
+func _build_crystals() -> void:
+	if not CourtyardArt.on():
+		super._build_crystals()
+
 func _build_path_dressing() -> void:
+	var first := world_root.get_child_count()
 	super._build_path_dressing()
+	if CourtyardArt.on():
+		for i in range(first, world_root.get_child_count()):
+			for n in [world_root.get_child(i)] + world_root.get_child(i).get_children():
+				if n is MeshInstance3D:
+					(n as MeshInstance3D).material_override = CourtyardArt.mat("hc_plain")
 	if kit == null or hf == null:
 		return
 	var kerbs := world_root.get_node_or_null("PathKerbStones") as MultiMeshInstance3D
 	if kerbs == null or kerbs.multimesh == null:
 		return
 	kerbs.material_override = kit.m("granite")
+	kerbs.visible = not CourtyardArt.on()
 	var mm := kerbs.multimesh
 	for i in mm.instance_count:
 		var t := mm.get_instance_transform(i)
@@ -505,14 +651,22 @@ func _build_architecture() -> void:
 	var ridge := _mat(Color("#414a56"), 0.72)
 	var window_glow := _mat(Color("#ffb060"), 0.5, 0.0, Color("#ff9a4a"), 0.8)
 	var hall_z := -18.0
-	_add_box(world_root, Vector3(18.0, 0.5, 10.0), Vector3(0.0, 0.25, hall_z), _stone(Color("#444d60"), 0.35, 0.25))
-	_add_box(world_root, Vector3(5.5, 0.22, 1.4), Vector3(0.0, 0.11, -12.4), _stone(Color("#566078"), 0.25))
-	_add_box(world_root, Vector3(5.0, 0.42, 1.0), Vector3(0.0, 0.21, -13.1), _stone(Color("#566078"), 0.25))
+	var plinth_m: Material = CourtyardArt.mat("hc_plain") if CourtyardArt.on() else _stone(Color("#444d60"), 0.35, 0.25)
+	var step_m: Material = CourtyardArt.mat("hc_plain") if CourtyardArt.on() else _stone(Color("#566078"), 0.25)
+	_add_box(world_root, Vector3(18.0, 0.5, 10.0), Vector3(0.0, 0.25, hall_z), plinth_m)
+	_add_box(world_root, Vector3(5.5, 0.22, 1.4), Vector3(0.0, 0.11, -12.4), step_m)
+	_add_box(world_root, Vector3(5.0, 0.42, 1.0), Vector3(0.0, 0.21, -13.1), step_m)
 	# The old roofed hall blocked the whole courtyard with a black roof. In its place: the roofless
 	# Hall of Arrival, a ruined colonnade of Order columns under a standing pointed arch, so the
 	# player's first view south runs through it to the monument and the Sentinel's ring.
 	var M := preload("res://scripts/world/sanctuary/monuments.gd")
-	if M.available("column"):
+	if CourtyardArt.on():
+		for side in [-1.0, 1.0]:
+			CourtyardArt.hall_side(kit, world_root, side, hall_z)
+		CourtyardArt.repaint(M.place(world_root, "arch", Vector3(0.0, 0.5, hall_z - 4.6), 0.0, 1.05))
+		_add_cylinder(world_root, 0.42, 6.5, Vector3(-3.6, 0.9, hall_z + 1.2), CourtyardArt.mat("hc_plain"))
+		(world_root.get_child(world_root.get_child_count() - 1) as Node3D).rotation_degrees = Vector3(0.0, 35.0, 90.0)
+	elif M.available("column"):
 		for side in [-1.0, 1.0]:
 			for k_i in range(4):
 				var cz := hall_z - 3.6 + k_i * 2.4
@@ -543,6 +697,8 @@ func _build_architecture() -> void:
 		Vector4(-8.4, 5.4, 0.4, 0.7), Vector4(8.0, 6.0, -0.3, 0.95), Vector4(9.4, 4.4, 0.2, 0.75),
 		Vector4(-9.5, -9.5, 0.1, 1.0), Vector4(-7.2, -10.4, -0.25, 0.85),
 	]
+	if CourtyardArt.on():
+		graves.clear()   # courtyard_art.gd carves its own
 	for g in graves:
 		_build_gravestone(Vector3(g.x, 0.0, g.y), g.z, g.w)
 
@@ -615,11 +771,17 @@ func _build_variant_enemy(def: Dictionary) -> void:
 	var kind := String(def["kind"])
 	enemy_model = null
 	enemy_model_state = -1
+	if BOSSES.has(kind):
+		world_root.add_child(enemy)
+		boss_ctl = BOSSES[kind].new()
+		if not boss_ctl.setup(self, enemy_visual):
+			boss_ctl = null
+		return
 	if VarethFoe.handles(kind) or kind == "monarch":
 		_build_vareth_enemy(def, kind)
 		return
 	# Blender-built rigged models (tools/blender); the primitive figures below are the fallback.
-	if kind in ["ilyra", "oathbroken"]:
+	if kind in ["ilyra", "oathbroken", "shade"]:
 		enemy_stone_mat = _mat(Color("#8a7a5a"), 0.5, 0.6, Color("#c9a24f"), 0.3) if kind == "ilyra" else _mat(Color("#20182c"), 0.7, 0.1, Color("#6a2cb0"), 0.35)
 		enemy_model = CharacterModel.spawn(enemy_visual, kind, Vector3(0.0, -1.15, 0.0), 1.0)
 	if enemy_model != null:
@@ -685,6 +847,38 @@ func _build_variant_enemy(def: Dictionary) -> void:
 # ------------------------------------------------------------------------------------------------
 # UI
 # ------------------------------------------------------------------------------------------------
+## The prototype readouts stay built (tools read them) but only developers see them.
+var hud
+func _show_dev_hud(on: bool) -> void:
+	for c in get_children():
+		if c is ColorRect and (c as ColorRect).size == Vector2(300.0, 116.0):
+			c.visible = on
+	for c in [hud_label, health_bar, enemy_health_bar, xp_bar, corruption_bar, cooldown_label]:
+		if is_instance_valid(c):
+			(c as CanvasItem).visible = on
+			(c as CanvasItem).modulate.a = 1.0 if on else 0.0
+	prompt_label.visible = false
+	quest_label.visible = false
+	title_card.visible = false
+
+## Action names and damage numbers were test output; the fight itself shows them now.
+## The first prototype's level-up column and hit flash are replaced by the combat system's own light.
+func _fx_spawn(key: String, origin: Vector3, target: Vector3 = Vector3.INF, options: Dictionary = {}) -> Dictionary:
+	if combat != null and key == "levelup":
+		combat.fx.ring(origin, 2.4, Color(1.0, 0.82, 0.45, 0.8), 0.7)
+		combat.fx.ribbons(origin + Vector3.UP, Color("#ffcf7a"), 1.2, 0.9)
+		combat.aura(Color("#ffcf7a"), 1.2, 0.8)
+		return {}
+	if combat != null and key == "hitflash":
+		return {}
+	return super._fx_spawn(key, origin, target, options)
+
+func _show_message(value: String) -> void:
+	if hud != null and not HudScript.dev_allowed():
+		if value.contains(" HP") or value.contains("  -") or value.ends_with(" STRIKES") or SKILL_NAME.values().any(func(n) -> bool: return value.to_upper() == String(n).to_upper()) or value in ["COMBO FINISHER", "WHIRLWIND", "BLINK STRIKE", "ARCANE MISSILES", "BLADE STORM", "GRAVITY CRUSH", "VOID ORB", "SWORD BOOMERANG", "ENERGY WAVE", "SHADOW STEP"]:
+			return
+	super._show_message(value)
+
 func _build_region_ui() -> void:
 	corruption_bar = _make_hud_bar(Vector2(22.0, 118.0), Vector2(276.0, 4.0), Color("#9a4ad8"))
 	corruption_bar.max_value = 100.0
@@ -749,6 +943,18 @@ func _build_region_ui() -> void:
 	title_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_card.modulate.a = 0.0
 	add_child(title_card)
+	hud = HudScript.new()
+	hud.game = self
+	add_child(hud)
+	_show_dev_hud(HudScript.dev_allowed())
+	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message_label.offset_top = -140.0      # above Kael's posture and Umbra (combat_hud.gd)
+	message_label.offset_bottom = -112.0
+	message_label.add_theme_font_override("font", HudScript.font())
+	message_label.add_theme_font_size_override("font_size", 15)
+	message_label.add_theme_color_override("font_color", Color("#e6dcc6"))
+	message_label.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.04, 0.85))
+	message_label.add_theme_constant_override("outline_size", 5)
 	fade_rect = ColorRect.new()
 	fade_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade_rect.color = Color(0.0, 0.0, 0.02, 0.0)
@@ -759,30 +965,43 @@ func _build_region_ui() -> void:
 	add_child(dialogue_ui)
 	dialogue_ui.finished.connect(_on_dialogue_finished)
 	journal_ui = JournalUI.new()
+	journal_ui.game = self
 	add_child(journal_ui)
 	journal_ui.closed.connect(_on_ui_closed)
+	skill_ui = SkillUI.new()
+	skill_ui.game = self
+	add_child(skill_ui)
+	skill_ui.closed.connect(_on_ui_closed)
 	map_ui = MapUI.new()
 	map_ui.game = self
 	add_child(map_ui)
 	map_ui.closed.connect(_on_ui_closed)
+	var vey := preload("res://scripts/world/vey.gd").new()
+	vey.game = self
+	add_child(vey)
 	# Keep the pause menu on top of the new UI.
 	move_child(pause_layer, get_child_count() - 1)
 
 func ui_open() -> bool:
 	if cinematic != null and cinematic.active and not cinematic.live:
 		return true
-	return (dialogue_ui != null and dialogue_ui.active) or (journal_ui != null and journal_ui.active) or (map_ui != null and map_ui.active)
+	return (dialogue_ui != null and dialogue_ui.active) or (journal_ui != null and journal_ui.active) or (map_ui != null and map_ui.active) or (skill_ui != null and skill_ui.active)
 
 func show_toast(text: String, color: Color = Color("#e8dcc8"), seconds: float = 4.0) -> void:
 	if toast_box == null:
 		return
+	for old in toast_box.get_children():
+		if (old as Label).text == text and not old.is_queued_for_deletion():
+			return   # already on screen
 	var l := Label.new()
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(380.0, 0.0)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	l.add_theme_font_size_override("font_size", 13)
-	l.modulate.a = 0.92
+	l.add_theme_font_override("font", HudScript.font())
+	l.add_theme_font_size_override("font_size", 15)
+	color = color.lerp(Color("#efe4cd"), 0.45)
+	l.modulate.a = 0.95
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
 	l.add_theme_constant_override("outline_size", 6)
@@ -795,21 +1014,30 @@ func show_toast(text: String, color: Color = Color("#e8dcc8"), seconds: float = 
 	tw.tween_property(l, "modulate:a", 0.0, 0.8)
 	tw.tween_callback(l.queue_free)
 
-func show_title_card(text: String) -> void:
+func show_title_card(text: String, secs: float = 4.2) -> void:
 	if title_card == null:
 		return
 	title_card.text = text
 	title_card_t = 3.2
+	# A boss's name is on its health bar; its arrival needs no second banner.
+	if not current_encounter.is_empty() and String(encounters[current_encounter]["name"]) == text:
+		return
+	hud.title(text, secs)
 
 func _quest_toast(qid: String, prefix: String) -> void:
+	if prefix != "QUEST COMPLETE":
+		hud.quest_news(qid, "New objective" if prefix == "NEW QUEST" else "Objective updated")
+		play_chime(0.35)
+		return
+	prefix = "Quest complete"
 	var def: Dictionary = ContentDB.quests.get(qid, {})
 	var col := Color("#ffd27a") if String(def.get("type", "")) == "main" else Color("#b8d8ff")
 	var t := prefix + ": " + String(def.get("title", qid))
 	show_toast(t, col, 4.0)
-	play_chime(0.55 if prefix == "QUEST COMPLETE" else 0.35)
+	play_chime(0.55)
 
 func announce_item(item_id: String, count: int = 1) -> void:
-	show_toast("ACQUIRED: " + ContentDB.item_name(item_id) + ("  x" + str(count) if count > 1 else ""), Color("#ffe9a8"))
+	show_toast("Acquired: " + ContentDB.item_name(item_id) + ("  x" + str(count) if count > 1 else ""), Color("#ffe9a8"))
 
 func _on_inventory_changed(item_id: String, count: int) -> void:
 	# Permanent effects apply once, when the item first arrives.
@@ -843,7 +1071,7 @@ func _update_hud() -> void:
 		t += "\nFRAGMENT  " + str(roundi(GameState.corruption)) + "%"
 	hud_label.text = t
 	if is_instance_valid(enemy_health_bar):
-		enemy_health_bar.visible = not current_encounter.is_empty() and not enemy_dead
+		enemy_health_bar.visible = HudScript.dev_allowed() and not current_encounter.is_empty() and not enemy_dead
 	if is_instance_valid(corruption_bar):
 		corruption_bar.value = GameState.corruption
 	if quest_label != null:
@@ -872,6 +1100,10 @@ func _input(event: InputEvent) -> void:
 		return
 	if journal_ui != null and journal_ui.active:
 		journal_ui.handle_input(event)
+		get_viewport().set_input_as_handled()
+		return
+	if skill_ui != null and skill_ui.active:
+		skill_ui.handle_input(event)
 		get_viewport().set_input_as_handled()
 		return
 	if map_ui != null and map_ui.active:
@@ -927,7 +1159,7 @@ func _input(event: InputEvent) -> void:
 
 ## Kael's melee and the remapped skills. Returns true when the event was used.
 ## LMB light / RMB heavy (hold: charge) / Q guard + parry / MMB lock / wheel switch while locked /
-## V Severance / T arcane, G boomerang, B blink, Y whirlwind (moved off LMB, RMB, Q and Shift+LMB).
+## Q+LMB, Q+RMB, Q+E shadow arts / V Hollow Release / K skill tree / T arcane, G boomerang, B blink, Y whirlwind (moved off LMB, RMB, Q and Shift+LMB).
 func _combat_input(event: InputEvent) -> bool:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
@@ -968,7 +1200,7 @@ func _combat_input(event: InputEvent) -> bool:
 		var remap := {KEY_T: "_cast_arcane", KEY_G: "_cast_boomerang", KEY_B: "_cast_blink", KEY_Y: "_cast_whirlwind"}
 		if k.keycode == KEY_V:
 			if not combat_locked and not motion_lock and not combat.try_severance():
-				show_toast("Severance is not ready. Strike, parry and endure to fill it.")
+				show_toast("The fragment is quiet. Strike, parry and endure to wake it.")
 			return true
 		if remap.has(k.keycode):
 			if combat_locked or motion_lock:
@@ -976,25 +1208,51 @@ func _combat_input(event: InputEvent) -> bool:
 			elif not combat.busy():
 				call(String(remap[k.keycode]))
 			return true
+		if k.keycode == KEY_E and combat.guard:
+			if not combat_locked and not motion_lock:
+				combat.arts.cast("grasp")
+			return true
+		if k.keycode == KEY_K:
+			open_skills()
+			return true
 		if k.keycode in [KEY_E, KEY_R, KEY_X, KEY_Z] and combat.busy():
 			return true
 	return false
 
-## Levels teach a combat technique (the new moveset grows by abilities, not percentages).
+## A level is a point for the skill tree (K). Skills change what Kael can do, not his numbers.
 func _level_up() -> void:
 	super._level_up()
 	if combat != null:
-		for t in combat.techs_at(level):
-			show_toast("NEW TECHNIQUE: " + String(t), Color("#ffd27a"), 4.5)
+		show_toast("SKILL POINT EARNED   [K]", Color("#ffd27a"), 4.5)
 
-## Shadow Step: the base dodge, unless a heavy strike is still committed; tells the moveset.
+## Shadow Step: directional, with its own timing (kael_combat.gd STEP).
 func _dodge() -> void:
-	if combat != null and combat.dodge_blocked():
+	if combat == null:
+		super._dodge()
+	else:
+		combat.step()
+
+## The combat layer's part of Kael's skin: leg poses, which way he strides, the fragment's light.
+func _push_kael_skin(bob_now: float) -> void:
+	if combat == null:
+		super._push_kael_skin(bob_now)
 		return
-	var was := dodge_time
-	super._dodge()
-	if combat != null and dodge_time > was:
-		combat.on_dodge()
+	super._push_kael_skin(bob_now - float(combat.hip_drop))
+	var l: PackedFloat32Array = combat.legs
+	var a: Color = combat.aura_now()
+	for m in kael_skin_mats:
+		m.set_shader_parameter("leg_pose_a", Vector3(l[0], l[1], l[2]))
+		m.set_shader_parameter("leg_pose_b", Vector3(l[3], l[4], l[5]))
+		m.set_shader_parameter("gait_dir", combat.gait)
+		m.set_shader_parameter("aura", Vector4(a.r, a.g, a.b, a.a))
+
+func _animate_kael(delta: float, speed_ratio: float) -> void:
+	# A spin ends at a full turn: take the turns off before anything eases back to zero.
+	if is_instance_valid(kael_body) and not (kael_action == "atk" and atk_free and kael_action_t + delta < kael_action_dur):
+		kael_body.rotation.y = wrapf(kael_body.rotation.y, -PI, PI)
+	super._animate_kael(delta, speed_ratio)
+	if kael_model != null:
+		kael_model.pose(delta)
 
 ## The older area skills (storm, gravity, void orb, wave, whirlwind, boomerang, blink) ask
 ## "_enemy_within" before "_damage_enemy". Answer for the squad foes too, then deal the same
@@ -1011,6 +1269,11 @@ func _enemy_within(point: Vector3, radius: float) -> bool:
 
 func open_map() -> void:
 	map_ui.open_map()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().paused = true
+
+func open_skills() -> void:
+	skill_ui.open_skills()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = true
 
@@ -1070,23 +1333,48 @@ func start_dialogue(npc_id: String) -> void:
 		return
 	if dialogue_ui.start(npc_id):
 		talking_npc = npc_id
-		region.set_npc_talking(npc_id, true)
+		region_for(player.global_position).set_npc_talking(npc_id, true)
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		player.velocity = Vector3.ZERO
 		lmb_down = false
 
 func _on_dialogue_finished(_npc_id: String) -> void:
 	if not talking_npc.is_empty():
-		region.set_npc_talking(talking_npc, false)
+		region_for(player.global_position).set_npc_talking(talking_npc, false)
 		talking_npc = ""
 	if not is_paused:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Quests.evaluate()
 
+## Something solid beside him, not just ground underfoot.
+func _at_wall() -> bool:
+	for i in range(player.get_slide_collision_count()):
+		if player.get_slide_collision(i).get_normal().y < 0.6:
+			return true
+	return false
+
+## Now and then the physics engine catches the capsule on a seam in flat terrain: full speed, no wall,
+## and not a millimetre of travel. After two such steps Kael takes the step from a finger's width higher.
+var snag_n := 0
+var snags_freed := 0
+func _free_from_seam(before: Vector3, step: Vector2) -> void:
+	var want := step.length()
+	var went := Vector2(player.global_position.x - before.x, player.global_position.z - before.z).length()
+	if want < 0.01 or went > want * 0.02 or not player.is_on_floor() or _at_wall():
+		snag_n = 0
+		return
+	snag_n += 1
+	if snag_n >= 2 and not player.test_move(player.global_transform.translated(Vector3.UP * 0.03), Vector3.UP * 0.04):
+		player.global_position.y += 0.05
+		player.move_and_collide(Vector3(step.x, 0.0, step.y))
+		snags_freed += 1
+
 func try_interact() -> void:
 	if player_dead or motion_lock:
 		return
 	if focused_interactable != null and is_instance_valid(focused_interactable):
+		if kael_model != null:
+			kael_model.gesture_for(focused_interactable)
 		focused_interactable.use(self)
 
 func _update_interaction() -> void:
@@ -1112,10 +1400,14 @@ func _update_interaction() -> void:
 			best_score = score
 			best = it
 		it.set_proximity(d, false)
+	# F is also the finisher: with a foe upon him, a press a moment late must not open a book in the fight.
+	if best != null and combat_dir != null and combat_dir.fighting(9.0):
+		best = null
 	if best != null:
 		best.set_proximity(0.0, true)
 	focused_interactable = best
 	if prompt_label != null:
+		hud.prompt = best.prompt_text() if best != null and not ui_open() and not motion_lock else ""
 		prompt_label.text = ("[F]  " + best.prompt_text()) if best != null and not ui_open() and not motion_lock else ""
 
 # ------------------------------------------------------------------------------------------------
@@ -1148,6 +1440,8 @@ func _move_player(delta: float) -> void:
 	var move_direction := (camera_right * input_vector.x) + (camera_forward * -input_vector.y)
 	if move_direction.length_squared() > 1.0:
 		move_direction = move_direction.normalized()
+	if combat != null:
+		move_direction = move_direction.rotated(Vector3.UP, -combat.view_off)   # forward is toward the locked foe
 	var speed := PLAYER_SPEED
 	if Input.is_key_pressed(KEY_SHIFT):
 		speed *= 1.45
@@ -1155,9 +1449,15 @@ func _move_player(delta: float) -> void:
 		speed *= 2.4
 	elif combat != null:
 		speed *= combat.move_scale()
-	var accel := 25.0 if player.is_on_floor() else 9.0
+	# Quick off the mark and quicker to stop: he plants his feet, he does not slide.
+	var turning := move_direction.dot(Vector3(player.velocity.x, 0.0, player.velocity.z)) < 0.0
+	var accel := (52.0 if move_direction == Vector3.ZERO or turning else 38.0) if player.is_on_floor() else 9.0
 	player.velocity.x = move_toward(player.velocity.x, move_direction.x * speed, accel * delta)
 	player.velocity.z = move_toward(player.velocity.z, move_direction.z * speed, accel * delta)
+	if dodge_time > 0.0 and combat != null:
+		var sv: Vector3 = combat.dodge_dir * combat.step_speed()
+		player.velocity.x = sv.x
+		player.velocity.z = sv.z
 
 	# Vertical: grounded stick, coyote time and buffered jump.
 	jump_buffer_t = maxf(0.0, jump_buffer_t - delta)
@@ -1179,11 +1479,19 @@ func _move_player(delta: float) -> void:
 		coyote_t = 0.0
 		airborne_t = 0.01
 		_trigger_kael_action("dodge", 0.22)
+	if hop_v > 0.0:
+		vertical_velocity = hop_v
+		hop_v = 0.0
+		coyote_t = 0.0
+		airborne_t = 0.01
 	player.floor_snap_length = 0.0 if vertical_velocity > 0.0 else 0.45
 	player.velocity.y = vertical_velocity
 	var walk_velocity := player.velocity
 	player.velocity += push_vel
+	var before := player.global_position
+	var asked := Vector2(player.velocity.x, player.velocity.z)
 	player.move_and_slide()
+	_free_from_seam(before, asked * delta)
 	if player.is_on_ceiling() and vertical_velocity > 0.0:
 		vertical_velocity = 0.0
 	player.velocity = walk_velocity
@@ -1197,7 +1505,9 @@ func _move_player(delta: float) -> void:
 		_face_direction(move_direction, delta)
 	_animate_kael(delta, Vector2(walk_velocity.x, walk_velocity.z).length() / PLAYER_SPEED)
 	# Airborne tuck and landing squash on the visual only (collision is untouched).
-	if is_instance_valid(kael_visual):
+	if kael_model != null:
+		landing_squash = 0.0
+	elif is_instance_valid(kael_visual):
 		landing_squash = maxf(0.0, landing_squash - delta * 2.4)
 		var air := clampf(airborne_t * 4.0, 0.0, 1.0) if not player.is_on_floor() else 0.0
 		kael_visual.scale = Vector3(1.0 + landing_squash * 0.25, 1.0 - landing_squash * 0.3 + air * 0.04, 1.0 + landing_squash * 0.25)
@@ -1254,15 +1564,24 @@ func play_motion(points: Array, duration: float, done: Callable = Callable(), ca
 	for c in carry:
 		carry_start.append((c as Node3D).global_position)
 	var prev := start
+	var seg := 0.0
+	var rise := 0.0
+	for p in points:
+		rise = maxf(rise, absf((p as Vector3).y - start.y))
 	for p in points:
 		var target: Vector3 = p
+		var seg_i := seg
+		seg += 1.0
 		var from := prev
 		tw.tween_method(func(t: float):
 			var pos := from.lerp(target, t)
 			player.global_position = pos
 			for i in range(carry.size()):
 				(carry[i] as Node3D).global_position = carry_start[i] + (pos - start)
-			_animate_kael(get_physics_process_delta_time(), 0.55), 0.0, 1.0, per)
+			if kael_model != null:      # _move_player poses him while the motion lock is on
+				kael_model.travel(from, target, (seg_i + t) / points.size(), rise, not carry.is_empty())
+			else:
+				_animate_kael(get_physics_process_delta_time(), 0.55), 0.0, 1.0, per)
 		prev = target
 	tw.tween_callback(func():
 		motion_lock = false
@@ -1358,12 +1677,16 @@ func _update_camera(delta: float) -> void:
 	if zone_max_pitch < 90.0 and camera_pitch > deg_to_rad(zone_max_pitch):
 		camera_pitch = lerpf(camera_pitch, deg_to_rad(zone_max_pitch), 1.0 - exp(-delta * 3.0)) if delta < 0.5 else deg_to_rad(zone_max_pitch)
 	view_pitch = camera_pitch
-	var focus := player.global_position + Vector3.UP * CAMERA_PIVOT_HEIGHT
+	# Close in, a pivot over his head drops Kael out of the bottom of the picture: bring it down to him.
+	var low: float = combat.fight * (0.2 + 0.7 * clampf((2.9 - cam_len) / 1.7, 0.0, 1.0)) if combat != null else 0.0
+	cam_low = low if delta >= 0.5 else lerpf(cam_low, low, 1.0 - exp(-delta * (6.0 if low > cam_low else 2.0)))
+	var focus := player.global_position + Vector3.UP * (CAMERA_PIVOT_HEIGHT - cam_low)
 	if delta >= 0.5:
 		cam_focus = focus
 	else:
 		cam_focus = cam_focus.lerp(focus, 1.0 - exp(-delta * 30.0))
-	cam_shoulder = zone_shoulder if delta >= 0.5 else move_toward(cam_shoulder, zone_shoulder, delta * 1.2)
+	var shoulder: float = combat.shoulder(zone_shoulder) if combat != null else zone_shoulder
+	cam_shoulder = shoulder if delta >= 0.5 else lerpf(cam_shoulder, shoulder, 1.0 - exp(-delta * 2.6))
 	var space := _get_direct_space_state()
 	var exclude: Array[RID] = [player.get_rid()]
 	if is_instance_valid(enemy):
@@ -1415,10 +1738,12 @@ func _update_camera(delta: float) -> void:
 	var shake_offset := Vector3.ZERO
 	if cam_shake > 0.001:
 		cam_shake = maxf(0.0, cam_shake - delta * 1.8)
-		shake_offset = Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * cam_shake * 0.35
+		shake_offset = Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * cam_shake * 0.35 * KaelCombat.calm()
 	if combat != null:
 		shake_offset += combat.camera_offset(delta)
 		camera.fov = lerpf(camera.fov, CAMERA_FOV + combat.extra_fov(), 1.0 - exp(-delta * 3.0)) if delta < 0.5 else CAMERA_FOV
+	if combat != null and delta < 0.5:
+		cam_basis = cam_basis * Basis(Vector3.BACK, combat.cam_roll * KaelCombat.calm())
 	camera.global_transform = Transform3D(cam_basis, desired + shake_offset)
 
 func _cast_blink() -> void:
@@ -1440,6 +1765,9 @@ func _define_encounters() -> void:
 		"oathbroken": {"name": "THE OATH-BROKEN", "kind": "oathbroken", "spawn": Vector3(-16.0, -22.0, 20.0), "center": Vector3(-16.0, -22.0, 20.0), "radius": 8.5, "leash": 16.0, "health": 200.0, "flag": "enc.oathbroken.defeated", "underground": true},
 		"ilyra": {"name": "GUARDIAN ILYRA", "kind": "ilyra", "spawn": Vector3(0.0, -24.0, -2.0), "center": Vector3(0.0, -24.0, 4.0), "radius": 0.0, "leash": 40.0, "health": 260.0, "flag": "enc.ilyra_duel.done", "manual": true, "nonlethal": true},
 	}
+	if not OS.get_cmdline_user_args().has("--no-squads"):
+		encounters["gatebreaker"] = {"name": "THE GATE-BREAKER", "kind": "gatebreaker", "spawn": Vector3(-46.0, 0.0, -2.0), "center": Vector3(-48.0, 0.0, -2.0), "radius": 8.0, "leash": 26.0, "health": 980.0,
+			"flag": "boss.gatebreaker.defeated", "needs": "boss.sentinel.defeated", "xp": 260}
 	if not OS.get_cmdline_user_args().has("--no-vareth"):
 		encounters.merge(VARETH_ENCOUNTERS)
 
@@ -1451,6 +1779,8 @@ func _update_encounters(delta: float) -> void:
 		for id in encounters:
 			var def: Dictionary = encounters[id]
 			if def.get("manual", false) or GameState.has_flag(String(def["flag"])):
+				continue
+			if def.has("needs") and not GameState.has_flag(String(def["needs"])):
 				continue
 			if def.get("vareth", false) and (vareth == null or p.x > VARETH_SEAM_X):
 				continue
@@ -1526,6 +1856,9 @@ func _end_encounter(defeated: bool) -> void:
 			region.on_encounter_defeated(id)
 
 func _update_enemy(delta: float) -> void:
+	if boss_ctl != null and is_instance_valid(enemy):
+		boss_ctl.update(delta)
+		return
 	if monarch != null and current_encounter == "monarch" and is_instance_valid(enemy):
 		monarch.update(delta)
 		return
@@ -1597,6 +1930,8 @@ func _damage_enemy(amount: float, message: String) -> void:
 		scale_hit = vfoe.damage_scale()
 	elif monarch != null:
 		scale_hit = monarch.damage_scale()
+	elif boss_ctl != null:
+		scale_hit = boss_ctl.damage_scale()
 	if scale_hit <= 0.0:
 		_add_floater(enemy.global_position + Vector3.UP * 2.0, "NO OPENING", Color("#c8d8a0"), 16)
 		return
@@ -1616,7 +1951,11 @@ func _damage_enemy(amount: float, message: String) -> void:
 			_add_floater(enemy.global_position + Vector3.UP * 1.9, "YIELDS", Color("#ffd27a"), 22)
 			_end_encounter(true)
 			return
+	if boss_ctl != null and enemy_health - roundf(amount * damage_mult) <= 0.0:
+		boss_ctl.leave_body()
 	super._damage_enemy(amount, message)
+	if enemy_dead and def.has("xp"):
+		grant_xp(int(def["xp"]), String(def["name"]).capitalize())
 	if enemy_dead and not current_encounter.is_empty():
 		var id := current_encounter
 		if id != "sentinel":
@@ -1635,7 +1974,30 @@ func _damage_enemy(amount: float, message: String) -> void:
 		_sync_stats_to_state()
 		save_now("")
 
+## Every blow meets Kael's defence first (dodge, parry, guard: kael_combat.receive_attack); what gets
+## through comes back here with blow_passing set. Bosses say what kind of blow it was with
+## boss_blow(); a bare _damage_player() is an ordinary one.
+var blow_passing := false
+var last_blow := ""
+
+func boss_blow(amount: float, from_direction: Vector3, info: Dictionary = {}) -> String:
+	if combat == null:
+		_damage_player(amount, from_direction)
+		return "hit"
+	var d := Vector3(from_direction.x, 0.0, from_direction.z)
+	d = d.normalized() if d.length() > 0.05 else Vector3.ZERO
+	var i := {"heavy": amount >= 20.0, "name": "boss"}
+	i.merge(info, true)
+	i["boss"] = true
+	if bool(i.get("unblockable", false)) and not bool(i.get("ranged", false)) and combat._legacy != null and combat._legacy.alive():
+		i["foe"] = combat._legacy      # a red blow can be stepped through (kael_combat._cross)
+	last_blow = combat.receive_attack(player.global_position - d * 2.0, amount, i)
+	return last_blow
+
 func _damage_player(amount: float, from_direction: Vector3 = Vector3.ZERO) -> void:
+	if combat != null and not blow_passing:
+		boss_blow(amount, from_direction)
+		return
 	if not current_encounter.is_empty() and encounters[current_encounter].get("nonlethal", false):
 		amount = minf(amount, maxf(0.0, player_health - 1.0))
 		if amount <= 0.0:
@@ -1664,7 +2026,9 @@ func hazard_damage(amount: float, source: String, corruption_gain: float = 0.0) 
 func _update_death_and_respawn(delta: float) -> void:
 	if player_dead:
 		death_timer += delta
-		if death_timer > 0.35 and player.visible:
+		if kael_model != null:
+			kael_model.pose(delta)
+		if death_timer > (0.35 if kael_model == null else 2.4) and player.visible:
 			player.visible = false
 		if is_instance_valid(death_fade):
 			var fade_in := clampf((death_timer - 1.0) / 1.8, 0.0, 1.0)
@@ -1681,6 +2045,7 @@ func _update_death_and_respawn(delta: float) -> void:
 			if combat != null:
 				combat.release_time()
 				combat.lock_target = null
+				combat.arts.clear()
 			var cp: Dictionary = GameState.checkpoint
 			var pos := START_POS
 			if cp.has("pos"):
@@ -1714,6 +2079,8 @@ func drink_draught() -> void:
 	player_health = minf(player_max_health, player_health + heal)
 	_add_floater(player.global_position + Vector3.UP * 2.2, "+" + str(roundi(heal)), Color("#8fe39a"), 20)
 	_trigger_kael_action("cast", 0.42)
+	if kael_model != null:
+		kael_model.play_gesture("Consume")
 	_fx_spawn("levelup", _feet(player), _feet(player), {"follow": "player", "size": 0.5})
 
 # ------------------------------------------------------------------------------------------------
@@ -1767,6 +2134,8 @@ func _apply_loaded_state() -> bool:
 		region.refresh_from_state()
 	if vareth != null:
 		vareth.refresh_from_state()
+	if aetherion != null:
+		aetherion.refresh_from_state()
 	return true
 
 func _quickload() -> void:
@@ -1794,8 +2163,26 @@ func _update_growth_regen(delta: float) -> void:
 const VARYNTH_MODEL := "res://assets/weapons/sword_vedoxox/scene.gltf"
 const VARYNTH_LENGTH := 1.22
 const VARYNTH_GRIP_Z := -0.64       # raw z at the middle of the grip
+const VARYNTH_HAND_Z := -0.28       # raw z where the final model's fist closes: up against the guard
+
+## Varynth as forged for Kael's final model (tools/blender/people/varynth.py): the hand at its origin, blade along -Z.
+const VARYNTH_FORGED := "res://assets/weapons/varynth/varynth.glb"
 
 func _dress_varynth() -> void:
+	if kael_model != null and not OS.get_cmdline_user_args().has("--old-sword") and ResourceLoader.exists(VARYNTH_FORGED):
+		for i in 30:
+			if is_instance_valid(get("sword_grip")):
+				break
+			await get_tree().process_frame
+		var hold: Node3D = get("sword_grip")
+		if is_instance_valid(hold):
+			for c in hold.get_children():
+				if c is MeshInstance3D:
+					(c as MeshInstance3D).visible = false
+			var v := (load(VARYNTH_FORGED) as PackedScene).instantiate() as Node3D
+			v.name = "VarynthModel"
+			hold.add_child(v)
+			return
 	if OS.get_cmdline_user_args().has("--primitive-sword") or not ResourceLoader.exists(VARYNTH_MODEL):
 		return
 	for i in range(30):
@@ -1822,7 +2209,7 @@ func _dress_varynth() -> void:
 			mi.set_surface_override_material(si, m)
 	src.free()
 	# Raw +z (blade) -> grip -Z; the middle of the grip sits at the holder's origin.
-	mi.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * s), Vector3(0.0, 0.0, VARYNTH_GRIP_Z * s))
+	mi.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * s), Vector3(0.0, 0.0, (VARYNTH_GRIP_Z if kael_model == null else VARYNTH_HAND_Z) * s))
 	for c in holder.get_children():
 		if c is MeshInstance3D:
 			(c as MeshInstance3D).visible = false
@@ -1839,6 +2226,9 @@ func _build_vareth_enemy(def: Dictionary, kind: String) -> void:
 	vfoe.setup(self, def, enemy_visual)
 
 func _free_vareth_foe() -> void:
+	if boss_ctl != null:
+		boss_ctl.free_fx()
+		boss_ctl = null
 	if vfoe != null:
 		vfoe.free_fx()
 		vfoe = null
@@ -1895,6 +2285,8 @@ func monarch_resolve() -> void:
 	play_rumble()
 	if vareth != null:
 		vareth.refresh_from_state()
+	if aetherion != null:
+		aetherion.refresh_from_state()
 	save_now("")
 
 # ------------------------------------------------------------------------------------------------
@@ -1929,6 +2321,8 @@ func _physics_process(delta: float) -> void:
 		region.tick(delta)
 	if vareth != null:
 		vareth.tick(delta)
+	if aetherion != null:
+		aetherion.tick(delta)
 
 func _update_zone(delta: float) -> void:
 	var p := player.global_position
@@ -1941,7 +2335,7 @@ func _update_zone(delta: float) -> void:
 		moonlight.shadow_enabled = underground_mix < 0.5
 	if world_env != null:
 		# Zone moods first; any other underground space falls back to a readable warm floor.
-		var reg: Node = vareth if (vareth != null and p.x < VARETH_SEAM_X) else region
+		var reg: Node = region_for(p)
 		var mood: Dictionary = reg.mood_at(p) if reg != null else {}
 		# Outdoor night: a cold sky ambient bright enough that faces turned from the moon keep a
 		# readable value in ASCII (was #2e3648 at base energy, which read as void on the pass walls).
@@ -1956,6 +2350,12 @@ func _update_zone(delta: float) -> void:
 			t_amb = Color("#857596")
 			t_energy = 1.35
 			t_fog = Color("#1c1624")
+		var gold := GoldenLook.on() and reg == region and underground < 0.5
+		if gold:
+			var pm := GoldenLook.pass_mix(p.z)
+			t_amb = GoldenLook.AMBIENT.lerp(GoldenLook.PASS_AMBIENT, pm)
+			t_energy = GoldenLook.AMBIENT_ENERGY
+			t_fog = GoldenLook.FOG.lerp(GoldenLook.PASS_FOG, pm)
 		zone_min_pitch = float(mood.get("min_pitch", -90.0))
 		zone_max_pitch = float(mood.get("max_pitch", 90.0))
 		zone_shoulder = float(mood.get("shoulder", CAMERA_SHOULDER))
@@ -1966,10 +2366,10 @@ func _update_zone(delta: float) -> void:
 		mood_fog = mood_fog.lerp(t_fog, k)
 		mood_energy = lerpf(maxf(mood_energy, 0.0), t_energy, k)
 		world_env.ambient_light_color = mood_ambient
-		world_env.ambient_light_energy = mood_energy * lerpf(1.0, UNDERGROUND_AMBIENT_3D, underground_mix)
+		world_env.ambient_light_energy = mood_energy * lerpf(1.0, float(mood.get("under", UNDERGROUND_AMBIENT_3D)), underground_mix)
 		# Under Vareth's closed canopy SDFGI traces almost no sky and goes black; the flat forest
 		# ambient reads better there (and costs less).
-		var want_gi := _gi_outdoors and underground_mix < 0.5 and vareth_mix < 0.5
+		var want_gi := _gi_outdoors and underground_mix < 0.5 and vareth_mix < 0.5 and aeth_mix < 0.5
 		if world_env.sdfgi_enabled != want_gi:
 			world_env.sdfgi_enabled = want_gi
 		world_env.fog_light_color = mood_fog
@@ -1979,7 +2379,9 @@ func _update_zone(delta: float) -> void:
 		if sky_fill != null:
 			sky_fill.light_energy = SKY_FILL_ENERGY * (1.0 - underground_mix)
 	_update_vareth_light(p, delta)
-	var zreg: Node = vareth if (vareth != null and p.x < VARETH_SEAM_X) else region
+	_update_aetherion_light(p, delta)
+	_keep_notes(delta)
+	var zreg: Node = region_for(p)
 	if zreg != null and zreg.has_method("zone_at"):
 		var z: String = zreg.zone_at(p)
 		if z != zone_name and not z.is_empty():
@@ -2011,6 +2413,99 @@ func play_rumble() -> void:
 ## Walking west through the Ancient Way the night sky of the Sanctuary gives way to Vareth's day:
 ## warm canopy sun, a green-blue sky, denser forest fog. Each region is hidden while the player
 ## is deep in the other one, so neither costs anything off-screen.
+var _sky_vm := 0.0
+## Once a second: remember where Kael has been, and let time spent on a puzzle turn into hints.
+var _notes_t := 0.0
+func _keep_notes(delta: float) -> void:
+	_notes_t += delta
+	if _notes_t < 1.0:
+		return
+	_notes_t = 0.0
+	if zone_name != "":
+		var nm := zone_name.get_slice(" / ", 0)
+		if not GameState.has_flag("visited." + nm):
+			GameState.set_flag("visited." + nm)
+	var hint := Codex.tick(player.global_position)
+	if hint != "" and bool(UserSettings.get_("hints")):
+		show_toast("A thought about " + hint + " is in your journal, under Clues.", Color("#d8c8a8"))
+
+func can_travel() -> bool:
+	return (current_encounter.is_empty() or enemy_dead) and not combat_locked and not motion_lock and not player_dead
+
+## Between two kindled waystones, along roads whose beacons burn.
+func travel_to(stone: Dictionary) -> void:
+	var node: Node3D = (stone["node"] as Node3D).get_parent()
+	motion_lock = true
+	play_chime(0.25)
+	fade_transition(func() -> void:
+		var yaw := node.global_rotation.y + PI
+		_place_player(node.global_position + node.global_basis * Vector3(0.0, 1.1, -1.9), yaw)
+		motion_lock = false
+		set_checkpoint(player.global_position, yaw, stone["label"])
+		_update_zone(1.0)
+		save_now("")
+		show_toast("The road folds. " + String(stone["label"]) + ".", Color("#a8d8ff")), 0.7)
+
+func region_for(p: Vector3) -> Node:
+	if vareth != null and p.x < VARETH_SEAM_X:
+		return vareth
+	if aetherion != null and (p.x > 131.0 or (p.x > 101.0 and p.y > 44.0)):
+		return aetherion
+	return region
+
+## Aetherion's high, clear light takes over along the Silverspine causeway (x 104 .. 140, above y 44).
+func _update_aetherion_light(p: Vector3, delta: float) -> void:
+	if aetherion == null:
+		return
+	var target := clampf((p.x - 104.0) / 34.0, 0.0, 1.0) if p.y > 44.0 or p.x > 136.0 else 0.0
+	aeth_mix = move_toward(aeth_mix, target, delta * 0.6) if delta < 0.5 else target
+	aetherion.set_region_visible(p.x > 60.0 and (p.y > 24.0 or p.x > 84.0))
+	aetherion.set_west_open(p.x >= 196.0)
+	var am := aeth_mix
+	if _gold_sky != null and not is_equal_approx(am, _sky_am) and (am > 0.0 or _sky_am > 0.0):
+		_sky_am = am
+		GoldenLook.aetherion_sky(_gold_sky, am)
+	if am < 0.999 and GoldenLook.on() and not GoldenLook.old_grade and world_env != null:
+		_deepen_valley(am)
+	if am <= 0.001:
+		return
+	var up := 1.0 - underground_mix
+	var mood: Dictionary = aetherion.mood_at(p)
+	if moonlight != null:
+		moonlight.light_color = moonlight.light_color.lerp(mood.get("sun", Color("#ffdcaa")), am)
+		moonlight.light_energy = lerpf(moonlight.light_energy, float(mood.get("sun_energy", 2.8)), am) * up
+		moonlight.rotation = moonlight.rotation.lerp(Vector3(deg_to_rad(-31.0), deg_to_rad(-52.0), 0.0), am)
+	if sky_fill != null:
+		sky_fill.light_color = sky_fill.light_color.lerp(Color("#7f9fd6"), am)
+		sky_fill.light_energy = lerpf(sky_fill.light_energy, 0.26, am) * up
+	if dawn_rim != null:
+		dawn_rim.light_energy *= 1.0 - am
+	if world_env != null:
+		world_env.fog_density = lerpf(world_env.fog_density, lerpf(0.0023, 0.0045, underground_mix), am)
+		world_env.adjustment_saturation = lerpf(world_env.adjustment_saturation, 1.06, am)
+		GoldenLook.deep(world_env, moonlight, lerpf(0.75 * up, 1.0, am), up if am > 0.5 else 1.0)
+		world_env.fog_height = 50.0          # mist stands in the chasms and thins out below the lowest road
+		world_env.fog_height_density = 0.030 * am * up
+		if world_env.volumetric_fog_enabled:
+			world_env.volumetric_fog_density = lerpf(world_env.volumetric_fog_density, lerpf(0.0006, 0.006, underground_mix), am)
+			world_env.volumetric_fog_albedo = world_env.volumetric_fog_albedo.lerp(Color("#dfe6f2"), am)
+
+## The heavier picture carried back to the Sanctuary and Vareth: sun against blue shade, less yellow in the air.
+## Below ground nothing changes.
+func _deepen_valley(am: float) -> void:
+	var out := 1.0 - underground_mix
+	var vm := vareth_mix
+	var w := out * (1.0 - am)
+	world_env.fog_height_density = 0.0
+	GoldenLook.deep(world_env, moonlight, lerpf(0.75, 0.7, vm) * out, 1.0, lerpf(0.66, 0.80, vm), Color("#7d97c8").lerp(Color("#7f9cae"), vm))
+	world_env.adjustment_saturation = lerpf(world_env.adjustment_saturation, lerpf(1.04, 0.98, vm), w)
+	world_env.fog_light_color = world_env.fog_light_color.lerp(Color("#aebdd6").lerp(Color("#8fa6b0"), vm), 0.6 * w)
+	if moonlight != null:
+		moonlight.light_color = moonlight.light_color.lerp(Color("#ffe6c8"), 0.5 * w)
+		moonlight.light_energy *= lerpf(1.0, lerpf(1.08, 1.2, vm), w)
+	if sky_fill != null:
+		sky_fill.light_energy *= lerpf(1.0, 0.6, w)
+
 func _update_vareth_light(p: Vector3, delta: float) -> void:
 	if vareth == null:
 		return
@@ -2022,11 +2517,15 @@ func _update_vareth_light(p: Vector3, delta: float) -> void:
 		print("VDIAG p=", p, " vm=", vm, " amb=", world_env.ambient_light_color, " e=", world_env.ambient_light_energy, " src=", world_env.ambient_light_source,
 			" sun=", moonlight.light_energy if moonlight else -1.0, " exp=", world_env.tonemap_exposure, " sdfgi=", world_env.sdfgi_enabled, " ug=", underground_mix, " fogd=", world_env.fog_density)
 	vareth.set_region_visible(p.x < -112.0)
-	var sanct_on := p.x > -168.0
+	var sanct_on := p.x > -168.0 and (aetherion == null or p.x < 196.0)
 	for n in _sanctuary_nodes:
 		if n is Node3D and (n as Node3D).visible != sanct_on:
 			(n as Node3D).visible = sanct_on
-	if _sky_mat != null:
+	if _gold_sky != null:
+		if not is_equal_approx(vm, _sky_vm):
+			_sky_vm = vm
+			GoldenLook.blend_sky(_gold_sky, vm)
+	elif _sky_mat != null:
 		_sky_mat.sky_top_color = Color("#04060b").lerp(Color("#5d86a6"), vm)
 		_sky_mat.sky_horizon_color = Color("#2a3a48").lerp(Color("#bccac6"), vm)
 		_sky_mat.ground_horizon_color = Color("#241c22").lerp(Color("#5a6a4a"), vm)
@@ -2035,7 +2534,7 @@ func _update_vareth_light(p: Vector3, delta: float) -> void:
 		var mood: Dictionary = vareth.mood_at(p) if vm > 0.01 else {}
 		var sun_col: Color = mood.get("sun", Color("#ffd9a0"))
 		var sun_e: float = float(mood.get("sun_energy", 1.4))
-		moonlight.light_color = Color("#b8cbe8").lerp(sun_col, vm)
+		moonlight.light_color = (GoldenLook.SUN_COL if GoldenLook.on() else Color("#b8cbe8")).lerp(sun_col, vm)
 		if vm > 0.001:
 			moonlight.light_energy = lerpf(moonlight.light_energy, sun_e, vm) * (1.0 - underground_mix)
 		moonlight.rotation = _moon_rot.lerp(Vector3(deg_to_rad(-42.0), deg_to_rad(-140.0), 0.0), vm)
@@ -2052,6 +2551,11 @@ func _update_vareth_light(p: Vector3, delta: float) -> void:
 				moonlight.directional_shadow_max_distance = _sanct_shadow[1]
 	if sky_fill != null:
 		sky_fill.light_color = Color("#8aa0c0").lerp(Color("#8a9c94"), vm)
+		if GoldenLook.on():
+			sky_fill.light_color = GoldenLook.FILL_COL.lerp(Color("#8a9c94"), vm)
+			sky_fill.light_energy = lerpf(GoldenLook.FILL_ENERGY, SKY_FILL_ENERGY, vm) * (1.0 - underground_mix)
+	if dawn_rim != null and GoldenLook.on():
+		dawn_rim.light_energy *= 0.3
 	if dawn_rim != null and vm > 0.0:
 		dawn_rim.light_energy *= (1.0 - vm)
 	if world_env != null:
@@ -2060,3 +2564,13 @@ func _update_vareth_light(p: Vector3, delta: float) -> void:
 		if world_env.volumetric_fog_enabled:
 			world_env.volumetric_fog_density = lerpf(0.012, 0.0045, vm)
 			world_env.volumetric_fog_albedo = Color("#9aa8c0").lerp(Color("#a8b8a8"), vm)
+		if GoldenLook.on():
+			# Golden valley air outdoors; the old murk stays below ground.
+			world_env.fog_density = lerpf(lerpf(GoldenLook.FOG_DENSITY, 0.006, underground_mix), lerpf(0.0044, 0.0045, underground_mix), vm)   # blue forest haze
+			# Vareth is the quieter, older picture: less exposure and colour outdoors, so lamps, banners and corruption carry it.
+			var od := vm * (1.0 - underground_mix)
+			world_env.tonemap_exposure = lerpf(1.15, 0.98, od)
+			world_env.adjustment_saturation = lerpf(1.18, 0.93, od)
+			if world_env.volumetric_fog_enabled:
+				world_env.volumetric_fog_density = lerpf(lerpf(0.0009, 0.012, underground_mix), lerpf(0.0014, 0.0045, underground_mix), vm)
+				world_env.volumetric_fog_albedo = Color("#ffe6c4").lerp(Color("#9aa8c0"), underground_mix).lerp(Color("#a8b8a8"), vm)

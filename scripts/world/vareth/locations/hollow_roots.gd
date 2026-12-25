@@ -5,6 +5,10 @@ extends Node3D
 ## Hearthward. Main quest Beneath the Roots: find Wren and the waterworks map. Hidden: a cracked wall
 ## in the great vault hides a warden's alcove.
 
+const Furnish := preload("res://scripts/world/vareth/vareth_interiors.gd")
+const Interiors := preload("res://scripts/world/sanctuary/interiors.gd")
+const Hero := preload("res://scripts/world/hero_set.gd")
+const Interior := preload("res://scripts/world/interior_art.gd")
 var r
 var k
 var g
@@ -53,7 +57,10 @@ func _shaft() -> void:
 	for s in [[Vector3(0, 0, -2.0), Vector3(4.6, 0, 0.6)], [Vector3(0, 0, 2.0), Vector3(4.6, 0, 0.6)], [Vector3(-2.0, 0, 0), Vector3(0.6, 0, 4.6)], [Vector3(2.0, 0, 0), Vector3(0.6, 0, 4.6)]]:
 		var off: Vector3 = s[0]
 		var sz: Vector3 = s[1]
-		k.box(self, Vector3(sz.x, top_y - FL + 1.0, sz.z), c + off + Vector3(0, (top_y + FL) * 0.5 + 0.5, 0), _slate())
+		# From the landing's ceiling up: carried down to its floor, the lining was a sealed tube.
+		k.box(self, Vector3(sz.x, top_y - FL - 4.0, sz.z), c + off + Vector3(0, (top_y + FL) * 0.5 + 3.0, 0), _slate())
+	for sx: float in [-1.0, 1.0]:      # paving over the edge of the opening cut in the ground
+		k.box(self, Vector3(1.1, 0.9, 5.0), c + Vector3(sx * 2.8, top_y - 0.4, 0.0), v.m("civic"))
 	for i in range(8):
 		var a := TAU * float(i) / 8.0
 		k.box(self, Vector3(1.6, 0.4, 1.0), c + Vector3(cos(a) * 3.4, top_y + 0.1, sin(a) * 3.4), v.m("civic"), true, Vector3(rand_from(i) * 10.0, -rad_to_deg(a), 0.0))
@@ -79,6 +86,8 @@ func _landing_and_corridor() -> void:
 	var len := x0 - x1
 	var mid := (x0 + x1) * 0.5
 	k.box(self, Vector3(len, 0.6, 3.6), Vector3(mid, FL - 0.3, PIT.y), v.m("paving"))
+	if k.InteriorArt.on():
+		k.InteriorArt.corridor(k, self, Vector3(x0, FL, PIT.y), Vector3(x1, FL, PIT.y), 3.6, 3.6, "vareth")
 	k.box(self, Vector3(len, 0.8, 5.6), Vector3(mid, FL + 4.0, PIT.y), _slate())
 	for side in [-1.0, 1.0]:
 		k.box(self, Vector3(len, 4.0, 1.0), Vector3(mid, FL + 2.0, PIT.y + side * 2.3), _slate())
@@ -97,14 +106,28 @@ func _vault() -> void:
 	k.room(self, c, Vector3(20.0, 8.0, 16.0), _slate(), v.m("paving"), gaps, true, 1.0, _slate())
 	# Roots as columns: the vault stands on them now.
 	for p in [Vector2(-6, -4), Vector2(0, -4), Vector2(6, -4), Vector2(-6, 4), Vector2(0, 4), Vector2(6, 4)]:
+		if Hero.on() and p == Vector2(0, -4):
+			continue   # the heart root (hero.gd) carries the vault here
 		var cp := c + Vector3(p.x, 0.0, p.y)
-		v.root(self, "climb", cp, rand_from(int(p.x * 3.0 + p.y)) * 180.0, 1.35)
-		k.cyl(self, 0.55, 0.85, 8.0, cp + Vector3(0, 4.0, 0), v.m("v_bark"), true, 8)
+		var living: bool = k.InteriorArt.on()
+		if living:
+			k.InteriorArt.piece(self, "ik_column_v", cp, p.x * 31.0 + p.y * 9.0, Vector3(1.5, 5.35 / 6.0, 1.5), "vareth", true)
+		else:
+			v.root(self, "climb", cp, rand_from(int(p.x * 3.0 + p.y)) * 180.0, 1.35)
+		k.cyl(self, 0.55, 0.85, 8.0, cp + Vector3(0, 4.0, 0), v.m("v_bark"), true, 8).visible = not living
 		v.root(self, "tangle", cp + Vector3(0, 7.0, 0), 30.0, 1.0)
+	if k.InteriorArt.on():
+		Furnish.vault(k, self, c)
 	# Standing copper-green water across the low half, broken stairs at the west end.
-	v.water_plane(self, c + Vector3(-2.0, 0.12, -3.5), Vector2(15.0, 8.0), Vector2.ZERO, 0.0)
-	for i in range(4):
-		k.box(self, Vector3(1.0, 0.3 + i * 0.3, 4.0), c + Vector3(-9.0 + i * 0.0 - i * 0.0, 0.15 + i * 0.15, 3.5 - i * 0.0), _slate())
+	if Hero.on():
+		Interiors.water(self, c + Vector3(-2.0, 0.1, -5.2), Vector2(15.0, 5.0), Color("#0a2a20"), Color("#3f7d62"), 3.0)
+		k.box(self, Vector3(15.6, 0.26, 0.5), c + Vector3(-2.0, 0.08, -2.55), Interior.mat("ik_dark", "vareth"), false)
+	elif k.InteriorArt.on():
+		Interiors.water(self, c + Vector3(-2.0, 0.12, -3.5), Vector2(15.0, 8.0), Color("#0a2a20"), Color("#4a9a78"), 3.0)
+	else:
+		v.water_plane(self, c + Vector3(-2.0, 0.12, -3.5), Vector2(15.0, 8.0), Vector2.ZERO, 0.0)
+	# (Four of these once shared one spot and made a 1.2 m wall across the door to Wren.)
+	k.box(self, Vector3(1.0, 0.24, 4.0), c + Vector3(-9.0, 0.1, 3.5), _slate())
 	# Light shafts through the root ceiling (canon: navigate by light shafts).
 	for lp in [Vector3(-4, 7.6, 2), Vector3(5, 7.6, -3)]:
 		var sl := SpotLight3D.new()
@@ -147,13 +170,17 @@ func _wren() -> void:
 	k.box(self, Vector3(4.0, 0.8, 5.0), Vector3(VAULT.x - 12.0, FL + 3.8, c.z), _slate())
 	for side in [-1.0, 1.0]:
 		k.box(self, Vector3(4.0, 3.4, 1.0), Vector3(VAULT.x - 12.0, FL + 1.7, c.z + side * 2.0), _slate())
+	if k.InteriorArt.on():
+		Furnish.wren(k, self, c)
 	wren_node = r.npc_figure(self, c + Vector3(1.6, 0.0, -2.5), 120.0, "wren")
 	r.interact(wren_node, Vector3(0.0, 0.0, -1.2), "Talk to", "Wren Tallow", func(gm): gm.start_dialogue("wren"), {"id": "npc:wren_hollow", "radius": 2.8, "height": 2.2, "color": Color("#ffcf8a")})
 	k.light(self, c + Vector3(1.0, 2.6, -2.0), Color("#ffb060"), 0.6, 6.0)
 	# The map vault, behind Wren.
 	var mv := c + Vector3(-6.0, 0.0, 0.0)
 	k.room(self, mv, Vector3(4.0, 3.2, 4.0), _slate(), v.m("paving"), [{"side": "e", "center": 0.0, "width": 2.0, "height": 2.8}], true)
-	k.box(self, Vector3(0.5, 2.6, 3.0), mv + Vector3(-1.6, 1.3, 0), v.m("timber_dark"))
+	k.box(self, Vector3(0.5, 2.6, 3.0), mv + Vector3(-1.6, 1.3, 0), v.m("timber_dark")).visible = not k.InteriorArt.on()
+	if k.InteriorArt.on():
+		k.InteriorArt.piece(self, "ik_rack", mv + Vector3(-1.85, 0.02, 0.0), -90.0, Vector3(1.1, 1.1, 0.8), "vareth", true)
 	map_pickup = Node3D.new()
 	map_pickup.position = mv + Vector3(-1.2, 1.8, 0.0)
 	add_child(map_pickup)
@@ -177,6 +204,8 @@ func _lift() -> void:
 	var mid := (z0 + z1) * 0.5
 	var len := z1 - z0
 	k.box(self, Vector3(3.4, 0.6, len), Vector3(LIFT.x, FL - 0.3, mid), v.m("paving"))
+	if k.InteriorArt.on():
+		k.InteriorArt.corridor(k, self, Vector3(LIFT.x, FL, z0), Vector3(LIFT.x, FL, z1), 3.4, 3.4, "vareth")
 	k.box(self, Vector3(5.4, 0.8, len), Vector3(LIFT.x, FL + 3.8, mid), _slate())
 	for side in [-1.0, 1.0]:
 		k.box(self, Vector3(1.0, 3.4, len), Vector3(LIFT.x + side * 2.2, FL + 1.7, mid), _slate())
@@ -187,6 +216,8 @@ func _lift() -> void:
 		var sz: Vector3 = s[1]
 		var h := lift_top_y - (FL + 4.0)
 		k.box(self, Vector3(sz.x, h, sz.z), bottom + off + Vector3(0, 4.0 + h * 0.5, 0), _slate())
+	for sx: float in [-1.0, 1.0]:      # paving over the edge of the opening cut in the ground
+		k.box(self, Vector3(1.0, 1.0, 5.0), Vector3(LIFT.x + sx * 2.8, lift_top_y - 0.45, LIFT.y), v.m("civic"))
 	# Head frame at the top.
 	var top := Vector3(LIFT.x, lift_top_y, LIFT.y)
 	for side in [-1.0, 1.0]:

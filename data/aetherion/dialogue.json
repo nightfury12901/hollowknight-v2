@@ -1,0 +1,1427 @@
+{
+ "orin": {
+  "speaker": "Orin Pell",
+  "entries": [
+   {
+    "if": {
+     "flag": "npc.orin.done"
+    },
+    "node": "later"
+   },
+   {
+    "if": {
+     "flag": "weather.a_tuned"
+    },
+    "node": "decide"
+   },
+   {
+    "if": {
+     "flag": "npc.orin.lenses"
+    },
+    "node": "tuning"
+   },
+   {
+    "if": {
+     "all": [
+      {
+       "flag": "npc.orin.met"
+      },
+      {
+       "item_count": ["quest.a_brass_lens", 3]
+      }
+     ]
+    },
+    "node": "lenses"
+   },
+   {
+    "if": {
+     "flag": "npc.orin.met"
+    },
+    "node": "waiting"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "meet"
+   }
+  ],
+  "nodes": {
+   "meet": {
+    "lines": [
+     [
+      "Orin Pell",
+      "Don't step on the ring. Step on the ring if you must, it's bronze, but then don't step on the lens. There. No. There."
+     ],
+     [
+      "Orin Pell",
+      "You came up the lift. The lift works? The lift does not work, it has no core, I wrote a letter about the core."
+     ],
+     [
+      "Kael",
+      "It has one now."
+     ],
+     [
+      "Orin Pell",
+      "...Then somebody read a letter. Good. That has not happened before. Orin Pell. I mend instruments. I mend this one."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "what",
+      "text": "What is it?",
+      "next": "what"
+     },
+     {
+      "id": "alone",
+      "text": "Why are you still here? The city left.",
+      "next": "alone"
+     },
+     {
+      "id": "bye",
+      "text": "I'll watch my feet.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.orin.met"
+       }
+      ]
+     }
+    ]
+   },
+   "what": {
+    "lines": [
+     [
+      "Orin Pell",
+      "A weather-glass. The size of a town, before they took it apart. Three eyes on three heights, and a ring here to listen to them."
+     ],
+     [
+      "Orin Pell",
+      "It said when the wind would turn, two days early. Farms in Vareth lit their fires by it. Then somebody upstairs asked whether, if it could tell the wind, it could also... suggest."
+     ],
+     [
+      "Orin Pell",
+      "It could. That's the part I am leaving out this time. If I can. I think I can. I have three empty eyes and no glass."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "help",
+      "text": "What glass does it need?",
+      "next": "ask"
+     },
+     {
+      "id": "alone",
+      "text": "Why are you still here? The city left.",
+      "next": "alone"
+     },
+     {
+      "id": "bye",
+      "text": "Later, perhaps.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.orin.met"
+       }
+      ]
+     }
+    ]
+   },
+   "alone": {
+    "lines": [
+     [
+      "Orin Pell",
+      "I left. I got as far as the viaduct. Nine days of carts, and in every cart there was an instrument, and in none of them was there a blanket."
+     ],
+     [
+      "Orin Pell",
+      "So I came back to see what could be mended that was any use to anyone. It is a short list. It is this."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "help",
+      "text": "What does it need?",
+      "next": "ask"
+     },
+     {
+      "id": "bye",
+      "text": "I'll leave you to it.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.orin.met"
+       }
+      ]
+     }
+    ]
+   },
+   "ask": {
+    "lines": [
+     [
+      "Orin Pell",
+      "Lenses. Brass-ringed, so wide. Aetherion counted in them, paid in them, and hid them in every cupboard when the bells went. Three would do."
+     ],
+     [
+      "Orin Pell",
+      "I'd go myself, but I am bad at the cage. The cage and I have a history."
+     ]
+    ],
+    "actions": [
+     {
+      "set_flag": "npc.orin.met"
+     }
+    ],
+    "choices": [
+     {
+      "id": "yes",
+      "text": "I'll bring you three.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.orin.asked"
+       }
+      ]
+     }
+    ]
+   },
+   "waiting": {
+    "lines": [
+     [
+      "Orin Pell",
+      "Three lenses. The hanging garden, I think. The tether archive. The lookout. The chart-room, if you can get the hand to open."
+     ],
+     [
+      "Orin Pell",
+      "People hide things where they were happy. It makes them very easy to find and I don't enjoy it."
+     ]
+    ],
+    "again": [
+     [
+      [
+       "Orin Pell",
+       "I moved the bench. Then I moved it back. How is it out there?"
+      ],
+      [
+       "Kael",
+       "Quiet."
+      ],
+      [
+       "Orin Pell",
+       "It's meant to be. That was the whole complaint."
+      ]
+     ],
+     [
+      [
+       "Orin Pell",
+       "Careful of the — yes. That one. Three lenses. I'm not counting. I am counting."
+      ]
+     ]
+    ],
+    "choices": [
+     {
+      "id": "three",
+      "text": "Three lenses. Here.",
+      "next": "lenses",
+      "if": {
+       "item_count": ["quest.a_brass_lens", 3]
+      }
+     },
+     {
+      "id": "nera",
+      "text": "Do you know Nera Vale, in Vareth?",
+      "next": "nera",
+      "if": {
+       "flag": "npc.nera.met"
+      }
+     },
+     {
+      "id": "bye",
+      "text": "Still looking.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.orin.asked"
+       }
+      ]
+     }
+    ]
+   },
+   "nera": {
+    "lines": [
+     [
+      "Orin Pell",
+      "By letter. She says a forest does not need telling. I say a forest had a great deal to say about it when the frost came early."
+     ],
+     [
+      "Orin Pell",
+      "She's right that nobody should own the answer. I'm right that somebody should ask the question. We have been having this argument for six years and I would miss it."
+     ]
+    ],
+    "next": "end"
+   },
+   "lenses": {
+    "lines": [
+     [
+      "Orin Pell",
+      "One. Two. This one's chipped. No, that's my thumb. Three."
+     ],
+     [
+      "Kael",
+      "Where do they go?"
+     ],
+     [
+      "Orin Pell",
+      "Up. The gate where the road comes in, the lookout over the hanging streets, and the Observatory's terrace. Set each glass in its eye and turn it till the picture stops shaking."
+     ],
+     [
+      "Orin Pell",
+      "You'll know. It goes quiet. Weather does, when it's being looked at properly."
+     ]
+    ],
+    "actions": [
+     {
+      "take_item": [
+       "quest.a_brass_lens",
+       3
+      ]
+     },
+     {
+      "set_flag": "npc.orin.lenses"
+     }
+    ],
+    "next": "end"
+   },
+   "tuning": {
+    "lines": [
+     [
+      "Orin Pell",
+      "The gate. The lookout. The Observatory terrace. The ring here hums when one of them opens. It's hummed. Has it hummed? Go and make it hum."
+     ]
+    ],
+    "again": [
+     [
+      [
+       "Orin Pell",
+       "Turn the glass to what it was cut for. The gate watches the road. The lookout watches the Crown. The terrace watches the water. They wrote it on the frames, in case of idiots. It was a comfort to me."
+      ]
+     ]
+    ],
+    "next": "end"
+   },
+   "decide": {
+    "lines": [
+     [
+      "Orin Pell",
+      "Listen to that. No. Don't listen, it's not a — it's a storm. Off Vareth, tomorrow night. It says so. It's right, it was always right."
+     ],
+     [
+      "Orin Pell",
+      "Here's the part I don't trust myself with. This is the control lens. With it in, the glass can lean on the weather, a little. Hold a frost off a valley. Put it on another."
+     ],
+     [
+      "Orin Pell",
+      "Without it, all three eyes become beacons. Anyone with a bit of mirror can read them. It tells everybody, and it can't do a thing about it."
+     ],
+     [
+      "Orin Pell",
+      "I've had the pliers in my hand for an hour. You've carried a piece of the Crown. You tell me."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "break",
+      "text": "Take it out. Let everyone read it.",
+      "next": "open"
+     },
+     {
+      "id": "keep",
+      "text": "Keep it in. Someone will need a frost held off.",
+      "next": "kept"
+     },
+     {
+      "id": "wait",
+      "text": "I need to think.",
+      "next": "end"
+     }
+    ]
+   },
+   "open": {
+    "lines": [
+     [
+      "Orin Pell",
+      "...Yes. Good. Hold this. No, by the edge."
+     ],
+     [
+      "Orin Pell",
+      "There. It's only glass now. It'll be wrong about nothing and in charge of nothing. I wish I could say that of anyone I've worked for."
+     ],
+     [
+      "Orin Pell",
+      "The beacons will carry down the old roads. The waystones should answer. You won't have to walk it all again."
+     ]
+    ],
+    "actions": [
+     {
+      "set_flag": "npc.orin.choice_open"
+     },
+     {
+      "set_flag": "route.aetherion.beacon"
+     },
+     {
+      "set_flag": "npc.orin.done"
+     },
+     {
+      "corruption": -3
+     }
+    ],
+    "next": "end"
+   },
+   "kept": {
+    "lines": [
+     [
+      "Orin Pell",
+      "I hoped you'd say that. I hoped you'd say the other thing. I'll keep it in a locked box and I'll keep the key somewhere stupid."
+     ],
+     [
+      "Orin Pell",
+      "It'll hold the frost off Hearthward in the bad weeks. I'll write down every time I touch it. Somebody will read the book one day, and I'd like it to be short."
+     ],
+     [
+      "Orin Pell",
+      "The eyes will light the roads either way. The waystones should answer."
+     ]
+    ],
+    "actions": [
+     {
+      "set_flag": "npc.orin.choice_kept"
+     },
+     {
+      "set_flag": "route.aetherion.beacon"
+     },
+     {
+      "set_flag": "npc.orin.done"
+     }
+    ],
+    "next": "end"
+   },
+   "later": {
+    "lines": [
+     [
+      "Orin Pell",
+      "Clear by evening. It said so this morning and I went and stood in it to check."
+     ]
+    ],
+    "again": [
+     [
+      [
+       "Orin Pell",
+       "A man on the river road flashed a mirror back. Twice. I think it was a joke. I think somebody down there made a joke at me."
+      ]
+     ],
+     [
+      [
+       "Orin Pell",
+       "Halden came down. He looked at the ring for a long while and said it was badly polished. That's four words more than last year."
+      ]
+     ],
+     [
+      [
+       "Orin Pell",
+       "Wind from the west. It'll smell of leaves."
+      ]
+     ]
+    ],
+    "choices": [
+     {
+      "id": "warden",
+      "text": "What do you know about the Warden?",
+      "next": "warden",
+      "if": {
+       "flag": "zone.aetherion.crown"
+      }
+     },
+     {
+      "id": "nera2",
+      "text": "Any word from Nera?",
+      "next": "letter",
+      "if": {
+       "flag": "npc.nera.met"
+      }
+     },
+     {
+      "id": "bye",
+      "text": "Good glass, Orin.",
+      "next": "end"
+     }
+    ]
+   },
+   "warden": {
+    "lines": [
+     [
+      "Orin Pell",
+      "It was built to hold the Crown's place while the Seat was empty. The Seat was always empty."
+     ],
+     [
+      "Orin Pell",
+      "It used to come through the square on the ninth night, very slowly, putting its feet between the flower beds. Somebody taught it that. I never found out who."
+     ]
+    ],
+    "next": "later_end"
+   },
+   "letter": {
+    "lines": [
+     [
+      "Orin Pell",
+      "One line. 'Your light woke my hens.' I have it on the wall."
+     ]
+    ],
+    "next": "later_end"
+   },
+   "later_end": {
+    "lines": []
+   },
+   "end": {
+    "lines": []
+   }
+  }
+ },
+ "halden": {
+  "speaker": "Keeper Halden",
+  "entries": [
+   {
+    "if": {
+     "flag": "puzzle.a_crown.solved"
+    },
+    "node": "crown"
+   },
+   {
+    "if": {
+     "flag": "puzzle.a_align.solved"
+    },
+    "node": "aligned"
+   },
+   {
+    "if": {
+     "flag": "dlg.halden.meet"
+    },
+    "node": "again"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "meet"
+   }
+  ],
+  "nodes": {
+   "meet": {
+    "lines": [
+     [
+      "Keeper Halden",
+      "The Observatory is open from the second bell. It has been open from the second bell for thirty-one years. You are the first since the ninth day."
+     ],
+     [
+      "Kael",
+      "Are you alone here?"
+     ],
+     [
+      "Keeper Halden",
+      "I am on duty here."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "glass",
+      "text": "What are the three glasses for?",
+      "next": "glass"
+     },
+     {
+      "id": "left",
+      "text": "Everyone else left.",
+      "next": "left"
+     },
+     {
+      "id": "bye",
+      "text": "I'll look around.",
+      "next": "end"
+     }
+    ]
+   },
+   "glass": {
+    "lines": [
+     [
+      "Keeper Halden",
+      "To remember where we stand. One looks at the road that brought us, one at the mountain that gives us water, one at the seat we never filled."
+     ],
+     [
+      "Keeper Halden",
+      "They were turned away by order. I turned them back at night, and by morning they were turned again, and neither of us ever mentioned it."
+     ]
+    ],
+    "next": "end"
+   },
+   "left": {
+    "lines": [
+     [
+      "Keeper Halden",
+      "They were told to. I was told to keep the instrument. Nobody came to tell me anything else."
+     ],
+     [
+      "Keeper Halden",
+      "If I went, it would be because I had decided to. I have not decided anything in some time. I should like to do it properly."
+     ]
+    ],
+    "next": "end"
+   },
+   "again": {
+    "lines": [
+     [
+      "Keeper Halden",
+      "Mind the third ring. It is slower than it looks."
+     ]
+    ],
+    "again": [
+     [
+      [
+       "Keeper Halden",
+       "The sky is regular tonight. It is the ground I would watch."
+      ]
+     ],
+     [
+      [
+       "Keeper Halden",
+       "Orin sends notes up. I correct the spelling and send them back down. It is a correspondence."
+      ]
+     ]
+    ],
+    "next": "end"
+   },
+   "aligned": {
+    "lines": [
+     [
+      "Keeper Halden",
+      "You put them back."
+     ],
+     [
+      "Kael",
+      "They were cut for it."
+     ],
+     [
+      "Keeper Halden",
+      "Yes. I had begun to think I had made that up."
+     ]
+    ],
+    "again": [
+     [
+      [
+       "Keeper Halden",
+       "I slept through the second bell. The first time. Nothing fell."
+      ]
+     ]
+    ],
+    "choices": [
+     {
+      "id": "light",
+      "text": "The light under the orrery. What does it feed?",
+      "next": "light"
+     },
+     {
+      "id": "bye",
+      "text": "Rest, Keeper.",
+      "next": "end"
+     }
+    ]
+   },
+   "light": {
+    "lines": [
+     [
+      "Keeper Halden",
+      "The Crown. We were told it was for the hour-lamps. Lamps do not need the whole of the sky."
+     ],
+     [
+      "Keeper Halden",
+      "I signed for it every night. I should like that written down somewhere. I signed."
+     ]
+    ],
+    "next": "end"
+   },
+   "crown": {
+    "lines": [
+     [
+      "Keeper Halden",
+      "It rose. I watched it from the terrace, and I put my pen down."
+     ],
+     [
+      "Keeper Halden",
+      "If anyone asks, the Observatory is open. But I may be out."
+     ]
+    ],
+    "again": [
+     [
+      [
+       "Keeper Halden",
+       "I walked as far as the plaza. There is a fountain. I had forgotten the fountain."
+      ]
+     ],
+     [
+      [
+       "Keeper Halden",
+       "Ione is finishing her lecture. I sat at the back. I had questions."
+      ]
+     ]
+    ],
+    "next": "end"
+   },
+   "end": {
+    "lines": []
+   }
+  }
+ },
+ "ione": {
+  "speaker": "Ione Marr",
+  "entries": [
+   {
+    "if": {
+     "flag": "npc.ione.done"
+    },
+    "node": "after"
+   },
+   {
+    "if": {
+     "all": [
+      {
+       "flag": "npc.ione.asked"
+      },
+      {
+       "flag": "lore.a_alignment_rule"
+      },
+      {
+       "flag": "lore.a_crown_sighting"
+      },
+      {
+       "flag": "lore.a_tether_survey"
+      }
+     ]
+    },
+    "node": "proof"
+   },
+   {
+    "if": {
+     "flag": "npc.ione.asked"
+    },
+    "node": "waiting"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "meet"
+   }
+  ],
+  "nodes": {
+   "meet": {
+    "lines": [
+     [
+      "Ione Marr",
+      "Sit, if you like. There are chairs. I was going to say something here, eighty-one days ago, and then the bell rang, and it seemed rude to go on."
+     ],
+     [
+      "Ione Marr",
+      "'We built it to be followed, and the sky was obliging, and the ground was not consulted, and.' And what? I have the front half of a sentence and no evidence for the back."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "help",
+      "text": "What would prove it?",
+      "next": "ask"
+     },
+     {
+      "id": "who",
+      "text": "Who was it for?",
+      "next": "who"
+     },
+     {
+      "id": "bye",
+      "text": "Another time.",
+      "next": "end"
+     }
+    ]
+   },
+   "who": {
+    "lines": [
+     [
+      "Ione Marr",
+      "Students. Seven of them. Four were asleep. I miss the four most, I think. It takes a certain peace to sleep in a lecture."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "help",
+      "text": "What would prove it?",
+      "next": "ask"
+     },
+     {
+      "id": "bye",
+      "text": "Good luck with it.",
+      "next": "end"
+     }
+    ]
+   },
+   "ask": {
+    "lines": [
+     [
+      "Ione Marr",
+      "Three papers. The rule the glasses were cut to. A sighting someone took from the terrace, on a plain page, which I was told did not exist. And the survey of the tethers."
+     ],
+     [
+      "Ione Marr",
+      "I know where they'd be. I haven't gone. I find I would rather not know, and that is not a scholar's position."
+     ]
+    ],
+    "actions": [
+     {
+      "set_flag": "npc.ione.asked"
+     }
+    ],
+    "next": "end"
+   },
+   "waiting": {
+    "lines": [
+     [
+      "Ione Marr",
+      "The rule is by the glasses. The sighting is on the terrace. The survey hangs with the archive, off the end of everything."
+     ]
+    ],
+    "again": [
+     [
+      [
+       "Ione Marr",
+       "I tried the sentence with 'but' instead of 'and'. It's worse."
+      ]
+     ]
+    ],
+    "next": "end"
+   },
+   "proof": {
+    "lines": [
+     [
+      "Ione Marr",
+      "All three? Read me the survey. Slowly."
+     ],
+     [
+      "Kael",
+      "'The breaks are clean, all in one direction. As if the city had been cut free from above by someone who expected it to rise.'"
+     ],
+     [
+      "Ione Marr",
+      "...So it was not the rock. It was not the weather. We cut the ropes ourselves, looking up."
+     ],
+     [
+      "Ione Marr",
+      "Then the sentence ends. How would you end it? You're the one who walked here on the ground."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "blame",
+      "text": "'...and the ones who knew said nothing.'",
+      "next": "blame"
+     },
+     {
+      "id": "home",
+      "text": "'...and the ground is still there.'",
+      "next": "home"
+     }
+    ]
+   },
+   "blame": {
+    "lines": [
+     [
+      "Ione Marr",
+      "Yes. That is true and it's not kind, and I'll say it standing up. The minutes will have to be read aloud, then. All of them. I'll start tomorrow."
+     ]
+    ],
+    "actions": [
+     {
+      "set_flag": "npc.ione.ended_blame"
+     },
+     {
+      "set_flag": "npc.ione.done"
+     }
+    ],
+    "next": "end"
+   },
+   "home": {
+    "lines": [
+     [
+      "Ione Marr",
+      "Oh. That's not where I was going at all. That's better. It gives them something to do."
+     ],
+     [
+      "Ione Marr",
+      "I'll say it on the plaza. If four people sleep through it I shall be very happy."
+     ]
+    ],
+    "actions": [
+     {
+      "set_flag": "npc.ione.ended_home"
+     },
+     {
+      "set_flag": "npc.ione.done"
+     }
+    ],
+    "next": "end"
+   },
+   "after": {
+    "lines": [
+     [
+      "Ione Marr",
+      "Nine came. Two were awake. One was the Keeper, and he had questions."
+     ]
+    ],
+    "again": [
+     [
+      [
+       "Ione Marr",
+       "I'm writing a second lecture. It's about wells."
+      ]
+     ],
+     [
+      [
+       "Ione Marr",
+       "Someone set the chair back on its feet. I'd got used to it."
+      ]
+     ]
+    ],
+    "choices": [
+     {
+      "id": "king",
+      "text": "What did Aetherion know about the Hollow King?",
+      "next": "king",
+      "if": {
+       "flag": "lore.threshold_record"
+      }
+     },
+     {
+      "id": "bye",
+      "text": "Good lecture, Ione.",
+      "next": "end"
+     }
+    ]
+   },
+   "king": {
+    "lines": [
+     [
+      "Ione Marr",
+      "Less than it pretended. The oldest charts have a space where a name should go. Not scraped off. Left. As if whoever drew it was waiting to be told."
+     ],
+     [
+      "Ione Marr",
+      "I'd distrust anyone who fills it in for you."
+     ]
+    ],
+    "next": "end"
+   },
+   "end": {
+    "lines": []
+   }
+  }
+ },
+ "perrin": {
+  "speaker": "Perrin",
+  "entries": [
+   {
+    "if": {
+     "all": [
+      {
+       "flag": "npc.dov.list"
+      },
+      {
+       "not_flag": "npc.perrin.told"
+      }
+     ]
+    },
+    "node": "news"
+   },
+   {
+    "if": {
+     "flag": "npc.perrin.told"
+    },
+    "node": "down"
+   },
+   {
+    "if": {
+     "flag": "npc.perrin.done"
+    },
+    "node": "after"
+   },
+   {
+    "if": {
+     "all": [
+      {
+       "flag": "npc.perrin.asked"
+      },
+      {
+       "flag": "lore.a_viaduct_tally"
+      },
+      {
+       "flag": "lore.a_evacuation"
+      }
+     ]
+    },
+    "node": "tell"
+   },
+   {
+    "if": {
+     "flag": "npc.perrin.asked"
+    },
+    "node": "waiting"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "meet"
+   }
+  ],
+  "nodes": {
+   "meet": {
+    "lines": [
+     [
+      "Perrin",
+      "Mind the salt. It's all down that end."
+     ],
+     [
+      "Perrin",
+      "You'll want to know why there are three places. Everyone would, if there were anyone."
+     ],
+     [
+      "Perrin",
+      "My daughter and her boy went ahead with the carts. I said I'd finish the row. Then the garden came off its hook, and by the time it had stopped swinging there was no bridge."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "find",
+      "text": "I came by that road. I can look.",
+      "next": "ask"
+     },
+     {
+      "id": "bye",
+      "text": "I'm sorry.",
+      "next": "end"
+     }
+    ]
+   },
+   "ask": {
+    "lines": [
+     [
+      "Perrin",
+      "There'd be a tally at the viaduct. They counted everything. And there'd be a list, she was always a one for lists."
+     ],
+     [
+      "Perrin",
+      "I'd only like to know if they took the blankets."
+     ]
+    ],
+    "actions": [
+     {
+      "set_flag": "npc.perrin.asked"
+     }
+    ],
+    "next": "end"
+   },
+   "waiting": {
+    "lines": [
+     [
+      "Perrin",
+      "The viaduct tally, and the list they packed by. Down where the road comes in."
+     ]
+    ],
+    "again": [
+     [
+      [
+       "Perrin",
+       "I still lay the three. It's not hope. It's just that two looks wrong."
+      ]
+     ]
+    ],
+    "next": "end"
+   },
+   "tell": {
+    "lines": [
+     [
+      "Perrin",
+      "You've the look of someone with news. Sit there. No, that one's his. There."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "truth",
+      "text": "The list has no blankets. She asked for them, and nobody wrote it down.",
+      "next": "truth"
+     },
+     {
+      "id": "soft",
+      "text": "Nine days of carts went out. She was asking about bread and blankets.",
+      "next": "soft"
+     }
+    ]
+   },
+   "truth": {
+    "lines": [
+     [
+      "Perrin",
+      "...She'd have asked. She'd have asked twice."
+     ],
+     [
+      "Perrin",
+      "Thank you for not dressing it up. Then she'll have gone where there are blankets, won't she. That's down. That's Vareth way."
+     ]
+    ],
+    "actions": [
+     {
+      "set_flag": "npc.perrin.truth"
+     },
+     {
+      "set_flag": "npc.perrin.done"
+     }
+    ],
+    "next": "end"
+   },
+   "soft": {
+    "lines": [
+     [
+      "Perrin",
+      "Bread and blankets. That's her. The rest of them packing star-globes."
+     ],
+     [
+      "Perrin",
+      "There's something you're not saying, and I'll let you not say it. She'd have gone where there was bread. Down, then. Vareth way."
+     ]
+    ],
+    "actions": [
+     {
+      "set_flag": "npc.perrin.kind"
+     },
+     {
+      "set_flag": "npc.perrin.done"
+     }
+    ],
+    "next": "end"
+   },
+   "after": {
+    "lines": [
+     [
+      "Perrin",
+      "I've taken cuttings for the road. When Cass has the line sound I'll go down and look for them."
+     ]
+    ],
+    "again": [
+     [
+      [
+       "Perrin",
+       "The low light suits the beans. I'll be sorry to leave the beans."
+      ]
+     ],
+     [
+      [
+       "Perrin",
+       "I laid four today. In case you were hungry."
+      ]
+     ]
+    ],
+    "choices": [
+     {
+      "id": "dov",
+      "text": "There's a trader in Hearthward, Dov Marren. He hears about everyone.",
+      "next": "dov",
+      "actions": [
+       {
+        "set_flag": "npc.perrin.dov"
+       }
+      ],
+      "if": {
+       "all": [
+        {
+         "flag": "dlg.dov.first"
+        },
+        {
+         "not_flag": "npc.perrin.dov"
+        }
+       ]
+      }
+     },
+     {
+      "id": "bye",
+      "text": "Safe roads, Perrin.",
+      "next": "end"
+     }
+    ]
+   },
+   "dov": {
+    "lines": [
+     [
+      "Perrin",
+      "Dov Marren. Hearthward. Say it again so I've got it."
+     ],
+     [
+      "Perrin",
+      "If you're through there before me, tell him a woman with a list, and a boy of six who won't wear shoes."
+     ]
+    ],
+    "next": "end"
+   },
+   "end": {
+    "lines": []
+   },
+   "news": {
+    "lines": [
+     [
+      "Kael",
+      "Four blankets. She made the trader write it down. They went on by the river road."
+     ],
+     [
+      "Perrin",
+      "Four. That's one for me."
+     ],
+     [
+      "Perrin",
+      "...She said when I'd finished the row?"
+     ],
+     [
+      "Kael",
+      "She did."
+     ],
+     [
+      "Perrin",
+      "Well. It's finished."
+     ]
+    ],
+    "actions": [
+     {
+      "set_flag": "npc.perrin.told"
+     },
+     {
+      "xp": 60
+     }
+    ],
+    "next": "end"
+   },
+   "down": {
+    "lines": [
+     [
+      "Perrin",
+      "Four blankets. She counted me in."
+     ]
+    ],
+    "again": [
+     [
+      [
+       "Perrin",
+       "The river road, then. They say it goes on to the sea. I've got cuttings for the sea."
+      ]
+     ],
+     [
+      [
+       "Perrin",
+       "The soil's kinder, down here. It's a little smug about it."
+      ]
+     ]
+    ],
+    "next": "end"
+   }
+  }
+ },
+ "cass": {
+  "speaker": "Cass Renn",
+  "entries": [
+   {
+    "if": {
+     "flag": "npc.cass.done"
+    },
+    "node": "after"
+   },
+   {
+    "if": {
+     "flag": "puzzle.a_lines.solved"
+    },
+    "node": "done"
+   },
+   {
+    "if": {
+     "flag": "npc.cass.asked"
+    },
+    "node": "waiting"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "meet"
+   }
+  ],
+  "nodes": {
+   "meet": {
+    "lines": [
+     [
+      "Cass Renn",
+      "You're standing on eleven tonnes hung from a hook. Don't jump. You jumped on the way over, didn't you. I felt it."
+     ],
+     [
+      "Cass Renn",
+      "Cass Renn. Tether crew. I'm the crew."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "line",
+      "text": "That line goes all the way to the city.",
+      "next": "ask"
+     },
+     {
+      "id": "why",
+      "text": "Why does it still hold?",
+      "next": "why"
+     },
+     {
+      "id": "bye",
+      "text": "I'll walk softly.",
+      "next": "end"
+     }
+    ]
+   },
+   "why": {
+    "lines": [
+     [
+      "Cass Renn",
+      "Because I look at it every morning. That's all holding is. People think it's iron."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "line",
+      "text": "That line goes all the way to the city.",
+      "next": "ask"
+     },
+     {
+      "id": "bye",
+      "text": "Keep looking.",
+      "next": "end"
+     }
+    ]
+   },
+   "ask": {
+    "lines": [
+     [
+      "Cass Renn",
+      "It did. Three winches, one line. The storm slacked them all and they fought each other, so I dropped the lot."
+     ],
+     [
+      "Cass Renn",
+      "You can bring it back up, but not any old how. Take the weight on the middle first, or the ends pull it apart. Then the far end. The near one last, because that's the one you want to be standing at."
+     ],
+     [
+      "Cass Renn",
+      "Middle's by the houses. Far is up at the archive. Near is here, at the dock."
+     ]
+    ],
+    "actions": [
+     {
+      "set_flag": "npc.cass.asked"
+     }
+    ],
+    "next": "end"
+   },
+   "waiting": {
+    "lines": [
+     [
+      "Cass Renn",
+      "Middle, far, near. Houses, archive, dock. If you hear it sing you've got it right. If you hear it scream, let go."
+     ]
+    ],
+    "again": [
+     [
+      [
+       "Cass Renn",
+       "If one jumps, all three go slack. No harm done. Start again from the middle."
+      ]
+     ]
+    ],
+    "next": "end"
+   },
+   "done": {
+    "lines": [
+     [
+      "Cass Renn",
+      "Hear that? That's one note. It hasn't been one note since the bells."
+     ],
+     [
+      "Cass Renn",
+      "The basket runs from the lookout down to the plaza now, and back up, which is the clever part. Let the brake off, and don't look at the hook. Everybody looks at the hook."
+     ]
+    ],
+    "actions": [
+     {
+      "set_flag": "npc.cass.done"
+     },
+     {
+      "set_flag": "shortcut.a_line.open"
+     }
+    ],
+    "next": "end"
+   },
+   "after": {
+    "lines": [
+     [
+      "Cass Renn",
+      "Two loads of lamp oil went over this morning. And a goat. Nobody will tell me whose goat."
+     ]
+    ],
+    "again": [
+     [
+      [
+       "Cass Renn",
+       "Perrin wants to go down with cuttings. I said I'd hold the basket level. I'll hold it level."
+      ]
+     ],
+     [
+      [
+       "Cass Renn",
+       "I checked it this morning. It's fine. I'll check it again."
+      ]
+     ]
+    ],
+    "choices": [
+     {
+      "id": "cut",
+      "text": "The survey says the city was cut loose from above.",
+      "next": "cut",
+      "if": {
+       "flag": "lore.a_tether_survey"
+      }
+     },
+     {
+      "id": "bye",
+      "text": "Good line, Cass.",
+      "next": "end"
+     }
+    ]
+   },
+   "cut": {
+    "lines": [
+     [
+      "Cass Renn",
+      "I know. I wrote it. They thanked me. It's in the minutes, that they thanked me."
+     ]
+    ],
+    "next": "end"
+   },
+   "end": {
+    "lines": []
+   }
+  }
+ }
+}

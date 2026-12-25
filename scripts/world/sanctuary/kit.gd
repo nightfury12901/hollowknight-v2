@@ -4,6 +4,9 @@ extends RefCounted
 ## seated on the real terrain through the HeightField, and given simple box/cylinder collision.
 ## Shapes are kept chunky on purpose: the ASCII pass erases thin detail, so silhouettes carry the read.
 
+const CourtyardArt := preload("res://scripts/world/sanctuary/courtyard_art.gd")
+const GoldenLook := preload("res://scripts/visual/golden_look.gd")
+const InteriorArt := preload("res://scripts/world/interior_art.gd")
 const STONE_SHADER := "res://assets/shaders/weathered_stone.gdshader"
 const ROOF_SHADER := "res://assets/shaders/roof_tiles.gdshader"
 
@@ -142,6 +145,9 @@ var _noise: FastNoiseLite
 var rough_off := false
 ## Called as room_hook.call(parent, center, size, gaps) after room() (region pass interiors).
 var room_hook := Callable()
+## Interior kit: the region's theme, and options for the next room() only ({"off": true} to skip).
+var art_theme := "sanctuary"
+var room_opts := {}
 ## Called as bookcase_hook.call(parent, x0, x1, z, floor_y, height, depth) after bookcase().
 var bookcase_hook := Callable()
 
@@ -176,6 +182,9 @@ func rough_mesh(size: Vector3, xf: Transform3D) -> ArrayMesh:
 	var amp: float = clampf(0.16 + 0.06 * d[0], 0.2, 0.55) if not big else clampf(0.25 + 0.05 * d[0], 0.4, 0.9)
 	var freq: float = 0.32 if not big else 0.16
 	var chamfer: float = minf(0.35 + 0.05 * d[0], minf(d[0] * 0.3, 0.9))
+	if InteriorArt.on():   # painted look: built walls stay true, with softly worn edges
+		amp *= 0.22
+		chamfer *= 0.45
 	var cell := clampf(d[2] / 16.0, 0.5, 1.6)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -397,7 +406,11 @@ func room(parent: Node, center: Vector3, size: Vector3, mat_wall: Material, mat_
 			if String(g["side"]) == side:
 				cuts.append(g)
 		_wall_with_gaps(parent, a, b, fy, size.y, thick, mat_wall, cuts, side in ["n", "s"])
-	if room_hook.is_valid():
+	var opts := room_opts
+	room_opts = {}
+	if InteriorArt.on() and not bool(opts.get("off", false)):
+		InteriorArt.dress(self, parent, center, size, gaps, ceiling, art_theme, opts)
+	elif room_hook.is_valid():
 		room_hook.call(parent, center, size, gaps)
 
 func _wall_with_gaps(parent: Node, a: Vector3, b: Vector3, fy: float, h: float, thick: float, mat: Material, cuts: Array, along_x: bool) -> void:
@@ -665,6 +678,9 @@ func _limb(parent: Node, from: Vector3, to: Vector3, r: float, mat: Material) ->
 	mi.basis = Basis(x, up, z)
 
 func banner(parent: Node, top: Vector3, yaw_deg: float, height: float, width: float, cloth: Material, torn: bool = true) -> void:
+	if CourtyardArt.on() and cloth == m("cloth_red"):
+		CourtyardArt.banner(parent, top, yaw_deg, width, height, top.x + top.z)
+		return
 	var holder := Node3D.new()
 	holder.position = top
 	holder.rotation_degrees.y = yaw_deg
@@ -687,6 +703,14 @@ func sword_in_ground(parent: Node, base: Vector3, yaw_deg: float, tilt: float = 
 	box(holder, Vector3(0.06, 0.28, 0.06), Vector3(0.0, 1.12, 0.0), m("wood"), false)
 
 func brazier(parent: Node, base: Vector3, lit: bool = true, cold: bool = false, energy: float = 1.1) -> OmniLight3D:
+	var art = load("res://scripts/world/sanctuary/courtyard_art.gd")
+	if art.on() and not cold:
+		art.piece(parent, "hc_brazier", base, 0.0, 0.8)
+		collider(parent, Vector3(0.7, 1.2, 0.7), base + Vector3(0.0, 0.6, 0.0))
+		if not lit:
+			return null
+		art.flame(parent, base + Vector3(0.0, 1.28, 0.0), 0.8)
+		return light(parent, base + Vector3(0.0, 1.9, 0.0), Color("#ffad55"), energy, 7.0)
 	cyl(parent, 0.45, 0.25, 0.5, base + Vector3(0.0, 0.95, 0.0), m("iron"), false, 8)
 	cyl(parent, 0.08, 0.12, 0.8, base + Vector3(0.0, 0.4, 0.0), m("iron"), true, 6)
 	if lit:
@@ -932,6 +956,7 @@ func sign_text(parent: Node, pos: Vector3, yaw_deg: float, text: String, size_px
 func snow_drift(parent: Node, pos: Vector3, size: Vector3, yaw: float = 0.0) -> MeshInstance3D:
 	var d := sphere(parent, 1.0, pos, m("snow"), size)
 	d.rotation_degrees.y = yaw
+	d.visible = not InteriorArt.on() and (not GoldenLook.on() or pos.z < GoldenLook.SNOW_EDGE)   # snow lies only in the pass
 	return d
 
 ## A ground-mist sheet: a large faint unshaded quad hovering just above the ground.

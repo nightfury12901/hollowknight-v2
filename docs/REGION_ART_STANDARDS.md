@@ -88,3 +88,36 @@ Vareth's terrain rock faces now use layered slate at a 7.5 m tile. Before, they 
 - No new shadowed lights. The only additions are unshadowed warm keys.
 - Colliders stay the location scripts' simple boxes. Kit pieces are visual only, so routes, puzzles and the boss arena are unchanged.
 - `--no-region-kit` shows the pre-pass architecture, for A/B checks and profiling.
+
+## Stylised overhaul (2026-12-24, Ruined Courtyard benchmark, awaiting approval)
+
+Supersedes the snow and night-light rules above for the Last Sanctuary outdoors.
+
+- Snow only in the high pass (north of about z -60) and on far summits; grass and moss below. The line lives in `scan_triplanar.gdshader` (`snow_line`) and `golden_look.gd` (`SNOW_EDGE`).
+- Palette: warm ivory stone, gold, emerald ivy, red-leaved trees, crimson cloth; blue/teal light only on magic.
+- Look and presets: `scripts/visual/golden_look.gd` (Low / Medium / High; pause menu, or `--quality=low`).
+- Courtyard: `scripts/world/sanctuary/courtyard_art.gd`; kit built by `tools/blender/build_courtyard_overhaul.py`.
+- Kael: `scripts/character/kael_look.gd`; parts built by `tools/blender/build_kael_v2.py`.
+- Rollback: run with `-- --legacy-look`.
+
+## Two-region finish pass (2026-12-24, awaiting review)
+
+The painted look now covers both regions. `-- --legacy-look` still shows the old one.
+
+- Vareth materials, undergrowth and scan swaps: `scripts/world/vareth/vareth_art.gd`. Moods: `V_MOODS_GOLD` in `vareth_region.gd`; keep fog neutral, the green belongs to the plants.
+- Vareth landmarks (bridge, Grove arcade and falls, Hearthward tree-houses, Rootbound tower): `locations/landmarks.gd`. It builds last. Pieces: `tools/blender/build_vareth_overhaul.py`.
+- Sanctuary beyond the courtyard (Archive Court, Pilgrims' Round, valley trees, meadow): `scripts/world/sanctuary/outer_art.gd`.
+- Cliffs: `hc_cliff` (`strata` in `painted_stone.gdshader`), snow only north of z -58.
+- Shader noise: use the `q`-based `hash` now in the shaders. The old `sin()` hash broke into visible square blocks.
+- HUD: `scripts/ui/hud.gd`. The prototype readouts show only with `--dev-hud` or the `hollow_crown/debug/dev_hud` project setting.
+- After moving anything solid, run `tools/sanctuary/walk_test.tscn`. Do not put a crossing on the gorge road: the rockfall there is deliberate.
+
+## Vareth: a civilisation that grew with its forest (2026-12, awaiting review)
+
+- `scripts/world/vareth/locations/civilisation.gd` builds last and only adds: colossal trees, Hearthward's homes and walkways, the Grove's great arches, terraces and falls, the aqueduct skin, tree gates, the civic arch, the dead giant over the Sanctum. Quests, puzzles and their colliders are untouched.
+- Pieces: `tools/blender/build_vareth_civilisation.py` (sources in `assets/blender_sources/vareth_overhaul/`).
+- The aqueduct's old bay meshes are hidden, not removed: their colliders are the walkable channel.
+- Trunks, roots and planks use the forest's bark shader (`living.call` in `vareth_art.gd`); stone uses `vk_stone`.
+- Keep sight lines: `v.clear()` along roads and in front of landmarks. One strong view per place, then dressing.
+- Leave a grid margin past any cut face in a sculpted bay (black end faces otherwise).
+- Walk routes `tree_up` and `steps` cover the new stairs.

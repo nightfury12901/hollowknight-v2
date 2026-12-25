@@ -5,6 +5,7 @@ extends Node3D
 ## Coordinates are Godot world space: +X east, -Z north, Y up. The valley floor sits near y = 0;
 ## the Sunken Archive and Guardian's Sanctum are built beneath it (floor y = -22 / -24).
 
+const CourtyardArt := preload("res://scripts/world/sanctuary/courtyard_art.gd")
 const ToneSynth := preload("res://scripts/world/sanctuary/tone_synth.gd")
 
 const LOCATIONS := [
@@ -14,6 +15,7 @@ const LOCATIONS := [
 	"res://scripts/world/sanctuary/locations/east.gd",
 	"res://scripts/world/sanctuary/locations/archive.gd",
 	"res://scripts/world/sanctuary/locations/sanctum.gd",
+	"res://scripts/world/sanctuary/locations/seventh.gd",
 ]
 
 ## Generated dressing (trees, rocks) is removed inside these Vector3(x, z, radius) circles so it
@@ -27,11 +29,14 @@ const CLEAR_ZONES := [
 	Vector3(46.0, -31.0, 14.0),     # Eastern Hospice
 	Vector3(75.0, -12.0, 18.0),     # Frozen Aqueduct
 	Vector3(101.0, -4.0, 8.0),      # Aetherion lift
+	Vector3(91.0, -2.0, 9.0),       # the steps up to it
 	Vector3(-14.0, -62.0, 7.0),     # Northern Watchtower
 	Vector3(0.0, -112.0, 10.0),     # Broken Approach viaduct / waystone
 	Vector3(1.5, -91.0, 12.0),      # Gate of Arrival
 	Vector3(0.0, 97.0, 9.0),        # Archive door
 	Vector3(66.0, 92.0, 7.0),       # Ashen road portal
+	Vector3(0.0, 62.0, 11.0), Vector3(0.0, 74.0, 11.5), Vector3(0.0, 86.0, 11.0),   # Archive Court
+	Vector3(46.0, -4.0, 9.0),       # Pilgrims' Round, east of the courtyard
 	# Region pass 4: keep the scanned dressing off the new ruins.
 	Vector3(-82.0, -17.0, 6.0), Vector3(-87.0, -24.0, 6.0), Vector3(-90.0, -53.0, 6.0),
 	Vector3(-27.0, -66.0, 6.0), Vector3(-9.0, -77.0, 6.0), Vector3(14.0, -100.0, 6.0), Vector3(-14.0, -104.0, 8.0),
@@ -42,7 +47,7 @@ const CLEAR_ZONES := [
 const FUTURE_ROUTES := {
 	"vareth": {"target_region": "vareth", "via": "Ancient Way / root-cut gorge", "position": Vector3(-128.0, 0.0, -13.0), "gate_flag": "door.vareth_waygate.open", "status": "open after the Guardian's trial; region not built (transition stub)"},
 	"frostbound": {"target_region": "frostbound", "via": "Dreadspire pass", "position": Vector3(-2.0, 0.0, -127.0), "gate_flag": "route.dreadspire.cleared", "status": "sealed by avalanche ice"},
-	"aetherion": {"target_region": "aetherion", "via": "Silverspine aqueduct + counterweighted lift", "position": Vector3(101.0, 0.0, -4.0), "gate_flag": "route.aetherion_lift.counterweight", "status": "missing counterweight (Vareth progression)"},
+	"aetherion": {"target_region": "aetherion", "via": "Silverspine aqueduct + counterweighted lift", "position": Vector3(101.0, 0.0, -4.0), "gate_flag": "route.aetherion_lift.counterweight", "status": "built; the lift runs once the counterweight core from Hearthward is fitted"},
 	"ashen": {"target_region": "ashen_reach", "via": "southern vent road", "position": Vector3(66.0, 0.0, 92.0), "gate_flag": "route.ashen_vent.cooled", "status": "heat-sealed basalt door"},
 	"depths": {"target_region": "hollow_depths", "via": "hidden Order stair below the Sanctum", "position": Vector3(0.0, -24.0, 4.0), "gate_flag": "route.depths_seal.broken", "status": "Order seal, unbreakable for now"},
 }
@@ -55,6 +60,13 @@ var locations: Array = []
 var zones: Array = []   # [{name, aabb, flag}]
 
 func _ready() -> void:
+	if kit.InteriorArt.on():
+		# Coursed masonry and plain slabs in place of the crazy-paving scan.
+		kit.mats["archive"] = kit.InteriorArt.masonry()
+		kit.mats["archive_dark"] = kit.InteriorArt.masonry(true)
+		kit.mats["paving"] = kit.InteriorArt.mat("ik_slab", "sanctuary")
+	var Cut = load("res://scripts/world/sanctuary/sanctuary_stone.gd")
+	Cut.dress_kit(kit)
 	for path in LOCATIONS:
 		var script := load(path) as GDScript
 		if script == null:
@@ -68,6 +80,16 @@ func _ready() -> void:
 		add_child(loc)
 		loc.call("build")
 		locations.append(loc)
+	if CourtyardArt.on():
+		var outer: Node3D = load("res://scripts/world/sanctuary/outer_art.gd").new()
+		outer.name = "OuterArt"
+		add_child(outer)
+		outer.build(kit)
+	if Cut.on():
+		var life: Node3D = load("res://scripts/world/sanctuary/signs_of_life.gd").new()
+		life.name = "SignsOfLife"
+		add_child(life)
+		print("SANCTUARY_LIFE placed=", life.build(kit))
 	_build_map_edges()
 	_ground_pieces.call_deferred()
 	print("SANCTUARY_REGION locations=", locations.size(), " zones=", zones.size(), " interactables=", get_tree().get_nodes_in_group("interactables").size(), " lights=", kit.light_count)
@@ -135,6 +157,7 @@ const MOODS := {
 	# Sanctum: deep violet vaults, cold blue oculus, warm gold dais.
 	# v2 benchmark: a dimmer, neutral ambient so the cold oculus, the warm braziers and the recess
 	# lamps compose the room (was a strong blue fill that flattened every form).
+	"The Seventh Place": {"ambient": Color("#77706c"), "energy": 0.9, "fog": Color("#171416")},
 	"The Guardian's Sanctum": {"ambient": Color("#5e5a58"), "energy": 1.0, "fog": Color("#141114"), "max_pitch": 5.0, "grade_lo": Vector3(0.9, 0.86, 1.14), "grade_hi": Vector3(1.14, 1.03, 0.86)},
 }
 
@@ -145,8 +168,24 @@ func mood_at(p: Vector3) -> Dictionary:
 		var box: AABB = z["aabb"]
 		if box.has_point(p) and MOODS.has(String(z["name"])) and box.get_volume() < best_vol:
 			best_vol = box.get_volume()
-			best = MOODS[String(z["name"])]
+			best = MOODS_ART.get(String(z["name"]), MOODS[String(z["name"])]) if kit.InteriorArt.on() else MOODS[String(z["name"])]
 	return best
+
+## Rooms dressed with the interior kit: a low, coloured ambient, so lamps and forms compose them.
+const MOODS_ART := {
+	"The Vault of the Seven": {"ambient": Color("#7d7488"), "energy": 0.8, "under": 1.0, "fog": Color("#201812")},
+	"The Hospice Hall": {"ambient": Color("#9a7c60"), "energy": 0.9, "under": 1.0, "fog": Color("#2a2018")},
+	"The Hospice Cellar": {"ambient": Color("#7a7068"), "energy": 0.8, "under": 1.0, "fog": Color("#1c1612")},
+	"The Sunken Archive": {"ambient": Color("#80788a"), "energy": 0.85, "under": 1.0, "fog": Color("#1e1814")},
+	"The Entrance Hall": {"ambient": Color("#8d8894"), "energy": 0.9, "under": 1.0, "fog": Color("#1e1a18")},
+	"The Flooded Gallery": {"ambient": Color("#5f8f96"), "energy": 0.95, "under": 1.0, "fog": Color("#10201f")},
+	"The Stacks": {"ambient": Color("#7a7078"), "energy": 0.85, "under": 1.0, "fog": Color("#1e1814")},
+	"The Counterweight Hall": {"ambient": Color("#6f7c88"), "energy": 0.9, "under": 1.0, "fog": Color("#1c1814")},
+	"The Bell Chamber": {"ambient": Color("#747a9c"), "energy": 0.95, "under": 1.0, "fog": Color("#1c1622")},
+	"The Hidden Records": {"ambient": Color("#74665e"), "energy": 0.75, "under": 1.0, "fog": Color("#1e1814")},
+	"The Oath-Broken's Rest": {"ambient": Color("#6e5a88"), "energy": 0.9, "under": 1.0, "fog": Color("#1a1224")},
+	"The Antechamber of Shadows": {"ambient": Color("#76809a"), "energy": 0.85, "under": 1.0, "fog": Color("#141820")},
+}
 
 func add_zone(zone_name: String, from: Vector3, to: Vector3, flag: String = "") -> void:
 	var a := Vector3(minf(from.x, to.x), minf(from.y, to.y), minf(from.z, to.z))
@@ -198,12 +237,27 @@ func record(parent: Node, pos: Vector3, lore_id: String, style: String = "lecter
 	parent.add_child(holder)
 	match style:
 		"lectern":
+			if kit.InteriorArt.on():
+				kit.InteriorArt.piece(holder, "ik_lectern", Vector3.ZERO, 0.0, Vector3.ONE, kit.art_theme, true)
+				kit.collider(holder, Vector3(0.5, 1.1, 0.4), Vector3(0.0, 0.55, 0.0))
+				style = ""
+		"note":
+			if kit.InteriorArt.on():
+				kit.InteriorArt.prop(kit, holder, "ik_crate", Vector3.ZERO, 0.0, 0.7, kit.art_theme)
+				kit.box(holder, Vector3(0.36, 0.02, 0.26), Vector3(0.0, 0.575, 0.0), kit.m("parchment"), false, Vector3(0.0, 20.0, 0.0))
+				style = ""
+	match style:
+		"lectern":
 			kit.box(holder, Vector3(0.5, 1.0, 0.4), Vector3(0.0, 0.5, 0.0), kit.m("wood"))
 			kit.box(holder, Vector3(0.75, 0.08, 0.55), Vector3(0.0, 1.08, 0.0), kit.m("wood"), false, Vector3(-18.0, 0.0, 0.0))
 			kit.box(holder, Vector3(0.55, 0.03, 0.4), Vector3(0.0, 1.13, 0.0), kit.m("parchment"), false, Vector3(-18.0, 0.0, 0.0))
 		"plaque":
-			kit.box(holder, Vector3(1.4, 1.0, 0.18), Vector3(0.0, 1.4, 0.0), kit.m("bronze"), false)
-			kit.box(holder, Vector3(1.6, 0.12, 0.22), Vector3(0.0, 1.95, 0.0), kit.m("granite_pale"), false)
+			if CourtyardArt.on():
+				CourtyardArt.piece(holder, "hc_grave", Vector3.ZERO, 180.0, 1.05)
+				kit.box(holder, Vector3(0.62, 0.42, 0.05), Vector3(0.0, 0.42, 0.16), CourtyardArt.mat("hc_bronze"), false)
+			else:
+				kit.box(holder, Vector3(1.4, 1.0, 0.18), Vector3(0.0, 1.4, 0.0), kit.m("bronze"), false)
+				kit.box(holder, Vector3(1.6, 0.12, 0.22), Vector3(0.0, 1.95, 0.0), kit.m("granite_pale"), false)
 		"note":
 			kit.box(holder, Vector3(0.7, 0.55, 0.7), Vector3(0.0, 0.27, 0.0), kit.m("rubble"))
 			kit.box(holder, Vector3(0.36, 0.02, 0.26), Vector3(0.0, 0.56, 0.0), kit.m("parchment"), false, Vector3(0.0, 20.0, 0.0))
@@ -224,6 +278,8 @@ func door(parent: Node, id: String, pos: Vector3, yaw: float, size: Vector3, mat
 	d.position = pos
 	d.rotation_degrees.y = yaw
 	parent.add_child(d)
+	if kit.InteriorArt.on() and size.x < 5.5 and mode != "slide" and trim != null:
+		kit.InteriorArt.leaf(d._visual, size, mat == trim, kit.art_theme)
 	d.opened.connect(_on_door_opened)
 	return d
 
@@ -247,13 +303,20 @@ func waystone(parent: Node, pos: Vector3, yaw: float, label: String) -> Node3D:
 	holder.position = pos
 	holder.rotation_degrees.y = yaw
 	parent.add_child(holder)
-	kit.box(holder, Vector3(2.4, 0.3, 2.4), Vector3(0.0, 0.15, 0.0), kit.m("paving"))
-	kit.box(holder, Vector3(0.8, 2.2, 0.55), Vector3(0.0, 1.4, 0.0), kit.m("granite_pale"), true, Vector3(0.0, 0.0, 2.0))
-	kit.box(holder, Vector3(0.36, 0.36, 0.06), Vector3(0.0, 1.9, -0.3), kit.m("glow_cold"), false, Vector3(0.0, 0.0, 45.0))
+	if CourtyardArt.on():
+		CourtyardArt.waystone(kit, holder)
+	else:
+		kit.box(holder, Vector3(2.4, 0.3, 2.4), Vector3(0.0, 0.15, 0.0), kit.m("paving"))
+		kit.box(holder, Vector3(0.8, 2.2, 0.55), Vector3(0.0, 1.4, 0.0), kit.m("granite_pale"), true, Vector3(0.0, 0.0, 2.0))
+		kit.box(holder, Vector3(0.36, 0.36, 0.06), Vector3(0.0, 1.9, -0.3), kit.m("glow_cold"), false, Vector3(0.0, 0.0, 45.0))
 	kit.light(holder, Vector3(0.0, 2.1, -0.8), Color("#9fd0ff"), 0.6, 5.0)
 	interact(holder, Vector3(0.0, 0.2, -0.9), "Rest at", "the Waystone", func(gm):
 		gm.player_health = gm.player_max_health
 		gm.set_checkpoint(holder.global_position + holder.global_basis * Vector3(0.0, 1.1, -1.6), holder.global_rotation.y + PI, label)
+		var first := not GameState.has_flag("waystone." + label)
+		GameState.set_flag("waystone." + label)
+		if first:
+			gm.show_toast("The waystone kindles. It is on your map.", Color("#a8d8ff"))
 		if gm.save_now(""):
 			gm.show_toast("Rested at " + label + ". Health restored. Progress saved.", Color("#a8d8ff"))
 		else:
@@ -351,7 +414,13 @@ func rumble() -> void:
 func _build_map_edges() -> void:
 	# The terrain is a 260 m tile with mountain rims; invisible walls make the edge absolute.
 	var h := 400.0
-	kit.collider(self, Vector3(4.0, h, 270.0), Vector3(133.0, 50.0, 0.0))
+	if preload("res://scripts/world/aetherion/aetherion_region.gd").wanted():
+		# East wall: open above the ridge where the Silverspine causeway crosses into Aetherion (z -9 .. 1).
+		kit.collider(self, Vector3(4.0, h, 126.0), Vector3(133.0, 50.0, -72.0))
+		kit.collider(self, Vector3(4.0, h, 134.0), Vector3(133.0, 50.0, 68.0))
+		kit.collider(self, Vector3(4.0, 200.0, 10.0), Vector3(133.0, -49.0, -4.0))
+	else:
+		kit.collider(self, Vector3(4.0, h, 270.0), Vector3(133.0, 50.0, 0.0))
 	kit.collider(self, Vector3(270.0, h, 4.0), Vector3(0.0, 50.0, -133.0))
 	kit.collider(self, Vector3(270.0, h, 4.0), Vector3(0.0, 50.0, 133.0))
 	# West wall: open where the Ancient Way tunnel runs on into Vareth (z -15.4 .. -8.6, below y 30).

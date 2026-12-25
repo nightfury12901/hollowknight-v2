@@ -1,0 +1,242 @@
+{
+ "branches": [
+  [
+   "sword",
+   "SWORDMASTER",
+   "The Order taught him this."
+  ],
+  [
+   "shadow",
+   "SHADOW",
+   "The fragment taught him this."
+  ],
+  [
+   "survival",
+   "SURVIVAL",
+   "The road taught him this."
+  ]
+ ],
+ "skills": [
+  {
+   "id": "riposte",
+   "branch": "sword",
+   "row": 0,
+   "col": 0,
+   "name": "Riposte",
+   "input": "LMB after a parry",
+   "text": "A strike thrown out of a parry. Breaks posture faster than any other light blow.",
+   "needs": [],
+   "cost": 1
+  },
+  {
+   "id": "finisher",
+   "branch": "sword",
+   "row": 0,
+   "col": 1,
+   "name": "Finishers",
+   "input": "Fourth LMB, or RMB after three lights",
+   "text": "The chain gains two endings: a rising overhead, and a whirl that throws small foes flat.",
+   "needs": [],
+   "cost": 1
+  },
+  {
+   "id": "rising",
+   "branch": "sword",
+   "row": 1,
+   "col": 0,
+   "name": "Rising Cut",
+   "input": "RMB after two lights",
+   "text": "A cut from the ground up. Light foes leave their feet, and can be struck while they fall.",
+   "needs": [
+    "riposte"
+   ],
+   "cost": 1
+  },
+  {
+   "id": "charged",
+   "branch": "sword",
+   "row": 1,
+   "col": 1,
+   "name": "Sundering Leap",
+   "input": "Hold RMB",
+   "text": "Gather the blow, then leap with it. The landing shakes the ground.",
+   "needs": [
+    "finisher"
+   ],
+   "cost": 1
+  },
+  {
+   "id": "whirl",
+   "branch": "sword",
+   "row": 2,
+   "col": 1,
+   "name": "Charged Whirl",
+   "input": "Hold RMB after a light",
+   "text": "Two full turns with the blade out. For when they are on every side.",
+   "needs": [
+    "charged"
+   ],
+   "cost": 1
+  },
+  {
+   "id": "executioner",
+   "branch": "sword",
+   "row": 2,
+   "col": 0,
+   "name": "Last Rites",
+   "input": "F on a broken foe",
+   "text": "An execution returns a quarter of your life and fills Umbra.",
+   "needs": [
+    "rising"
+   ],
+   "cost": 1
+  },
+  {
+   "id": "void_slash",
+   "branch": "shadow",
+   "row": 0,
+   "col": 0,
+   "name": "Severing Wave",
+   "input": "Q + LMB",
+   "text": "The fragment leaves the blade as a crescent. It passes through everything it kills.",
+   "needs": [],
+   "cost": 1
+  },
+  {
+   "id": "grasp",
+   "branch": "shadow",
+   "row": 0,
+   "col": 1,
+   "name": "Umbral Grasp",
+   "input": "Q + E",
+   "text": "A hand of shadow. Light foes are dragged to you with their guard open; heavy ones drag you to them, and lose their blow.",
+   "needs": [],
+   "cost": 1
+  },
+  {
+   "id": "burst",
+   "branch": "shadow",
+   "row": 1,
+   "col": 0,
+   "name": "Shadow Burst",
+   "input": "Q + RMB",
+   "text": "Everything close is thrown back and its attack broken.",
+   "needs": [
+    "void_slash"
+   ],
+   "cost": 1
+  },
+  {
+   "id": "step_echo",
+   "branch": "shadow",
+   "row": 1,
+   "col": 1,
+   "name": "Echoing Step",
+   "input": "C",
+   "text": "Shadow Step cuts what it passes through.",
+   "needs": [
+    "grasp"
+   ],
+   "cost": 1
+  },
+  {
+   "id": "burst2",
+   "branch": "shadow",
+   "row": 2,
+   "col": 0,
+   "name": "Clinging Dark",
+   "input": "Q + RMB",
+   "text": "The burst leaves darkness on the ground. Foes inside are slowed and take deeper wounds.",
+   "needs": [
+    "burst"
+   ],
+   "cost": 1
+  },
+  {
+   "id": "release2",
+   "branch": "shadow",
+   "row": 2,
+   "col": 1,
+   "name": "The Hollow Answers",
+   "input": "V",
+   "text": "During Hollow Release, Severing Wave splits in three and shadow arts cost half.",
+   "needs": [
+    "step_echo"
+   ],
+   "cost": 2
+  },
+  {
+   "id": "long_step",
+   "branch": "survival",
+   "row": 0,
+   "col": 0,
+   "name": "Second Step",
+   "input": "C, C",
+   "text": "A second Shadow Step straight out of the first.",
+   "needs": [],
+   "cost": 1
+  },
+  {
+   "id": "rally",
+   "branch": "survival",
+   "row": 0,
+   "col": 1,
+   "name": "Spite",
+   "input": "Strike back",
+   "text": "For four seconds after a wound, every blow you land takes some of it back.",
+   "needs": [],
+   "cost": 1
+  },
+  {
+   "id": "iron",
+   "branch": "survival",
+   "row": 1,
+   "col": 0,
+   "name": "Iron Guard",
+   "input": "Q",
+   "text": "Blocked blows cost half as much posture. The guard holds twice as long.",
+   "needs": [
+    "long_step"
+   ],
+   "cost": 1
+  },
+  {
+   "id": "kindle",
+   "branch": "survival",
+   "row": 1,
+   "col": 1,
+   "name": "Kindled",
+   "input": "C or Q at the last moment",
+   "text": "Perfect dodges and parries give twice the Umbra.",
+   "needs": [
+    "rally"
+   ],
+   "cost": 1
+  },
+  {
+   "id": "last",
+   "branch": "survival",
+   "row": 2,
+   "col": 0,
+   "name": "Unfinished Vigil",
+   "input": "",
+   "text": "Once in each fight, a killing blow leaves you standing and lights the fragment.",
+   "needs": [
+    "iron"
+   ],
+   "cost": 2
+  }
+ ],
+ "level_grants": {
+  "riposte": 2,
+  "charged": 3,
+  "void_slash": 4,
+  "finisher": 5,
+  "burst": 6
+ },
+ "bonus_flags": {
+  "boss.sentinel.defeated": 1,
+  "boss.gatebreaker.defeated": 1,
+  "boss.monarch.defeated": 2
+ }
+}

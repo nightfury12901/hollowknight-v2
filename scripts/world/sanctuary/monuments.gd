@@ -57,6 +57,7 @@ const FILES := {
 }
 ## Pieces the camera can never reach (distant silhouettes, high vaults) skip the camera hull.
 const NO_CAMERA_HULL := ["citadel", "vault", "mech_ring", "sv_vault", "sv_medallion", "sv_dais", "sv_bay", "sv_bay_door", "sv_pier"]
+const Cut := preload("res://scripts/world/sanctuary/sanctuary_stone.gd")
 static var _cache := {}
 ## Colour identity for the Blender kit's neutral materials: warm bone stone with deep-blue joints,
 ## blued steel, aged bronze, verdigris bands, blue slate. Applied per placement (shared copies).
@@ -131,6 +132,11 @@ static func available(kind: String) -> bool:
 	return f != "" and ResourceLoader.exists(DIR + f)
 
 static func place(parent: Node, kind: String, pos: Vector3, yaw_deg: float = 0.0, s: float = 1.0) -> Node3D:
+	if Cut.has(kind):
+		var cut := Cut.piece(parent, Cut.SWAP[kind], pos, yaw_deg, s)
+		if cut != null:
+			_add_colliders(cut, kind, s)
+			return cut
 	if not available(kind):
 		return null
 	if not _cache.has(kind):

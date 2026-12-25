@@ -1891,18 +1891,18 @@ func make_telegraph(width: float, length: float) -> Node3D:
 	for sx in [-1.0, 1.0]:
 		var wall_q := QuadMesh.new()
 		wall_q.size = Vector2(length, 1.0)
-		var c := _mi(root, wall_q, _glow(pal, 1.05, {"profile": 1, "core_width": 0.2, "steps": 3.0, "glitch": 0.45, "rim_outline": 0.45}))
+		var c := _mi(root, wall_q, _glow(pal, 1.05, {"profile": 1, "core_width": 0.2, "steps": 8.0, "glitch": 0.0, "rim_outline": 0.45}))
 		c.rotation.y = PI * 0.5
 		curtains.append(c)
 		c.set_meta("sx", sx)
 	var fq := QuadMesh.new()
 	fq.size = Vector2(width, 1.0)
-	var front_wall := _mi(root, fq, _glow(pal, 1.15, {"profile": 1, "core_width": 0.22, "steps": 3.0, "glitch": 0.4, "rim_outline": 0.55}))
-	var sweep_bar := _mi(root, fq, _glow(pal, 1.25, {"profile": 1, "core_width": 0.28, "steps": 3.0}))
+	var front_wall := _mi(root, fq, _glow(pal, 1.15, {"profile": 1, "core_width": 0.22, "steps": 8.0, "glitch": 0.0, "rim_outline": 0.55}))
+	var sweep_bar := _mi(root, fq, _glow(pal, 1.25, {"profile": 1, "core_width": 0.28, "steps": 8.0}))
 	var pylons: Array = []
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
-			var py := _mi(root, _open_cylinder(4), _glow(pal, 1.3, {"profile": 1, "core_width": 0.28, "steps": 3.0, "rim_outline": 0.55}))
+			var py := _mi(root, _open_cylinder(4), _glow(pal, 1.3, {"profile": 1, "core_width": 0.28, "steps": 8.0, "rim_outline": 0.55}))
 			py.set_meta("sx", sx)
 			py.set_meta("sz", sz)
 			pylons.append(py)
@@ -1938,7 +1938,7 @@ func set_telegraph(node: Node3D, active: bool, ramp: float) -> void:
 		var um := (node.get_meta("under") as MeshInstance3D).material_override as StandardMaterial3D
 		um.albedo_color.a = 0.38 + 0.3 * r
 	_sp(zone.material_override, "energy", (1.0 + 0.45 * r) * pre_pulse)
-	var h := 0.32 + 0.8 * r
+	var h := 0.07 + 0.1 * r   # a low rim on the ground marking; tall walls read as a debug volume
 	var curtains: Array = node.get_meta("curtains")
 	for c in curtains:
 		var cm: MeshInstance3D = c
@@ -1952,17 +1952,17 @@ func set_telegraph(node: Node3D, active: bool, ramp: float) -> void:
 	fw.position = Vector3(0.0, GROUND_Y + h * 0.425, -l * 0.5)
 	_sp(fw.material_override, "alpha", 0.32 + 0.38 * r)
 	var sb: MeshInstance3D = node.get_meta("sweep_bar")
-	var sb_h := 0.22 + 0.45 * r
+	var sb_h := 0.08 + 0.14 * r
 	sb.scale = Vector3(1.0, sb_h, 1.0)
 	sb.position = Vector3(0.0, GROUND_Y + sb_h * 0.5, lerpf(l * 0.5, -l * 0.5, r))
 	_sp(sb.material_override, "alpha", 0.38 + 0.34 * r)
 	var pylons: Array = node.get_meta("pylons")
-	var py_h := 0.5 + 0.9 * r
+	var py_h := 0.08 + 0.1 * r
 	for py in pylons:
 		var pm: MeshInstance3D = py
 		var sx: float = pm.get_meta("sx")
 		var sz: float = pm.get_meta("sz")
-		pm.scale = Vector3(0.14, py_h * pre_pulse, 0.14)
+		pm.scale = Vector3(0.08, py_h * pre_pulse, 0.08)
 		pm.position = Vector3(sx * w * 0.5, GROUND_Y, sz * l * 0.5)
 		_sp(pm.material_override, "alpha", 0.45 + 0.4 * r)
 	var lt: OmniLight3D = node.get_meta("light")

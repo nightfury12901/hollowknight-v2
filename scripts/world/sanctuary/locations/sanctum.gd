@@ -15,6 +15,8 @@ const Monuments := preload("res://scripts/world/sanctuary/monuments.gd")
 const ScanReskin := preload("res://scripts/world/sanctuary/scan_reskin.gd")
 ## The hall was rebuilt around the Guardian: 30 x 20 x 40 m, the colossus at the north end.
 const HALL := Vector3(0.0, FS, -1.0)
+const Hero := preload("res://scripts/world/hero_set.gd")
+const Land := preload("res://scripts/world/region_landmarks.gd")
 const P0 := Vector3(0.0, FS, 0.0)          # centre of the pillar ring and the floor seal
 const COLOSSUS := Vector3(0.0, FS, -15.2)
 
@@ -92,9 +94,14 @@ func build() -> void:
 		if V4():
 			# v4: the plinth is an altar with an offering fire; the founder's blade is held by the
 			# founder's statue on the pier behind it and inlaid in the floor beneath it.
-			Monuments.place(self, "sv4_plinth", p, face, 1.0)
+			var plinth := Monuments.place(self, "sv4_plinth", p, face, 1.0)
 			reach = 1.47
-			_cut_name(p + to_c * reach + Vector3(0.0, 1.07, 0.0), face, PILLAR_NAMES[i])
+			if Hero.on():   # the plinth keeps its collider; the founder's own carved stone stands there
+				Land.hide(plinth)
+				Hero.founder_stone(k, self, i, p, face)
+				_cut_name(p + to_c * 1.12 + Vector3(0.0, 0.3, 0.0), face, PILLAR_NAMES[i])
+			else:
+				_cut_name(p + to_c * reach + Vector3(0.0, 1.07, 0.0), face, PILLAR_NAMES[i])
 			var al := k.light(self, p + Vector3(0.0, 3.0, 0.0) + to_c * 0.4, Color("#ffac5a"), 1.7, 5.5)
 			al.light_volumetric_fog_energy = 0.0
 		elif V3():
@@ -133,7 +140,10 @@ func build() -> void:
 	# Threshold mechanism: the great seal in the floor (the Order stair to the Hollow Depths),
 	# ringed by bronze processional circles.
 	if V4():
-		Monuments.place(self, "sv4_medallion", P0 + Vector3(0.0, 0.01, 0.0), 0.0, 1.0)
+		if Hero.on():
+			Hero.sanctum_floor(k, self, P0)
+		else:
+			Monuments.place(self, "sv4_medallion", P0 + Vector3(0.0, 0.01, 0.0), 0.0, 1.0)
 		Monuments.place(self, "sv4_inlays", P0, 0.0, 1.0)
 	elif V2():
 		Monuments.place(self, "sv_medallion", P0 + Vector3(0.0, 0.01, 0.0), 0.0, 1.0)

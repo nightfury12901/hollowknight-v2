@@ -1,975 +1,1270 @@
 {
-	"pillar_1": {
-		"speaker": "Guardian Ilyra",
-		"entries": [
-			{
-				"if": {
-					"always": true
-				},
-				"node": "q"
-			}
-		],
-		"nodes": {
-			"q": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"The pillar of Arden."
-					],
-					[
-						"Guardian Ilyra",
-						"Arden held the north road so long his boots froze to the stone. You came up that road. Did you come home, or did something carry you here?"
-					]
-				],
-				"choices": [
-					{
-						"id": "honest",
-						"text": "I came because something called me. I don't know yet if it's me.",
-						"next": "honest",
-						"actions": [
-							{
-								"set_flag": "trial.pillar.1"
-							},
-							{
-								"corruption": -3
-							}
-						]
-					},
-					{
-						"id": "deflect",
-						"text": "I came home. That's all.",
-						"next": "deflect",
-						"actions": [
-							{
-								"set_flag": "trial.pillar.1"
-							},
-							{
-								"corruption": 6
-							}
-						]
-					}
-				]
-			},
-			"honest": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"The pillar warms. That was true."
-					]
-				]
-			},
-			"deflect": {
-				"lines": [
-					[
-						"The Fragment",
-						"Good. Tell her nothing. She would cage you like the last one."
-					],
-					[
-						"Guardian Ilyra",
-						"The pillar stays cold. I heard what answered for you."
-					]
-				]
-			}
-		}
-	},
-	"pillar_2": {
-		"speaker": "Guardian Ilyra",
-		"entries": [
-			{
-				"if": {
-					"always": true
-				},
-				"node": "q"
-			}
-		],
-		"nodes": {
-			"q": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"The pillar of Tamsin."
-					],
-					[
-						"Guardian Ilyra",
-						"Tamsin sat with the dying in the Hospice and never once looked away. When the Fragment speaks to you, do you look away?"
-					]
-				],
-				"choices": [
-					{
-						"id": "honest",
-						"text": "No. I hear it. I just don't do what it says. Not yet.",
-						"next": "honest",
-						"actions": [
-							{
-								"set_flag": "trial.pillar.2"
-							},
-							{
-								"corruption": -3
-							}
-						]
-					},
-					{
-						"id": "deflect",
-						"text": "It doesn't speak to me.",
-						"next": "deflect",
-						"actions": [
-							{
-								"set_flag": "trial.pillar.2"
-							},
-							{
-								"corruption": 6
-							}
-						]
-					}
-				]
-			},
-			"honest": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"The pillar warms. That was true."
-					]
-				]
-			},
-			"deflect": {
-				"lines": [
-					[
-						"The Fragment",
-						"Good. Tell her nothing. She would cage you like the last one."
-					],
-					[
-						"Guardian Ilyra",
-						"The pillar stays cold. I heard what answered for you."
-					]
-				]
-			}
-		}
-	},
-	"pillar_3": {
-		"speaker": "Guardian Ilyra",
-		"entries": [
-			{
-				"if": {
-					"always": true
-				},
-				"node": "q"
-			}
-		],
-		"nodes": {
-			"q": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"The pillar of Hesk."
-					],
-					[
-						"Guardian Ilyra",
-						"Hesk watched for the dawn because he did not trust the dark. What do you trust, bearer?"
-					]
-				],
-				"choices": [
-					{
-						"id": "honest",
-						"text": "The people who are still here. Joric. You, maybe.",
-						"next": "honest",
-						"actions": [
-							{
-								"set_flag": "trial.pillar.3"
-							},
-							{
-								"corruption": -3
-							}
-						]
-					},
-					{
-						"id": "deflect",
-						"text": "Varynth. Nothing else.",
-						"next": "deflect",
-						"actions": [
-							{
-								"set_flag": "trial.pillar.3"
-							},
-							{
-								"corruption": 6
-							}
-						]
-					}
-				]
-			},
-			"honest": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"The pillar warms. That was true."
-					]
-				]
-			},
-			"deflect": {
-				"lines": [
-					[
-						"The Fragment",
-						"Good. Tell her nothing. She would cage you like the last one."
-					],
-					[
-						"Guardian Ilyra",
-						"The pillar stays cold. I heard what answered for you."
-					]
-				]
-			}
-		}
-	},
-	"pillar_4": {
-		"speaker": "Guardian Ilyra",
-		"entries": [
-			{
-				"if": {
-					"always": true
-				},
-				"node": "q"
-			}
-		],
-		"nodes": {
-			"q": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"The pillar of Orrel."
-					],
-					[
-						"Guardian Ilyra",
-						"Orrel held the ash road alone for a winter rather than ask for help. Would you ask?"
-					]
-				],
-				"choices": [
-					{
-						"id": "honest",
-						"text": "Yes. I'm asking now.",
-						"next": "honest",
-						"actions": [
-							{
-								"set_flag": "trial.pillar.4"
-							},
-							{
-								"corruption": -3
-							}
-						]
-					},
-					{
-						"id": "deflect",
-						"text": "I don't need help.",
-						"next": "deflect",
-						"actions": [
-							{
-								"set_flag": "trial.pillar.4"
-							},
-							{
-								"corruption": 6
-							}
-						]
-					}
-				]
-			},
-			"honest": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"The pillar warms. That was true."
-					]
-				]
-			},
-			"deflect": {
-				"lines": [
-					[
-						"The Fragment",
-						"Good. Tell her nothing. She would cage you like the last one."
-					],
-					[
-						"Guardian Ilyra",
-						"The pillar stays cold. I heard what answered for you."
-					]
-				]
-			}
-		}
-	},
-	"pillar_5": {
-		"speaker": "Guardian Ilyra",
-		"entries": [
-			{
-				"if": {
-					"always": true
-				},
-				"node": "q"
-			}
-		],
-		"nodes": {
-			"q": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"The pillar of Corvane."
-					],
-					[
-						"Guardian Ilyra",
-						"Corvane guarded the Archive and read everything in it. You have read the threshold record. What does it tell you?"
-					]
-				],
-				"choices": [
-					{
-						"id": "honest",
-						"text": "That the fragment is in me, and the Seventh held it as long as she could.",
-						"next": "honest",
-						"actions": [
-							{
-								"set_flag": "trial.pillar.5"
-							},
-							{
-								"corruption": -3
-							}
-						]
-					},
-					{
-						"id": "deflect",
-						"text": "Old stories about other people.",
-						"next": "deflect",
-						"actions": [
-							{
-								"set_flag": "trial.pillar.5"
-							},
-							{
-								"corruption": 6
-							}
-						]
-					}
-				]
-			},
-			"honest": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"The pillar warms. That was true."
-					]
-				]
-			},
-			"deflect": {
-				"lines": [
-					[
-						"The Fragment",
-						"Good. Tell her nothing. She would cage you like the last one."
-					],
-					[
-						"Guardian Ilyra",
-						"The pillar stays cold. I heard what answered for you."
-					]
-				]
-			}
-		}
-	},
-	"pillar_6": {
-		"speaker": "Guardian Ilyra",
-		"entries": [
-			{
-				"if": {
-					"always": true
-				},
-				"node": "q"
-			}
-		],
-		"nodes": {
-			"q": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"The pillar of Liss."
-					],
-					[
-						"Guardian Ilyra",
-						"Liss kept the road to Vareth, the way out. If the way is opened to you, why will you take it?"
-					]
-				],
-				"choices": [
-					{
-						"id": "honest",
-						"text": "To find the other fragments before someone worse does.",
-						"next": "honest",
-						"actions": [
-							{
-								"set_flag": "trial.pillar.6"
-							},
-							{
-								"corruption": -3
-							}
-						]
-					},
-					{
-						"id": "deflect",
-						"text": "To get away from all of this.",
-						"next": "deflect",
-						"actions": [
-							{
-								"set_flag": "trial.pillar.6"
-							},
-							{
-								"corruption": 6
-							}
-						]
-					}
-				]
-			},
-			"honest": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"The pillar warms. That was true."
-					]
-				]
-			},
-			"deflect": {
-				"lines": [
-					[
-						"The Fragment",
-						"Good. Tell her nothing. She would cage you like the last one."
-					],
-					[
-						"Guardian Ilyra",
-						"The pillar stays cold. I heard what answered for you."
-					]
-				]
-			}
-		}
-	},
-	"pillar_7": {
-		"speaker": "Guardian Ilyra",
-		"entries": [
-			{
-				"if": {
-					"always": true
-				},
-				"node": "q"
-			}
-		],
-		"nodes": {
-			"q": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"The pillar of The Seventh."
-					],
-					[
-						"Guardian Ilyra",
-						"The Seventh left her sword behind so she would not be tempted to fight what she carried. What would you leave behind?"
-					]
-				],
-				"choices": [
-					{
-						"id": "honest",
-						"text": "Whatever I have to. Even this sword, if it comes to that.",
-						"next": "honest",
-						"actions": [
-							{
-								"set_flag": "trial.pillar.7"
-							},
-							{
-								"corruption": -3
-							}
-						]
-					},
-					{
-						"id": "deflect",
-						"text": "Nothing. I've lost enough.",
-						"next": "deflect",
-						"actions": [
-							{
-								"set_flag": "trial.pillar.7"
-							},
-							{
-								"corruption": 6
-							}
-						]
-					}
-				]
-			},
-			"honest": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"The pillar warms. That was true."
-					]
-				]
-			},
-			"deflect": {
-				"lines": [
-					[
-						"The Fragment",
-						"Good. Tell her nothing. She would cage you like the last one."
-					],
-					[
-						"Guardian Ilyra",
-						"The pillar stays cold. I heard what answered for you."
-					]
-				]
-			}
-		}
-	},
-	"ilyra": {
-		"speaker": "Guardian Ilyra",
-		"entries": [
-			{
-				"if": {
-					"flag": "npc.ilyra.trial_passed"
-				},
-				"node": "passed"
-			},
-			{
-				"if": {
-					"all": [
-						{
-							"flag": "trial.pillar.1"
-						},
-						{
-							"flag": "trial.pillar.2"
-						},
-						{
-							"flag": "trial.pillar.3"
-						},
-						{
-							"flag": "trial.pillar.4"
-						},
-						{
-							"flag": "trial.pillar.5"
-						},
-						{
-							"flag": "trial.pillar.6"
-						},
-						{
-							"flag": "trial.pillar.7"
-						}
-					]
-				},
-				"node": "verdict"
-			},
-			{
-				"if": {
-					"flag": "trial.started"
-				},
-				"node": "trial_wait"
-			},
-			{
-				"if": {
-					"flag": "enc.ilyra_duel.done"
-				},
-				"node": "after_duel"
-			},
-			{
-				"if": {
-					"always": true
-				},
-				"node": "intro"
-			}
-		],
-		"nodes": {
-			"intro": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"So. The bearer comes up the north road with no memory of the climb, exactly as she wrote."
-					],
-					[
-						"Kael",
-						"You know me?"
-					],
-					[
-						"Guardian Ilyra",
-						"I know what you carry. I kept the last one who carried it, until she went below and shut the stair behind her."
-					],
-					[
-						"The Fragment",
-						"She is a jailer. Cut her down and the way west is yours."
-					],
-					[
-						"Guardian Ilyra",
-						"I heard that. So did you. This is not a fight, Kael. It is a trial. Sheathe Varynth and answer the seven pillars."
-					]
-				],
-				"choices": [
-					{
-						"id": "sheathe",
-						"text": "(Sheathe Varynth.) Ask your questions.",
-						"next": "sheathe"
-					},
-					{
-						"id": "defy",
-						"text": "I won't lower my blade to anyone.",
-						"next": "defy"
-					}
-				]
-			},
-			"defy": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"Then lift it, and learn that steel is not the answer I am asking for. I will not kill you. I will not let you kill me either."
-					]
-				],
-				"actions": [
-					{
-						"call": "start_ilyra_duel"
-					}
-				]
-			},
-			"after_duel": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"You fight like the Seventh did. Angry at the right things."
-					],
-					[
-						"Guardian Ilyra",
-						"Now sheathe it. The pillars are still waiting."
-					]
-				],
-				"choices": [
-					{
-						"id": "sheathe",
-						"text": "(Sheathe Varynth.) All right.",
-						"next": "sheathe"
-					}
-				]
-			},
-			"sheathe": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"Good. Walk the circle. Each pillar holds one of the Seven. Answer them truthfully."
-					],
-					[
-						"Guardian Ilyra",
-						"The wisps are what the fragment sheds when it is frightened. Do not let them touch you."
-					]
-				],
-				"actions": [
-					{
-						"call": "begin_trial"
-					}
-				]
-			},
-			"trial_wait": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"The pillars are still waiting, bearer. All seven."
-					]
-				]
-			},
-			"verdict": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"Seven answers. The fragment's weight in you stands at {corruption} parts in a hundred."
-					],
-					[
-						"Guardian Ilyra",
-						"The Seventh held hers until it was a hundred. You are not there. You may never be, if you keep answering like that."
-					],
-					[
-						"The Fragment",
-						"She is going to let you go. She is a fool."
-					],
-					[
-						"Guardian Ilyra",
-						"One question remains. The one I ask everyone. What did you promise?"
-					]
-				],
-				"choices": [
-					{
-						"id": "promise_keep",
-						"text": "To keep what I carry from the world, the way the Seven did.",
-						"next": "testimony",
-						"actions": [
-							{
-								"corruption": -5
-							}
-						]
-					},
-					{
-						"id": "promise_end",
-						"text": "To end it. Every fragment, and the Crown with them.",
-						"next": "testimony"
-					},
-					{
-						"id": "promise_none",
-						"text": "I don't remember promising anything.",
-						"next": "testimony",
-						"actions": [
-							{
-								"corruption": 3
-							}
-						]
-					}
-				]
-			},
-			"testimony": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"Then carry my testimony with you. It says the Guardian of the Last Sanctuary questioned you and let you pass. In Vareth they will remember what that means."
-					],
-					[
-						"Guardian Ilyra",
-						"The Ancient Way is open to the west, and the Waygate at the end of the gorge will answer you. The lift will take you back up to the courtyard."
-					],
-					[
-						"Guardian Ilyra",
-						"Another fragment went west, Kael. Find it before something else does."
-					]
-				],
-				"actions": [
-					{
-						"call": "complete_trial"
-					},
-					{
-						"xp": 60
-					}
-				]
-			},
-			"passed": {
-				"lines": [
-					[
-						"Guardian Ilyra",
-						"The Way is open. Vareth is at the end of the gorge. Go, before I start to hope too much."
-					]
-				]
-			}
-		}
-	},
-	"joric": {
-		"speaker": "Joric Fen",
-		"entries": [
-			{
-				"if": {
-					"quest_done": "side.quartermasters_ledger"
-				},
-				"node": "after"
-			},
-			{
-				"if": {
-					"all": [
-						{
-							"item": "insignia.joric"
-						},
-						{
-							"quest_active": "side.quartermasters_ledger"
-						}
-					]
-				},
-				"node": "return"
-			},
-			{
-				"if": {
-					"flag": "dlg.joric.meet"
-				},
-				"node": "again"
-			},
-			{
-				"if": {
-					"always": true
-				},
-				"node": "meet"
-			}
-		],
-		"nodes": {
-			"meet": {
-				"lines": [
-					[
-						"Joric Fen",
-						"Stay by the fire, stranger. Nothing living has come down that road in a long while."
-					],
-					[
-						"Joric Fen",
-						"Joric Fen. Quartermaster of the Order of Seven Blades, once. Now I count beds."
-					],
-					[
-						"Joric Fen",
-						"You're hurt, or you will be. Take these. Ember draughts. Drink one when the world goes red at the edges."
-					]
-				],
-				"actions": [
-					{
-						"give_item": [
-							"consumable.ember_draught",
-							2
-						]
-					}
-				],
-				"next": "hub"
-			},
-			"again": {
-				"lines": [
-					[
-						"Joric Fen",
-						"Back again. Sit. The fire doesn't mind."
-					]
-				],
-				"next": "hub"
-			},
-			"hub": {
-				"lines": [],
-				"choices": [
-					{
-						"id": "who",
-						"text": "What happened to the Order?",
-						"next": "order"
-					},
-					{
-						"id": "sentinel",
-						"text": "The Sentinel in the courtyard. What is it?",
-						"next": "sentinel",
-						"if": {
-							"not_flag": "boss.sentinel.defeated"
-						}
-					},
-					{
-						"id": "sentinel_done",
-						"text": "The Sentinel is down.",
-						"next": "sentinel_done",
-						"if": {
-							"all": [
-								{
-									"flag": "boss.sentinel.defeated"
-								},
-								{
-									"not_flag": "dlg.joric.sentinel_done"
-								}
-							]
-						}
-					},
-					{
-						"id": "favour",
-						"text": "You look like a man carrying something.",
-						"next": "favour",
-						"if": {
-							"not_flag": "quest.joric.offered"
-						}
-					},
-					{
-						"id": "leave",
-						"text": "I should go."
-					}
-				]
-			},
-			"order": {
-				"lines": [
-					[
-						"Joric Fen",
-						"The Seven went down into the Archive with something they shouldn't have had. Six came out and sealed the Guardian's door behind them."
-					],
-					[
-						"Joric Fen",
-						"After that people just stopped. Some walked west to Vareth. Some lay down in my beds. I stayed. Someone had to keep the ledger."
-					]
-				],
-				"next": "hub"
-			},
-			"sentinel": {
-				"lines": [
-					[
-						"Joric Fen",
-						"The gatewarden. It carries the sigil for the inner gates, the Archive and the West Gate both. Someone gave it an order the night the Order fell and it's still carrying it out."
-					],
-					[
-						"Joric Fen",
-						"It telegraphs before it strikes. Step aside when the ground glows. That's the whole of my military advice."
-					]
-				],
-				"next": "hub"
-			},
-			"sentinel_done": {
-				"lines": [
-					[
-						"Joric Fen",
-						"Then the sigil's yours. The Archive's down the south road, behind the cliff door. The West Gate opens on the gorge to Vareth."
-					],
-					[
-						"Joric Fen",
-						"I'd have liked to see it rest. Thank you."
-					]
-				],
-				"next": "hub"
-			},
-			"favour": {
-				"lines": [
-					[
-						"Joric Fen",
-						"Ha. A ledger, mostly. When the Order fell I sealed my insignia in the Bastion's armory vault. I wasn't fit to wear it."
-					],
-					[
-						"Joric Fen",
-						"The vault answers to seven swords pointed down seven roads, and one of those swords was left in the woods by its bearer. I never had the heart to go fetch either."
-					],
-					[
-						"Joric Fen",
-						"If you're passing the Bastion, bring the insignia back. I'd like to set it on the hearth. I'll make it worth your while."
-					]
-				],
-				"actions": [
-					{
-						"set_flag": "quest.joric.offered"
-					}
-				],
-				"next": "hub"
-			},
-			"return": {
-				"lines": [
-					[
-						"Joric Fen",
-						"Is that... it is. Tarnished. Good. It should look like it's been somewhere."
-					]
-				],
-				"choices": [
-					{
-						"id": "give",
-						"text": "(Give him the insignia.) It's yours.",
-						"next": "thanks",
-						"actions": [
-							{
-								"take_item": [
-									"insignia.joric",
-									1
-								]
-							},
-							{
-								"set_flag": "quest.joric.insignia_returned"
-							}
-						]
-					},
-					{
-						"id": "later",
-						"text": "Not yet.",
-						"next": "hub"
-					}
-				]
-			},
-			"thanks": {
-				"lines": [
-					[
-						"Joric Fen",
-						"Forty years of counting, and the last thing back in the ledger is this. Thank you."
-					],
-					[
-						"Joric Fen",
-						"Take my knot. Quartermasters tie it into their belts so the weight sits right. And the cellar key. There are three draughts down there I kept back for someone. Seems it was you."
-					]
-				],
-				"next": "hub"
-			},
-			"after": {
-				"lines": [
-					[
-						"Joric Fen",
-						"The insignia looks well on the hearth. Go carefully, stranger. Come back and I'll count you in."
-					]
-				],
-				"next": "hub"
-			}
-		}
-	}
+ "pillar_1": {
+  "speaker": "Guardian Ilyra",
+  "entries": [
+   {
+    "if": {
+     "always": true
+    },
+    "node": "q"
+   }
+  ],
+  "nodes": {
+   "q": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "The pillar of Arden."
+     ],
+     [
+      "Guardian Ilyra",
+      "Arden held the north road so long his boots froze to the stone. You came up that road. Did you come home, or did something carry you here?"
+     ]
+    ],
+    "choices": [
+     {
+      "id": "honest",
+      "text": "I came because something called me. I don't know yet if it's me.",
+      "next": "honest",
+      "actions": [
+       {
+        "set_flag": "trial.pillar.1"
+       },
+       {
+        "corruption": -3
+       }
+      ]
+     },
+     {
+      "id": "deflect",
+      "text": "I came home. That's all.",
+      "next": "deflect",
+      "actions": [
+       {
+        "set_flag": "trial.pillar.1"
+       },
+       {
+        "corruption": 6
+       }
+      ]
+     }
+    ]
+   },
+   "honest": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "The pillar warms. That was true."
+     ]
+    ]
+   },
+   "deflect": {
+    "lines": [
+     [
+      "The Fragment",
+      "Good. Tell her nothing. She would cage you like the last one."
+     ],
+     [
+      "Guardian Ilyra",
+      "The pillar stays cold. I heard what answered for you."
+     ]
+    ]
+   }
+  }
+ },
+ "pillar_2": {
+  "speaker": "Guardian Ilyra",
+  "entries": [
+   {
+    "if": {
+     "always": true
+    },
+    "node": "q"
+   }
+  ],
+  "nodes": {
+   "q": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "The pillar of Tamsin."
+     ],
+     [
+      "Guardian Ilyra",
+      "Tamsin sat with the dying in the Hospice and never once looked away. When the Fragment speaks to you, do you look away?"
+     ]
+    ],
+    "choices": [
+     {
+      "id": "honest",
+      "text": "No. I hear it. I just don't do what it says. Not yet.",
+      "next": "honest",
+      "actions": [
+       {
+        "set_flag": "trial.pillar.2"
+       },
+       {
+        "corruption": -3
+       }
+      ]
+     },
+     {
+      "id": "deflect",
+      "text": "It doesn't speak to me.",
+      "next": "deflect",
+      "actions": [
+       {
+        "set_flag": "trial.pillar.2"
+       },
+       {
+        "corruption": 6
+       }
+      ]
+     }
+    ]
+   },
+   "honest": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "The pillar warms. That was true."
+     ]
+    ]
+   },
+   "deflect": {
+    "lines": [
+     [
+      "The Fragment",
+      "Good. Tell her nothing. She would cage you like the last one."
+     ],
+     [
+      "Guardian Ilyra",
+      "The pillar stays cold. I heard what answered for you."
+     ]
+    ]
+   }
+  }
+ },
+ "pillar_3": {
+  "speaker": "Guardian Ilyra",
+  "entries": [
+   {
+    "if": {
+     "always": true
+    },
+    "node": "q"
+   }
+  ],
+  "nodes": {
+   "q": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "The pillar of Hesk."
+     ],
+     [
+      "Guardian Ilyra",
+      "Hesk watched for the dawn because he did not trust the dark. What do you trust, bearer?"
+     ]
+    ],
+    "choices": [
+     {
+      "id": "honest",
+      "text": "The people who are still here. Joric. You, maybe.",
+      "next": "honest",
+      "actions": [
+       {
+        "set_flag": "trial.pillar.3"
+       },
+       {
+        "corruption": -3
+       }
+      ]
+     },
+     {
+      "id": "deflect",
+      "text": "Varynth. Nothing else.",
+      "next": "deflect",
+      "actions": [
+       {
+        "set_flag": "trial.pillar.3"
+       },
+       {
+        "corruption": 6
+       }
+      ]
+     }
+    ]
+   },
+   "honest": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "The pillar warms. That was true."
+     ]
+    ]
+   },
+   "deflect": {
+    "lines": [
+     [
+      "The Fragment",
+      "Good. Tell her nothing. She would cage you like the last one."
+     ],
+     [
+      "Guardian Ilyra",
+      "The pillar stays cold. I heard what answered for you."
+     ]
+    ]
+   }
+  }
+ },
+ "pillar_4": {
+  "speaker": "Guardian Ilyra",
+  "entries": [
+   {
+    "if": {
+     "always": true
+    },
+    "node": "q"
+   }
+  ],
+  "nodes": {
+   "q": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "The pillar of Orrel."
+     ],
+     [
+      "Guardian Ilyra",
+      "Orrel held the ash road alone for a winter rather than ask for help. Would you ask?"
+     ]
+    ],
+    "choices": [
+     {
+      "id": "honest",
+      "text": "Yes. I'm asking now.",
+      "next": "honest",
+      "actions": [
+       {
+        "set_flag": "trial.pillar.4"
+       },
+       {
+        "corruption": -3
+       }
+      ]
+     },
+     {
+      "id": "deflect",
+      "text": "I don't need help.",
+      "next": "deflect",
+      "actions": [
+       {
+        "set_flag": "trial.pillar.4"
+       },
+       {
+        "corruption": 6
+       }
+      ]
+     }
+    ]
+   },
+   "honest": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "The pillar warms. That was true."
+     ]
+    ]
+   },
+   "deflect": {
+    "lines": [
+     [
+      "The Fragment",
+      "Good. Tell her nothing. She would cage you like the last one."
+     ],
+     [
+      "Guardian Ilyra",
+      "The pillar stays cold. I heard what answered for you."
+     ]
+    ]
+   }
+  }
+ },
+ "pillar_5": {
+  "speaker": "Guardian Ilyra",
+  "entries": [
+   {
+    "if": {
+     "always": true
+    },
+    "node": "q"
+   }
+  ],
+  "nodes": {
+   "q": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "The pillar of Corvane."
+     ],
+     [
+      "Guardian Ilyra",
+      "Corvane guarded the Archive and read everything in it. You have read the threshold record. What does it tell you?"
+     ]
+    ],
+    "choices": [
+     {
+      "id": "honest",
+      "text": "That the fragment is in me, and the Seventh held it as long as she could.",
+      "next": "honest",
+      "actions": [
+       {
+        "set_flag": "trial.pillar.5"
+       },
+       {
+        "corruption": -3
+       }
+      ]
+     },
+     {
+      "id": "deflect",
+      "text": "Old stories about other people.",
+      "next": "deflect",
+      "actions": [
+       {
+        "set_flag": "trial.pillar.5"
+       },
+       {
+        "corruption": 6
+       }
+      ]
+     }
+    ]
+   },
+   "honest": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "The pillar warms. That was true."
+     ]
+    ]
+   },
+   "deflect": {
+    "lines": [
+     [
+      "The Fragment",
+      "Good. Tell her nothing. She would cage you like the last one."
+     ],
+     [
+      "Guardian Ilyra",
+      "The pillar stays cold. I heard what answered for you."
+     ]
+    ]
+   }
+  }
+ },
+ "pillar_6": {
+  "speaker": "Guardian Ilyra",
+  "entries": [
+   {
+    "if": {
+     "always": true
+    },
+    "node": "q"
+   }
+  ],
+  "nodes": {
+   "q": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "The pillar of Liss."
+     ],
+     [
+      "Guardian Ilyra",
+      "Liss kept the road to Vareth, the way out. If the way is opened to you, why will you take it?"
+     ]
+    ],
+    "choices": [
+     {
+      "id": "honest",
+      "text": "To find the other fragments before someone worse does.",
+      "next": "honest",
+      "actions": [
+       {
+        "set_flag": "trial.pillar.6"
+       },
+       {
+        "corruption": -3
+       }
+      ]
+     },
+     {
+      "id": "deflect",
+      "text": "To get away from all of this.",
+      "next": "deflect",
+      "actions": [
+       {
+        "set_flag": "trial.pillar.6"
+       },
+       {
+        "corruption": 6
+       }
+      ]
+     }
+    ]
+   },
+   "honest": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "The pillar warms. That was true."
+     ]
+    ]
+   },
+   "deflect": {
+    "lines": [
+     [
+      "The Fragment",
+      "Good. Tell her nothing. She would cage you like the last one."
+     ],
+     [
+      "Guardian Ilyra",
+      "The pillar stays cold. I heard what answered for you."
+     ]
+    ]
+   }
+  }
+ },
+ "pillar_7": {
+  "speaker": "Guardian Ilyra",
+  "entries": [
+   {
+    "if": {
+     "always": true
+    },
+    "node": "q"
+   }
+  ],
+  "nodes": {
+   "q": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "The pillar of The Seventh."
+     ],
+     [
+      "Guardian Ilyra",
+      "The Seventh left her sword behind so she would not be tempted to fight what she carried. What would you leave behind?"
+     ]
+    ],
+    "choices": [
+     {
+      "id": "honest",
+      "text": "Whatever I have to. Even this sword, if it comes to that.",
+      "next": "honest",
+      "actions": [
+       {
+        "set_flag": "trial.pillar.7"
+       },
+       {
+        "corruption": -3
+       }
+      ]
+     },
+     {
+      "id": "deflect",
+      "text": "Nothing. I've lost enough.",
+      "next": "deflect",
+      "actions": [
+       {
+        "set_flag": "trial.pillar.7"
+       },
+       {
+        "corruption": 6
+       }
+      ]
+     }
+    ]
+   },
+   "honest": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "The pillar warms. That was true."
+     ]
+    ]
+   },
+   "deflect": {
+    "lines": [
+     [
+      "The Fragment",
+      "Good. Tell her nothing. She would cage you like the last one."
+     ],
+     [
+      "Guardian Ilyra",
+      "The pillar stays cold. I heard what answered for you."
+     ]
+    ]
+   }
+  }
+ },
+ "ilyra": {
+  "speaker": "Guardian Ilyra",
+  "entries": [
+   {
+    "if": {
+     "all": [
+      {
+       "flag": "npc.ilyra.trial_passed"
+      },
+      {
+       "flag": "corruption.overdrew"
+      },
+      {
+       "not_flag": "npc.ilyra.saw_overdraw"
+      }
+     ]
+    },
+    "node": "overdrew"
+   },
+   {
+    "if": {
+     "flag": "npc.ilyra.trial_passed"
+    },
+    "node": "passed"
+   },
+   {
+    "if": {
+     "all": [
+      {
+       "flag": "trial.pillar.1"
+      },
+      {
+       "flag": "trial.pillar.2"
+      },
+      {
+       "flag": "trial.pillar.3"
+      },
+      {
+       "flag": "trial.pillar.4"
+      },
+      {
+       "flag": "trial.pillar.5"
+      },
+      {
+       "flag": "trial.pillar.6"
+      },
+      {
+       "flag": "trial.pillar.7"
+      }
+     ]
+    },
+    "node": "verdict"
+   },
+   {
+    "if": {
+     "flag": "trial.started"
+    },
+    "node": "trial_wait"
+   },
+   {
+    "if": {
+     "flag": "enc.ilyra_duel.done"
+    },
+    "node": "after_duel"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "intro"
+   }
+  ],
+  "nodes": {
+   "intro": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "So. The bearer comes up the north road with no memory of the climb, exactly as she wrote."
+     ],
+     [
+      "Kael",
+      "You know me?"
+     ],
+     [
+      "Guardian Ilyra",
+      "I know what you carry. I kept the last one who carried it, until she went below and shut the stair behind her."
+     ],
+     [
+      "The Fragment",
+      "She is a jailer. Cut her down and the way west is yours."
+     ],
+     [
+      "Guardian Ilyra",
+      "I heard that. So did you. This is not a fight, Kael. It is a trial. Sheathe Varynth and answer the seven pillars."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "sheathe",
+      "text": "(Sheathe Varynth.) Ask your questions.",
+      "next": "sheathe"
+     },
+     {
+      "id": "defy",
+      "text": "I won't lower my blade to anyone.",
+      "next": "defy"
+     }
+    ]
+   },
+   "defy": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "Then lift it, and learn that steel is not the answer I am asking for. I will not kill you. I will not let you kill me either."
+     ]
+    ],
+    "actions": [
+     {
+      "call": "start_ilyra_duel"
+     }
+    ]
+   },
+   "after_duel": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "You fight like the Seventh did. Angry at the right things."
+     ],
+     [
+      "Guardian Ilyra",
+      "Now sheathe it. The pillars are still waiting."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "sheathe",
+      "text": "(Sheathe Varynth.) All right.",
+      "next": "sheathe"
+     }
+    ]
+   },
+   "sheathe": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "Good. Walk the circle. Each pillar holds one of the Seven. Answer them truthfully."
+     ],
+     [
+      "Guardian Ilyra",
+      "The wisps are what the fragment sheds when it is frightened. Do not let them touch you."
+     ]
+    ],
+    "actions": [
+     {
+      "call": "begin_trial"
+     }
+    ]
+   },
+   "trial_wait": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "The pillars are still waiting, bearer. All seven."
+     ]
+    ]
+   },
+   "verdict": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "Seven answers. The fragment's weight in you stands at {corruption} parts in a hundred."
+     ],
+     [
+      "Guardian Ilyra",
+      "The Seventh held hers until it was a hundred. You are not there. You may never be, if you keep answering like that."
+     ],
+     [
+      "The Fragment",
+      "She is going to let you go. She is a fool."
+     ],
+     [
+      "Guardian Ilyra",
+      "One question remains. The one I ask everyone. What did you promise?"
+     ]
+    ],
+    "choices": [
+     {
+      "id": "promise_keep",
+      "text": "To keep what I carry from the world, the way the Seven did.",
+      "next": "testimony",
+      "actions": [
+       {
+        "corruption": -5
+       }
+      ]
+     },
+     {
+      "id": "promise_end",
+      "text": "To end it. Every fragment, and the Crown with them.",
+      "next": "testimony"
+     },
+     {
+      "id": "promise_none",
+      "text": "I don't remember promising anything.",
+      "next": "testimony",
+      "actions": [
+       {
+        "corruption": 3
+       }
+      ]
+     }
+    ]
+   },
+   "testimony": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "Then carry my testimony with you. It says the Guardian of the Last Sanctuary questioned you and let you pass. In Vareth they will remember what that means."
+     ],
+     [
+      "Guardian Ilyra",
+      "The Ancient Way is open to the west, and the Waygate at the end of the gorge will answer you. The lift will take you back up to the courtyard."
+     ],
+     [
+      "Guardian Ilyra",
+      "Another fragment went west, Kael. Find it before something else does."
+     ]
+    ],
+    "actions": [
+     {
+      "call": "complete_trial"
+     },
+     {
+      "xp": 60
+     }
+    ]
+   },
+   "overdrew": {
+    "lines": [
+     ["Guardian Ilyra", "Show me your hand. No. The one you reach with."],
+     ["Guardian Ilyra", "You asked it for more than you had, and it gave. It keeps a ledger, Kael. The Seventh thought it was a gift too, the first time."],
+     ["The Fragment", "He was dying. I was generous."],
+     ["Guardian Ilyra", "Use it if you must. But know which of you is swinging."]
+    ],
+    "actions": [
+     {"set_flag": "npc.ilyra.saw_overdraw"}
+    ],
+    "next": "hub"
+   },
+   "passed": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "The Way is open. Vareth is at the end of the gorge. Go, before I start to hope too much."
+     ]
+    ],
+    "again": [
+     [
+      [
+       "Guardian Ilyra",
+       "You came back down. Most do not. It is a long stair to climb twice."
+      ]
+     ],
+     [
+      [
+       "Guardian Ilyra",
+       "The pillars have asked me nothing since you answered them. I find I miss it."
+      ]
+     ]
+    ],
+    "next": "hub"
+   },
+   "seventh": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "You found it. I wondered whether it would open to someone who had not been told."
+     ],
+     [
+      "Guardian Ilyra",
+      "I will say what I have always said. I was set to guard a door. Nobody set me to say how many walked through it."
+     ],
+     [
+      "The Fragment",
+      "Ask her why the cup was still wet."
+     ],
+     [
+      "Guardian Ilyra",
+      "Do not ask me that. Not yet."
+     ]
+    ],
+    "next": "hub"
+   },
+   "monarch": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "He knelt here once, on that stone. He asked if a promise could outlive the one who made it, and I told him yes. I was proud of the answer."
+     ],
+     [
+      "Guardian Ilyra",
+      "However you ended it, thank you for going yourself."
+     ]
+    ],
+    "next": "hub"
+   },
+   "warden": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "It is not hunting you. If it were you would not have come back to describe it."
+     ],
+     [
+      "Guardian Ilyra",
+      "They built it to look up and wait for a thing to return. Consider what it will do on the day it thinks one has."
+     ]
+    ],
+    "next": "hub"
+   },
+   "fail": {
+    "lines": [
+     [
+      "Guardian Ilyra",
+      "The last one did. I let her pass as well."
+     ],
+     [
+      "Guardian Ilyra",
+      "That is the whole of what I know about mercy, and I am still not sure it was."
+     ]
+    ],
+    "next": "hub"
+   },
+   "hub": {
+    "lines": [],
+    "choices": [
+     {
+      "id": "seventh",
+      "text": "There is a seventh place, under the monument.",
+      "next": "seventh",
+      "if": {
+       "all": [
+        {
+         "item": "relic.blank_seal"
+        },
+        {
+         "not_flag": "dlg.ilyra.seventh"
+        }
+       ]
+      }
+     },
+     {
+      "id": "monarch",
+      "text": "The forest is quiet. The Monarch is answered.",
+      "next": "monarch",
+      "if": {
+       "all": [
+        {
+         "flag": "boss.monarch.choice_made"
+        },
+        {
+         "not_flag": "dlg.ilyra.monarch"
+        }
+       ]
+      }
+     },
+     {
+      "id": "warden",
+      "text": "Something walks above Aetherion.",
+      "next": "warden",
+      "if": {
+       "all": [
+        {
+         "flag": "zone.aetherion.observatory"
+        },
+        {
+         "not_flag": "dlg.ilyra.warden"
+        }
+       ]
+      }
+     },
+     {
+      "id": "trial",
+      "text": "Would you have let me fail?",
+      "next": "fail",
+      "if": {
+       "not_flag": "dlg.ilyra.fail"
+      }
+     },
+     {
+      "id": "leave",
+      "text": "Keep the door, Guardian."
+     }
+    ]
+   }
+  }
+ },
+ "joric": {
+  "speaker": "Joric Fen",
+  "entries": [
+   {
+    "if": {
+     "quest_done": "side.quartermasters_ledger"
+    },
+    "node": "after"
+   },
+   {
+    "if": {
+     "all": [
+      {
+       "item": "insignia.joric"
+      },
+      {
+       "quest_active": "side.quartermasters_ledger"
+      }
+     ]
+    },
+    "node": "return"
+   },
+   {
+    "if": {
+     "flag": "dlg.joric.meet"
+    },
+    "node": "again"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "meet"
+   }
+  ],
+  "nodes": {
+   "meet": {
+    "lines": [
+     [
+      "Joric Fen",
+      "Stay by the fire, stranger. Nothing living has come down that road in a long while."
+     ],
+     [
+      "Joric Fen",
+      "Joric Fen. Quartermaster of the Order of Seven Blades, once. Now I count beds."
+     ],
+     [
+      "Joric Fen",
+      "You're hurt, or you will be. Take these. Ember draughts. Drink one when the world goes red at the edges."
+     ]
+    ],
+    "actions": [
+     {
+      "give_item": [
+       "consumable.ember_draught",
+       2
+      ]
+     }
+    ],
+    "next": "hub"
+   },
+   "again": {
+    "lines": [
+     [
+      "Joric Fen",
+      "Back again. Sit. The fire doesn't mind."
+     ]
+    ],
+    "next": "hub",
+    "again": [
+     [
+      [
+       "Joric Fen",
+       "You again. I'd put the kettle on, but it's holding up the shelf."
+      ]
+     ],
+     [
+      [
+       "Joric Fen",
+       "Sit, if you're sitting. I've counted the beds twice today and got the same number. I call that a good day."
+      ]
+     ],
+     [
+      [
+       "Joric Fen",
+       "Somebody's been leaving candles by the north gate. It isn't me. I've stopped asking."
+      ]
+     ]
+    ]
+   },
+   "hub": {
+    "lines": [],
+    "choices": [
+     {
+      "id": "who",
+      "text": "What happened to the Order?",
+      "next": "order"
+     },
+     {
+      "id": "sentinel",
+      "text": "The Sentinel in the courtyard. What is it?",
+      "next": "sentinel",
+      "if": {
+       "not_flag": "boss.sentinel.defeated"
+      }
+     },
+     {
+      "id": "sentinel_done",
+      "text": "The Sentinel is down.",
+      "next": "sentinel_done",
+      "if": {
+       "all": [
+        {
+         "flag": "boss.sentinel.defeated"
+        },
+        {
+         "not_flag": "dlg.joric.sentinel_done"
+        }
+       ]
+      }
+     },
+     {
+      "id": "favour",
+      "text": "You look like a man carrying something.",
+      "next": "favour",
+      "if": {
+       "not_flag": "quest.joric.offered"
+      }
+     },
+     {
+      "id": "vareth",
+      "text": "I've been to Vareth.",
+      "next": "vareth",
+      "if": {
+       "all": [
+        {
+         "flag": "boss.monarch.choice_made"
+        },
+        {
+         "not_flag": "dlg.joric.vareth"
+        }
+       ]
+      }
+     },
+     {
+      "id": "height",
+      "text": "The lift still runs. I've seen Orison.",
+      "next": "height",
+      "if": {
+       "all": [
+        {
+         "flag": "zone.aetherion.orison"
+        },
+        {
+         "any": [
+          {
+           "flag": "dlg.joric.vareth"
+          },
+          {
+           "not_flag": "boss.monarch.choice_made"
+          }
+         ]
+        },
+        {
+         "not_flag": "dlg.joric.height"
+        }
+       ]
+      }
+     },
+     {
+      "id": "seal",
+      "text": "(Show him the blank seal.) Do you know this?",
+      "next": "seal",
+      "if": {
+       "all": [
+        {
+         "item": "relic.blank_seal"
+        },
+        {
+         "not_flag": "dlg.joric.seal"
+        }
+       ]
+      }
+     },
+     {
+      "id": "leave",
+      "text": "I should go."
+     }
+    ]
+   },
+   "order": {
+    "lines": [
+     [
+      "Joric Fen",
+      "The Seven went down into the Archive with something they shouldn't have had. Six came out and sealed the Guardian's door behind them."
+     ],
+     [
+      "Joric Fen",
+      "After that people just stopped. Some walked west to Vareth. Some lay down in my beds. I stayed. Someone had to keep the ledger."
+     ]
+    ],
+    "next": "hub"
+   },
+   "sentinel": {
+    "lines": [
+     [
+      "Joric Fen",
+      "The gatewarden. It carries the sigil for the inner gates, the Archive and the West Gate both. Someone gave it an order the night the Order fell and it's still carrying it out."
+     ],
+     [
+      "Joric Fen",
+      "It telegraphs before it strikes. Step aside when the ground glows. That's the whole of my military advice."
+     ]
+    ],
+    "next": "hub"
+   },
+   "sentinel_done": {
+    "lines": [
+     [
+      "Joric Fen",
+      "Then the sigil's yours. The Archive's down the south road, behind the cliff door. The West Gate opens on the gorge to Vareth."
+     ],
+     [
+      "Joric Fen",
+      "I'd have liked to see it rest. Thank you."
+     ]
+    ],
+    "next": "hub"
+   },
+   "favour": {
+    "lines": [
+     [
+      "Joric Fen",
+      "Ha. A ledger, mostly. When the Order fell I sealed my insignia in the Bastion's armory vault. I wasn't fit to wear it."
+     ],
+     [
+      "Joric Fen",
+      "The vault answers to seven swords pointed down seven roads, and one of those swords was left in the woods by its bearer. I never had the heart to go fetch either."
+     ],
+     [
+      "Joric Fen",
+      "If you're passing the Bastion, bring the insignia back. I'd like to set it on the hearth. I'll make it worth your while."
+     ]
+    ],
+    "actions": [
+     {
+      "set_flag": "quest.joric.offered"
+     }
+    ],
+    "next": "hub"
+   },
+   "return": {
+    "lines": [
+     [
+      "Joric Fen",
+      "Is that... it is. Tarnished. Good. It should look like it's been somewhere."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "give",
+      "text": "(Give him the insignia.) It's yours.",
+      "next": "thanks",
+      "actions": [
+       {
+        "take_item": [
+         "insignia.joric",
+         1
+        ]
+       },
+       {
+        "set_flag": "quest.joric.insignia_returned"
+       }
+      ]
+     },
+     {
+      "id": "later",
+      "text": "Not yet.",
+      "next": "hub"
+     }
+    ]
+   },
+   "thanks": {
+    "lines": [
+     [
+      "Joric Fen",
+      "Forty years of counting, and the last thing back in the ledger is this. Thank you."
+     ],
+     [
+      "Joric Fen",
+      "Take my knot. Quartermasters tie it into their belts so the weight sits right. And the cellar key. There are three draughts down there I kept back for someone. Seems it was you."
+     ]
+    ],
+    "next": "hub"
+   },
+   "after": {
+    "lines": [
+     [
+      "Joric Fen",
+      "The insignia looks well on the hearth. Go carefully, stranger. Come back and I'll count you in."
+     ]
+    ],
+    "next": "hub"
+   },
+   "vareth": {
+    "lines": [
+     [
+      "Joric Fen",
+      "Half my roll walked that way. I wrote \"west\" beside their names, as if west were a place you could be."
+     ],
+     [
+      "Kael",
+      "There's a town. They keep a fire. Some of them still say Sanctuary words when they pour the water out."
+     ],
+     [
+      "Joric Fen",
+      "Do they. Then I've been counting it wrong. I'll need a second column."
+     ]
+    ],
+    "next": "hub"
+   },
+   "height": {
+    "lines": [
+     [
+      "Joric Fen",
+      "Orison. We used to get their letters. Weather, mostly, and very sure of itself."
+     ],
+     [
+      "Joric Fen",
+      "Anyone up there?"
+     ],
+     [
+      "Kael",
+      "A few. One of them teaches a class to empty chairs."
+     ],
+     [
+      "Joric Fen",
+      "Hm. I set out bowls. I expect we'd get along."
+     ]
+    ],
+    "next": "hub"
+   },
+   "seal": {
+    "lines": [
+     [
+      "Joric Fen",
+      "That's an Order seal. Blank. We struck them blank and cut the name the day a blade was sworn."
+     ],
+     [
+      "Joric Fen",
+      "So somebody was given a place, and nobody was told whose."
+     ],
+     [
+      "Joric Fen",
+      "No. I don't know, and I kept the ledger. Put it away, would you? I'd rather not see it by the fire."
+     ]
+    ],
+    "next": "hub"
+   }
+  }
+ }
 }
