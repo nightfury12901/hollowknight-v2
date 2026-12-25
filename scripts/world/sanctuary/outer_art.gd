@@ -5,6 +5,7 @@ extends Node3D
 
 const Court := preload("res://scripts/world/sanctuary/courtyard_art.gd")
 const GoldenLook := preload("res://scripts/visual/golden_look.gd")
+const Hero := preload("res://scripts/world/hero_set.gd")
 const FOUNTAIN := Vector3(0.0, 0.0, 75.0)
 const ROUND := Vector3(46.0, 0.0, -4.0)
 
@@ -22,6 +23,20 @@ func build(kit) -> void:
 	_archive_court()
 	_pilgrims_round()
 	_meadow()
+	var Land = load("res://scripts/world/region_landmarks.gd")
+	if Land.on():
+		var stood: Array[Vector3] = []
+		for n in get_tree().get_nodes_in_group("interactables"):
+			if n is Node3D:
+				stood.append((n as Node3D).global_position)
+		var blocked := func(x: float, z: float) -> bool:
+			for q in stood:
+				if Vector2(q.x - x, q.z - z).length() < 4.0:
+					return true
+			return absf(x) < 5.5 and z > -120.0 and z < 100.0
+		Land.crags(self, func(x: float, z: float) -> float: return k.gy(x, z), [
+			[Rect2(-30, -128, 60, 86), 260], [Rect2(-122, -30, 26, 40), 140], [Rect2(56, -34, 42, 40), 150],
+			[Rect2(-104, -66, 40, 60), 120], [Rect2(-110, 6, 34, 60), 90], [Rect2(58, 8, 46, 80), 110]], "sanctuary", 71, blocked)
 
 func _top(pts: Array) -> float:
 	var y := -INF
@@ -140,6 +155,19 @@ func _fountain() -> void:
 func _pilgrims_round() -> void:
 	var y := _top([Vector2(ROUND.x, ROUND.z), Vector2(ROUND.x - 5, ROUND.z), Vector2(ROUND.x + 5, ROUND.z), Vector2(ROUND.x, ROUND.z - 5), Vector2(ROUND.x, ROUND.z + 5)])
 	var c := Vector3(ROUND.x, y, ROUND.z)
+	if Hero.on():
+		Hero.pilgrims_round(k, self, c)
+	else:
+		_round_plain(c)
+	var t := 0
+	for s in ([[Vector2(37.5, 9.5), 1, "hc_leaf_dun"], [Vector2(58.5, 7.5), 0, "hc_leaf_gold"], [Vector2(57.5, -15.5), 2, "hc_leaf_pale"]] if Hero.on() else [[Vector2(41.0, 6.5), 1, "hc_leaf_gold"], [Vector2(53.5, 5.5), 0, "hc_leaf_gold"], [Vector2(40.5, -14.5), 2, "hc_leaf"]]):
+		var p: Vector2 = s[0]
+		var tr := Court.piece(self, "hc_redtree_%d" % s[1], k.seat(Vector3(p.x, 0.0, p.y), -0.1), rng.randf() * 360.0, 1.05)
+		_leaves(tr, s[2])
+		k.collider(self, Vector3(0.9, 4.0, 0.9), k.seat(Vector3(p.x, 0.0, p.y), 2.0))
+		t += 1
+
+func _round_plain(c: Vector3) -> void:
 	for i in range(3):
 		k.cyl(self, 6.4 - i * 1.3, 6.5 - i * 1.3, 1.4, c + Vector3(0.0, -0.62 + i * 0.16, 0.0), Court.mat("hc_plain" if i % 2 == 0 else "hc_plain_dark"), false, 36)
 	# One smooth ramp under the steps, so Kael walks up from any side.
@@ -166,13 +194,6 @@ func _pilgrims_round() -> void:
 		Court.piece(self, "hc_pier", p, rng.randf() * 90.0, 0.9)
 		k.collider(self, Vector3(1.5, 4.0, 1.5), p + Vector3(0.0, 2.0, 0.0))
 		Court.piece(self, "hc_ivy_tress", p + Vector3(0.0, 4.0, 0.0), rad_to_deg(-a) + 90.0, 1.0)
-	var t := 0
-	for s in [[Vector2(41.0, 6.5), 1, "hc_leaf_gold"], [Vector2(53.5, 5.5), 0, "hc_leaf_gold"], [Vector2(40.5, -14.5), 2, "hc_leaf"]]:
-		var p: Vector2 = s[0]
-		var tr := Court.piece(self, "hc_redtree_%d" % s[1], k.seat(Vector3(p.x, 0.0, p.y), -0.1), rng.randf() * 360.0, 1.05)
-		_leaves(tr, s[2])
-		k.collider(self, Vector3(0.9, 4.0, 0.9), k.seat(Vector3(p.x, 0.0, p.y), 2.0))
-		t += 1
 
 func _leaves(n: Node3D, id: String) -> void:
 	if n == null:
@@ -185,6 +206,35 @@ func _leaves(n: Node3D, id: String) -> void:
 				mi.set_surface_override_material(i, Court.mat(id))
 
 # ================================================================== trees and meadow
+## Trunk and limbs of each tree model as capsules [from x,y,z, to x,y,z, radius], fitted to the mesh. Only
+## the camera sees them (physics layer 4), so it never ends up inside a tree; Kael and foes keep the old trunks.
+const LIMBS := {"0": [[-0.92, 1.7, 0.64, 0.56, 2.28, 0.0, 0.35], [-0.53, 3.61, 1.59, 1.06, 4.67, 1.93, 0.26], [-1.96, 3.73, 0.11, -2.65, 3.81, 1.59, 0.5], [-1.6, 3.48, 0.46, -0.5, 2.8, 0.96, 0.54], [-0.71, 4.4, 2.98, 0.18, 4.51, 2.08, 0.3], [0.83, 2.52, -0.33, 2.33, 3.41, -0.77, 0.43], [-2.06, 4.62, 1.26, -0.93, 4.36, 0.99, 0.39], [-1.95, 4.55, -0.57, -0.13, 4.6, -0.34, 0.43], [-0.35, 0.84, 0.63, 0.24, 0.6, -0.53, 0.5]], "1": [[-0.53, 0.74, -0.31, 0.52, 0.65, 0.4, 0.47], [0.95, 2.28, 0.42, 2.24, 3.19, 0.6, 0.41], [-0.68, 4.84, -0.4, -0.39, 3.96, 0.33, 0.29], [-0.15, 3.38, 0.88, -0.11, 4.04, 1.41, 0.13], [-0.39, 2.86, 0.54, 0.27, 3.48, 0.02, 0.39], [-1.02, 2.99, -1.74, 0.33, 2.51, -1.38, 0.39], [-1.11, 4.73, 0.4, -0.94, 3.39, 0.53, 0.16], [-0.48, 1.88, -0.7, 0.57, 1.94, 0.3, 0.41], [1.0, 4.0, 0.75, 0.88, 4.07, -0.72, 0.31]], "2": [[0.42, 3.35, 0.18, 1.18, 2.53, 1.12, 0.43], [1.07, 3.07, 1.85, 2.6, 4.19, 1.76, 0.33], [0.56, 3.79, 3.46, 3.03, 4.54, 1.94, 0.42], [0.4, 0.86, -0.46, -0.31, 0.61, 0.51, 0.56], [-2.15, 3.56, -0.76, -0.79, 2.76, -0.13, 0.22], [-0.46, 2.71, 0.03, 0.83, 1.54, 0.16, 0.44], [0.71, 4.71, -1.22, 0.35, 4.22, 0.78, 0.54], [-3.19, 4.3, 0.55, -2.26, 3.44, -0.23, 0.12], [-2.83, 4.04, -1.07, -1.39, 3.87, -1.84, 0.55]]}
+## Where fights happen under trees: centre x, z, radius.
+const FIGHT_GROUNDS := [[-48.0, -2.0, 34.0], [-80.0, -16.0, 24.0], [4.0, -90.0, 28.0], [-14.0, -62.0, 26.0], [78.0, -12.0, 28.0]]
+
+static func _limbs_for_camera(parent: Node, variant: String, list: Array) -> void:
+	if not LIMBS.has(variant):
+		return
+	for t: Transform3D in list:
+		if not FIGHT_GROUNDS.any(func(f): return Vector2(t.origin.x - f[0], t.origin.z - f[1]).length() < f[2]):
+			continue
+		var body := StaticBody3D.new()
+		body.collision_layer = 8
+		body.collision_mask = 0
+		parent.add_child(body)
+		for c in LIMBS[variant]:
+			var p := t * Vector3(c[0], c[1], c[2])
+			var q := t * Vector3(c[3], c[4], c[5])
+			var sh := CapsuleShape3D.new()
+			sh.radius = float(c[6]) * t.basis.get_scale().x
+			sh.height = p.distance_to(q) + sh.radius * 2.0
+			var cs := CollisionShape3D.new()
+			cs.shape = sh
+			var up := (q - p).normalized()
+			var side := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
+			cs.transform = Transform3D(Basis(side, up, side.cross(up)), (p + q) * 0.5)
+			body.add_child(cs)
+
 ## Tree-for-tree stand-ins for the old firs below the snow line ("variant|leaf material" -> transforms).
 static func valley_trees(parent: Node, groups: Dictionary) -> void:
 	var total := 0
@@ -222,6 +272,7 @@ static func valley_trees(parent: Node, groups: Dictionary) -> void:
 					mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 				parent.add_child(mi)
 		src.free()
+		_limbs_for_camera(parent, key.get_slice("|", 0), groups[key])
 	print("VALLEY_TREES ", total)
 
 ## Grass and flowers over the valley beyond the courtyard (its own meadow covers |x| < 36, z < 34).
@@ -241,7 +292,7 @@ func _meadow() -> void:
 		if absf(x) < 36.0 and z < 34.0:
 			continue
 		var d := nz.get_noise_2d(x, z)
-		if d < -0.2 or absf(x) < 2.4 and z > 34.0 or Vector2(x - ROUND.x, z - ROUND.z).length() < 6.6 or Vector2(x, z - FOUNTAIN.z).length() < 5.2:
+		if d < -0.2 or absf(x) < 2.4 and z > 34.0 or Vector2(x - ROUND.x, z - ROUND.z).length() < 8.6 or Vector2(x, z - FOUNTAIN.z).length() < 5.2:
 			continue
 		var y: float = k.gy(x, z)
 		if y > 14.0 or y < -5.0 or absf(k.gy(x + 1.0, z) - y) + absf(k.gy(x, z + 1.0) - y) > 1.0:

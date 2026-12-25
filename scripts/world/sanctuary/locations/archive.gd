@@ -43,6 +43,7 @@ const RegionScript := preload("res://scripts/world/sanctuary/sanctuary_region.gd
 const KitScript := preload("res://scripts/world/sanctuary/kit.gd")
 const Monuments := preload("res://scripts/world/sanctuary/monuments.gd")
 const RegionDress := preload("res://scripts/world/sanctuary/region_dress.gd")
+const Interiors := preload("res://scripts/world/sanctuary/interiors.gd")
 var platform_icons := {}   # symbol -> Node3D inlay on the ritual platform
 
 var r: RegionScript
@@ -57,6 +58,7 @@ var cw_weight_nodes: Dictionary = {}
 var cw_needle: Node3D
 var gallery_water: Node3D
 var gallery_barrier: Node3D
+var cw_wheels: Array = []             # [gear, ratio]: turn with the weight in the cage
 var seam: MeshInstance3D
 var seam_light: OmniLight3D
 var seam_t := 0.0
@@ -147,6 +149,7 @@ func _build_exterior() -> void:
 
 # ================================================================================ HALL ========
 func _build_hall() -> void:
+	var new_art: bool = k.InteriorArt.on()
 	var c := Vector3(0.0, F, 68.0)
 	k.room(self, c, Vector3(16.0, 8.0, 16.0), k.m("archive"), k.m("paving"), [
 		{"side": "n", "center": 0.0, "width": 3.0, "height": 4.0},
@@ -154,9 +157,11 @@ func _build_hall() -> void:
 	], true, 1.0, k.m("archive_dark"))
 	# Landing at the south end where the surface stair arrives, and the stair down into the hall.
 	k.box(self, Vector3(8.0, 4.0, 5.0), Vector3(0.0, F + 2.0, 73.5), k.m("archive_dark"))
+	if new_art:
+		Interiors.hall(k, self, F)
 	k.stairs(self, Vector3(0.0, F, 64.6), Vector3(0.0, F + 4.0, 71.0), 4.0, k.m("paving"))
 	for s in [-1.0, 1.0]:
-		k.box(self, Vector3(0.4, 1.0, 5.0), Vector3(s * 4.0, F + 4.5, 73.5), k.m("archive"), true)
+		k.box(self, Vector3(0.4, 1.0, 5.0), Vector3(s * 4.0, F + 4.5, 73.5), k.m("archive"), true).visible = not new_art
 	k.box(self, Vector3(4.0, 5.0, 0.4), Vector3(0.0, F + 6.5, 75.8), k.m("black"), false)
 	r.interact(self, Vector3(0.0, F + 4.0, 75.0), "Climb", "back to the surface", func(gm):
 		gm.fade_transition(func(): gm._place_player(Vector3(DOOR_OUTSIDE.x, k.gy(DOOR_OUTSIDE.x, DOOR_OUTSIDE.z) + 1.1, DOOR_OUTSIDE.z), 0.0)), {"id": "archive:exit"})
@@ -164,7 +169,7 @@ func _build_hall() -> void:
 	r.record(self, Vector3(5.0, F, 63.0), "archive_founding", "lectern", -90.0)
 	for s in [-1.0, 1.0]:
 		k.statue(self, Vector3(s * 6.6, F, 62.0), -s * 90.0, "kneel", k.m("archive"), 1.0, false, true)
-		k.banner(self, Vector3(s * 7.4, F + 6.6, 68.0), s * 90.0, 4.0, 1.6, k.m("cloth_violet"))
+		k.banner(self, Vector3(s * 7.4, F + 6.6, 68.0), s * 90.0, 4.0, 1.6, k.m("cloth_violet") if not new_art else k.InteriorArt.mat("ik_cloth", "sanctuary"))
 	k.light(self, Vector3(0.0, F + 6.5, 68.0), Color("#ffc890"), 1.1, 14.0)
 	k.brazier(self, Vector3(-3.0, F, 61.5), true, false, 0.9)
 	k.brazier(self, Vector3(3.0, F, 61.5), true, false, 0.9)
@@ -187,7 +192,7 @@ func _build_gallery() -> void:
 	# walkway level, or each leaves a narrow trench Kael drops into and cannot climb out of.
 	k.box(self, Vector3(2.4, 1.5, 3.4), Vector3(9.6, F - 0.75, 68.0), k.m("paving"))
 	k.box(self, Vector3(3.4, 1.5, 2.4), Vector3(12.0, F - 0.75, 59.6), k.m("paving"))
-	k.box(self, Vector3(0.3, 0.9, 14.0), Vector3(14.75, F + 0.45, 67.0), k.m("archive"), true)
+	k.box(self, Vector3(0.3, 0.9, 14.0), Vector3(14.75, F + 0.45, 67.0), k.m("archive"), true).visible = not k.InteriorArt.on()
 	# Steps down into the basin (only reachable when drained).
 	k.stairs(self, Vector3(17.6, F - 1.5, 71.0), Vector3(14.6, F, 71.0), 2.2, k.m("paving"))
 	gallery_barrier = Node3D.new()
@@ -198,7 +203,10 @@ func _build_gallery() -> void:
 		"condition": func() -> bool: return not GameState.has_flag("archive.gallery.drained")})
 	gallery_water = Node3D.new()
 	add_child(gallery_water)
-	k.box(gallery_water, Vector3(15.0, 0.1, 13.6), Vector3(22.7, F - 0.15, 67.0), k.m("water_dark"), false)
+	if k.InteriorArt.on():
+		Interiors.gallery(k, self, F, gallery_water)
+	else:
+		k.box(gallery_water, Vector3(15.0, 0.1, 13.6), Vector3(22.7, F - 0.15, 67.0), k.m("water_dark"), false)
 	for i in range(4):
 		k.box(self, Vector3(0.9, 5.0, 0.9), Vector3(18.0 + i * 3.5, F + 1.0, 63.0 + (i % 2) * 7.0), k.m("archive"), true)
 	k.light(self, Vector3(20.0, F + 4.5, 67.0), Color("#7cc8ff"), 0.7, 14.0)
@@ -240,14 +248,19 @@ func _build_stacks() -> void:
 		bseed += 7
 	# Mezzanine walkway along the north wall, with stairs up from the east.
 	k.box(self, Vector3(30.0, 0.5, 3.0), Vector3(0.0, F + 3.75, 41.5), k.m("wood"))
-	k.box(self, Vector3(30.0, 1.0, 0.25), Vector3(0.0, F + 4.5, 43.1), k.m("wood"), true)
+	k.box(self, Vector3(30.0, 1.0, 0.25), Vector3(0.0, F + 4.5, 43.1), k.m("wood"), true).visible = not k.InteriorArt.on()
+	if k.InteriorArt.on():
+		Interiors.stacks(k, self, F)
 	k.stairs(self, Vector3(14.5, F, 49.0), Vector3(14.5, F + 4.0, 43.2), 2.0, k.m("wood"))
 	r.record(self, Vector3(-10.0, F + 4.0, 41.5), "stacks_catalogue", "lectern", 180.0)
 	r.interact(self, Vector3(-13.0, F + 4.0, 41.5), "Open", "the scribe's strongbox", func(gm): r.give("consumable.ember_draught"), {"id": "chest.archive_stacks", "one_shot": true, "consumed_flag": "chest.archive_stacks"})
 	# The corruption seam across the central aisle: pulses on a rhythm. Jump it or time it.
 	seam = k.box(self, Vector3(6.0, 0.08, 1.4), Vector3(0.0, F + 0.05, 52.0), k.m("corrupt_dim"), false)
+	if k.InteriorArt.on():
+		seam.mesh = Interiors.crack_mesh(6.0, 1.4)
 	seam_light = k.light(self, Vector3(0.0, F + 0.8, 52.0), Color("#b04cff"), 0.4, 6.0)
-	k.sign_text(self, Vector3(0.0, F + 4.6, 52.4), 0.0, "THE SEAM BREATHES", 30, Color("#d0a0ff"))
+	if not k.InteriorArt.on():
+		k.sign_text(self, Vector3(0.0, F + 4.6, 52.4), 0.0, "THE SEAM BREATHES", 30, Color("#d0a0ff"))
 	# Inner shortcut lever on this side of the gate.
 	r.interact(self, Vector3(-2.4, F, 57.6), "Lift", "the bar on the gate", func(gm):
 		r.open_door("archive_inner")
@@ -293,18 +306,23 @@ func _build_counterweight() -> void:
 	cs.shape = shape
 	cs.position = Vector3(0.0, 2.1, 0.0)
 	cw_gate.add_child(cs)
-	for i in range(5):
+	if k.InteriorArt.on():
+		k.InteriorArt.piece(cw_gate, "ik_grate", Vector3.ZERO, 0.0, Vector3(1.0, 1.05, 1.4), "sanctuary", true)
+	for i in range(0 if k.InteriorArt.on() else 5):
 		k.box(cw_gate, Vector3(0.12, 4.2, 0.14), Vector3(-1.2 + i * 0.6, 2.1, 0.0), k.m("iron"), false)
-	for y in [0.6, 2.1, 3.6]:
+	for y in ([] if k.InteriorArt.on() else [0.6, 2.1, 3.6]):
 		k.box(cw_gate, Vector3(3.0, 0.14, 0.16), Vector3(0.0, y, 0.0), k.m("iron"), false)
 	# Cage hanging from a chain over a pit; the gauge shows the weight the gate feels.
 	var cage := Vector3(-24.0, F, 49.0)
-	k.box(self, Vector3(2.6, 0.2, 2.6), cage + Vector3(0.0, 0.6, 0.0), k.m("iron"), true)
-	for sx in [-1.2, 1.2]:
+	k.box(self, Vector3(2.6, 0.2, 2.6), cage + Vector3(0.0, 0.6, 0.0), k.m("iron"), true).visible = not k.InteriorArt.on()
+	if k.InteriorArt.on():
+		cw_wheels = Interiors.engine(k, self, F)
+	for sx in ([] if k.InteriorArt.on() else [-1.2, 1.2]):
 		for sz in [-1.2, 1.2]:
 			k.box(self, Vector3(0.1, 2.4, 0.1), cage + Vector3(sx, 1.8, sz), k.m("iron"), false)
-	k.box(self, Vector3(0.12, 4.2, 0.12), cage + Vector3(0.0, 5.1, 0.0), k.m("iron"), false)
-	k.box(self, Vector3(9.0, 0.3, 0.3), Vector3(-28.0, F + 7.2, 46.5), k.m("iron"), false, Vector3(0, 35, 0))
+	if not k.InteriorArt.on():
+		k.box(self, Vector3(0.12, 4.2, 0.12), cage + Vector3(0.0, 5.1, 0.0), k.m("iron"), false)
+		k.box(self, Vector3(9.0, 0.3, 0.3), Vector3(-28.0, F + 7.2, 46.5), k.m("iron"), false, Vector3(0, 35, 0))
 	var gauge := Vector3(-21.5, F, 45.2)
 	k.box(self, Vector3(1.8, 2.4, 0.3), gauge + Vector3(0.0, 1.6, 0.0), k.m("bronze"), true)
 	for n in range(9):
@@ -323,7 +341,10 @@ func _build_counterweight() -> void:
 		var wn := Node3D.new()
 		add_child(wn)
 		var s := 0.35 + w * 0.12
-		k.box(wn, Vector3(s, s, s), Vector3.ZERO, k.m("granite_pale"), false)
+		if k.InteriorArt.on():
+			k.InteriorArt.piece(wn, "ik_weight", Vector3(0.0, -s * 0.5, 0.0), 0.0, Vector3.ONE * s, "sanctuary", true)
+		else:
+			k.box(wn, Vector3(s, s, s), Vector3.ZERO, k.m("granite_pale"), false)
 		for nn in range(w):
 			k.box(wn, Vector3(0.06, s * 0.6, 0.02), Vector3(-0.15 * (w - 1) * 0.5 + nn * 0.15, 0.0, -s * 0.5 - 0.01), k.m("glow_gold"), false)
 		cw_weight_nodes[w] = {"node": wn, "home": pp + Vector3(0.0, 0.8 + s * 0.5, 0.0), "cage": cage + Vector3(-0.6 + (i % 2) * 1.2, 0.7 + s * 0.5, -0.6 + (i / 2) * 1.2)}
@@ -375,6 +396,12 @@ func _update_counterweight(live: bool) -> void:
 			n.position = target
 	if cw_needle != null:
 		cw_needle.position.x = -21.5 - 0.72 + minf(float(total), 8.0) * 0.18
+	for wh in cw_wheels:
+		var turn: float = TAU * 0.125 * float(total) * float(wh[1])
+		if live:
+			create_tween().tween_property(wh[0], "rotation:z", turn, 1.2).set_trans(Tween.TRANS_SINE)
+		else:
+			(wh[0] as Node3D).rotation.z = turn
 	var solved := GameState.has_flag("puzzle.counterweight.solved")
 	var lift := 3.9 if solved else minf(float(total), 5.0) * 0.28
 	if cw_gate != null:
@@ -399,7 +426,10 @@ func _build_bells() -> void:
 	var arc_s := 0.5
 	for p_i in range(8):
 		var px := -41.8 - bay_w * 0.5 + p_i * bay_w
-		if Monuments.place(self, "pillar_b", Vector3(px, F, 21.2), 0.0, arc_s) == null:
+		if k.InteriorArt.on():
+			if p_i == 0:
+				Interiors.bells(k, self, F)
+		elif Monuments.place(self, "pillar_b", Vector3(px, F, 21.2), 0.0, arc_s) == null:
 			k.box(self, Vector3(0.9, 7.0, 0.9), Vector3(px, F + 3.5, 21.2), k.m("archive"), false)
 	for b_i in range(7):
 		var ax := -41.8 + b_i * bay_w
@@ -472,10 +502,14 @@ func _build_vigil_tablet(base: Vector3) -> void:
 	var w := 13.0
 	var h := 8.4
 	var face_z := base.z - 0.2
+	var art: bool = k.InteriorArt.on()
+	if art:
+		w = 11.0
+		Interiors.tablet(k, self, base, w, h)
 	k.box(self, Vector3(w, h, 0.4), Vector3(base.x, base.y + 1.0 + h * 0.5, base.z), k.m("archive_dark"), false)
 	k.box(self, Vector3(w + 0.8, 0.5, 0.7), Vector3(base.x, base.y + 1.0 + h + 0.25, base.z - 0.1), k.m("granite_pale"), false)
 	k.box(self, Vector3(w + 0.8, 1.0, 0.8), Vector3(base.x, base.y + 0.5, base.z - 0.1), k.m("granite_pale"), false)
-	var head := k.sign_text(self, Vector3(base.x, base.y + 1.0 + h - 0.75, face_z - 0.02), 180.0, "THE VIGIL OF THE SEVEN", 120, Color("#f0dcae"))
+	var head := k.sign_text(self, Vector3(base.x, base.y + 1.0 + h - 0.75, face_z - 0.02), 180.0, "THE VIGIL OF THE SEVEN", 88 if art else 120, Color("#f0dcae"))
 	head.outline_size = 0
 	head.double_sided = false
 	for v in range(VIGIL_VERSES.size()):
@@ -483,12 +517,12 @@ func _build_vigil_tablet(base: Vector3) -> void:
 		var col: Color = SYMBOL_COLORS[sym]
 		var y := base.y + 1.0 + h - 1.8 - float(v) * 0.98
 		# Tablet faces north: +X on the tablet is the reader's left, so lines start at +X.
-		_symbol_icon(self, Vector3(base.x + w * 0.5 - 0.9, y, face_z - 0.02), sym, 0.75, k.flat(col.darkened(0.2), 0.6, 0.0, col, 0.9), 180.0)
-		var line := k.sign_text(self, Vector3(base.x + w * 0.5 - 1.6, y, face_z - 0.02), 180.0, String(VIGIL_VERSES[v][0]) + "   " + String(VIGIL_VERSES[v][1]), 112, col.lerp(Color("#fff4dc"), 0.45))
+		_symbol_icon(self, Vector3(base.x + w * 0.5 - 0.9, y, face_z - 0.02), sym, 0.62 if art else 0.75, k.flat(col.darkened(0.2), 0.6, 0.0, col, 0.35 if art else 0.9), 180.0)
+		var line := k.sign_text(self, Vector3(base.x + w * 0.5 - 1.6, y, face_z - 0.02), 180.0, String(VIGIL_VERSES[v][0]) + "   " + String(VIGIL_VERSES[v][1]), 78 if art else 112, col.lerp(Color("#efdcb4"), 0.72 if art else 0.45))
 		line.outline_size = 0
 		line.double_sided = false
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	var foot := k.sign_text(self, Vector3(base.x, base.y + 1.55, face_z - 0.02), 180.0, "AS THEY KEPT IT, SO RING IT", 70, Color("#c8b890"))
+	var foot := k.sign_text(self, Vector3(base.x, base.y + 1.12, face_z - 0.02), 180.0, "AS THEY KEPT IT, SO RING IT", 52 if art else 70, Color("#c8b890"))
 	foot.outline_size = 0
 	foot.double_sided = false
 
@@ -656,7 +690,9 @@ func _update_candles() -> void:
 func _build_records() -> void:
 	var c := Vector3(-51.0, F, 28.0)
 	k.room(self, c, Vector3(10.0, 5.0, 8.0), k.m("archive_dark"), k.m("paving"), [{"side": "e", "center": 0.0, "width": 2.4, "height": 3.6}], true, 1.0)
-	for z in [24.6, 31.4]:
+	if k.InteriorArt.on():
+		Interiors.records(k, self, F)
+	for z in ([] if k.InteriorArt.on() else [24.6, 31.4]):
 		k.box(self, Vector3(8.0, 3.6, 0.8), Vector3(-51.5, F + 1.8, z), k.m("shelf"))
 	r.record(self, Vector3(-53.5, F, 28.0), "threshold_record", "lectern", 90.0)
 	r.record(self, Vector3(-49.0, F, 25.8), "archive_roll_of_the_seven", "note", 0.0)
@@ -670,6 +706,8 @@ func _build_arena() -> void:
 		{"side": "w", "center": 5.0, "width": 3.0, "height": 4.5},
 		{"side": "e", "center": 5.0, "width": 3.0, "height": 4.5},
 	], true, 1.0)
+	if k.InteriorArt.on():
+		Interiors.rest(k, self, F)
 	for p in [Vector3(-20.5, F, 16.0), Vector3(-11.5, F, 16.0)]:
 		k.pillar(self, p, 7.0, 0.45, k.m("archive"), p.x < -16.0)
 	for p in [Vector3(-18.0, F, 22.0), Vector3(-13.0, F, 19.0)]:
@@ -715,7 +753,7 @@ func _build_antechamber() -> void:
 		# Statue on the ray, holding its blade out level.
 		var sp := STAR_C + dv * 4.3
 		# A founder at monument scale (about 3.5 m on its plinth) holding its own sword out level.
-		var root: Node3D = k.statue(self, sp, 0.0, "lowered", k.m("archive"), 1.5, false, true)
+		var root: Node3D = k.statue(self, sp, 0.0, "lowered", k.m("archive"), 1.2 if k.InteriorArt.on() else 1.5, false, true)
 		var blade_arm := Node3D.new()
 		root.add_child(blade_arm)
 		var parts: Dictionary = Monuments._sword_parts(ray - 1)
@@ -731,7 +769,10 @@ func _build_antechamber() -> void:
 				smi.transform = xf
 				blade_arm.add_child(smi)
 		# Fallback "shadow" decal straight under the blade, so the ASCII view always shows it.
-		k.box(blade_arm, Vector3(0.32, 0.02, 2.2), Vector3(0.0, 0.03, -1.5), k.m("black"), false)
+		var shade := StandardMaterial3D.new()   # a soft shadow, not a black plank
+		shade.albedo_color = Color(0.05, 0.03, 0.02, 0.55)
+		shade.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		k.box(blade_arm, Vector3(0.2 if k.InteriorArt.on() else 0.32, 0.02, 2.2), Vector3(0.0, 0.05, -1.5), shade if k.InteriorArt.on() else k.m("black"), false)
 		shadow_statues[ray] = root
 		var rr := ray
 		if ray in SHADOW_FIXED:

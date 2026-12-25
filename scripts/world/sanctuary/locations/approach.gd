@@ -2,8 +2,11 @@ extends Node3D
 ## The Broken Approach (north pass, where Kael wakes), the sealed Dreadspire pass to Frostbound,
 ## the collapsed viaduct, and the Northern Watchtower above the road.
 
+const Hero := preload("res://scripts/world/hero_set.gd")
 const RegionScript := preload("res://scripts/world/sanctuary/sanctuary_region.gd")
 const KitScript := preload("res://scripts/world/sanctuary/kit.gd")
+const Land := preload("res://scripts/world/region_landmarks.gd")
+const Court := preload("res://scripts/world/sanctuary/courtyard_art.gd")
 const Monuments := preload("res://scripts/world/sanctuary/monuments.gd")
 const RegionDress := preload("res://scripts/world/sanctuary/region_dress.gd")
 
@@ -105,17 +108,32 @@ func _build_viaduct() -> void:
 		var base := k.seat(Vector3(x, 0.0, z), -1.0)
 		var pb := k.box(self, Vector3(3.0, 14.0, 3.4), base + Vector3(0.0, 7.0, 0.0), k.m("granite"))
 		var pc := k.box(self, Vector3(4.2, 1.0, 4.0), base + Vector3(0.0, 14.4, 0.0), k.m("granite_pale"), false)
-		if Monuments.SR("sr_via_pier"):
+		if Land.on():
+			pb.visible = false
+			pc.visible = false
+		elif Monuments.SR("sr_via_pier"):
 			pb.visible = false
 			pc.visible = false
 			Monuments.place(self, "sr_via_pier", base, 0.0, 1.0)
 	# Stubs of the arch still cantilever from each pier.
-	k.box(self, Vector3(4.0, 1.6, 3.4), Vector3(-6.0, k.gy(-9.5, z) + 12.4, z), k.m("granite"), false, Vector3(0, 0, -8))
-	k.box(self, Vector3(3.0, 1.6, 3.4), Vector3(6.2, k.gy(9.0, z) + 11.8, z), k.m("granite"), false, Vector3(0, 0, 12))
+	if Land.on():
+		# The Order's aqueduct arches, broken off over the road and running back into the cliffs.
+		for s: float in [-1.0, 1.0]:
+			var y: float = minf(k.gy(s * 7.6, z - 1.2), k.gy(s * 7.6, z + 1.2)) - 0.5
+			if Hero.on():      # rock grips the broken end; the bare cut face showed streaks from the road
+				Land.put(self, "rl_crag", Vector3(s * 9.6, y - 0.4, z), 90.0 - s * 70.0, Vector3(1.0, 1.25, 1.0), "pass")
+			else:
+				Court.piece(self, "hc_aqueduct_broken", Vector3(s * 11.4, y, z), 0.0 if s < 0.0 else 180.0)
+			Court.piece(self, "hc_aqueduct", Vector3(s * 19.4, y, z), 0.0)
+			k.collider(self, Vector3(2.4, 9.0, 3.4), Vector3(s * 7.6, y + 4.4, z))
+	else:
+		k.box(self, Vector3(4.0, 1.6, 3.4), Vector3(-6.0, k.gy(-9.5, z) + 12.4, z), k.m("granite"), false, Vector3(0, 0, -8))
+		k.box(self, Vector3(3.0, 1.6, 3.4), Vector3(6.2, k.gy(9.0, z) + 11.8, z), k.m("granite"), false, Vector3(0, 0, 12))
 	# Fallen span: top ~0.85 m above the road. Jumpable (max jump ~1.1 m).
 	var y0 := k.gy(0.0, z)
-	k.box(self, Vector3(16.0, 1.7, 3.0), Vector3(-0.5, y0 - 0.0, z), k.m("granite"), true, Vector3(0, 6, 3))
-	k.box(self, Vector3(5.0, 1.2, 2.6), Vector3(-6.5, y0 + 1.0, z + 0.6), k.m("granite"), true, Vector3(10, -20, 14))
+	var span_mat: Material = load("res://scripts/world/interior_art.gd").mat("ik_stone", "pass") if Hero.on() else k.m("granite")
+	k.box(self, Vector3(16.0, 1.7, 3.0), Vector3(-0.5, y0 - 0.0, z), span_mat, true, Vector3(0, 6, 3))
+	k.box(self, Vector3(5.0, 1.2, 2.6), Vector3(-6.5, y0 + 1.0, z + 0.6), span_mat, true, Vector3(10, -20, 14))
 	k.rubble(self, Vector3(0.0, 0.0, z + 3.0), 4.0, 10, k.m("rubble"), 21)
 	k.rubble(self, Vector3(0.0, 0.0, z - 3.0), 4.0, 8, k.m("rubble"), 22)
 	# Walls of the pass are steep, but close any gaps around the span so it is the only way down.
@@ -123,7 +141,8 @@ func _build_viaduct() -> void:
 		k.collider(self, Vector3(6.0, 20.0, 4.0), Vector3(x, y0 + 8.0, z))
 	r.mantle(self, k.seat(Vector3(1.5, 0.0, z - 2.4)), Vector3(1.5, y0 + 0.9, z), k.seat(Vector3(1.5, 0.0, z + 2.6)), "the fallen span")
 	r.mantle(self, k.seat(Vector3(-1.5, 0.0, z + 2.4)), Vector3(-1.5, y0 + 0.9, z), k.seat(Vector3(-1.5, 0.0, z - 2.6)), "the fallen span")
-	k.sign_text(self, Vector3(0.0, y0 + 2.2, z - 2.0), 180.0, "SPACE: JUMP", 40, Color("#ffe2a8"))
+	if not Land.on():   # the climb prompt already teaches this
+		k.sign_text(self, Vector3(0.0, y0 + 2.2, z - 2.0), 180.0, "SPACE: JUMP", 40, Color("#ffe2a8"))
 
 func _build_road_markers() -> void:
 	# Lantern posts and broken markers down the switchbacks to the courtyard.
@@ -136,9 +155,17 @@ func _build_watchtower() -> void:
 	var c := k.seat(Vector3(-14.0, 0.0, -62.0), -0.2)
 	var half := 3.2
 	var h := 13.0
-	k.tower(self, c, half, h, k.m("granite"), "e", [], true)
+	k.tower(self, c, half, h, k.m("granite"), "e", [], not Hero.on())
 	# Region kit: buttresses, string courses, slits, a machicolated parapet and a broken spire.
-	if Monuments.SR("sr_watch_dress"):
+	if Hero.on():
+		Hero.watchtower(k, self, c)
+	elif Land.on():
+		var w := half * 2.0 + 0.5
+		for e in [["n", 0.0, Vector3(0, 0, -1)], ["s", 180.0, Vector3(0, 0, 1)], ["w", 90.0, Vector3(-1, 0, 0)]]:
+			Land.put(self, "rl_tower_bay", c + (e[2] as Vector3) * (half + 0.12), e[1], Vector3(w / 4.0, h / 8.0, 1.35))
+		# The door side: the same work above a pointed doorway.
+		Land.put(self, "rl_tower_bay", c + Vector3(half + 0.12, 4.4, 0.0), -90.0, Vector3(w / 4.0, (h - 4.4) / 8.0, 1.2))
+	elif Monuments.SR("sr_watch_dress"):
 		Monuments.place(self, "sr_watch_dress", c, 0.0, 1.0)
 	# Top platform (stone) and a mid landing; the ladder climbs the west inner wall.
 	k.box(self, Vector3(half * 2.0, 0.5, half * 2.0), c + Vector3(0.0, h - 0.25, 0.0), k.m("granite_pale"))
@@ -149,7 +176,8 @@ func _build_watchtower() -> void:
 	# The platform floor needs a hatch the ladder comes through: leave it visual only at the ladder.
 	r.ladder(self, c + Vector3(-half + 0.45, 0.0, 1.2), c + Vector3(-half + 1.6, h, 1.2), Vector3(-1, 0, 0), "the watchtower ladder")
 	k.brazier(self, c + Vector3(1.5, h, -1.5), true, false, 1.3)
-	k.banner(self, c + Vector3(half + 0.15, h - 1.0, 0.0), 90.0, 4.0, 1.4, k.m("cloth_red"))
+	if not Hero.on():
+		k.banner(self, c + Vector3(half + 0.15, h - 1.0, 0.0), 90.0, 4.0, 1.4, k.m("cloth_red"))
 	r.record(self, c + Vector3(1.6, h, 1.6), "maren_2", "note", 30.0)
 	r.interact(self, c + Vector3(-1.2, h, -2.0), "Look out", "from the watchtower", func(gm):
 		gm.show_record("watchtower_view"), {"id": "watchtower_view", "color": Color("#d8c8a8")})
@@ -159,7 +187,8 @@ func _build_watchtower() -> void:
 		RegionDress.ruin_house(self, k, 0, k.seat(Vector3(-27.0, 0.0, -66.0), -0.25), 60.0)
 		RegionDress.ruin_house(self, k, 1, k.seat(Vector3(-9.0, 0.0, -77.0), -0.25), -20.0)
 		RegionDress.wayshrine(self, k, k.seat(Vector3(-5.5, 0.0, -104.0), -0.1), -90.0)
-		RegionDress.ruin_house(self, k, 1, k.seat(Vector3(14.0, 0.0, -100.0), -0.25), -70.0)
+		if not Land.on():   # on the cliff face its footing showed as a bare 12 m slab beside the gate
+			RegionDress.ruin_house(self, k, 1, k.seat(Vector3(14.0, 0.0, -100.0), -0.25), -70.0)
 		# Region pass 5: the fallen founder colossus, the first landmark on the way down.
 		if Monuments.SR("sr_colossus"):
 			var col := Node3D.new()
@@ -176,16 +205,24 @@ func _build_watchtower() -> void:
 func _build_arrival_gate() -> void:
 	var gz := -90.0
 	var base := k.seat(Vector3(1.5, 0.0, gz), -0.1)
-	if Monuments.place(self, "arch", base, 0.0, 1.55) == null:
+	var hero: bool = Hero.on()
+	if hero:
+		Hero.pass_gate(k, self, base)
+	elif Monuments.place(self, "arch", base, 0.0, 1.55) == null:
 		k.arch(self, base, 0.0, 8.0, 9.0, 2.0, k.m("granite_pale"), 1.6)
-	k.inscription(self, base + Vector3(0.0, 15.6, -1.6), 180.0, "ENTER AS ONE WHO KEEPS", Vector2(7.6, 0.9), 84)
+	if hero:   # the lintel fell; the words are cut in the two plinths
+		k.inscription(self, base + Vector3(-9.5, 1.0, -3.4), 180.0, "ENTER AS ONE", Vector2(4.0, 0.7), 70)
+		k.inscription(self, base + Vector3(9.5, 1.0, -3.4), 180.0, "WHO KEEPS", Vector2(4.0, 0.7), 70)
+	else:
+		k.inscription(self, base + Vector3(0.0, 15.6, -1.6), 180.0, "ENTER AS ONE WHO KEEPS", Vector2(7.6, 0.9), 84)
 	for side in [-1.0, 1.0]:
-		var p := k.seat(Vector3(1.5 + side * 8.2, 0.0, gz - 2.0), -0.2)
+		var p := k.seat(Vector3(1.5 + side * 8.2, 0.0, gz - (7.5 if hero else 2.0)), -0.2)
 		Monuments.place(self, "pedestal", p, 0.0, 1.0)
 		if Monuments.place(self, "founder_salute", p + Vector3(0.0, 1.95, 0.0), side * -8.0, 1.0) == null:
 			k.statue(self, p, 0.0, "raised", k.m("granite_pale"), 2.0)
 		k.light(self, p + Vector3(-side * 1.5, 1.2, -3.2), Color("#ffc890"), 0.9, 10.0)
-		k.banner(self, base + Vector3(side * 6.2, 9.5, -0.9), 0.0, 5.0, 1.5, k.m("cloth_red"))
+		if not hero:
+			k.banner(self, base + Vector3(side * 6.2, 9.5, -0.9), 0.0, 5.0, 1.5, k.m("cloth_red"))
 
 ## What the opening frames show: the Fallen Citadel on the far (south) ridge over the courtyard,
 ## the broken viaduct, founders toppled and half-buried in the snow of the pass, ruined outworks
@@ -195,10 +232,9 @@ func _build_overlook() -> void:
 	# The Fallen Citadel: front faces north up the valley, base on the south ridge above the archive.
 	var cz := 190.0
 	var ridge := maxf(k.gy(0.0, 112.0), k.gy(0.0, 120.0))
-	const CourtyardArt := preload("res://scripts/world/sanctuary/courtyard_art.gd")
 	var cit: Node3D = null
-	if CourtyardArt.on():
-		CourtyardArt.cathedral(self, ridge)
+	if Court.on():
+		Court.cathedral(self, ridge)
 	else:
 		cit = Monuments.place(self, "citadel", Vector3(0.0, ridge - 10.0, cz), 0.0, 1.55)
 	if cit != null:
@@ -210,7 +246,8 @@ func _build_overlook() -> void:
 	for side in [-1.0, 1.0]:
 		var px := -9.5 if side < 0.0 else 9.0
 		var top := k.gy(px, vz) - 1.0 + 14.9
-		Monuments.place(self, "arch_span_broken", Vector3(px + side * -3.8, top, vz), 0.0 if side < 0.0 else 180.0, 1.0)
+		if not Land.on():
+			Monuments.place(self, "arch_span_broken", Vector3(px + side * -3.8, top, vz), 0.0 if side < 0.0 else 180.0, 1.0)
 		Monuments.place(self, "pillar_c", k.seat(Vector3(px + side * 7.0, 0.0, vz), -0.6), side * 20.0, 0.9)
 	# Founders of the pass: one toppled across the slope, one buried to the waist, one standing
 	# guard above the road on the east shoulder (silhouette against the sky on the walk down).

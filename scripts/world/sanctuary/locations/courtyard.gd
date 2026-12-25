@@ -11,6 +11,7 @@ const KitScript := preload("res://scripts/world/sanctuary/kit.gd")
 const Monuments := preload("res://scripts/world/sanctuary/monuments.gd")
 const RegionDress := preload("res://scripts/world/sanctuary/region_dress.gd")
 
+const Hero := preload("res://scripts/world/hero_set.gd")
 const CourtyardArt := preload("res://scripts/world/sanctuary/courtyard_art.gd")
 
 var r: RegionScript
@@ -99,7 +100,8 @@ func _build_perimeter() -> void:
 		var p := k.seat(gt[0], -0.2)
 		if gt[2] == "THE NORTH ROAD" and Monuments.place(self, "portal", p, 0.0, 1.35) != null:
 			# The north road enters through the great portal: the courtyard's front door.
-			k.inscription(self, p + Vector3(0.0, 15.4, -2.45), 180.0, "THE NORTH ROAD", Vector2(5.0, 0.8), 70, Color("#2c261e"), k.m("granite_pale"), 0.25)
+			var cut: bool = CourtyardArt.Cut.on()
+			k.inscription(self, p + (Vector3(0.0, 16.0, -2.95) if cut else Vector3(0.0, 15.4, -2.45)), 180.0, "THE NORTH ROAD", Vector2(5.0, 0.8), 70, Color("#2c261e"), k.m("granite_pale"), 0.25)
 			for side in [-1.0, 1.0]:
 				k.light(self, p + Vector3(side * 7.6, 5.0, -3.6), Color("#3ad8c8"), 0.8, 7.0)
 				k.light(self, p + Vector3(side * 7.6, 5.0, 3.6), Color("#ffc070"), 0.7, 7.0)
@@ -127,11 +129,16 @@ func _build_monument() -> void:
 	# mark, six blades and the empty seventh socket (the mural's vacant place), on the old footing.
 	var mon := Monuments.place(self, "seven_monument", c, 180.0, 1.0)   # outer tier stops short of the lift plinth at z 21.3
 	CourtyardArt.repaint(mon)
+	if mon != null and mon.has_node("MonumentCollision"):
+		# Solid under the overhanging lip: a hit from the Sentinel could shove Kael beneath it and jam him.
+		Monuments._cyl(mon.get_node("MonumentCollision"), 5.0, 1.95, Vector3(0.0, 0.975, 0.0))
 	if mon == null:
 		k.cyl(self, 6.8, 7.2, 0.5, c + Vector3(0.0, 0.25, 0.0), k.m("paving"), true, 14)
 		k.box(self, Vector3(1.2, 13.0, 1.2), c + Vector3(0.0, 8.7, 0.0), k.m("granite_pale"))
 	# The beacon still burns in the broken crown above the stele.
-	if CourtyardArt.on():
+	if Hero.on():
+		Hero.courtyard(k, self, c)
+	elif CourtyardArt.on():
 		CourtyardArt.piece(self, "hc_armillary", c + Vector3(0.0, 12.6, 0.0))
 	else:
 		k.sphere(self, 0.55, c + Vector3(0.0, 12.0, 0.0), k.m("glow_gold"))
@@ -166,9 +173,18 @@ func _build_lift() -> void:
 	var p := LIFT_TOP
 	k.box(self, Vector3(3.4, 0.3, 3.4), p + Vector3(0.0, 0.15, 0.0), k.m("bronze"), true)
 	k.box(self, Vector3(2.8, 0.08, 2.8), p + Vector3(0.0, 0.34, 0.0), k.m("granite_dark"), false)
+	var art: Script = load("res://scripts/world/interior_art.gd")
+	var stone: Material = art.mat("ik_stone", "sanctuary") if CourtyardArt.on() else k.m("iron")
+	var bronze: Material = art.mat("ik_bronze", "sanctuary") if CourtyardArt.on() else k.m("iron")
 	for sx in [-1.0, 1.0]:
-		k.box(self, Vector3(0.25, 3.2, 0.25), p + Vector3(sx * 1.6, 1.6, -1.6), k.m("iron"))
-	k.box(self, Vector3(3.5, 0.25, 0.25), p + Vector3(0.0, 3.2, -1.6), k.m("iron"), false)
+		k.box(self, Vector3(0.42, 3.2, 0.42), p + Vector3(sx * 1.6, 1.6, -1.6), stone)
+		k.box(self, Vector3(0.62, 0.35, 0.62), p + Vector3(sx * 1.6, 0.18, -1.6), stone, false)
+		k.box(self, Vector3(0.58, 0.18, 0.58), p + Vector3(sx * 1.6, 3.02, -1.6), stone, false)
+	k.box(self, Vector3(3.9, 0.34, 0.36), p + Vector3(0.0, 3.28, -1.6), bronze, false)
+	if CourtyardArt.on():   # the hoist wheel and its chains
+		k.cyl(self, 0.42, 0.42, 0.16, p + Vector3(0.0, 2.8, -1.6), bronze, false, 16, Vector3(90, 0, 0))
+		for cx in [-0.4, 0.4]:
+			k.cyl(self, 0.03, 0.03, 2.5, p + Vector3(cx, 1.6, -1.6), bronze, false, 6)
 	r.interact(self, p + Vector3(0.0, 0.3, 0.0), "Ride", "the lift down to the Sanctum", func(gm):
 		gm.play_rumble()
 		gm.fade_transition(func():
@@ -317,8 +333,8 @@ func _build_murals() -> void:
 		if Monuments.place(self, "relief", p, m[1], 1.0) != null:
 			var inward := Vector3(-signf(p.x), 0.0, 0.0) if absf(p.x) > 30.0 else Vector3(0.0, 0.0, -1.0)
 			k.light(self, p + inward * 2.2 + Vector3(0.0, 0.8, 0.0), Color("#ffc890"), 0.6, 6.0)
-	for side in [-1.0, 1.0]:
-		var sp := k.seat(Vector3(side * 5.2, 0.0, 3.2), -0.1)
+	for side in ([] if Hero.on() else [-1.0, 1.0]):
+		var sp := k.seat(Vector3(float(side) * 5.2, 0.0, 3.2), -0.1)
 		var st := Monuments.place(self, "stele", sp, 180.0, 1.0)
 		CourtyardArt.repaint(st)
 		if st != null:

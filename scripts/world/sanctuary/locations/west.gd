@@ -15,14 +15,16 @@ const FOUNDERS := [
 	{"name": "THE SEVENTH", "dir": 7, "start": 4, "pose": "kneel", "clue": "The Seventh faced the Woods, where her blade was laid to rest."},
 ]
 const KEEP_C := Vector3(-55.0, 0.0, 32.0)
+const Land := preload("res://scripts/world/region_landmarks.gd")
 const FLOOR_Y := -0.6
-const SHRINE_ALTAR := Vector3(-90.0, 0.0, -39.0)
+const SHRINE_ALTAR := Vector3(-85.0, 0.0, -36.9)   # on the open floor: at -90 the bank buried it
 const SHRINE_FLOOR := 2.0
 
 const RegionScript := preload("res://scripts/world/sanctuary/sanctuary_region.gd")
 const KitScript := preload("res://scripts/world/sanctuary/kit.gd")
 const Monuments := preload("res://scripts/world/sanctuary/monuments.gd")
 const RegionDress := preload("res://scripts/world/sanctuary/region_dress.gd")
+const Interiors := preload("res://scripts/world/sanctuary/interiors.gd")
 ## Court of the Seven Blades: ring centre, ring radius and the crypt vault beneath it.
 const COURT_C := Vector3(-51.0, 0.0, 32.0)
 const COURT_R := 9.5
@@ -89,7 +91,9 @@ func _build_bastion() -> void:
 			RegionDress.curtain_run(self, run[0], run[1], h, mid - bc, func(_x, _z): return y + 0.3, int(mid.x * 7.0 + mid.z), false)
 		Monuments.place(self, "arch", Vector3(-38.0, y, 26.0), 90.0, 1.02)
 		Monuments.place(self, "arch", Vector3(-52.0, y, 18.0), 0.0, 0.85)
-	k.inscription(self, Vector3(-36.75, y + 6.4, 26.0), 90.0, "THE WESTERN BASTION", Vector2(6.0, 0.8), 64)
+		# One worn threshold stone: the seam between stair, footing and court showed as a black gap.
+		k.box(self, Vector3(4.9, 0.4, 2.7), Vector3(-52.0, y - 0.1, 18.0), k.m("paving"))
+	k.inscription(self, Vector3(-36.95, y + 9.35, 26.0) if Monuments.Cut.on() else Vector3(-36.75, y + 6.4, 26.0), 90.0, "THE WESTERN BASTION", Vector2(4.6, 0.62) if Monuments.Cut.on() else Vector2(6.0, 0.8), 52 if Monuments.Cut.on() else 64)
 	# Crenellations along the top.
 	for i in range(14):
 		for side in [[Vector3(-66 + i * 2.0 + 1.0, 0, 46)], [Vector3(-66 + i * 2.0 + 1.0, 0, 18)]]:
@@ -197,6 +201,9 @@ func _build_keep() -> void:
 		if model != null:
 			Monuments.set_sword(model, i)   # each founder's own sword (the Seventh's is broken)
 			blade = Monuments.blade_of(model)
+			if i == 6 and Land.on():
+				Land.hide(model, ["Blade", "Hilt"])   # the old kneeling figure was a lump; the sword stays his
+				Land.put(root, "rl_kneel", Vector3.ZERO, 0.0, Vector3.ONE * 2.3)
 			if i == 6:
 				var hilts := model.find_children("Hilt*", "MeshInstance3D", true, false)
 				seventh_hilt = hilts[0] if hilts.size() > 0 else null
@@ -244,18 +251,25 @@ func _build_keep() -> void:
 func _build_crypt() -> void:
 	var c := CRYPT_C
 	k.room(self, c, Vector3(12.0, 5.0, 10.0), k.m("archive"), k.m("paving"), [], true, 1.0, k.m("archive_dark"))
-	for z in [-3.2, 3.2]:
+	var vaulted: bool = k.InteriorArt.on()
+	if vaulted:
+		Interiors.vault_of_seven(k, self, c)
+	for z in ([] if vaulted else [-3.2, 3.2]):
 		for x in [-4.0, 0.0, 4.0]:
 			k.pillar(self, c + Vector3(x, 0.0, z), 5.0, 0.35, k.m("granite_pale"), false)
 	for ch in [[c + Vector3(-4.6, 0.0, -2.0), "insignia.joric", "vault_chest_a"], [c + Vector3(-4.6, 0.0, 2.0), "varynth.oathsteel_fitting", "vault_chest_b"]]:
 		var cp: Vector3 = ch[0]
-		k.box(self, Vector3(0.9, 0.8, 1.4), cp + Vector3(0.0, 0.4, 0.0), k.m("wood"))
-		k.box(self, Vector3(1.0, 0.12, 1.5), cp + Vector3(0.0, 0.86, 0.0), k.m("bronze_lit"), false)
+		if vaulted:
+			k.InteriorArt.piece(self, "ik_chest", cp, -90.0, Vector3.ONE * 1.15, "sanctuary", true)
+			k.collider(self, Vector3(0.9, 0.8, 1.4), cp + Vector3(0.0, 0.4, 0.0))
+		else:
+			k.box(self, Vector3(0.9, 0.8, 1.4), cp + Vector3(0.0, 0.4, 0.0), k.m("wood"))
+			k.box(self, Vector3(1.0, 0.12, 1.5), cp + Vector3(0.0, 0.86, 0.0), k.m("bronze_lit"), false)
 		var item_id: String = ch[1]
 		var flag: String = "chest." + String(ch[2])
 		r.interact(self, cp + Vector3(1.0, 0.0, 0.0), "Open", "the chest", func(gm): r.give(item_id), {"id": flag, "one_shot": true, "consumed_flag": flag})
 	r.record(self, c + Vector3(-5.0, 0.0, 0.0), "joric_ledger", "lectern", 90.0)
-	k.inscription(self, c + Vector3(-5.85, 2.6, 0.0), 90.0, "WHAT THE SEVEN KEPT\nTHEY KEPT FOR THOSE WHO CAME AFTER", Vector2(4.4, 1.0), 46)
+	k.inscription(self, c + Vector3(-5.4 if vaulted else -5.85, 2.75, 0.0), 90.0, "WHAT THE SEVEN KEPT\nTHEY KEPT FOR THOSE WHO CAME AFTER", Vector2(4.4, 1.0), 46)
 	k.light(self, c + Vector3(0.0, 3.8, 0.0), Color("#ffc890"), 1.2, 11.0)
 	k.light(self, c + Vector3(-4.0, 1.6, 0.0), Color("#ffd27a"), 0.8, 5.0)
 	k.stairs(self, c + Vector3(5.6, 0.0, 0.0), c + Vector3(5.6, 0.0, 0.0), 2.0, k.m("paving"))
@@ -352,7 +366,14 @@ func _build_shrine() -> void:
 		if absf(wrapf(rad_to_deg(a), -180.0, 180.0)) < 16.0:
 			continue  # east opening
 		var p := c + Vector3(cos(a) * 8.2, 0.0, sin(a) * 8.2)
-		k.box(self, Vector3(2.4, 5.0 + float(i % 3), 1.4), p + Vector3(0.0, 2.4, 0.0), k.m("granite_dark"), true, Vector3(0.0, -rad_to_deg(a) + 90.0, float(i % 5) - 2.0))
+		var stone: MeshInstance3D = k.box(self, Vector3(2.4, 5.0 + float(i % 3), 1.4), p + Vector3(0.0, 2.4, 0.0), k.m("granite_dark"), true, Vector3(0.0, -rad_to_deg(a) + 90.0, float(i % 5) - 2.0))
+		if Land.on():
+			# Whispering stones: each bored with three flutes the wind sings through.
+			stone.visible = false
+			var up: float = k.gy(p.x, p.z) - 0.7 - p.y      # stand on the bank where it has crept over the ring
+			if up > 3.6:
+				continue   # wholly inside the hill
+			Land.put(self, "rl_whisper", p + Vector3(0.0, maxf(-0.4, up), 0.0), Land.facing(c - p) + float(i % 5) * 3.0 - 6.0, Vector3(1.2, 1.2 + 0.17 * float(i % 3), 1.5))
 	k.collider(self, Vector3(1.0, 8.0, 20.0), c + Vector3(-9.4, 4.0, 0.0))
 	roots_holder = Node3D.new()
 	roots_holder.name = "RootWall"
@@ -382,7 +403,10 @@ func _build_shrine() -> void:
 	shrine_lid.position = alt + Vector3(0.0, 1.1, 0.0)
 	add_child(shrine_lid)
 	k.box(shrine_lid, Vector3(2.4, 0.3, 1.6), Vector3.ZERO, k.m("granite"), true)
-	k.light(self, alt + Vector3(0.0, 3.0, 0.0), Color("#5ae890"), 1.1, 9.0)   # emerald shrine light
+	if load("res://scripts/world/hero_set.gd").on():
+		load("res://scripts/world/hero_set.gd").woodland_shrine(k, self, alt)
+	else:
+		k.light(self, alt + Vector3(0.0, 3.0, 0.0), Color("#5ae890"), 1.1, 9.0)   # emerald shrine light
 	r.record(self, alt + Vector3(0.0, 0.0, -2.2), "woods_shrine_plaque", "plaque", 0.0)
 	r.interact(self, alt + Vector3(1.6, 0.0, 0.0), "Take", "the Seventh Blade", func(gm):
 		r.give("sword.seventh")
@@ -482,6 +506,16 @@ func _build_gorge() -> void:
 		var z := -9.0 + side * rng.randf_range(6.0, 8.0) - (x + 104.0) * 0.25
 		var y := k.gy(x, z) + rng.randf_range(3.0, 6.0)
 		k.cyl(self, 0.12, 0.3, rng.randf_range(4.0, 9.0), Vector3(x, y + 3.0, z), k.m("wood"), false, 6, Vector3(rng.randf_range(-25, 25), 0.0, rng.randf_range(-25, 25)))
+	if Land.on():
+		# The Root Bridge: living rock the roots never broke, over the only road west.
+		var by: float = k.gy(-106.8, -8.4) - 0.6
+		Land.put(self, "rl_natural_arch", Vector3(-106.8, by, -8.4), 90.0, Vector3(1.02, 1.05, 0.8))
+		for s: float in [-1.0, 1.0]:
+			k.collider(self, Vector3(3.6, 7.0, 3.0), Vector3(-106.8, by + 3.0, -8.4 + s * 7.6))
+		var span := Node3D.new()   # the camera stays under the span instead of inside it
+		span.position = Vector3(-106.8, by, -8.4)
+		add_child(span)
+		k.camera_blocker(span, Vector3(5.6, 5.0, 19.0), Vector3(0.0, 7.6, 0.0))
 	# Ancient Way portal in the north wall of the gorge (the stair down to the Sanctum).
 	var ap := Vector3(-112.0, k.gy(-112.0, -11.0) - 0.1, -12.6)
 	k.box(self, Vector3(6.0, 6.0, 2.0), ap + Vector3(0.0, 3.0, -1.6), k.m("granite_dark"))

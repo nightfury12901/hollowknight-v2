@@ -22,13 +22,30 @@ const PATHS := {
 	"monarch": "res://assets/characters/vareth/monarch.glb",
 	"monarch_v3": "res://assets/characters/vareth/monarch_v3.glb",   # humanoid Monarch (golem base, CC-BY); see monarch_boss.gd
 }
-const LOOPING := ["Idle", "Talk", "Walk", "Charge", "Stuck", "Climb", "Stagger", "Cling"]
+## The sculpted people (tools/blender/build_people.py). `--old-people` brings the first models back.
+const PEOPLE := ["nera", "hollis", "aune", "sefa", "dov", "ketter", "wren", "ama", "tobin", "joric", "orin", "halden", "ione", "perrin", "cass",
+	"vh_wood", "vh_weaver", "vh_sweep", "vh_child", "ae_scholar", "ae_keeper", "ae_crew"]
+## The dressed, textured cast (tools/blender/people/cast.py and roster.py). `--old-cast` brings the models before it back.
+const CAST_DIR := "res://assets/characters/cast/%s.glb"
+const LOOPING := ["Idle", "Talk", "Walk", "Work", "Sweep", "Read", "Sit", "Charge", "Stuck", "Climb", "Stagger", "Cling"]
+
+static func path_of(kind: String) -> String:
+	if not "--old-cast" in OS.get_cmdline_user_args() and ResourceLoader.exists(CAST_DIR % kind):
+		return CAST_DIR % kind
+	if kind in PEOPLE and not "--old-people" in OS.get_cmdline_user_args():
+		var p := "res://assets/characters/people/%s.glb" % kind
+		if ResourceLoader.exists(p):
+			return p
+	var old: String = PATHS.get(kind, "")
+	return old if old != "" and ResourceLoader.exists(old) else ""
 
 ## Instances the model under `parent`, starts Idle, and returns it (or null when unavailable).
 static func spawn(parent: Node3D, kind: String, offset: Vector3 = Vector3.ZERO, model_scale: float = 1.0) -> Node3D:
-	if not PATHS.has(kind) or not ResourceLoader.exists(PATHS[kind]):
+	var path := path_of(kind)
+	if path == "":
 		return null
-	var packed := load(PATHS[kind]) as PackedScene
+	path = _another(path)
+	var packed := load(path) as PackedScene
 	if packed == null:
 		return null
 	var model := packed.instantiate() as Node3D
@@ -36,6 +53,12 @@ static func spawn(parent: Node3D, kind: String, offset: Vector3 = Vector3.ZERO, 
 	model.position = offset
 	model.scale = Vector3.ONE * model_scale
 	parent.add_child(model)
+	if path.contains("/cast/"):
+		for g in model.find_children("*", "GeometryInstance3D", true, false):
+			(g as GeometryInstance3D).visibility_range_end = 120.0
+		preload("res://scripts/character/cast_look.gd").apply(model)
+	if path.contains("/people/"):
+		preload("res://scripts/character/people_look.gd").apply(model)
 	var ap := player_of(model)
 	if ap != null:
 		for clip_name in ap.get_animation_list():
@@ -43,6 +66,21 @@ static func spawn(parent: Node3D, kind: String, offset: Vector3 = Vector3.ZERO, 
 			a.loop_mode = Animation.LOOP_LINEAR if String(clip_name) in LOOPING else Animation.LOOP_NONE
 		play(model, "Idle")
 	return model
+
+## Townspeople come in several faces and outfits (vh_wood, vh_wood_b, vh_wood_c): the next one each time,
+## so no two neighbours are the same person.
+static var _turn := {}
+static func _another(path: String) -> String:
+	if not path.contains("/cast/"):
+		return path
+	var kinds: Array[String] = [path]
+	for s in ["_b", "_c"]:
+		var p := path.replace(".glb", s + ".glb")
+		if ResourceLoader.exists(p):
+			kinds.append(p)
+	var n := int(_turn.get(path, 0))
+	_turn[path] = n + 1
+	return kinds[n % kinds.size()]
 
 static func player_of(model: Node) -> AnimationPlayer:
 	if model == null:

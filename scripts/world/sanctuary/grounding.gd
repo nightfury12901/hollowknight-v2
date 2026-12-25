@@ -7,7 +7,7 @@ extends RefCounted
 ## footing under it, from below the ground up into the piece. Hanging and spanning things are
 ## skipped by name or by height (bells, chains, arches, banners, signs, lights, roofs).
 
-const SKIP := ["bell", "chain", "arch", "banner", "sign", "label", "flame", "light", "roof", "lintel", "span", "cornice", "rope", "cloth", "wisp", "door", "frieze", "window", "ladder", "beam"]
+const SKIP := ["bell", "chain", "arch", "banner", "sign", "label", "flame", "light", "roof", "lintel", "span", "cornice", "rope", "cloth", "wisp", "door", "frieze", "window", "ladder", "beam", "tree"]
 
 static func run(region: Node3D, kit, locations: Array) -> int:
 	var space: PhysicsDirectSpaceState3D = region.get_world_3d().direct_space_state

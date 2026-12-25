@@ -230,7 +230,15 @@ func _replace_pines() -> int:
 				var key := "%d|%s" % [kind, tint]
 				if not valley.has(key):
 					valley[key] = []
-				valley[key].append(Transform3D(yaw.scaled(Vector3.ONE * clampf(old_h / 6.2, 1.05, 1.7)), t.origin - Vector3(0, 0.1, 0)))
+				var grow := clampf(old_h / 6.2, 1.05, 1.7)
+				if t.origin.x < -62.0 and t.origin.z < -8.0:
+					# The Whispering Woods are old and open: tall crowns, clear paths, room round the shrine.
+					grow = 1.5 + 0.35 * absf(sin(t.origin.x * 3.7))
+					var at := Vector2(t.origin.x, t.origin.z)
+					if _near_line(at, WOOD_PATH) < 5.5 or at.distance_to(Vector2(-85.0, -39.0)) < 13.0:
+						n += 1
+						continue
+				valley[key].append(Transform3D(yaw.scaled(Vector3.ONE * grow), t.origin - Vector3(0, 0.1, 0)))
 				n += 1
 				continue
 			(per[pick] as Array[Transform3D]).append(Transform3D(yaw.scaled(Vector3.ONE * sc), t.origin))
@@ -241,6 +249,15 @@ func _replace_pines() -> int:
 	OuterArt.valley_trees(self, valley)
 	placed["firs_replacing_pines"] = n
 	return n
+
+## The walk through the Whispering Woods: courtyard side, hermitage, shrine door, West Gate.
+const WOOD_PATH := [Vector2(-60, -8), Vector2(-74, -20), Vector2(-72, -34), Vector2(-75, -39), Vector2(-74, -20), Vector2(-86, -10), Vector2(-100, -4.5)]
+
+static func _near_line(p: Vector2, line: Array) -> float:
+	var d := INF
+	for i in range(line.size() - 1):
+		d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, line[i], line[i + 1])))
+	return d
 
 func _has_mat(mesh: Mesh, part: String) -> bool:
 	for i in mesh.get_surface_count():
@@ -283,6 +300,8 @@ func _candidate(role: String, s: float):
 		# grow natural clusters instead of an even speckle across the paving
 		var c: Vector3 = _last_open[rng.randi() % _last_open.size()]
 		xz = Vector2(c.x, c.z) + Vector2(rng.randf_range(-1.8, 1.8), rng.randf_range(-1.8, 1.8))
+	if role == "woods" and GoldenLook.on() and _near_line(xz, WOOD_PATH) < 5.0:
+		return null   # bare branches at head height filled the camera
 	var x := xz.x
 	var z := xz.y
 	var hit := _down(Vector3(x, 90.0, z))
@@ -389,11 +408,21 @@ func _rim(s: float):
 	var hit := _down(Vector3(p.x, 120.0, p.z))
 	if hit.is_empty():
 		return null
-	p.y = float(hit.position.y) - minf(2.0 * s, 2.6)
+	# Seat the piece on the lowest ground under its foot, or it hangs off the ridge in mid-air.
+	var low := float(hit.position.y)
+	for i in range(8):
+		var u := Vector3(cos(TAU * i / 8.0), 0.0, sin(TAU * i / 8.0)) * s * 1.1
+		var under := _down(Vector3(p.x, 120.0, p.z) + u)
+		if not under.is_empty():
+			low = minf(low, maxf(float(under.position.y), float(hit.position.y) - 9.0))
+	p.y = low - minf(2.0 * s, 2.6)
 	if _protected(p):
 		return null
 	var to_centre := Vector3(-p.x, 0, -p.z).normalized()
 	var b := Basis.looking_at(to_centre, Vector3.UP).rotated(Vector3.UP, rng.randf_range(-0.5, 0.5))
+	# The pass east of the Silverspine Lift stays open: Aetherion's causeway crosses there.
+	if p.x > 92.0 and absf(p.z + 4.0) < 26.0 and preload("res://scripts/world/aetherion/aetherion_region.gd").wanted():
+		return null
 	return Transform3D(b.scaled(Vector3.ONE * s), p)
 
 func _protected(p: Vector3) -> bool:
@@ -509,6 +538,16 @@ func _build_from(path: String, id: String, xf: Array[Transform3D], vis_end: floa
 					sm.cull_mode = BaseMaterial3D.CULL_DISABLED
 					sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 					sm.alpha_scissor_threshold = 0.45
+					# Needles near the lens thin out, so a branch never hides Kael (the painted leaves do the same).
+					sm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+					sm.distance_fade_min_distance = 2.6
+					sm.distance_fade_max_distance = 5.2
+					mesh.surface_set_material(si, sm)
+				elif sm is BaseMaterial3D and id.begins_with("fir_"):
+					sm = sm.duplicate()      # and the wood with them, or black twigs are left across the lens
+					sm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+					sm.distance_fade_min_distance = 2.2
+					sm.distance_fade_max_distance = 4.6
 					mesh.surface_set_material(si, sm)
 		for key in buckets:
 			var list: Array = buckets[key]

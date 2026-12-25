@@ -14,6 +14,7 @@ const TERRACE_Y := 2.1
 const POOL := Vector3(-17.0, 0.0, 24.6)
 const AQ_Z := 31.2
 
+const Cut := preload("res://scripts/world/sanctuary/sanctuary_stone.gd")
 static var _mats := {}
 static var _scenes := {}
 var k
@@ -81,6 +82,8 @@ static func mat(id: String) -> Material:
 		"hc_cliff": m = _stone({"base": Color("#a39880"), "warm": Color("#b9a682"), "cool": Color("#777872"), "moss": 0.5, "grain": 1.1, "grain_tile": 3.6, "plain": 1.0, "strata": 1.0, "snow_z": -58.0})
 		"hc_bloom": m = _leaf("#5a2440", "#d0648c", "#f6bccb", "#c05078", 0.03)
 		"hc_leaf_green": m = _leaf("#24401a", "#5a8a30", "#bcc658", "#80a02c", 0.07)
+		"hc_leaf_pale": m = _leaf("#26382c", "#55704e", "#a3b48a", "#6f8a58", 0.07)
+		"hc_leaf_dun": m = _leaf("#33402e", "#75804f", "#bcb888", "#8c8c52", 0.07)
 		"hc_leaf_gold": m = _leaf("#5a3a12", "#cc8a26", "#f6d062", "#d08a22", 0.07)
 		"hc_ivy": m = _leaf("#1d3316", "#477a2c", "#a3b949", "#5b8020", 0.03)
 		"grass": m = _leaf("#2c4318", "#56802c", "#b9bd57", "#71902c", 0.13, 0.85)
@@ -94,6 +97,8 @@ static func mat(id: String) -> Material:
 
 ## One kit piece, its hc_* materials bound. Pieces share mesh and material, so they batch.
 static func piece(parent: Node, kind: String, pos: Vector3, yaw: float = 0.0, s: float = 1.0, far: bool = false) -> Node3D:
+	if Cut.has(kind) and not far:
+		return Cut.piece(parent, Cut.SWAP[kind], pos, yaw, s)
 	if not _scenes.has(kind):
 		_scenes[kind] = load(DIR + kind + ".glb") if ResourceLoader.exists(DIR + kind + ".glb") else null
 	if _scenes[kind] == null:
@@ -334,6 +339,10 @@ func _terrace() -> void:
 	for z in [cz - 4.6, cz + 4.6]:
 		brazier(k, self, Vector3(x0 + 1.9, TERRACE_Y, z), 1.05)
 		keep(x0 + 1.9, z, 0.9)
+	var hero = load("res://scripts/world/hero_set.gd")
+	if hero.on():
+		hero.terrace(k, self, r, TERRACE_Y)
+		keep(24.0, cz, 5.0)
 	# A postern stair drops through the east breach to the outer bank.
 	k.collider(self, Vector3(7.0, 0.4, 3.4), Vector3(36.4, 0.35, 15.5), Vector3(0.0, 0.0, -31.0))
 	piece(self, "hc_stairs", Vector3(35.9, 0.0, 15.5), -90.0)
@@ -457,7 +466,14 @@ func _trees() -> void:
 		if p.y == 0.0:
 			p.y = k.gy(p.x, p.z) - 0.05
 		var s: float = t[5]
-		piece(self, "hc_redtree_%d" % int(t[0]), p, float(t[4]), s)
+		var tr := piece(self, "hc_redtree_%d" % int(t[0]), p, float(t[4]), s)
+		# Winter-green pines' company: red is kept as an accent by the statue and the north walk.
+		if tr != null and not (p.x > 27.0 and p.z > 15.0 or p.x < -20.0 and p.z < -20.0):
+			for n in tr.find_children("*", "MeshInstance3D", true, false):
+				var mi := n as MeshInstance3D
+				for i in mi.mesh.get_surface_count():
+					if mi.mesh.surface_get_material(i).resource_name == "hc_leaf":
+						mi.set_surface_override_material(i, mat("hc_leaf_pale" if t[0] != 1 else "hc_leaf_dun"))
 		k.collider(self, Vector3(0.9, 4.0, 0.9) * s, p + Vector3(0.0, 2.0, 0.0))
 		keep(p.x, p.z, 0.9)
 
@@ -834,6 +850,8 @@ static func hall_side(kit, parent: Node, side: float, z: float) -> void:
 
 ## Older monuments keep their shape but take the painted ivory stone and the gold.
 static func repaint(root: Node) -> void:
+	if root == null or root.has_meta("cut"):
+		return
 	if root == null or not on():
 		return
 	for n in root.find_children("*", "MeshInstance3D", true, false):

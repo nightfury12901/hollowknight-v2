@@ -153,7 +153,10 @@ static func apply(kit_mats: Dictionary, env_root: Node) -> Dictionary:
 	var out := {"kit": 0, "env_surfaces": 0}
 	if not ready():
 		return out
+	var painted: bool = load("res://scripts/world/interior_art.gd").on()
 	for key in KIT:
+		if painted and key in ["archive", "archive_dark", "paving"]:
+			continue   # already painted by the interior kit
 		var m = kit_mats.get(key)
 		if m is ShaderMaterial:
 			configure(m, KIT[key])

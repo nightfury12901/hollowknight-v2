@@ -39,7 +39,11 @@ static func curtain_run(parent: Node, a: Vector3, b: Vector3, height: float, out
 		var p := a + dir * (length * (float(i) + 0.5) / float(n))
 		p.y = float(y_at.call(p.x, p.z)) - 0.3
 		var kind := "sr_curtain_broken" if rng.randf() < 0.22 else "sr_curtain"
-		var inst := Monuments.place(parent, kind, p, rad_to_deg(yaw), 1.0)
+		var inst: Node3D = null
+		if Monuments.Cut.on() and kind == "sr_curtain" and i % 3 == 1:     # a watcher in every third bay
+			inst = Monuments.Cut.piece(parent, "sn_curtain_b", p, rad_to_deg(yaw))
+		else:
+			inst = Monuments.place(parent, kind, p, rad_to_deg(yaw), 1.0)
 		if inst != null:
 			inst.scale = Vector3(sx, height / 5.0, 1.0)
 		if drifts and rng.randf() < 0.55:

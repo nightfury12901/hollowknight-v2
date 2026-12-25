@@ -6,8 +6,11 @@ extends Node3D
 const HOSPICE_C := Vector3(46.0, 0.0, -32.0)
 const H_FLOOR := 2.2
 const CELLAR_FLOOR := -6.0
+const Land := preload("res://scripts/world/region_landmarks.gd")
+const CourtArt := preload("res://scripts/world/sanctuary/courtyard_art.gd")
 const DECK_Y := 3.6
 const DECK_Z := -12.0
+const LADDER_X := 76.0
 const RAVINE_FLOOR := Vector3(73.5, -8.6, -8.0)
 
 ## Gate positions: index 0 = shut. The solution is A=2 (channel), B=2 (race), C=2 (full).
@@ -21,6 +24,8 @@ const RegionScript := preload("res://scripts/world/sanctuary/sanctuary_region.gd
 const KitScript := preload("res://scripts/world/sanctuary/kit.gd")
 const Monuments := preload("res://scripts/world/sanctuary/monuments.gd")
 
+const Interiors := preload("res://scripts/world/sanctuary/interiors.gd")
+var lift_tower: Node3D        # the working lift to Aetherion
 var r: RegionScript
 var k: KitScript
 var g
@@ -59,6 +64,7 @@ func _build_hospice() -> void:
 	k.box(self, Vector3(18.0, 4.0, 13.0), c + Vector3(0.0, -2.0, 0.0), k.m("granite_dark"))
 	k.stairs(self, Vector3(c.x, k.gy(c.x, -22.0), -22.0), Vector3(c.x, H_FLOOR, -25.4), 4.0, k.m("paving"))
 	# Ward: 16 x 11, door south toward the road, warm windows, pitched roof.
+	k.room_opts = {"vault": false, "slab": "ik_planks"}
 	k.room(self, c, Vector3(15.0, 4.6, 10.0), k.m("granite_pale"), k.m("wood"), [{"side": "s", "center": 0.0, "width": 2.4, "height": 3.2}], true, 0.8, k.m("wood"))
 	var roof_from := get_child_count()
 	k.roof_ridge(self, c + Vector3(0.0, 5.0, 0.0), 17.5, 12.5, 3.2, k.m("roof"))
@@ -78,7 +84,11 @@ func _build_hospice() -> void:
 			if rear != null:
 				rear.scale = Vector3(1.5, 0.62, 1.0)
 	for wx in [-5.0, -2.5, 2.5, 5.0]:
-		k.box(self, Vector3(1.0, 1.3, 0.12), c + Vector3(wx, 2.4, 5.45), k.m("glow_warm"), false)
+		k.box(self, Vector3(1.0, 1.3, 0.12), c + Vector3(wx, 2.4, 5.45), Land.Interior.mat("ik_window", "sanctuary") if Land.on() else k.m("glow_warm"), false)
+		if Land.on():   # frame and glazing bars: a bare lit panel read as a placeholder up close
+			var wood: Material = Land.Interior.mat("ik_wood", "sanctuary")
+			for bar in [[-0.54, 0.0, 0.12, 1.5], [0.54, 0.0, 0.12, 1.5], [0.0, 0.7, 1.2, 0.12], [0.0, 0.0, 0.06, 1.3], [0.0, 0.22, 1.0, 0.06], [0.0, -0.22, 1.0, 0.06]]:
+				k.box(self, Vector3(bar[2], bar[3], 0.1), c + Vector3(wx + bar[0], 2.4 + bar[1], 5.53), wood, false)
 		k.box(self, Vector3(1.3, 0.14, 0.3), c + Vector3(wx, 1.68, 5.55), k.m("wood_pale"), false)   # sill
 	# The hospice is the one warm place left: a lantern porch, herb beds, linen drying on a line.
 	k.box(self, Vector3(4.2, 0.2, 2.2), c + Vector3(0.0, 3.5, 6.3), k.m("wood"), false)
@@ -89,22 +99,30 @@ func _build_hospice() -> void:
 	for i in range(3):
 		var hb := c + Vector3(-7.0 + i * 1.6, 0.0, 8.6)
 		k.box(self, Vector3(1.3, 0.4, 0.9), hb + Vector3(0.0, 0.2, 0.0), k.m("wood"), false)
-		k.box(self, Vector3(1.1, 0.3, 0.7), hb + Vector3(0.0, 0.5, 0.0), k.flat(Color("#4f7a3a"), 0.9), false)
+		if Land.on():
+			k.box(self, Vector3(1.14, 0.1, 0.74), hb + Vector3(0.0, 0.38, 0.0), k.flat(Color("#3a2a1c"), 1.0), false)
+			_herbs(hb + Vector3(0.0, 0.42, 0.0), i)
+		else:
+			k.box(self, Vector3(1.1, 0.3, 0.7), hb + Vector3(0.0, 0.5, 0.0), k.flat(Color("#4f7a3a"), 0.9), false)
 	k.box(self, Vector3(0.08, 2.2, 0.08), c + Vector3(4.0, 1.1, 9.4), k.m("wood"), false)
 	k.box(self, Vector3(0.08, 2.2, 0.08), c + Vector3(8.0, 1.1, 9.4), k.m("wood"), false)
 	k.box(self, Vector3(4.0, 0.03, 0.03), c + Vector3(6.0, 2.1, 9.4), k.m("iron"), false)
 	for j in range(3):
-		k.box(self, Vector3(0.9, 1.1, 0.03), c + Vector3(4.8 + j * 1.2, 1.5, 9.4), k.m("cloth_pale"), false, Vector3(0, 0, -3 + j * 3))
+		_linen(c + Vector3(4.8 + j * 1.2, 2.1, 9.4), 0.95, 1.15 + 0.12 * float(j % 2), float(j))
 	# Cots, hearth, shelves.
-	for i in range(5):
+	var ward: bool = k.InteriorArt.on()
+	if ward:
+		Interiors.ward(k, self, c)
+	for i in range(0 if ward else 5):
 		var bp := c + Vector3(-6.0 + i * 2.8, 0.0, -3.2)
 		k.box(self, Vector3(1.0, 0.5, 2.1), bp + Vector3(0.0, 0.25, 0.0), k.m("wood_pale"), true)
 		k.box(self, Vector3(0.9, 0.12, 1.9), bp + Vector3(0.0, 0.56, 0.0), k.m("cloth_pale"), false)
-	k.box(self, Vector3(2.4, 2.4, 1.0), c + Vector3(6.2, 1.2, 0.5), k.m("granite_dark"))
-	k.box(self, Vector3(1.2, 0.8, 0.3), c + Vector3(6.2, 0.6, 0.0), k.m("glow_warm"), false)
+	if not ward:
+		k.box(self, Vector3(2.4, 2.4, 1.0), c + Vector3(6.2, 1.2, 0.5), k.m("granite_dark"))
+		k.box(self, Vector3(1.2, 0.8, 0.3), c + Vector3(6.2, 0.6, 0.0), k.m("glow_warm"), false)
 	k.light(self, c + Vector3(5.6, 1.2, 0.0), Color("#ff9a4a"), 1.4, 8.0, true)
 	k.light(self, c + Vector3(-3.0, 3.6, 1.0), Color("#ffb060"), 0.7, 9.0)
-	for i in range(3):
+	for i in range(0 if ward else 3):
 		k.box(self, Vector3(2.0, 0.1, 0.5), c + Vector3(-6.6, 0.7 + i * 0.7, 4.6), k.m("shelf"), false)
 		k.box(self, Vector3(1.6, 0.35, 0.3), c + Vector3(-6.6, 0.95 + i * 0.7, 4.6), k.m("parchment"), false)
 	r.record(self, c + Vector3(-4.6, 0.0, 3.2), "maren_1", "lectern", 180.0)
@@ -125,13 +143,72 @@ func _build_hospice() -> void:
 		k.box(self, Vector3(0.7, 0.9, 0.2), gp + Vector3(0.0, 0.4, 0.0), k.m("granite_pale"), true, Vector3(0, 0, float(i * 3 - 6)))
 	k.lantern_post(self, k.seat(Vector3(42.0, 0.0, -22.5)), 0.8)
 
+## A sheet hung over the line: folds deepen toward the hem, which sags a little.
+func _linen(top: Vector3, w: float, h: float, sd: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nx := 14
+	var ny := 8
+	var at := func(i: int, q: int) -> Vector3:
+		var u := float(i) / nx
+		var v := float(q) / ny
+		return Vector3((u - 0.5) * w * (1.0 - 0.06 * v), -v * h - 0.05 * sin(u * PI) * v, sin(u * 13.0 + sd * 2.1) * 0.055 * v + sin(u * 5.0 + sd) * 0.06 * v)
+	for i in nx:
+		for q in ny:
+			for e in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+				st.set_smooth_group(0)
+				st.add_vertex(at.call(i + e[0], q + e[1]))
+	st.index()
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = [Color("#c9bda2"), Color("#b9a98a"), Color("#a9a79c")][int(sd) % 3]
+	m.roughness = 0.95
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.position = top
+	add_child(mi)
+
+## One planted herb bed as a single mesh: rows of leafy tufts.
+func _herbs(at: Vector3, bed: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 410 + bed
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for ix in range(4):
+		for iz in range(3):
+			var o := Vector3(-0.42 + ix * 0.28 + rng.randf_range(-0.04, 0.04), 0.0, -0.24 + iz * 0.24 + rng.randf_range(-0.03, 0.03))
+			var tall: float = rng.randf_range(0.24, 0.4) * [1.0, 1.35, 0.8][bed % 3]
+			for l in range(8):
+				var a := TAU * l / 8.0 + rng.randf_range(-0.3, 0.3)
+				var d := Vector3(cos(a), 0.0, sin(a))
+				var w := Vector3(-d.z, 0.0, d.x) * 0.035
+				var mid := o + d * 0.07 + Vector3(0.0, tall * 0.6, 0.0)
+				var tip := o + d * rng.randf_range(0.13, 0.2) + Vector3(0.0, tall * rng.randf_range(0.75, 1.0), 0.0)
+				for tri in [[o - w * 0.4, o + w * 0.4, mid + w], [o - w * 0.4, mid + w, mid - w], [mid - w, mid + w, tip]]:
+					for order in [[0, 1, 2], [0, 2, 1]]:
+						for q in order:
+							st.set_normal((d * 0.4 + Vector3.UP).normalized())
+							st.add_vertex(tri[q])
+	var mi := MeshInstance3D.new()
+	mi.name = "HerbBed%d" % bed
+	mi.mesh = st.commit()
+	mi.material_override = Land.Interior.mat("ik_herb", "sanctuary")
+	mi.position = at
+	add_child(mi)
+
 func _build_cellar() -> void:
 	var c := Vector3(46.0, CELLAR_FLOOR, -33.0)
 	k.room(self, c, Vector3(10.0, 3.6, 8.0), k.m("archive"), k.m("paving"), [], true, 1.0)
 	k.light(self, c + Vector3(0.0, 3.0, 0.0), Color("#ffb060"), 1.0, 9.0)
-	for i in range(4):
+	var stores: bool = k.InteriorArt.on()
+	if stores:
+		Interiors.cellar(k, self, c)
+	for i in range(0 if stores else 4):
 		k.box(self, Vector3(1.2, 0.9, 1.2), c + Vector3(-3.8 + i * 1.5, 0.45, -3.0), k.m("wood"), true)
-	k.box(self, Vector3(0.9, 1.6, 0.9), c + Vector3(3.6, 0.8, 2.6), k.m("wood"), true)
+	if not stores:
+		k.box(self, Vector3(0.9, 1.6, 0.9), c + Vector3(3.6, 0.8, 2.6), k.m("wood"), true)
 	r.record(self, c + Vector3(2.0, 0.0, -2.4), "hospice_cellar_ledger", "lectern", 0.0)
 	r.interact(self, c + Vector3(-2.0, 0.0, 1.5), "Open", "the supply crate", func(gm): r.give("consumable.ember_draught", 3), {"id": "chest.hospice_cellar", "one_shot": true, "consumed_flag": "chest.hospice_cellar"})
 	r.interact(self, c + Vector3(0.0, 0.0, 3.0), "Climb", "back up to the hospice", func(gm):
@@ -145,9 +222,17 @@ func _build_aqueduct() -> void:
 	# Piers down to the ravine floor and arches between them.
 	for px in [64.0, 70.0, 76.0, 82.0, 88.0]:
 		var base := minf(k.gy(px, DECK_Z - 1.5), k.gy(px, DECK_Z + 1.5)) - 0.6
-		k.box(self, Vector3(1.8, DECK_Y - base, 4.2), Vector3(px, (DECK_Y + base) * 0.5, DECK_Z), granite)
+		var pier: MeshInstance3D = k.box(self, Vector3(1.8, DECK_Y - base, 4.2), Vector3(px, (DECK_Y + base) * 0.5, DECK_Z), granite)
+		pier.visible = not Land.on()
 	for ax in [67.0, 73.0, 79.0, 85.0]:
-		k.box(self, Vector3(4.4, 1.2, 4.2), Vector3(ax, DECK_Y - 1.6, DECK_Z), k.m("granite_pale"), false)
+		if not Land.on():
+			k.box(self, Vector3(4.4, 1.2, 4.2), Vector3(ax, DECK_Y - 1.6, DECK_Z), k.m("granite_pale"), false)
+	if Land.on():
+		# The Order's arches, one leg on each old pier (the piers keep their colliders).
+		for ax in [61.0, 67.0, 73.0, 79.0, 85.0, 91.0]:
+			var bay: Node3D = CourtArt.piece(self, "hc_aqueduct", Vector3(ax, DECK_Y - 0.75 - 15.0 * 0.86, DECK_Z))
+			if bay != null:
+				bay.scale = Vector3(0.75, 0.86, 1.27)
 	# Deck: walkway (south half) and the water channel (north half) behind a low parapet.
 	k.box(self, Vector3(x1 - x0, 0.8, 4.4), Vector3((x0 + x1) * 0.5, DECK_Y - 0.4, DECK_Z), k.m("paving"))
 	k.box(self, Vector3(x1 - x0, 0.6, 0.3), Vector3((x0 + x1) * 0.5, DECK_Y + 0.3, DECK_Z - 2.1), granite)
@@ -155,8 +240,8 @@ func _build_aqueduct() -> void:
 	k.box(self, Vector3(x1 - x0, 1.0, 0.3), Vector3((x0 + x1) * 0.5, DECK_Y + 0.5, DECK_Z + 2.1), granite)
 	k.collider(self, Vector3(x1 - x0, 1.2, 1.6), Vector3((x0 + x1) * 0.5, DECK_Y + 0.6, DECK_Z - 1.3))
 	# Access stairs at both ends.
-	k.stairs(self, Vector3(53.0, k.gy(53.0, DECK_Z + 1.0), DECK_Z + 1.0), Vector3(60.2, DECK_Y, DECK_Z + 1.0), 2.4, k.m("paving"))
-	k.stairs(self, Vector3(97.0, k.gy(97.0, DECK_Z + 1.0), DECK_Z + 1.0), Vector3(91.8, DECK_Y, DECK_Z + 1.0), 2.4, k.m("paving"))
+	k.stairs(self, Vector3(53.0, k.gy(53.0, DECK_Z + 1.0), DECK_Z + 1.0), Vector3(60.2, DECK_Y, DECK_Z + 1.0), 2.4, k.m("granite_pale"))
+	k.stairs(self, Vector3(97.0, k.gy(97.0, DECK_Z + 1.0), DECK_Z + 1.0), Vector3(91.8, DECK_Y, DECK_Z + 1.0), 2.4, k.m("granite_pale"))
 	k.sign_text(self, Vector3(60.4, DECK_Y + 2.4, DECK_Z + 2.4), -90.0, "THE FROZEN AQUEDUCT", 40, Color("#bcd8ec"))
 	r.record(self, Vector3(57.0, k.gy(57.0, DECK_Z + 3.0), DECK_Z + 3.4), "aqueduct_plaque", "plaque", 180.0)
 	# Water channel segments: source->A, A->B, B->C, C->wheel chute, plus spills.
@@ -226,6 +311,10 @@ func _build_aqueduct() -> void:
 	k.box(self, Vector3(3.6, 0.4, 0.4), Vector3(lift_x, DECK_Y + 4.0, DECK_Z + 4.9), k.m("iron"), false)
 	k.box(self, Vector3(3.0, 0.5, 1.4), Vector3(lift_x, DECK_Y - 0.25, DECK_Z + 2.4), k.m("paving"))
 	var floor_y := k.gy(lift_x, DECK_Z + 3.6)
+	# The maintenance ladder: anyone who drops into the ravine before the wheel runs can climb out.
+	var lad := Vector3(LADDER_X, k.gy(LADDER_X, DECK_Z + 2.8) - 0.1, DECK_Z + 2.8)
+	r.ladder(self, lad, Vector3(LADDER_X, DECK_Y, DECK_Z + 1.7), Vector3(0, 0, -1), "the aqueduct ladder")
+	k.lantern_post(self, k.seat(Vector3(LADDER_X + 1.6, 0.0, DECK_Z + 4.0)), 0.9)
 	r.interact(self, Vector3(lift_x, DECK_Y, DECK_Z + 2.6), "Ride", "the ravine lift down", func(gm): _ride_lift(true), {"id": "aqueduct:lift_down", "radius": 2.0,
 		"condition": func() -> bool: return GameState.has_flag("puzzle.aqueduct.solved"),
 		"blocked": "The lift cage is chained to the wheel. The wheel is still."})
@@ -330,6 +419,16 @@ func tick(delta: float) -> void:
 
 # ================================================================================ FUTURE ROUTES
 func _build_aetherion_lift() -> void:
+	if preload("res://scripts/world/aetherion/aetherion_region.gd").wanted():
+		var tower: Node3D = load("res://scripts/world/aetherion/silverspine_lift.gd").new()
+		tower.name = "SilverspineLift"
+		tower.set("r", r)
+		tower.set("k", k)
+		tower.set("g", g)
+		add_child(tower)
+		tower.build()
+		lift_tower = tower
+		return
 	var b := Vector3(98.0, k.gy(98.0, -4.0) - 0.1, -4.0)
 	for sz in [-2.2, 2.2]:
 		k.box(self, Vector3(0.8, 26.0, 0.8), b + Vector3(-1.5, 13.0, sz), k.m("iron"))
@@ -354,6 +453,8 @@ func _build_ashen_portal() -> void:
 	r.interact(self, p + Vector3(0.0, 0.0, -1.6), "Examine", "the sealed vent road", func(gm): gm.show_record("ashen_door"), {"id": "route:ashen", "color": Color("#ff8a5a")})
 
 func refresh() -> void:
+	if lift_tower != null:
+		lift_tower.refresh()
 	_update_flow(false)
 	if GameState.has_flag("aqueduct.ice_broken") and ice_dam != null:
 		ice_dam.visible = false
