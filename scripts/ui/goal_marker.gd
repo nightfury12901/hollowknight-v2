@@ -67,10 +67,19 @@ func _ground(x: float, z: float) -> float:
 	var hit := space.intersect_ray(q)
 	return float((hit.get("position", Vector3(x, 0.0, z)) as Vector3).y)
 
+## The way onward can wait: a marker over a fight only hides the blows.
+func _fighting() -> bool:
+	if not String(game.current_encounter).is_empty() and not game.enemy_dead:
+		return true
+	var dir: Variant = game.get("combat_dir")
+	return dir != null and dir.fighting()
+
 func _draw() -> void:
 	if not enabled or not _has or game == null or game.camera == null or not is_instance_valid(game.player):
 		return
 	if game.has_method("ui_open") and game.ui_open():
+		return
+	if _fighting():
 		return
 	var cam: Camera3D = game.camera
 	var vp: SubViewport = game.render_viewport

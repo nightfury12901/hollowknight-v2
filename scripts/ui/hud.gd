@@ -70,11 +70,7 @@ func in_fight() -> bool:
 		return true
 	if game.combat != null and game.combat.lock_target != null:
 		return true
-	if game.combat_dir != null:
-		for id in game.combat_dir.active:
-			if bool(game.combat_dir.active[id]["engaged"]):
-				return true
-	return false
+	return game.combat_dir != null and game.combat_dir.fighting()
 
 func _watch(key: String, value: float) -> bool:
 	var old: float = _last.get(key, value)
