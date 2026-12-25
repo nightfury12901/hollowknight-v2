@@ -5,7 +5,7 @@ from hair import region
 import hair as _hair, surfaces, os, math
 
 CC = MH + "/skins02_cc0/skins/"; SK = SYS + "/skins/"
-SKIN_KAEL = dict(base=CC + "mindfront_aksel_skin/Aksel_Skin_diffuse.png", over=SK + "middleage_caucasian_male/middleage_lightskinned_male_diffuse.png", mixk=.80, spec=CC + "mindfront_aksel_skin/Aksel_Skin_SPEC.png", nrm=CC + "mindfront_aksel_skin/Aksel_Skin_NRM.png", tint=(.92, .80, .73), red=.20, beard=.95, beard_col=(.026, .019, .017), hair_col=(.014, .010, .009), scars=True, line=None)
+SKIN_KAEL = dict(base=SK + "young_caucasian_male/young_lightskinned_male_diffuse.png", over=None, spec=CC + "mindfront_aksel_skin/Aksel_Skin_SPEC.png", nrm=CC + "mindfront_aksel_skin/Aksel_Skin_NRM.png", tint=(.88, .76, .67), red=.12, blotch=.05, socket=.08, beard=1.0, beard_base=.62, even=.85, beard_drop=.002, mouth_drop=.036, beard_col=(.026, .019, .017), hair_col=(.014, .010, .009), scars=True, line=None)
 
 
 def make_head(h, b0, b1, L, keys=None, name="Head", neck_low=.02):
@@ -20,9 +20,10 @@ def make_head(h, b0, b1, L, keys=None, name="Head", neck_low=.02):
     if L.get("line"): _hair.LINE = L["line"]
     hair_m = ss(-.007, .010, region(P, cen, eye[2])); _hair.LINE = old; hair_m *= 1 - ((np.abs(P[:, 0]) > .069) & (P[:, 2] < eye[2] + .022) & (P[:, 1] > cen[1] - .012) & (P[:, 1] < cen[1] + .04))
     # beard: jaw, chin, lip and the sideburns that join it to the hair; clear of the lips and the high cheek
-    az = np.degrees(np.abs(np.arctan2(P[:, 0], -(P[:, 1] - cen[1])))); mz = b.J("mouth")[2]; X, Z = np.abs(P[:, 0]), P[:, 2]
-    line = np.interp(az, [0, 22, 38, 55, 75, 88], [mz + .021, mz + .017, mz - .004, mz + .006, mz + .036, eye[2] - .004]); lip = np.exp(-(((Z - mz) / .0085) ** 2 + (X / .026) ** 2) ** 1.6); low = ss(mz - .085, mz - .060, Z); philt = 1 - .45 * np.exp(-(X / .004) ** 2) * (Z > mz)
+    az = np.degrees(np.abs(np.arctan2(P[:, 0], -(P[:, 1] - cen[1])))); mz = b.J("mouth")[2] - L.get("mouth_drop", 0); X, Z = np.abs(P[:, 0]), P[:, 2]
+    line = np.interp(az, [0, 22, 38, 55, 75, 88], [mz + .021, mz + .017, mz - .004, mz + .006, mz + .036, eye[2] - .004]); line = line - L.get("beard_drop", 0) * np.interp(az, [0, 14, 30, 60, 88], [0, .3, 1, 1, .2]); lip = np.exp(-(((Z - mz) / .0085) ** 2 + (X / .026) ** 2) ** 1.6); low = ss(mz - .085, mz - .060, Z); philt = 1 - .45 * np.exp(-(X / .004) ** 2) * (Z > mz)
     beard = ss(line + .006, line - .010, Z) * ss(97, 88, az) * (1 - lip) * low * philt * (.72 + .28 * np.maximum(np.exp(-(X / .020) ** 2), ss(35, 60, az)))
+    if L.get("beard_drop"): beard = beard * np.where(X < .030, ss(mz + .024, mz + .015, Z), 1)      # clear of the nose and the cheek beside it
     for n, v in (("hair", hair_m), ("beard", beard), ("red", np.exp(-((X - .042) / .022) ** 2 - ((Z - (eye[2] - .032)) / .022) ** 2) * (P[:, 1] < cen[1])), ("socket", np.exp(-((X - abs(eye[0])) / .020) ** 2 - ((Z - eye[2] + .003) / .014) ** 2) * (P[:, 1] < cen[1])), ("lip", lip * (P[:, 1] < cen[1]))): at = head.data.attributes.new(n, "FLOAT", "POINT"); at.data.foreach_set("value", np.clip(v, 0, 1).astype(np.float32))
     m = bpy.data.materials.new(name + "_skin"); m.use_nodes = True; g = surfaces.G(m); bs = g.n["Principled BSDF"]; uvn = g.add("UVMap", uv_map="src").outputs[0]
     def im(p, cs="sRGB"):
@@ -30,9 +31,9 @@ def make_head(h, b0, b1, L, keys=None, name="Head", neck_low=.02):
     at = lambda n: g.add("Attribute", attribute_name=n).outputs["Fac"]; co = g.add("TexCoord").outputs["Object"]
     col = im(L["base"]).outputs[0]
     if L.get("over"): col = g.mix(L.get("mixk", .5), col, im(L["over"]).outputs[0])
-    col = g.mix(1, col, L["tint"], "MULTIPLY"); col = g.mix(g.math("MULTIPLY", at("red"), L["red"]), col, g.mix(1, col, (1.15, .55, .45), "MULTIPLY")); blot = g.noise(co, 60, 4, .6); col = g.mix(.12, col, g.mix(1, col, g.mix(blot, (.55, .42, .40), (1.25, 1.2, 1.15)), "MULTIPLY")); col = g.mix(g.math("MULTIPLY", at("socket"), .34), col, g.mix(1, col, (.60, .42, .42), "MULTIPLY")); col = g.mix(g.math("MULTIPLY", at("lip"), .25), col, g.mix(1, col, (.95, .60, .55), "MULTIPLY"))
-    fol = g.ramp(g.noise(co, 1900, 1, .4), .50, .60); fol2 = g.ramp(g.noise(co, 900, 2, .5, (1, 1, .35)), .47, .60); patch = g.ramp(g.noise(co, 85, 3, .5), .25, .55); bk = g.math("MULTIPLY", at("beard"), g.math("ADD", .35, g.math("MULTIPLY", patch, .65)))
-    col = g.mix(g.math("MULTIPLY", g.math("MULTIPLY", bk, L["beard"]), g.math("ADD", .46, g.math("MULTIPLY", g.math("MAXIMUM", fol, fol2), .48))), col, L["beard_col"]); strand = g.ramp(g.noise(co, 420, 2, .5, (1, .16, .5)), .32, .62); col = g.mix(g.math("MULTIPLY", at("hair"), g.math("MULTIPLY", L.get("scalp", 1.0), g.math("ADD", .80, g.math("MULTIPLY", strand, .2)))), col, L["hair_col"])
+    col = g.mix(1, col, L["tint"], "MULTIPLY"); col = g.mix(g.math("MULTIPLY", at("red"), L["red"]), col, g.mix(1, col, (1.15, .55, .45), "MULTIPLY")); blot = g.noise(co, 60, 4, .6); col = g.mix(L.get("blotch", .12), col, g.mix(1, col, g.mix(blot, (.55, .42, .40), (1.25, 1.2, 1.15)), "MULTIPLY")); col = g.mix(g.math("MULTIPLY", at("socket"), L.get("socket", .34)), col, g.mix(1, col, (.60, .42, .42), "MULTIPLY")); col = g.mix(g.math("MULTIPLY", at("lip"), .25), col, g.mix(1, col, (.95, .60, .55), "MULTIPLY"))
+    fol = g.ramp(g.noise(co, 1900, 1, .4), .50, .60); fol2 = g.ramp(g.noise(co, 900, 2, .5, (1, 1, .35)), .47, .60); patch = g.ramp(g.noise(co, 85, 3, .5), .25, .55); ev = L.get("even", .35); bk = g.math("MULTIPLY", at("beard"), g.math("ADD", ev, g.math("MULTIPLY", patch, 1 - ev)))
+    col = g.mix(g.math("MULTIPLY", g.math("MULTIPLY", bk, L["beard"]), g.math("ADD", L.get("beard_base", .46), g.math("MULTIPLY", g.math("MAXIMUM", fol, fol2), .94 - L.get("beard_base", .46)))), col, L["beard_col"]); strand = g.ramp(g.noise(co, 420, 2, .5, (1, .16, .5)), .32, .62); col = g.mix(g.math("MULTIPLY", at("hair"), g.math("MULTIPLY", L.get("scalp", 1.0), g.math("ADD", .80, g.math("MULTIPLY", strand, .2)))), col, L["hair_col"])
     scar = None
     if L.get("scars"):      # through the left brow and cheek, and two small ones on the right cheek and the lip
         sx = g.add("SeparateXYZ"); g.link(co, sx.inputs[0]); wob = g.math("MULTIPLY", g.math("SUBTRACT", g.noise(co, 90), .5), .0035)

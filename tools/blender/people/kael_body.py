@@ -16,4 +16,8 @@ FACE = {"head/head-rectangular": 0.22, "head/head-oval": 0.35, "head/head-fat-de
     "neck/neck-scale-horiz-incr": 0.35, "neck/neck-scale-depth-incr": 0.25, "neck/neck-scale-vert-decr": 0.20, "neck/neck-back-scale-depth-incr": 0.30, "arms/*-upperarm-shoulder-muscle-incr": 0.35, "arms/*-lowerarm-muscle-incr": 0.25, "legs/*-upperleg-muscle-incr": 0.25, "legs/*-lowerleg-muscle-incr": 0.30, "torso/torso-muscle-pectoral-incr": 0.2, "torso/torso-vshape-incr": 0.40, "torso/torso-muscle-dorsi-incr": 0.2, "torso/measure-shoulder-dist-incr": 0.18, "stomach/stomach-tone-incr": 0.5,
     "legs/measure-upperleg-height-incr": 0.25, "legs/measure-lowerleg-height-incr": 0.22}
 
+# a fuller, rested face: the first one read as starved and ill (hollow cheeks, sunk eyes, mouth turned down)
+FACE.update({"head/head-fat-decr": 0.42, "cheek/*-cheek-volume-decr": 0.22, "cheek/*-cheek-inner-decr": 0, "cheek/*-cheek-bones-incr": 0.55, "head/head-scale-horiz-decr": 0.17, "head/head-rectangular": 0.32, "head/head-oval": 0.22, "eyebrows/eyebrows-trans-down": 0.32, "eyebrows/eyebrows-trans-forward": 0.35, "eyes/*-eye-height2-decr": 0.08, "eyes/*-eye-push1-in": 0.1, "eyes/*-eye-bag-decr": 0.6, "mouth/mouth-angles-down": 0, "mouth/mouth-lowerlip-volume-incr": 0.15, "chin/chin-width-incr": 0.1, "head/head-square": 0.05, "chin/chin-bones-incr": 0.6})
+FACE = {k: v for k, v in FACE.items() if v}
+
 def kael(): return Human(MACROS, FACE)
