@@ -1,0 +1,426 @@
+{
+ "The Broken Approach": {
+  "title": "The Broken Approach",
+  "group": "The Last Sanctuary",
+  "if": {
+   "flag": "visited.The Broken Approach"
+  },
+  "text": "The old north road, broken in three places and mended in none. The waystone at its head says that who climbs it comes home.",
+  "more": []
+ },
+ "The Northern Watchtower": {
+  "title": "The Northern Watchtower",
+  "group": "The Last Sanctuary",
+  "if": {
+   "flag": "visited.The Northern Watchtower"
+  },
+  "text": "From the top the whole Sanctuary lies open. The shutters of its signal lamp have been closed a long time.",
+  "more": []
+ },
+ "The Ruined Courtyard": {
+  "title": "The Ruined Courtyard",
+  "group": "The Last Sanctuary",
+  "if": {
+   "any": [
+    {
+     "flag": "visited.The Ruined Courtyard"
+    },
+    {
+     "flag": "zone.courtyard.visited"
+    }
+   ]
+  },
+  "text": "Seven blades stand round a stele and a flame that nobody tends. Four gates, four roads.",
+  "more": []
+ },
+ "The Whispering Woods": {
+  "title": "The Whispering Woods",
+  "group": "The Last Sanctuary",
+  "if": {
+   "flag": "visited.The Whispering Woods"
+  },
+  "text": "Pines that grew after the walls fell. The sound is wind, mostly.",
+  "more": []
+ },
+ "The Woodland Shrine": {
+  "title": "The Woodland Shrine",
+  "group": "The Last Sanctuary",
+  "if": {
+   "flag": "visited.The Woodland Shrine"
+  },
+  "text": "Three stone watchers facing three wrong ways.",
+  "more": []
+ },
+ "The Western Bastion": {
+  "title": "The Western Bastion",
+  "group": "The Last Sanctuary",
+  "if": {
+   "flag": "visited.The Western Bastion"
+  },
+  "text": "Barracks, armoury, and a vault that opens when every founder faces the road they kept.",
+  "more": []
+ },
+ "The Eastern Hospice": {
+  "title": "The Eastern Hospice",
+  "group": "The Last Sanctuary",
+  "if": {
+   "flag": "visited.The Eastern Hospice"
+  },
+  "text": "Eleven beds. Joric Fen keeps the fire.",
+  "more": []
+ },
+ "The Frozen Aqueduct": {
+  "title": "The Frozen Aqueduct",
+  "group": "The Last Sanctuary",
+  "if": {
+   "flag": "visited.The Frozen Aqueduct"
+  },
+  "text": "Spring water, stopped in the act of falling.",
+  "more": []
+ },
+ "The Sunken Archive": {
+  "title": "The Sunken Archive",
+  "group": "The Last Sanctuary",
+  "if": {
+   "any": [
+    {
+     "flag": "visited.The Sunken Archive"
+    },
+    {
+     "flag": "zone.archive.entered"
+    }
+   ]
+  },
+  "text": "The Order kept what it learned here, and what it feared one floor lower.",
+  "more": []
+ },
+ "The Guardian's Sanctum": {
+  "title": "The Guardian's Sanctum",
+  "group": "The Last Sanctuary",
+  "if": {
+   "flag": "visited.The Guardian's Sanctum"
+  },
+  "text": "A round hall under everything. The seal in its floor goes down further.",
+  "more": []
+ },
+ "The Ancient Way": {
+  "title": "The Ancient Way",
+  "group": "The Last Sanctuary",
+  "if": {
+   "flag": "visited.The Ancient Way"
+  },
+  "text": "A road through the hill, older than either end of it.",
+  "more": []
+ },
+ "The Root-Cut Gorge: Lower Falls": {
+  "title": "The Root-Cut Gorge: Lower Falls",
+  "group": "Vareth",
+  "if": {
+   "any": [
+    {
+     "flag": "visited.The Root-Cut Gorge: Lower Falls"
+    },
+    {
+     "flag": "zone.vareth.gorge"
+    }
+   ]
+  },
+  "text": "Where the Sanctuary's stone stops and the roots begin.",
+  "more": []
+ },
+ "The Verdant Approach": {
+  "title": "The Verdant Approach",
+  "group": "Vareth",
+  "if": {
+   "any": [
+    {
+     "flag": "visited.The Verdant Approach"
+    },
+    {
+     "flag": "zone.vareth.approach"
+    }
+   ]
+  },
+  "text": "A road the forest agreed to. The watch post above it can be seen from the river.",
+  "more": []
+ },
+ "Hearthward": {
+  "title": "Hearthward",
+  "group": "Vareth",
+  "if": {
+   "any": [
+    {
+     "flag": "visited.Hearthward"
+    },
+    {
+     "flag": "zone.vareth.hearthward"
+    }
+   ]
+  },
+  "text": "Platforms round living trunks, lashed and never nailed. About forty people and one goat.",
+  "more": []
+ },
+ "The Whispering Canopy": {
+  "title": "The Whispering Canopy",
+  "group": "Vareth",
+  "if": {
+   "any": [
+    {
+     "flag": "visited.The Whispering Canopy"
+    },
+    {
+     "flag": "zone.vareth.canopy"
+    }
+   ]
+  },
+  "text": "Paths of branch and rope. The pollen drifts along the boughs that will bear weight.",
+  "more": []
+ },
+ "The River of Returning": {
+  "title": "The River of Returning",
+  "group": "Vareth",
+  "if": {
+   "any": [
+    {
+     "flag": "visited.The River of Returning"
+    },
+    {
+     "flag": "zone.vareth.river"
+    }
+   ]
+  },
+  "text": "It ran backwards once, and everyone downstream remembers the year.",
+  "more": []
+ },
+ "The Hollow Roots": {
+  "title": "The Hollow Roots",
+  "group": "Vareth",
+  "if": {
+   "any": [
+    {
+     "flag": "visited.The Hollow Roots"
+    },
+    {
+     "flag": "zone.vareth.hollow_roots"
+    }
+   ]
+  },
+  "text": "An undercroft that held the road up, until the roots took over the work.",
+  "more": []
+ },
+ "The Overgrown Aqueduct": {
+  "title": "The Overgrown Aqueduct",
+  "group": "Vareth",
+  "if": {
+   "any": [
+    {
+     "flag": "visited.The Overgrown Aqueduct"
+    },
+    {
+     "flag": "zone.vareth.aqueduct"
+    }
+   ]
+  },
+  "text": "It carried water to the Sanctum door. The door is a lock, and water is the key.",
+  "more": []
+ },
+ "The Forgotten Grove": {
+  "title": "The Forgotten Grove",
+  "group": "Vareth",
+  "if": {
+   "any": [
+    {
+     "flag": "visited.The Forgotten Grove"
+    },
+    {
+     "flag": "zone.vareth.grove"
+    }
+   ]
+  },
+  "text": "A ring of stumps about a basin. Nera does not like to talk near it.",
+  "more": []
+ },
+ "The Rootbound Sanctum": {
+  "title": "The Rootbound Sanctum",
+  "group": "Vareth",
+  "if": {
+   "any": [
+    {
+     "flag": "visited.The Rootbound Sanctum"
+    },
+    {
+     "flag": "zone.vareth.sanctum"
+    }
+   ]
+  },
+  "text": "A temple the forest moved into without breaking anything it could go round.",
+  "more": []
+ },
+ "The Heartwood Basin": {
+  "title": "The Heartwood Basin",
+  "group": "Vareth",
+  "if": {
+   "any": [
+    {
+     "flag": "visited.The Heartwood Basin"
+    },
+    {
+     "flag": "zone.vareth.basin"
+    }
+   ]
+  },
+  "text": "The bottom of the forest. What kept the road open stood here.",
+  "more": []
+ },
+ "The Ascendant Approach": {
+  "title": "The Ascendant Approach",
+  "group": "Aetherion",
+  "if": {
+   "any": [
+    {
+     "flag": "visited.The Ascendant Approach"
+    },
+    {
+     "flag": "zone.aetherion.approach"
+    }
+   ]
+  },
+  "text": "The astronomers on the stair are carved looking down the road, not up.",
+  "more": []
+ },
+ "Cloudfall Expanse": {
+  "title": "Cloudfall Expanse",
+  "group": "Aetherion",
+  "if": {
+   "any": [
+    {
+     "flag": "visited.Cloudfall Expanse"
+    },
+    {
+     "flag": "zone.aetherion.cloudfall"
+    }
+   ]
+  },
+  "text": "The cloud gives back whoever falls. Nobody knows why, and they have stopped asking.",
+  "more": []
+ },
+ "Orison": {
+  "title": "Orison",
+  "group": "Aetherion",
+  "if": {
+   "any": [
+    {
+     "flag": "visited.Orison"
+    },
+    {
+     "flag": "zone.aetherion.orison"
+    }
+   ]
+  },
+  "text": "A city that left in nine days. Those who stayed could sit round one table.",
+  "more": [
+   {
+    "if": {
+     "flag": "route.aetherion.beacon"
+    },
+    "text": "There are lamps in more windows than there were."
+   }
+  ]
+ },
+ "The Celestial Observatory": {
+  "title": "The Celestial Observatory",
+  "group": "Aetherion",
+  "if": {
+   "any": [
+    {
+     "flag": "visited.The Celestial Observatory"
+    },
+    {
+     "flag": "zone.aetherion.observatory"
+    }
+   ]
+  },
+  "text": "Open from the second bell.",
+  "more": []
+ },
+ "The Suspended District": {
+  "title": "The Suspended District",
+  "group": "Aetherion",
+  "if": {
+   "any": [
+    {
+     "flag": "visited.The Suspended District"
+    },
+    {
+     "flag": "zone.aetherion.suspended"
+    }
+   ]
+  },
+  "text": "Streets that hang. They were not meant to swing.",
+  "more": []
+ },
+ "The Crown Aqueduct": {
+  "title": "The Crown Aqueduct",
+  "group": "Aetherion",
+  "if": {
+   "any": [
+    {
+     "flag": "visited.The Crown Aqueduct"
+    },
+    {
+     "flag": "zone.aetherion.aqueduct"
+    }
+   ]
+  },
+  "text": "One river, three gates, and the last one takes the whole.",
+  "more": []
+ },
+ "The Astral Sanctum": {
+  "title": "The Astral Sanctum",
+  "group": "Aetherion",
+  "if": {
+   "any": [
+    {
+     "flag": "visited.The Astral Sanctum"
+    },
+    {
+     "flag": "zone.aetherion.sanctum"
+    }
+   ]
+  },
+  "text": "Giants hold up a roof that does not need them.",
+  "more": []
+ },
+ "The Astral Crown": {
+  "title": "The Astral Crown",
+  "group": "Aetherion",
+  "if": {
+   "any": [
+    {
+     "flag": "visited.The Astral Crown"
+    },
+    {
+     "flag": "zone.aetherion.crown"
+    }
+   ]
+  },
+  "text": "Twelve horns for twelve hours. The two before dawn have fallen.",
+  "more": []
+ },
+ "The Silverspine Head": {
+  "title": "The Silverspine Head",
+  "group": "Aetherion",
+  "if": {
+   "any": [
+    {
+     "flag": "visited.The Silverspine Head"
+    },
+    {
+     "flag": "zone.aetherion.silverspine"
+    }
+   ]
+  },
+  "text": "A lift to somewhere underneath, by the Warden's leave.",
+  "more": []
+ }
+}

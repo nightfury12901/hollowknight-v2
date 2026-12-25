@@ -1,0 +1,549 @@
+{
+ "main.a_measure_the_fall": {
+  "title": "Measure the Fall",
+  "type": "main",
+  "start_when": {
+   "flag": "boss.monarch.choice_made"
+  },
+  "summary": "The Silverspine Lift climbs to Aetherion, but its counterweight was cast in Vareth and never replaced.",
+  "stages": [
+   {
+    "id": "find_core",
+    "text": "Find a counterweight core at the old foundry stone in Hearthward.",
+    "complete_when": {
+     "flag": "route.aetherion_lift.core"
+    },
+    "map": [
+     -309.5,
+     -3.6
+    ],
+    "goal": [
+     -309.5,
+     null,
+     -3.6,
+     "The Foundry Stone"
+    ],
+    "journal": "The empty cradle at the Silverspine Lift bears Vareth's foundry mark. With the Monarch's roots gone slack, what the foundry left behind can be lifted."
+   },
+   {
+    "id": "fit_core",
+    "text": "Carry the core to the Silverspine Lift, east of the Sanctuary.",
+    "complete_when": {
+     "flag": "route.aetherion_lift.counterweight"
+    },
+    "map": [
+     98,
+     -4
+    ],
+    "goal": [
+     95,
+     null,
+     -8,
+     "The Silverspine Lift"
+    ]
+   },
+   {
+    "id": "ride",
+    "text": "Ride the lift, and cross the causeway to the escarpment.",
+    "complete_when": {
+     "flag": "zone.aetherion.approach"
+    },
+    "map": [
+     98,
+     -4
+    ],
+    "goal": [
+     98,
+     null,
+     -4,
+     "The Silverspine Lift"
+    ]
+   },
+   {
+    "id": "reach_orison",
+    "text": "Climb the astronomers' stair and find the city.",
+    "complete_when": {
+     "flag": "zone.aetherion.orison"
+    },
+    "map": [
+     222,
+     -4
+    ],
+    "goal": [
+     329,
+     79,
+     -8,
+     "Orison"
+    ],
+    "journal": "Aetherion stands above the cloud. Its astronomers were carved looking down the road, not up."
+   },
+   {
+    "id": "align",
+    "text": "Turn the three glasses in the Celestial Observatory to their horizons.",
+    "complete_when": {
+     "flag": "puzzle.a_align.solved"
+    },
+    "map": [
+     374,
+     -132
+    ],
+    "goal": [
+     374,
+     111,
+     -132,
+     "The Celestial Observatory"
+    ],
+    "journal": "The three horizons are named at the overlook in Cloudfall, and can be seen from the Observatory's own terrace."
+   },
+   {
+    "id": "bridge",
+    "text": "Raise the suspended bridge to the Sanctum.",
+    "complete_when": {
+     "flag": "puzzle.a_bridge.solved"
+    },
+    "map": [
+     405,
+     -17
+    ],
+    "goal": [
+     405,
+     85,
+     -17,
+     "The Bridge Drum"
+    ]
+   },
+   {
+    "id": "doors",
+    "text": "Open the engine doors in the Astral Sanctum.",
+    "complete_when": {
+     "flag": "sanctum.a_doors.open"
+    },
+    "map": [
+     502,
+     -10
+    ],
+    "goal": [
+     502,
+     86,
+     -10,
+     "The Astral Sanctum"
+    ]
+   },
+   {
+    "id": "crown",
+    "text": "Raise the Crown: water from the Aqueduct, light from the Observatory, and the load in balance.",
+    "complete_when": {
+     "flag": "puzzle.a_crown.solved"
+    },
+    "map": [
+     544,
+     -10
+    ],
+    "goal": [
+     537,
+     86,
+     -7,
+     "The Crown Engine"
+    ],
+    "journal": "Water, light and load. The gates are at the Crown Aqueduct. The great glass is in the works beneath the orrery. The load table is in the Sanctum's north chamber."
+   },
+   {
+    "id": "ascend",
+    "text": "Ride the platform to the Astral Crown.",
+    "complete_when": {
+     "flag": "zone.aetherion.crown"
+    },
+    "map": [
+     544,
+     -10
+    ],
+    "goal": [
+     544,
+     86,
+     -10,
+     "The Astral Crown"
+    ]
+   }
+  ],
+  "rewards": {
+   "xp": 320,
+   "items": {
+    "quest.a_brass_lens": 1
+   }
+  }
+ },
+ "side.a_open_hand": {
+  "title": "The Open Hand",
+  "type": "side",
+  "start_when": {
+   "flag": "lore.a_open_hand"
+  },
+  "summary": "A chart in Orison has lost three of its stars, and its back room is locked.",
+  "stages": [
+   {
+    "id": "mend",
+    "text": "Find the three loose stars and set them as the Observatory's own chart shows.",
+    "complete_when": {
+     "flag": "puzzle.a_constellation.solved"
+    },
+    "map": [
+     392,
+     -68
+    ],
+    "goal": [
+     392,
+     94,
+     -68,
+     "The House of Charts"
+    ]
+   }
+  ],
+  "rewards": {
+   "xp": 120
+  }
+ },
+ "side.a_counterweight": {
+  "title": "By Weight Alone",
+  "type": "side",
+  "start_when": {
+   "flag": "zone.aetherion.suspended"
+  },
+  "summary": "The Suspended District hangs from its own anchors. One cage still serves every landing.",
+  "stages": [
+   {
+    "id": "ride",
+    "text": "Balance the ballast cage and reach its highest landing.",
+    "complete_when": {
+     "flag": "puzzle.a_counterweight.solved"
+    },
+    "map": [
+     374,
+     71
+    ],
+    "goal": [
+     374,
+     85,
+     66,
+     "The Ballast Cage"
+    ]
+   },
+   {
+    "id": "nest",
+    "text": "Climb to the lookout above the archive.",
+    "complete_when": {
+     "flag": "cache.a_crows_nest.opened"
+    },
+    "map": [
+     378,
+     118
+    ],
+    "goal": [
+     378,
+     109,
+     118,
+     "The Lookout"
+    ]
+   }
+  ],
+  "rewards": {
+   "xp": 120
+  }
+ },
+ "side.a_weather": {
+  "title": "Weather Without a Master",
+  "type": "side",
+  "start_when": {
+   "flag": "npc.orin.met"
+  },
+  "summary": "Orin Pell is mending the instrument that read Aetherion's weather, and is trying to leave out the part that gave it orders.",
+  "stages": [
+   {
+    "id": "lenses",
+    "text": "Bring Orin three brass lenses.",
+    "complete_when": {
+     "flag": "npc.orin.lenses"
+    },
+    "map": [
+     356,
+     -61
+    ],
+    "goal": [
+     356,
+     93,
+     -61,
+     "Orin's Workshop"
+    ],
+    "journal": "Lenses were money here, and people hid them where they were happy: the hanging garden, the tether archive, the lookout, the back room of the House of Charts."
+   },
+   {
+    "id": "eyes",
+    "text": "Set and turn the three weather-glasses: the city gate, the lookout, the Observatory terrace.",
+    "complete_when": {
+     "flag": "weather.a_tuned"
+    },
+    "map": [
+     378,
+     118
+    ],
+    "goal": [
+     378,
+     109,
+     118,
+     "The Weather-Glasses"
+    ],
+    "journal": "The gate watches the road. The lookout watches the Crown. The terrace watches the water."
+   },
+   {
+    "id": "decide",
+    "text": "Return to Orin and decide what the instrument may do.",
+    "complete_when": {
+     "flag": "npc.orin.done"
+    },
+    "map": [
+     356,
+     -61
+    ],
+    "goal": [
+     356,
+     93,
+     -61,
+     "Orin's Workshop"
+    ]
+   }
+  ],
+  "outcomes": [
+   {
+    "if": {
+     "flag": "npc.orin.choice_open"
+    },
+    "text": "The control lens is out. The three glasses are beacons that anyone may read."
+   },
+   {
+    "if": {
+     "flag": "npc.orin.choice_kept"
+    },
+    "text": "The control lens is kept, locked away, for the worst weeks. Orin writes down each time it is touched."
+   }
+  ],
+  "rewards": {
+   "xp": 180,
+   "items": {
+    "relic.a_weather_ring": 1
+   }
+  }
+ },
+ "side.a_lecture": {
+  "title": "The Back Half of a Sentence",
+  "type": "side",
+  "start_when": {
+   "flag": "npc.ione.asked"
+  },
+  "summary": "Ione Marr's last lecture stopped when the bells rang. She needs three papers to finish it honestly.",
+  "stages": [
+   {
+    "id": "rule",
+    "text": "Read the rule the three glasses were cut to, in the Observatory.",
+    "complete_when": {
+     "flag": "lore.a_alignment_rule"
+    },
+    "map": [
+     374,
+     -132
+    ],
+    "goal": [
+     374,
+     111,
+     -132,
+     "The Celestial Observatory"
+    ]
+   },
+   {
+    "id": "sighting",
+    "text": "Read the sighting taken from the Observatory terrace.",
+    "complete_when": {
+     "flag": "lore.a_crown_sighting"
+    },
+    "map": [
+     374,
+     -160
+    ],
+    "goal": [
+     374,
+     111,
+     -160,
+     "The Observatory Terrace"
+    ]
+   },
+   {
+    "id": "survey",
+    "text": "Read the tether survey in the hanging archive.",
+    "complete_when": {
+     "flag": "lore.a_tether_survey"
+    },
+    "map": [
+     360,
+     100
+    ],
+    "goal": [
+     360,
+     100,
+     100,
+     "The Hanging Archive"
+    ]
+   },
+   {
+    "id": "end",
+    "text": "Help Ione end the sentence.",
+    "complete_when": {
+     "flag": "npc.ione.done"
+    },
+    "map": [
+     390,
+     -26
+    ],
+    "goal": [
+     390,
+     84,
+     -26,
+     "Ione Marr"
+    ]
+   }
+  ],
+  "outcomes": [
+   {
+    "if": {
+     "flag": "npc.ione.ended_blame"
+    },
+    "text": "She ends it with the ones who knew. The sealed minutes will be read aloud."
+   },
+   {
+    "if": {
+     "flag": "npc.ione.ended_home"
+    },
+    "text": "She ends it with the ground, still there. Nine people came."
+   }
+  ],
+  "rewards": {
+   "xp": 130
+  }
+ },
+ "side.a_three_places": {
+  "title": "Three Places Laid",
+  "type": "side",
+  "start_when": {
+   "flag": "npc.perrin.asked"
+  },
+  "summary": "Perrin stayed to finish watering. Her daughter and grandson went ahead with the carts.",
+  "stages": [
+   {
+    "id": "papers",
+    "text": "Find the viaduct tally and the packing list on the Ascendant Approach.",
+    "complete_when": {
+     "all": [
+      {
+       "flag": "lore.a_viaduct_tally"
+      },
+      {
+       "flag": "lore.a_evacuation"
+      }
+     ]
+    },
+    "map": [
+     170,
+     -4
+    ],
+    "goal": [
+     170,
+     52,
+     -4,
+     "The Ascendant Approach"
+    ]
+   },
+   {
+    "id": "tell",
+    "text": "Tell Perrin what you found.",
+    "complete_when": {
+     "flag": "npc.perrin.done"
+    },
+    "map": [
+     396,
+     80
+    ],
+    "goal": [
+     396,
+     92,
+     80,
+     "Perrin"
+    ]
+   }
+  ],
+  "outcomes": [
+   {
+    "if": {
+     "flag": "npc.perrin.truth"
+    },
+    "text": "You told her all of it."
+   },
+   {
+    "if": {
+     "flag": "npc.perrin.kind"
+    },
+    "text": "You left out what the list did not say. She knew."
+   }
+  ],
+  "rewards": {
+   "xp": 110,
+   "items": {
+    "consumable.ember_draught": 2
+   }
+  }
+ },
+ "side.a_lines": {
+  "title": "One Note",
+  "type": "side",
+  "start_when": {
+   "flag": "npc.cass.asked"
+  },
+  "summary": "Three winches and one line once carried a basket from the lookout down to the plaza.",
+  "stages": [
+   {
+    "id": "wind",
+    "text": "Take up the three winches in the right order.",
+    "complete_when": {
+     "flag": "puzzle.a_lines.solved"
+    },
+    "map": [
+     370,
+     52
+    ],
+    "goal": [
+     370,
+     85,
+     52,
+     "The Tether Winches"
+    ],
+    "journal": "The middle first, or the ends pull it apart. Then the far end. The near one last."
+   },
+   {
+    "id": "tell",
+    "text": "Tell Cass the line is sound.",
+    "complete_when": {
+     "flag": "npc.cass.done"
+    },
+    "map": [
+     370,
+     52
+    ],
+    "goal": [
+     370,
+     85,
+     52,
+     "Cass Renn"
+    ]
+   }
+  ],
+  "rewards": {
+   "xp": 130
+  }
+ }
+}

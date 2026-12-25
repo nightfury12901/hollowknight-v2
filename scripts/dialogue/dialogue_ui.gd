@@ -9,14 +9,14 @@ extends Control
 
 signal finished(npc_id: String)
 
+const Style := preload("res://scripts/ui/ui_style.gd")
+const Settings := preload("res://scripts/ui/user_settings.gd")
+const CharacterModel := preload("res://scripts/world/sanctuary/character_model.gd")
 const SPEAKER_COLORS := {
-	"Kael": Color("#a9c8ff"),
-	"Guardian Ilyra": Color("#ffd27a"),
-	"Ilyra": Color("#ffd27a"),
-	"Joric Fen": Color("#e0b48a"),
-	"Joric": Color("#e0b48a"),
-	"Varynth": Color("#cfd8e8"),
-	"The Fragment": Color("#c07cff"),
+	"Kael": Color("#a9c8ff"), "Guardian Ilyra": Color("#ffd27a"), "Ilyra": Color("#ffd27a"), "Joric Fen": Color("#e0b48a"), "Joric": Color("#e0b48a"),
+	"Varynth": Color("#cfd8e8"), "The Fragment": Color("#c07cff"), "Nera Vale": Color("#b7d08a"), "Hollis Brack": Color("#dba873"), "Mother Aune": Color("#d9cda2"),
+	"Sefa Rook": Color("#e69a84"), "Dov Marren": Color("#9cc3cf"), "Old Ketter": Color("#cfc6b4"), "Wren Tallow": Color("#e6b56c"), "Ama Fennick": Color("#e2c478"),
+	"Orin Pell": Color("#e8b77a"), "Keeper Halden": Color("#d9d2bf"), "Ione Marr": Color("#a6bdf0"), "Perrin": Color("#b5d1c4"), "Cass Renn": Color("#f0a878"),
 }
 
 var game: Node
@@ -35,6 +35,14 @@ var _text: RichTextLabel
 var _choices_box: VBoxContainer
 var _hint: Label
 
+var _portrait: SubViewportContainer
+var _pv: SubViewport
+var _pcam: Camera3D
+var _pmodel: Node3D
+var _pwho := ""
+var _log_panel: PanelContainer
+var _log_text: RichTextLabel
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -44,46 +52,106 @@ func _ready() -> void:
 	_panel.anchor_right = 0.5
 	_panel.anchor_top = 1.0
 	_panel.anchor_bottom = 1.0
-	# Compact subtitle-style box hugging the bottom edge; it grows upward to fit its text instead
-	# of reserving a fixed 210 px slab over the scene.
-	_panel.offset_left = -370.0
-	_panel.offset_right = 370.0
-	_panel.offset_top = -14.0
-	_panel.offset_bottom = -14.0
+	_panel.offset_left = -440.0
+	_panel.offset_right = 440.0
+	_panel.offset_top = -22.0
+	_panel.offset_bottom = -22.0
 	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.04, 0.035, 0.05, 0.78)
-	style.border_color = Color("#735783")
-	style.border_width_top = 1
-	style.set_corner_radius_all(3)
-	style.content_margin_left = 16.0
-	style.content_margin_right = 16.0
-	style.content_margin_top = 10.0
-	style.content_margin_bottom = 8.0
-	_panel.add_theme_stylebox_override("panel", style)
+	_panel.add_theme_stylebox_override("panel", Style.panel(0.88, 16.0))
 	add_child(_panel)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	_panel.add_child(row)
+	_portrait = SubViewportContainer.new()
+	_portrait.custom_minimum_size = Vector2(124, 150)
+	_portrait.size_flags_vertical = Control.SIZE_SHRINK_END
+	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_portrait.stretch = true
+	row.add_child(_portrait)
+	_pv = SubViewport.new()
+	_pv.own_world_3d = true
+	_pv.transparent_bg = true
+	_pv.msaa_3d = Viewport.MSAA_4X
+	_pv.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_portrait.add_child(_pv)
+	_pcam = Camera3D.new()
+	_pcam.fov = 24.0
+	_pv.add_child(_pcam)
+	for e in [[Vector3(-38, 145, 0), Color("#ffdcb0"), 1.7], [Vector3(-10, -60, 0), Color("#7f98c8"), 0.8]]:
+		var l := DirectionalLight3D.new()
+		l.rotation_degrees = e[0]
+		l.light_color = e[1]
+		l.light_energy = e[2]
+		_pv.add_child(l)
+	var we := WorldEnvironment.new()
+	we.environment = Environment.new()
+	we.environment.background_mode = Environment.BG_COLOR
+	we.environment.background_color = Color(0.09, 0.08, 0.075, 0.0)
+	we.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	we.environment.ambient_light_color = Color("#8c8a94")
+	we.environment.ambient_light_energy = 0.5
+	_pv.add_child(we)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 4)
-	_panel.add_child(col)
-	_name = Label.new()
-	_name.add_theme_font_size_override("font_size", 14)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 5)
+	row.add_child(col)
+	_name = Style.label("", 18)
 	col.add_child(_name)
-	_text = RichTextLabel.new()
-	_text.bbcode_enabled = true
+	_text = Style.rich(18)
 	_text.fit_content = true
 	_text.scroll_active = false
-	_text.custom_minimum_size = Vector2(700.0, 36.0)
-	_text.add_theme_font_size_override("normal_font_size", 15)
-	_text.add_theme_color_override("default_color", Color("#e4dce8"))
+	_text.custom_minimum_size = Vector2(560.0, 52.0)
 	col.add_child(_text)
 	_choices_box = VBoxContainer.new()
-	_choices_box.add_theme_constant_override("separation", 4)
+	_choices_box.add_theme_constant_override("separation", 0)
 	col.add_child(_choices_box)
-	_hint = Label.new()
-	_hint.add_theme_font_size_override("font_size", 11)
-	_hint.add_theme_color_override("font_color", Color("#8a7d96"))
+	_hint = Style.label("", 13, Style.DIM)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	col.add_child(_hint)
+	_log_panel = PanelContainer.new()
+	_log_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_log_panel.offset_left = -400.0
+	_log_panel.offset_right = 400.0
+	_log_panel.offset_top = -270.0
+	_log_panel.offset_bottom = 270.0
+	_log_panel.add_theme_stylebox_override("panel", Style.panel())
+	_log_panel.visible = false
+	add_child(_log_panel)
+	var lc := VBoxContainer.new()
+	_log_panel.add_child(lc)
+	lc.add_child(Style.label("WHAT WAS SAID", 20, Style.GOLD))
+	_log_text = Style.rich(16)
+	_log_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_log_text.scroll_following = true
+	lc.add_child(_log_text)
+	lc.add_child(Style.label("L  back", 13, Style.DIM))
+
+## The speaker's own model, lit for a portrait. Kael and voices without a body leave the frame empty.
+func _face(kind: String) -> void:
+	if kind == _pwho:
+		return
+	_pwho = kind
+	if _pmodel != null:
+		_pmodel.queue_free()
+		_pmodel = null
+	_portrait.visible = false
+	_pv.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	if kind == "" or DisplayServer.get_name() == "headless" or CharacterModel.path_of(kind) == "":
+		return
+	_pmodel = Node3D.new()
+	_pv.add_child(_pmodel)
+	var m := CharacterModel.spawn(_pmodel, kind)
+	var top := 1.62
+	for n in m.find_children("*", "Skeleton3D", true, false):
+		var sk := n as Skeleton3D
+		var b := sk.find_bone("head")
+		if b >= 0:
+			top = (sk.global_transform * sk.get_bone_global_rest(b).origin).y
+	_pcam.position = Vector3(0.28, top + 0.12, -1.32)
+	_pcam.look_at(Vector3(0.0, top + 0.05, -0.02))
+	_portrait.visible = true
+	_pv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	CharacterModel.play(m, "Talk")
 
 func start(id: String) -> bool:
 	data = ContentDB.dialogue.get(id, {})
@@ -113,6 +181,13 @@ func _enter(node_id: String) -> void:
 	GameState.set_flag("dlg." + npc_id + "." + node_id)
 	_run_actions(node.get("actions", []))
 	lines = node.get("lines", [])
+	# "again": other things to say on later visits, so nobody repeats themselves word for word.
+	if node.has("again"):
+		var seen := GameState.npc(npc_id)
+		var n := int(seen.get("n_" + node_id, 0))
+		seen["n_" + node_id] = n + 1
+		var all: Array = [lines] + (node["again"] as Array)
+		lines = all[n if n < all.size() else 1 + (n - 1) % (all.size() - 1)]
 	line_index = 0
 	if lines.is_empty():
 		_after_lines()
@@ -123,15 +198,21 @@ func _show_line() -> void:
 	_clear_choices()
 	var l: Array = lines[line_index]
 	var speaker := String(l[0])
-	_name.text = speaker.to_upper()
+	if speaker != "Kael":
+		_face(npc_id if speaker == String(data.get("speaker", "")) else speaker.get_slice(" ", 0).to_lower())
+	_name.text = speaker
 	_name.add_theme_color_override("font_color", SPEAKER_COLORS.get(speaker, Color("#c4b8d7")))
 	var t := String(l[1]).replace("{corruption}", str(roundi(GameState.corruption)))
 	if speaker == "The Fragment":
 		t = "[i]" + t + "[/i]"
 	_text.text = t
+	_text.add_theme_font_size_override("normal_font_size", roundi(18 * float(Settings.get_("text_size"))))
+	var log: Array = GameState.npc(npc_id).get("log", [])
+	log.append([speaker, t])
+	GameState.npc(npc_id)["log"] = log.slice(-40)
 	_text.visible_ratio = 0.0
 	visible_chars = 0.0
-	_hint.text = "F / SPACE  continue"
+	_hint.text = "F  go on        L  what was said"
 
 func _after_lines() -> void:
 	choices = []
@@ -147,15 +228,17 @@ func _after_lines() -> void:
 		return
 	var i := 1
 	for c in choices:
-		var b := Button.new()
-		b.text = str(i) + ".  " + String(c.get("text", ""))
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_font_size_override("font_size", 13)
 		var idx := i - 1
-		b.pressed.connect(func(): _choose(idx))
+		var b := Style.button(str(i) + ".  " + String(c.get("text", "")), func(): _choose(idx), 17)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size.y = 32
+		if GameState.has_flag("dlg." + npc_id + ".choice." + String(c.get("id", c.get("next", str(idx))))):
+			b.add_theme_color_override("font_color", Style.DIM)
 		_choices_box.add_child(b)
 		i += 1
-	_hint.text = "1-" + str(choices.size()) + " or click to choose"
+	_hint.text = "1-" + str(choices.size()) + "  choose"
 
 func _clear_choices() -> void:
 	for c in _choices_box.get_children():
@@ -194,10 +277,18 @@ func handle_input(event: InputEvent) -> void:
 	if not active:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_L or (_log_panel.visible and event.keycode == KEY_ESCAPE):
+			_log_panel.visible = not _log_panel.visible
+			_log_text.text = ""
+			for l in GameState.npc(npc_id).get("log", []):
+				_log_text.text += "[color=#%s]%s[/color]  %s\n" % [(SPEAKER_COLORS.get(l[0], Color("#c4b8a7")) as Color).to_html(false), l[0], l[1]]
+			return
+		if _log_panel.visible:
+			return
 		match event.keycode:
 			KEY_F, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
 				advance()
-			KEY_1, KEY_2, KEY_3, KEY_4:
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
 				_choose(int(event.keycode - KEY_1))
 			KEY_ESCAPE:
 				# Leaving mid-conversation is allowed only when no choice is pending.
@@ -210,7 +301,7 @@ func handle_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if active and _text.visible_ratio < 1.0:
 		var total := maxi(1, _text.get_total_character_count())
-		visible_chars += delta * 55.0
+		visible_chars += delta * 55.0 * float(Settings.get_("text_speed"))
 		_text.visible_ratio = minf(1.0, visible_chars / float(total))
 
 func _run_actions(actions: Array) -> void:
@@ -244,7 +335,10 @@ func _run_actions(actions: Array) -> void:
 					push_warning("Unknown dialogue action " + String(key))
 
 func _end() -> void:
+	choices = []
 	active = false
 	visible = false
+	_log_panel.visible = false
+	_face("")
 	_clear_choices()
 	finished.emit(npc_id)

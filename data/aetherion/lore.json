@@ -1,0 +1,197 @@
+{
+ "a_viaduct_tally": {
+  "title": "Viaduct Tally",
+  "place": "The Ascendant Approach",
+  "text": "Carts out, carts in, kept in chalk under the broken arch. For the last nine days there are only carts out.\n\nThe tenth day has a heading and nothing under it."
+ },
+ "a_evacuation": {
+  "title": "What They Packed",
+  "place": "The Ascendant Approach",
+  "text": "A list, in a hurry: star globe, small. Star globe, large. Charts, all. Second lens case.\n\nLower down, another hand: 'And bread? And blankets?'\n\nNothing has been written beside it."
+ },
+ "a_gate_ledger": {
+  "title": "The Gate Ledger",
+  "place": "The Ascendant Approach",
+  "text": "Instruments returned at the gate, each with a name and a reason. 'Too heavy.' 'Cracked.' 'No longer agrees with the others.'\n\nThe last entry gives no name. 'It was pointed at my village. I had not been told.'"
+ },
+ "a_road_crew": {
+  "title": "Road Crew's Note",
+  "place": "Cloudfall Expanse",
+  "text": "The lower crossing is gone in the middle. Two paces, no more. Run at it and you will clear it.\n\nIf you miss, the cloud gives you back. We do not know why. We have stopped asking."
+ },
+ "a_star_table": {
+  "title": "The Table on the Isle",
+  "place": "Cloudfall Expanse",
+  "text": "The table shows the sky over Aetherion on a single night. The stars are right. The land beneath them is drawn as well, every road and well and chimney, and more carefully than the stars."
+ },
+ "a_three_horizons": {
+  "title": "The Three Horizons",
+  "place": "Cloudfall Expanse",
+  "text": "Set your glass by the land, not by the numerals. The numerals were changed.\n\nTHE ROAD WE CAME BY: the long stair and its gate.\nTHE MOUNTAIN THAT GIVES THE WATER: the mouth of the great aqueduct.\nTHE SEAT NEVER FILLED: the crown of horns on the eastern height.\n\nFind the same three from the Observatory's own terrace, and turn each glass to face its horizon."
+ },
+ "a_cistern": {
+  "title": "Behind the Fall",
+  "place": "Cloudfall Expanse",
+  "text": "Not on the city plan. Someone kept a lamp here, and a chest, and a cup on a string.\n\n'They can see everything from up there,' says the scratch above the lamp, 'except straight down.'"
+ },
+ "a_market_slate": {
+  "title": "Market Slate",
+  "place": "Orison",
+  "text": "Prices, wiped and rewritten until the slate is grey. Lamp oil doubles in a week. Rope doubles in a day.\n\nThe last line has no price: 'Rope. Any rope.'"
+ },
+ "a_last_lecture": {
+  "title": "The Last Lecture",
+  "place": "Orison",
+  "text": "'...so the instrument does not follow the sky. That was always the mistake in the question. We built it to be followed, and the sky was obliging, and the ground was not consulted, and'\n\nThe chalk is on the floor."
+ },
+ "a_house_letter": {
+  "title": "A Letter, Not Sent",
+  "place": "Orison",
+  "text": "The floor leans now. You put a marble down and it goes to the window. The children think it a great game.\n\nThe tether crews say it is within tolerance. I asked whose."
+ },
+ "a_open_hand": {
+  "title": "The Open Hand",
+  "place": "Orison",
+  "text": "Seven sockets set in the floor, three stars for them. The figure is called the Open Hand.\n\nThe stars were pulled out by someone who did not want the back room opened. An untouched copy of the chart hangs on the upper deck of the Observatory.\n\nOnly three of the seven burn. Which three is the whole of the lock."
+ },
+ "a_sealed_minutes": {
+  "title": "Sealed Minutes",
+  "place": "Orison",
+  "text": "Moved, that the anchorage survey be read aloud. Defeated.\n\nMoved, that the survey be read in private. Defeated.\n\nMoved, that the surveyor be thanked. Carried."
+ },
+ "a_workshop": {
+  "title": "The Lens Bench",
+  "place": "Orison",
+  "text": "Everything on this bench has been put back exactly where a hand would look for it. The oil in the cup is fresh.\n\nA tag on the largest ring: 'Not broken. Tired. Leave it with me.'"
+ },
+ "a_rooftop": {
+  "title": "The Roof Way",
+  "place": "Orison",
+  "text": "Roof to roof, then down the ladder to the square. Quicker than the street, and nobody asks where you are going with that much rope."
+ },
+ "a_alignment_rule": {
+  "title": "The Rule of Alignment",
+  "place": "The Celestial Observatory",
+  "text": "Three glasses, three horizons. Each glass is cut with the name of what it must face, never with a bearing.\n\nThe floor gives the winds. The terrace gives the view. Look out, then come in and turn."
+ },
+ "a_intact_chart": {
+  "title": "The Open Hand, Whole",
+  "place": "The Celestial Observatory",
+  "text": "The same figure as the one in the House of Charts, and nobody has touched it.\n\nThree stars are lit: the first finger, the second finger, and the heel of the hand."
+ },
+ "a_orrery_works": {
+  "title": "Works Order",
+  "place": "The Celestial Observatory",
+  "text": "The great glass throws the orrery's light to the Crown, for the engine there. One lever. It is to be thrown only when the orrery is turning, and only on the Seat's word.\n\nBelow, in pencil: 'There is no Seat. There has never been anybody in it.'"
+ },
+ "a_last_watch": {
+  "title": "The Last Watch",
+  "place": "The Celestial Observatory",
+  "text": "Slept in turns. Kept the rings from drifting by hand for eleven days. On the twelfth we let go to see what would happen.\n\nNothing happened. That was when we were afraid."
+ },
+ "a_crown_sighting": {
+  "title": "A Sighting, Written Down",
+  "place": "The Celestial Observatory",
+  "text": "Taken from this terrace on a clear day.\n\nThe gate and its stair: south-west.\nThe mouth of the aqueduct: due west.\nThe horns of the Crown: south-east.\n\nIt is a plain page. It must have been dangerous to own."
+ },
+ "a_ballast_rule": {
+  "title": "The Rule of the Cage",
+  "place": "The Suspended District",
+  "text": "The cage has no driver. It goes to the landing that matches what it carries, and to no other.\n\nWeights of one, two and four studs ride aboard. Stow one and it hangs dead; drop one and it pulls. Set the load, then loose the brake.\n\nIf it is not where you are, haul it in."
+ },
+ "a_gardener": {
+  "title": "From the Garden",
+  "place": "The Suspended District",
+  "text": "When it broke away I was watering. It went down about a man's height, stopped, and swung. I finished the row.\n\nIt has better light than it used to."
+ },
+ "a_dropped_supper": {
+  "title": "Supper",
+  "place": "The Suspended District",
+  "text": "Three places laid. One chair pushed back.\n\nThe salt has slid to the low end of the table and stayed there."
+ },
+ "a_tether_survey": {
+  "title": "The Tether Survey",
+  "place": "The Suspended District",
+  "text": "Chains sound. Anchors sound. Rock beneath the anchors sound.\n\nIt was not the rock that let go. The breaks are clean, all in one direction, as if the city had been cut free from above by someone who expected it to rise."
+ },
+ "a_lookout": {
+  "title": "The Lookout",
+  "place": "The Suspended District",
+  "text": "From here you can see the gate, the city, the Crown, and the road to the Sanctuary beyond the ridge.\n\nI was told to watch the sky. In four years nobody ever asked me what it did."
+ },
+ "a_water_rule": {
+  "title": "The Division of Water",
+  "place": "The Crown Aqueduct",
+  "text": "One river comes out of the mountain, and three gates share it: the Spill, Orison and the Crown.\n\nThe Crown is last and highest on the line. Give it a third and it gets nothing. It must have the whole.\n\nAnother hand: 'And what does Orison drink on that day?'"
+ },
+ "a_gallery_log": {
+  "title": "Gallery Log",
+  "place": "The Crown Aqueduct",
+  "text": "Pressure even. Pressure even. Pressure even. Crown gate opened from above without notice. Four hours. City dry.\n\nPressure even.\n\nAsked who opens it. Told: 'It is opened.'"
+ },
+ "a_bridge_rule": {
+  "title": "Raising the Bridge",
+  "place": "The Astral Sanctum",
+  "text": "Off with the brake before you wind. On with it before you walk.\n\nCouple, then wind, one span at a time. A span will only stay up if it has something beyond it to rest on, so begin with the farthest.\n\nThree studs, far. Two, middle. One, near."
+ },
+ "a_barricade": {
+  "title": "The Barricade",
+  "place": "The Astral Sanctum",
+  "text": "Piled against the doors from the inside. Then moved aside from the inside, neatly, and the chairs set straight."
+ },
+ "a_hall_of_bearers": {
+  "title": "The Hall of Bearers",
+  "place": "The Astral Sanctum",
+  "text": "The giants do not carry the roof. The roof is cut from the mountain and needs nobody.\n\nThey were put here so that visitors would feel that something was being held up on their behalf.\n\nNO HAND ALONE: one bolt to the north, one to the south."
+ },
+ "a_load_table": {
+  "title": "The Load Table",
+  "place": "The Astral Sanctum",
+  "text": "The Crown at rest. Low ring, two. Middle ring, five. High ring, three.\n\nSet the regulators in the engine to match. Water turns the wheel, light wakes the lens, and the lever does the rest."
+ },
+ "a_ringers": {
+  "title": "The Ringers' Room",
+  "place": "The Astral Sanctum",
+  "text": "Shift the sixth. Shift the seventh. Shift the eighth did not come.\n\nThe seventh stayed on. It is written up as the seventh, the seventh, the seventh, to the foot of the page."
+ },
+ "a_reliquary": {
+  "title": "The Unlisted Room",
+  "place": "The Astral Sanctum",
+  "text": "A ring from a small instrument, wrapped and labelled in a child's writing.\n\n'This one looks at the ground. I made it so I could see home.'"
+ },
+ "a_crown_engine": {
+  "title": "The Crown Engine",
+  "place": "The Astral Sanctum",
+  "text": "Three things raise the Crown.\n\nWATER: the high channel, given whole.\nLIGHT: the Observatory, thrown this way.\nLOAD: the three rings, set as the table in the north chamber shows them at rest.\n\nThen the lever."
+ },
+ "a_crown_floor": {
+  "title": "The Hours",
+  "place": "The Astral Crown",
+  "text": "Twelve horns, one for each hour. The two that fell were the hours before dawn.\n\nThe floor has been swept."
+ },
+ "a_empty_cradle": {
+  "title": "The Empty Cradle",
+  "place": "The Astral Crown",
+  "text": "Four sockets, worn deep by four feet. The tethers are cut, and the cut ends lie outward.\n\nWhatever stood here was not taken. It got down."
+ },
+ "a_silverspine_head": {
+  "title": "The Silverspine Lift",
+  "place": "The Silverspine Head",
+  "text": "The old lift down through the mountain to the Hollow Depths. The cage came up once without its floor and has not gone down since.\n\nThe socket on the post is the shape of a keystone. The plate beside it reads: BY THE WARDEN'S LEAVE."
+ },
+ "a_miners_count": {
+  "title": "The Count",
+  "place": "The Silverspine Head",
+  "text": "Forty down. Thirty-eight up. Forty down. Thirty-one up.\n\nThen a different hand, slow and very even: 'Forty down. Forty up.' The same for every line after it."
+ },
+ "a_weather_book": {
+  "title": "The Weather Book",
+  "place": "Orison",
+  "text": "Frost, held off the lower valley. Asked by nobody.\nRain, moved east. Asked by the Seat.\nFrost, held. Frost, held. Frost, moved.\n\nFrost, moved to where? That column has been cut out with a knife, all the way back to the first page."
+ },
+ "a_warden_steps": {
+  "title": "The Ninth Night",
+  "place": "Orison",
+  "text": "Chalk, low on the wall, where a child could reach.\n\n'It came again. I put a pebble on the path and it stepped over. I put a flower and it stepped over. I stood there and it stopped.\n\nIt waited until I had finished looking.'"
+ }
+}

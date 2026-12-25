@@ -133,5 +133,15 @@
   "title": "The Great Floor Seal",
   "place": "The Guardian's Sanctum",
   "text": "A disc of bronze and black stone, with seven spokes. Under it, the Order's hidden stair descends into the Hollow Depths.\n\nThe seal is cold. Something far below breathes against it, slow and patient. This was where the Seventh went down.\n\nIt will not open. Not yet."
+ },
+ "seventh_place": {
+  "title": "Cut Low, Where One Would Kneel",
+  "place": "The Seventh Place",
+  "text": "They will say I broke it.\n\nI did not break it. I asked who it was for, and six of them looked at the floor.\n\nSo I have put my blade down facing the road, where somebody will find it who was not told what it means. I have left the seventh place empty. An empty place can still be asked about.\n\nDo not fill it."
+ },
+ "seventh_cup": {
+  "title": "Six Cups",
+  "place": "The Seventh Place",
+  "text": "Six cups on the shelf, turned down. One on the table, turned up, and a ring in the dust under it.\n\nIt has been moved. Not long ago."
  }
 }

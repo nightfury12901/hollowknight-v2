@@ -1,0 +1,257 @@
+{
+ "crown": {
+  "title": "The Hollow Crown",
+  "group": "The world",
+  "if": {
+   "any": [
+    {
+     "flag": "lore.threshold_record"
+    },
+    {
+     "flag": "lore.v_threshold_marker"
+    }
+   ]
+  },
+  "text": "Not a king's crown, or not first. Something the Order wore on the world.",
+  "more": [
+   {
+    "if": {
+     "flag": "lore.threshold_record"
+    },
+    "text": "It cannot be destroyed. It was broken into fragments, and I carry one of them."
+   },
+   {
+    "if": {
+     "flag": "lore.a_crown_engine"
+    },
+    "text": "In Aetherion it has a wheel, a lens and a lever, like any other machine somebody was paid to keep running."
+   }
+  ]
+ },
+ "order": {
+  "title": "The Order",
+  "group": "The world",
+  "if": {
+   "flag": "lore.courtyard_inscription"
+  },
+  "text": "Seven founders and one oath: what one abandons, all will answer for.",
+  "more": [
+   {
+    "if": {
+     "flag": "lore.archive_founding"
+    },
+    "text": "What it learned it kept. What it feared it kept deeper."
+   },
+   {
+    "if": {
+     "flag": "npc.ilyra.trial_passed"
+    },
+    "text": "Ilyra says the Order knew what the keeping cost, and wrote it down, and locked the door on it."
+   }
+  ]
+ },
+ "seventh": {
+  "title": "The Seventh",
+  "group": "The world",
+  "if": {
+   "any": [
+    {
+     "flag": "lore.archive_roll_of_the_seven"
+    },
+    {
+     "flag": "lore.woods_shrine_marker"
+    }
+   ]
+  },
+  "text": "Six names on the roll. The seventh taken off with a knife, carefully.",
+  "more": [
+   {
+    "if": {
+     "item": "sword.seventh"
+    },
+    "text": "The blade was laid down facing the road, not thrown."
+   }
+  ]
+ },
+ "hollow_king": {
+  "title": "The Hollow King",
+  "group": "The world",
+  "if": {
+   "flag": "lore.threshold_record"
+  },
+  "text": "What the Crown became, or what it was given to. The records disagree, and I notice that they all stop short in the same place.",
+  "more": [
+   {
+    "if": {
+     "flag": "dlg.ione.king"
+    },
+    "text": "Ione Marr says the oldest charts leave a space for the name. Left, not scraped. I am to distrust anyone who fills it in for me."
+   }
+  ]
+ },
+ "varynth": {
+  "title": "Varynth",
+  "group": "The world",
+  "if": {
+   "always": true
+  },
+  "text": "My sword. Issued, not inherited. It has outlived everyone who could have asked for it back."
+ },
+ "corruption": {
+  "title": "Corruption",
+  "group": "The world",
+  "if": {
+   "flag": "npc.ilyra.trial_passed"
+  },
+  "text": "What the fragment does with the room I give it. It never takes anything from me. It offers."
+ },
+ "waystones": {
+  "title": "Waystones and beacons",
+  "group": "The world",
+  "if": {
+   "any": [
+    {
+     "flag": "waystone.The Broken Approach"
+    },
+    {
+     "flag": "waystone.The Ruined Courtyard"
+    },
+    {
+     "flag": "waystone.Hearthward"
+    },
+    {
+     "flag": "waystone.The Eastern Hospice"
+    }
+   ]
+  },
+  "text": "Rest at a waystone and it wakes. A waking stone can find another, if the road between them is lit.",
+  "more": [
+   {
+    "if": {
+     "any": [
+      {
+       "flag": "route.sanctuary.beacon"
+      },
+      {
+       "flag": "vareth.watch.lit"
+      },
+      {
+       "flag": "route.aetherion.beacon"
+      }
+     ]
+    },
+    "text": "Each country had its own light for the road. They have to be seen to by hand, one at a time. I suppose that was the point."
+   }
+  ]
+ },
+ "th_still": {
+  "title": "Stillness",
+  "group": "The seven thresholds",
+  "sub": "The Last Sanctuary",
+  "if": {
+   "flag": "lore.threshold_record"
+  },
+  "text": "The Sanctuary's threshold. Things stay here that ought to have finished."
+ },
+ "th_growth": {
+  "title": "Growth",
+  "group": "The seven thresholds",
+  "sub": "Vareth",
+  "if": {
+   "flag": "lore.v_threshold_marker"
+  },
+  "text": "Copper ring, slate plinth, seven-point sign, and a root curled over it like a hand.",
+  "more": [
+   {
+    "if": {
+     "flag": "boss.monarch.choice_made"
+    },
+    "text": "A warden was asked to keep a road open. Nobody asked it to stop. The forest did the rest."
+   }
+  ]
+ },
+ "th_height": {
+  "title": "Height",
+  "group": "The seven thresholds",
+  "sub": "Aetherion",
+  "if": {
+   "flag": "zone.aetherion.crown"
+  },
+  "text": "A whole city was persuaded that up was somewhere to go.",
+  "more": [
+   {
+    "if": {
+     "flag": "lore.a_tether_survey"
+    },
+    "text": "They cut the tethers themselves. They expected to rise."
+   }
+  ]
+ },
+ "th_heat": {
+  "title": "Heat",
+  "group": "The seven thresholds",
+  "sub": "Beyond the southern vent road",
+  "if": {
+   "flag": "lore.ashen_door"
+  },
+  "text": "A basalt door, warm to the hand. I have not been through it."
+ },
+ "th_memory": {
+  "title": "Memory",
+  "group": "The seven thresholds",
+  "sub": "Beyond the Dreadspire",
+  "if": {
+   "flag": "lore.dreadspire_seal"
+  },
+  "text": "The north pass is shut with old ice. The spikes were driven from this side."
+ },
+ "th_tide": {
+  "title": "Tide",
+  "group": "The seven thresholds",
+  "sub": "Beyond the river road",
+  "if": {
+   "flag": "lore.v_river_road"
+  },
+  "text": "The river road goes on to the sea. The water past the gate is too still."
+ },
+ "th_depth": {
+  "title": "Depth",
+  "group": "The seven thresholds",
+  "sub": "Under everything",
+  "if": {
+   "any": [
+    {
+     "flag": "lore.depths_seal"
+    },
+    {
+     "flag": "lore.a_silverspine_head"
+    }
+   ]
+  },
+  "text": "Two ways down that I know of. Both are shut, and both were shut politely."
+ },
+ "order_remnant": {
+  "title": "The Remnant Order",
+  "group": "Those who came after",
+  "if": {
+   "flag": "npc.ilyra.trial_passed"
+  },
+  "text": "Some want the Crown whole again and in better hands. They mean their own."
+ },
+ "free_holds": {
+  "title": "The Free Holds",
+  "group": "Those who came after",
+  "if": {
+   "flag": "npc.nera.canopy_reported"
+  },
+  "text": "Hearthward and places like it. Let each threshold be kept by those who live on it. It is slow, and Nera says slow is the point."
+ },
+ "cartographers": {
+  "title": "The Quiet Cartographers",
+  "group": "Those who came after",
+  "if": {
+   "flag": "npc.orin.met"
+  },
+  "text": "They keep routes and records and rule nobody. Orin wrote to them. They sent back a better map and no advice."
+ }
+}

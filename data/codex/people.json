@@ -1,0 +1,337 @@
+{
+ "ilyra": {
+  "title": "Guardian Ilyra",
+  "group": "The Last Sanctuary",
+  "sub": "Guardian of the Sanctuary",
+  "if": {
+   "flag": "dlg.ilyra.intro"
+  },
+  "text": "She has kept the last door of the Order longer than the Order existed to ask it of her. She speaks in conditions, and keeps them.",
+  "more": [
+   {
+    "if": {
+     "flag": "npc.ilyra.trial_passed"
+    },
+    "text": "She tested what I would do with a shut gate and a drawn sword. Then she told me what the Order had hidden, and did not ask to be forgiven."
+   }
+  ]
+ },
+ "joric": {
+  "title": "Joric Fen",
+  "group": "The Last Sanctuary",
+  "sub": "Once quartermaster to the Order",
+  "if": {
+   "flag": "dlg.joric.meet"
+  },
+  "text": "He counted forty years of swords out and in, and still counts. Two fingers short on one hand.",
+  "more": [
+   {
+    "if": {
+     "quest_done": "side.quartermasters_ledger"
+    },
+    "text": "He has his insignia back. He turned it over twice and put it in a drawer."
+   },
+   {
+    "if": {
+     "flag": "lore.joric_ledger"
+    },
+    "text": "His last page lists seven swords issued. He never said what he thought of that."
+   }
+  ]
+ },
+ "nera": {
+  "title": "Nera Vale",
+  "group": "Vareth",
+  "sub": "Root-warden of Hearthward",
+  "if": {
+   "flag": "npc.nera.met"
+  },
+  "text": "She cuts what must be cut and names it first. She does not think the Order should come back, and says so to anyone wearing its armour.",
+  "more": [
+   {
+    "if": {
+     "flag": "boss.monarch.choice_made"
+    },
+    "text": "She asked what I did with the Monarch, listened to the end, and went to look at the trees."
+   },
+   {
+    "if": {
+     "flag": "npc.orin.met"
+    },
+    "text": "She writes to Orin Pell in Orison. Neither of them has ever won."
+   }
+  ]
+ },
+ "hollis": {
+  "title": "Hollis Brack",
+  "group": "Vareth",
+  "sub": "Builder",
+  "if": {
+   "flag": "dlg.hollis.ask"
+  },
+  "text": "Never nails a living tree. Keeps count of what is owed, and is easier to move than he thinks.",
+  "more": [
+   {
+    "if": {
+     "flag": "npc.hollis.debt_done"
+    },
+    "text": "The seed is settled. He would like nobody to know he was soft about it."
+   }
+  ]
+ },
+ "aune": {
+  "title": "Mother Aune",
+  "group": "Vareth",
+  "sub": "Healer",
+  "if": {
+   "any": [
+    {
+     "flag": "dlg.aune.ask"
+    },
+    {
+     "flag": "dlg.aune.stranger"
+    }
+   ]
+  },
+  "text": "Resin, honey, boiled cloth, and no patience.",
+  "more": [
+   {
+    "if": {
+     "flag": "npc.aune.gatherer_done"
+    },
+    "text": "Ama came home. Aune scolded her for an hour and then slept for a day."
+   }
+  ]
+ },
+ "sefa": {
+  "title": "Sefa Rook",
+  "group": "Vareth",
+  "sub": "Watch of Hearthward",
+  "if": {
+   "any": [
+    {
+     "flag": "dlg.sefa.gate"
+    },
+    {
+     "flag": "dlg.sefa.known"
+    }
+   ]
+  },
+  "text": "Walks the same line every day and sees something different on it. Carries a shield older than the settlement."
+ },
+ "dov": {
+  "title": "Dov Marren",
+  "group": "Vareth",
+  "sub": "Trader",
+  "if": {
+   "flag": "dlg.dov.first"
+  },
+  "text": "Knows who went where, and what they paid.",
+  "more": [
+   {
+    "if": {
+     "flag": "npc.dov.list"
+    },
+    "text": "A woman with a list and a barefoot boy came through by the river road. He sold them blankets. He remembers, because she made him write it down."
+   }
+  ]
+ },
+ "ketter": {
+  "title": "Old Ketter",
+  "group": "Vareth",
+  "sub": "Kept the watch beacon",
+  "if": {
+   "any": [
+    {
+     "flag": "dlg.ketter.ask"
+    },
+    {
+     "flag": "npc.ketter.asked"
+    }
+   ]
+  },
+  "text": "He let the beacon go out once and has been climbing that stair in his sleep since.",
+  "more": [
+   {
+    "if": {
+     "flag": "vareth.watch.lit"
+    },
+    "text": "It is lit. He can see it from his bench."
+   }
+  ]
+ },
+ "wren": {
+  "title": "Wren Tallow",
+  "group": "Vareth",
+  "sub": "Scout",
+  "if": {
+   "flag": "npc.wren.found"
+  },
+  "text": "Went under the roots with a rope and a pencil, and came back with a map and a bad leg."
+ },
+ "ama": {
+  "title": "Ama Fennick",
+  "group": "Vareth",
+  "sub": "Gatherer",
+  "if": {
+   "flag": "npc.ama.found"
+  },
+  "text": "Was stuck in the canopy for two days and spent them learning which branches lie."
+ },
+ "tobin": {
+  "title": "Tobin Reed",
+  "group": "Vareth",
+  "sub": "River folk",
+  "if": {
+   "flag": "dlg.tobin.confront"
+  },
+  "text": "His village went under. He took seed from people who had some, and tied the sacks shut again."
+ },
+ "orin": {
+  "title": "Orin Pell",
+  "group": "Aetherion",
+  "sub": "Mender of instruments",
+  "if": {
+   "flag": "npc.orin.met"
+  },
+  "text": "Corrects himself twice in every sentence and is usually right by the third try. He is mending the weather-glass and is afraid of it.",
+  "more": [
+   {
+    "if": {
+     "flag": "npc.orin.choice_open"
+    },
+    "text": "He took the control lens out. He looked lighter by about its weight."
+   },
+   {
+    "if": {
+     "flag": "npc.orin.choice_kept"
+    },
+    "text": "He kept the control lens, in a box, with a book beside it. The book is still short."
+   }
+  ]
+ },
+ "halden": {
+  "title": "Keeper Halden",
+  "group": "Aetherion",
+  "sub": "Keeper of the Observatory",
+  "if": {
+   "flag": "dlg.halden.meet"
+  },
+  "text": "Nobody came to tell him he could stop.",
+  "more": [
+   {
+    "if": {
+     "flag": "puzzle.a_crown.solved"
+    },
+    "text": "He has put his pen down. He goes for walks."
+   }
+  ]
+ },
+ "ione": {
+  "title": "Ione Marr",
+  "group": "Aetherion",
+  "sub": "Lecturer",
+  "if": {
+   "flag": "dlg.ione.meet"
+  },
+  "text": "She stopped in the middle of a sentence and stayed there for eighty-one days.",
+  "more": [
+   {
+    "if": {
+     "flag": "npc.ione.done"
+    },
+    "text": "She has finished it."
+   }
+  ]
+ },
+ "perrin": {
+  "title": "Perrin",
+  "group": "Aetherion",
+  "sub": "Gardener of the hanging streets",
+  "if": {
+   "flag": "dlg.perrin.meet"
+  },
+  "text": "Three places laid, and the beans doing well.",
+  "more": [
+   {
+    "if": {
+     "flag": "npc.dov.list"
+    },
+    "text": "Her daughter and the boy bought blankets in Hearthward and went on along the river road. I should tell her."
+   }
+  ]
+ },
+ "cass": {
+  "title": "Cass Renn",
+  "group": "Aetherion",
+  "sub": "Tether crew",
+  "if": {
+   "flag": "dlg.cass.meet"
+  },
+  "text": "The last of the crew that held the city up. She looks at the line every morning. She says that is all holding is.",
+  "more": [
+   {
+    "if": {
+     "flag": "dlg.cass.cut"
+    },
+    "text": "She wrote the survey nobody would read aloud."
+   }
+  ]
+ },
+ "warden": {
+  "title": "The Astral Warden",
+  "group": "Aetherion",
+  "sub": "Has got down from its cradle",
+  "if": {
+   "any": [
+    {
+     "flag": "lore.a_empty_cradle"
+    },
+    {
+     "flag": "lore.a_warden_steps"
+    },
+    {
+     "flag": "warden.seen.1"
+    }
+   ]
+  },
+  "text": "Four feet, a ring for a head, and a habit of going round flower beds.",
+  "more": [
+   {
+    "if": {
+     "flag": "lore.a_empty_cradle"
+    },
+    "text": "Its tethers were cut outward. It was not taken from the cradle. It left."
+   },
+   {
+    "if": {
+     "flag": "lore.a_miners_count"
+    },
+    "text": "At the lift someone wrote thirty-one up of forty, and after that, always, forty up. In a hand that is slow and very even."
+   },
+   {
+    "if": {
+     "flag": "warden.seen.3"
+    },
+    "text": "It let me look at it. Then it went on along the ridge. I do not think it was keeping watch on me."
+   }
+  ]
+ },
+ "vey": {
+  "title": "The voice at the thresholds",
+  "group": "No one place",
+  "sub": "",
+  "if": {
+   "flag": "vey.1"
+  },
+  "text": "It speaks where the old roads cross from one country to the next. It uses my words, some of which I have never said aloud.",
+  "more": [
+   {
+    "if": {
+     "flag": "vey.3"
+    },
+    "text": "It wants something mended. It has not said around whom."
+   }
+  ]
+ }
+}
