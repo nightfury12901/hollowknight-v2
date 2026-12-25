@@ -75,11 +75,24 @@ func setup(g) -> void:
 			(l as OmniLight3D).light_energy *= 0.35   # the blade's violet no longer dyes the cape
 	print("KAEL_LOOK ready")
 
+var _swing := Vector2.ZERO        # what the last turn of the body still does to the cloth
+var _swing_v := Vector2.ZERO
+var _last := Vector2.ZERO
+
 func _process(_d: float) -> void:
 	if not is_instance_valid(holder) or cape == null:
 		return
 	var up := (holder.get_parent() as Node3D).global_basis.orthonormalized().inverse()
 	holder.position = up * (game.kael_body as Node3D).global_basis.y.normalized() * float(game.rig_bob)
-	cape.set_shader_parameter("trail", (game.kk_trail as Vector2) * 1.3)
+	var b := game.kael_body as Node3D
+	var turn := Vector2(b.rotation.y, b.rotation.x)
+	var dt := clampf(_d, 0.004, 0.05)
+	var rate := ((turn - _last) / dt).limit_length(16.0)
+	_last = turn
+	# Cloth lags: a spring dragged against the turn, overshooting once before it hangs again.
+	_swing_v += (Vector2(rate.x * 0.045, -rate.y * 0.05) - _swing) * 190.0 * dt
+	_swing_v *= exp(-11.0 * dt)
+	_swing = (_swing + _swing_v * dt).limit_length(0.62)
+	cape.set_shader_parameter("trail", (game.kk_trail as Vector2) * 1.3 + _swing)
 	cape.set_shader_parameter("phase", game.walk_phase)
 	cape.set_shader_parameter("stride", clampf((game.kk_trail as Vector2).length() * 0.12, 0.0, 0.02))

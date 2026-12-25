@@ -64,7 +64,16 @@ func _ready() -> void:
 	rig_test_label = Label.new()
 	call_deferred("_start_rig_test")
 
+## The final model and its animation (scripts/character/kael_model.gd); null with --old-kael.
+const KaelModel := preload("res://scripts/character/kael_model.gd")
+var kael_model = null
+
 func _load_kael_glb() -> Node3D:
+	if KaelModel.wanted():
+		kael_model = KaelModel.new()
+		kael_model.name = "KaelModelDriver"
+		add_child(kael_model)
+		return kael_model.build()
 	var bytes := FileAccess.get_file_as_bytes(KAEL_RIG_TEST_GLB)
 	if bytes.is_empty():
 		push_error("Kael rig test GLB is missing: " + KAEL_RIG_TEST_GLB)
@@ -153,6 +162,12 @@ func _bone_model_y(bone_name: String) -> float:
 	return rig_skeleton.get_bone_global_pose(idx).origin.y
 
 func _start_rig_test() -> void:
+	if kael_model != null:
+		await get_tree().process_frame
+		kael_model.setup(self)
+		rig_skeleton = kael_model.sk
+		rig_test_started = true
+		return
 	for _frame in range(3):
 		await get_tree().process_frame
 	if not is_instance_valid(player):
@@ -289,10 +304,24 @@ func _drive_arm(side: String, is_sword: bool, fwd_c: float, out_c: float, action
 				# Same counter-rotation as the slash: the blade follows the player-space arc that the
 				# hit sweep uses, while the torso twist still drives the motion visually.
 				key[0] = float(key[0]) - side_sign * kael_body.rotation.z
-				key[1] = float(key[1]) - kael_body.rotation.y
+				if not atk_free:   # in a spin the blade goes round with the body
+					key[1] = float(key[1]) - kael_body.rotation.y
 				key[2] = float(key[2]) + kael_body.rotation.x
 				_apply_sword_arm_key(side, side_sign, key)
 				return
+		elif atk_hand:
+			# The off hand thrown out toward the target, then drawn in (Umbral Grasp).
+			var o := smoothstep(0.05, 0.3, action_p) * (1.0 - smoothstep(0.75, 1.0, action_p))
+			var pull := smoothstep(0.42, 0.6, action_p)
+			_pose_bone("clavicle." + side, [[MODEL_X, -0.2 * o]])
+			_pose_bone("upper_arm." + side, [[MODEL_X, -1.45 * o * (1.0 - 0.35 * pull)], [MODEL_Z, side_sign * 0.12]])
+			_pose_bone("forearm." + side, [[MODEL_X, -0.15 - 1.3 * pull * o]])
+			_pose_bone("wrist." + side, [[MODEL_X, 0.4 * o]])
+			_pose_bone("hand." + side, [])
+			for finger in ["index", "middle", "ring", "little"]:
+				_pose_bone(finger + "_01." + side, [[MODEL_Z, -side_sign * lerpf(-0.15, 0.45, pull)]])
+				_pose_bone(finger + "_02." + side, [[MODEL_Z, -side_sign * lerpf(-0.1, 0.4, pull)]])
+			return
 		elif atk_two_hand:
 			# Off hand on the hilt: relaxed base pose, then two-bone IK to the real grip.
 			_pose_bone("clavicle." + side, [])

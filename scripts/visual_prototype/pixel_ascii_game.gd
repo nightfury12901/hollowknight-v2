@@ -293,6 +293,9 @@ var kael_whirl_t := 0.0
 var atk_arm_keys: Array = []
 var atk_body_keys: Array = []
 var atk_two_hand := false
+var atk_gain := 1.0          # how far the body goes into the blow (kael_combat.gd sets it per move)
+var atk_free := false        # a spin: the sword arm turns with the body
+var atk_hand := false        # the off hand casts
 const KAEL_SKIN_SHADER_PATH := "res://assets/shaders/kael_skin.gdshader"
 const KAEL_GLB_SCALE := 1.85
 const KAEL_SWORD_REST_POS := Vector3(0.32, 0.88, -0.24)
@@ -1072,11 +1075,13 @@ func _build_player() -> void:
 	var glb_scene := _load_kael_glb()
 	if glb_scene != null:
 		glb_scene.name = "DarkKnightMesh"
-		glb_scene.scale = Vector3(1.85, 1.85, 1.85)
+		glb_scene.scale = Vector3.ONE if get("kael_model") != null else Vector3(1.85, 1.85, 1.85)
 		glb_scene.rotation.y = PI # GLB faces +Z; rotate PI so Kael faces -Z forward away from the camera.
-		_tune_kael_glb_materials(glb_scene)
+		if get("kael_model") == null:
+			_tune_kael_glb_materials(glb_scene)
 		kael_body.add_child(glb_scene)
-		_add_kael_signature_details()
+		if get("kael_model") == null:
+			_add_kael_signature_details()
 	else:
 		# Fallback procedural mesh if the GLB file is missing.
 		var robe := _mat(Color("#c4d4ee"), 0.9, 0.0, Color("#2a4a80"), 0.35)
@@ -1364,9 +1369,9 @@ func _animate_kael(delta: float, speed_ratio: float) -> void:
 				"atk":
 					var bk := _atk_sample(atk_body_keys, p, 5, false)
 					if bk.size() == 5:
-						target_rx = float(bk[0])
-						target_ry = float(bk[1])
-						target_rz = float(bk[2])
+						target_rx = float(bk[0]) * atk_gain
+						target_ry = float(bk[1]) * atk_gain
+						target_rz = float(bk[2]) * atk_gain
 						target_y += float(bk[3])
 						var sq := float(bk[4])
 						target_scale = Vector3(1.0 - sq * 0.5, 1.0 + sq, 1.0 - sq * 0.5)
@@ -1407,6 +1412,8 @@ func _animate_kael(delta: float, speed_ratio: float) -> void:
 					splay_a_t = 0.35 * arc
 					splay_b_t = 0.35 * arc
 
+	if kael_action == "atk":
+		ease_k = 1.0 - exp(-delta * 36.0)   # a blow is quicker than a stride: the body must arrive with the blade
 	if is_instance_valid(kael_body):
 		kael_body.position.y = lerpf(kael_body.position.y, target_y, ease_k)
 		kael_body.rotation.x = lerpf(kael_body.rotation.x, target_rx, ease_k)
@@ -1614,7 +1621,9 @@ func _build_hud() -> void:
 	add_child(message_label)
 	hurt_overlay = ColorRect.new()
 	hurt_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	hurt_overlay.color = Color(0.8, 0.05, 0.08, 0.0)
+	hurt_overlay.color = Color(0.62, 0.02, 0.04, 0.0)
+	hurt_overlay.material = ShaderMaterial.new()
+	(hurt_overlay.material as ShaderMaterial).shader = preload("res://assets/shaders/hurt_edge.gdshader")
 	hurt_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hurt_overlay)
 	death_fade = ColorRect.new()
@@ -1734,7 +1743,10 @@ func _process(delta: float) -> void:
 	if is_instance_valid(crosshair_node):
 		crosshair_node.locked = aim_locked
 	if is_instance_valid(hurt_overlay):
-		hurt_overlay.color.a = clampf(hurt_flash / 0.25, 0.0, 1.0) * 0.28
+		# The edge of the frame bleeds on the side the blow came from; the middle stays clear to fight in.
+		var low := clampf(1.0 - float(player_health) / maxf(1.0, float(player_max_health)) / 0.28, 0.0, 1.0)
+		hurt_overlay.color.a = maxf(clampf(hurt_flash / 0.25, 0.0, 1.0) * 0.8, low * (0.3 + 0.08 * sin(Time.get_ticks_msec() * 0.004)) if player_health > 0.0 else 0.0)
+		hurt_overlay.visible = hurt_overlay.color.a > 0.004
 	_update_hud()
 
 func _physics_process(delta: float) -> void:
@@ -1770,8 +1782,10 @@ func _input(event: InputEvent) -> void:
 			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 				camera_distance = minf(CAMERA_MAX_DISTANCE, camera_distance + 0.4)
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		camera_yaw -= event.relative.x * MOUSE_SENSITIVITY
-		camera_pitch = clampf(camera_pitch + event.relative.y * MOUSE_SENSITIVITY, CAMERA_PITCH_MIN, CAMERA_PITCH_MAX)
+		var ms: float = MOUSE_SENSITIVITY * float(preload("res://scripts/ui/user_settings.gd").get_("mouse"))
+		var inv := -1.0 if bool(preload("res://scripts/ui/user_settings.gd").get_("invert_y")) else 1.0
+		camera_yaw -= event.relative.x * ms
+		camera_pitch = clampf(camera_pitch + event.relative.y * ms * inv, CAMERA_PITCH_MIN, CAMERA_PITCH_MAX)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_SPACE:
