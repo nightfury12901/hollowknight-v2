@@ -29,7 +29,7 @@ static func path_for(id: String, built_in: String) -> String:
 	if p == "":
 		return built_in
 	if ResourceLoader.exists(p):
-		return p
+		return preload("res://scripts/character/cast_look.gd").newest(p)
 	push_warning("models.json: %s not found for %s; the built-in model is used" % [p, id])
 	return built_in
 

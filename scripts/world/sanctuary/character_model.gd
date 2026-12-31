@@ -31,7 +31,7 @@ const LOOPING := ["Idle", "Talk", "Walk", "Work", "Sweep", "Read", "Sit", "Charg
 
 static func path_of(kind: String) -> String:
 	if not "--old-cast" in OS.get_cmdline_user_args() and ResourceLoader.exists(CAST_DIR % kind):
-		return CAST_DIR % kind
+		return preload("res://scripts/character/cast_look.gd").newest(CAST_DIR % kind)
 	if kind in PEOPLE and not "--old-people" in OS.get_cmdline_user_args():
 		var p := "res://assets/characters/people/%s.glb" % kind
 		if ResourceLoader.exists(p):
@@ -57,6 +57,8 @@ static func spawn(parent: Node3D, kind: String, offset: Vector3 = Vector3.ZERO, 
 		for g in model.find_children("*", "GeometryInstance3D", true, false):
 			(g as GeometryInstance3D).visibility_range_end = 120.0
 		preload("res://scripts/character/cast_look.gd").apply(model)
+	if kind == "monarch_v3":
+		_grow(model)
 	if path.contains("/people/"):
 		preload("res://scripts/character/people_look.gd").apply(model)
 	var ap := player_of(model)
@@ -66,6 +68,33 @@ static func spawn(parent: Node3D, kind: String, offset: Vector3 = Vector3.ZERO, 
 			a.loop_mode = Animation.LOOP_LINEAR if String(clip_name) in LOOPING else Animation.LOOP_NONE
 		play(model, "Idle")
 	return model
+
+## The Monarch's second skin (tools/blender/people/monarch_growth.py): face, crown, roots and heart, on the same skeleton.
+## It takes the place of v3's plain ones; the stone body and every clip are v3's own. `--cast1` or `--old-cast` leaves v3 bare.
+const GROWTH := "res://assets/characters/cast/monarch_growth.glb"
+const PLAIN := ["monarch_bark", "monarch_blight", "monarch_bronze", "monarch_blight_violet", "monarch_blight_amber", "monarch_gem", "monarch_core"]
+static func _grow(model: Node3D) -> void:
+	var flags := OS.get_cmdline_user_args()
+	if "--cast1" in flags or "--old-cast" in flags or not ResourceLoader.exists(GROWTH):
+		return
+	var sk := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var gone := ShaderMaterial.new()
+	gone.shader = Shader.new()
+	gone.shader.code = "shader_type spatial;\nrender_mode unshaded, shadows_disabled;\nvoid vertex() { POSITION = vec4(2.0, 2.0, 2.0, 1.0); }\n"
+	for x in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := x as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(i)
+			if m != null and m.resource_name in PLAIN:
+				mi.set_surface_override_material(i, gone)
+	var more := (load(GROWTH) as PackedScene).instantiate() as Node3D
+	preload("res://scripts/character/cast_look.gd").apply(more)
+	for x in more.find_children("*", "MeshInstance3D", true, false):
+		x.owner = null
+		x.get_parent().remove_child(x)
+		sk.add_child(x)
+		(x as MeshInstance3D).skeleton = NodePath("..")
+	more.free()
 
 ## Townspeople come in several faces and outfits (vh_wood, vh_wood_b, vh_wood_c): the next one each time,
 ## so no two neighbours are the same person.
