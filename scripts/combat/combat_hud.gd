@@ -107,6 +107,22 @@ func _draw() -> void:
 			if c.has_tech(id):
 				_art(font, Vector2(x, base.y + 24.0 * ui), id, c, ui, al * (1.0 if c.guard else 0.55))
 			x += 128.0 * ui
+		# what the kingdoms gave him, on a line above
+		var px: float = base.x - (64.0 * ui if c.powers.has("undertow") else 0.0)
+		for id in ["ember", "undertow"]:
+			if c.powers.has(id) and (c.guard or id == "ember" and c.powers.lit()):
+				var pd: Dictionary = c.powers.DEFS[id]
+				var cd := float(c.powers.cds[id]) / float(pd["cd"])
+				var hot: bool = id == "ember" and c.powers.lit()
+				var pc := Color(1.0, 0.72, 0.42, al) if hot else Color(0.93, 0.9, 0.84, al) if cd <= 0.0 and c.arts.umbra >= float(pd["cost"]) else Color(0.6, 0.57, 0.6, al)
+				var pa := Vector2(px, base.y - 40.0 * ui)
+				_text(font, pa, String(pd["name"]), int(13 * ui), pc, true)
+				if not hot:
+					_text(font, pa + Vector2(0.0, 13.0 * ui), String(pd["keys"]), int(11 * ui), Color(pc, al * 0.8), true)
+				var fill: float = c.powers.ember_t / c.powers.secs() if hot else 1.0 - cd
+				if hot or cd > 0.0:
+					draw_rect(Rect2(pa + Vector2(-32.0 * ui, 17.0 * ui), Vector2(64.0 * ui * fill, 2.0 * ui)), pc)
+			px += 128.0 * ui
 	_late(font, vs, ui, c)
 
 func _late(font: Font, vs: Vector2, ui: float, c) -> void:
