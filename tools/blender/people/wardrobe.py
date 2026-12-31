@@ -358,6 +358,9 @@ class Wardrobe:
         if kind == "mask": hw = b.head + b.neck * (b.P[:, 2] > s.nz + .035 * k); t = b.clip(np.where(hw > .5, b.P[:, 2] - (s.nz + .03 * k), -1)); t = t.smooth(30, .5); g = t.push((room + .012) * k).smooth(8)
         else: g = s.headshell(room + .010, s.nz + .030 * k, 88, 52, None, .84 if kind == "great" else .97 if kind == "tower" else .92)
         q = g.P - c; fr = np.clip(-q[:, 1] / (.09 * k), 0, 1); mid = np.exp(-(q[:, 0] / (.012 * k)) ** 2) * (kind != "mask"); g = g.push((.008 * mid * (q[:, 1] < .05)) * k); P2 = g.P.copy()
+        if kind == "mask" and getattr(s, "calm", False):      # a carved face: the wearer's own nose is planed off and a thin straight one cut in its place
+            zz = (g.P[:, 2] - s.ez) / k; xx = g.P[:, 0] / k; fl = g.smooth(90, .5).P; w = np.exp(-(np.abs(xx) / .034) ** 4) * ss(-.075, -.060, zz) * (1 - ss(.012, .030, zz)) * (g.P[:, 1] < c[1]); P2 = P2 + (fl - P2) * w[:, None]
+            P2[:, 1] -= (.006 + .013 * ss(.004, -.040, zz)) * k * np.exp(-(xx / .0075) ** 2) * ss(-.050, -.040, zz) * (1 - ss(-.002, .016, zz)) * w; P2[:, 1] -= .004 * k * np.exp(-(xx / .016) ** 2 - ((zz + .062) / .005) ** 2)
         if kind in ("sallet", "great"): P2[:, 1] -= .014 * k * fr * ss(.10, -.10, q[:, 2] / k) + .020 * k * fr * mid * np.exp(-((g.P[:, 2] - s.ez + .045 * k) / (.06 * k)) ** 2)
         if kind == "hound":        # a long pointed visor under a skull drawn up and back
             e_ = np.exp(-(q[:, 0] / (.050 * k)) ** 2 - ((g.P[:, 2] - s.ez + .048 * k) / (.052 * k)) ** 2) * (q[:, 1] < 0); P2[:, 1] -= .098 * k * e_ ** 1.25; P2[:, 2] -= .016 * k * e_; hi = ss(.02, .15, q[:, 2] / k); P2[:, 2] += .070 * k * hi ** 2; P2[:, 1] += .045 * k * hi ** 2

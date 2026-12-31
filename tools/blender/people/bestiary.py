@@ -551,3 +551,5 @@ add("oath_blade", bones=ONE, make=oath_blade, h=.9, cell=.006, tris=400, face=(0
 
 import monarch_growth
 add("monarch_growth", rig="assets/characters/vareth/monarch_v3.glb", make=monarch_growth.make, animate=monarch_growth.quiet, h=4.6, cell=.013, tris=9000, face=(0, .35, 3.95, 2.4), glow=2.6, grain=1.6, relief=.9, blend=.012)
+
+import beasts_far      # the far kingdoms
