@@ -44,7 +44,30 @@ static func _filtered(n: int, seed_v: int, c0: float, c1: float) -> PackedFloat3
 		src[i] = lp2
 	return src
 
+## The files made by tools/audio/make_combat_sounds.py, several takes of each. What has no file is made here, as before.
+const DIR := "res://assets/audio/combat/"
+static var _takes := {}
+static var _last := {}
+static func _file(name: String) -> AudioStreamWAV:
+	if not _takes.has(name):
+		var a: Array = []
+		for i in 4:
+			if ResourceLoader.exists(DIR + name + "_%d.wav" % i):
+				a.append(load(DIR + name + "_%d.wav" % i))
+		_takes[name] = a
+	var t: Array = _takes[name]
+	if t.is_empty():
+		return null
+	var k := randi() % t.size()
+	if t.size() > 1 and k == int(_last.get(name, -1)):
+		k = (k + 1) % t.size()
+	_last[name] = k
+	return t[k]
+
 static func get_sound(name: String) -> AudioStreamWAV:
+	var take := _file(name)
+	if take != null:
+		return take
 	match name:
 		"swing_light":
 			var nz := _filtered(int(0.22 * RATE), 11, 0.05, 0.35)
@@ -106,6 +129,42 @@ static func get_sound(name: String) -> AudioStreamWAV:
 			var nz := _filtered(int(1.2 * RATE), 44, 0.05, 0.02)
 			return _wav(name, 1.2, func(i: int, t: float) -> float:
 				return (nz[i] * 5.0 + sin(TAU * (95.0 + 20.0 * sin(t * 30.0)) * t) * 0.3) * sin(PI * clampf(t / 1.2, 0.0, 1.0)))
+		"stone_shift":      # blocks grinding over one another
+			var nz := _filtered(int(1.6 * RATE), 51, 0.22, 0.10)
+			return _wav(name, 1.6, func(i: int, t: float) -> float:
+				var grit := 0.45 + 0.55 * absf(sin(t * 23.0 + sin(t * 7.0) * 3.0))
+				return (nz[i] * 3.4 * grit + sin(TAU * 38.0 * t) * 0.3) * minf(1.0, t * 5.0) * exp(-t * 1.6))
+		"root_creak":       # a long groan of wood under load
+			var nz := _filtered(int(1.5 * RATE), 52, 0.06, 0.12)
+			return _wav(name, 1.5, func(i: int, t: float) -> float:
+				var f := 74.0 + 26.0 * sin(t * 2.6) + 9.0 * sin(t * 17.0)
+				var saw := fmod(t * f, 1.0) * 2.0 - 1.0
+				return (saw * 0.22 * (0.5 + 0.5 * sin(t * 41.0)) + nz[i] * 1.7) * sin(PI * clampf(t / 1.5, 0.0, 1.0)))
+		"root_burst":       # earth torn open, fibres snapping
+			var nz := _filtered(int(0.8 * RATE), 53, 0.32, 0.05)
+			var sn := _noise(int(0.8 * RATE), 54)
+			return _wav(name, 0.8, func(i: int, t: float) -> float:
+				var snap := sn[i] * 0.5 * exp(-fmod(t, 0.085) * 160.0) * exp(-t * 6.0)
+				return nz[i] * 3.6 * exp(-t * 6.5) + snap + sin(TAU * 58.0 * t) * 0.5 * exp(-t * 9.0))
+		"core_hit":         # a struck bell with something wet in it: nothing else sounds like its heart
+			var nz := _filtered(int(0.8 * RATE), 55, 0.16, 0.04)
+			return _wav(name, 0.8, func(i: int, t: float) -> float:
+				var ring := sin(TAU * 523.0 * t) * 0.30 + sin(TAU * 787.0 * t) * 0.20 + sin(TAU * 1310.0 * t) * 0.10 * exp(-t * 12.0)
+				return ring * exp(-t * 6.0) + nz[i] * 2.6 * exp(-t * 15.0) + sin(TAU * 72.0 * t) * 0.6 * exp(-t * 13.0))
+		"giant_step":
+			var nz := _filtered(int(0.6 * RATE), 56, 0.16, 0.03)
+			return _wav(name, 0.6, func(i: int, t: float) -> float:
+				return sin(TAU * (52.0 - 18.0 * t) * t) * 0.8 * exp(-t * 9.0) + nz[i] * 3.0 * exp(-t * 10.0))
+		"monarch_roar":     # wind through a hollow trunk, with a voice at the bottom of it
+			var nz := _filtered(int(2.4 * RATE), 57, 0.05, 0.03)
+			return _wav(name, 2.4, func(i: int, t: float) -> float:
+				var f := 58.0 + 8.0 * sin(t * 3.0)
+				var v := sin(TAU * f * t) * 0.42 + sin(TAU * f * 1.5 * t) * 0.22 + sin(TAU * f * 2.02 * t + sin(t * 40.0)) * 0.16
+				return (v * (0.75 + 0.25 * sin(t * 61.0)) + nz[i] * 3.6) * sin(PI * pow(clampf(t / 2.4, 0.0, 1.0), 0.6)))
+		"birdsong":
+			return _wav(name, 0.7, func(_i: int, t: float) -> float:
+				var n := fmod(t, 0.17) / 0.17
+				return sin(TAU * (2500.0 + 900.0 * sin(n * PI) + 260.0 * floorf(t / 0.17)) * t) * 0.16 * sin(PI * n) * (1.0 - t / 0.7))
 		"bow":
 			return _wav(name, 0.3, func(_i: int, t: float) -> float:
 				return sin(TAU * (240.0 - 120.0 * t) * t) * 0.5 * exp(-t * 14.0))
