@@ -21,6 +21,9 @@ const LOOK := {
 	"monarch3": {"k": 1.9, "sky": 0.65, "exp": 1.2, "sat": 0.88, "sun": [Color("#ff9a5a"), 0.55], "amb": [Color("#80685c"), 0.7, 1.12], "fog": [Color("#7a5644"), 1.8], "rim": Color("#9fd0ff"), "foe": Color("#ff7a30")},
 	"monarch4": {"k": 1.9, "sky": 0.75, "exp": 1.24, "sat": 0.95, "sun": [Color("#ff8040"), 0.42], "amb": [Color("#6c6284"), 0.75, 1.2], "fog": [Color("#6a4650"), 2.0], "rim": Color("#b8dcff"), "foe": Color("#ff8a30")},
 	"warden": {"exp": 0.90, "sat": 0.90, "sun": [Color("#b9cbff"), 0.62], "amb": [Color("#4a62a0"), 0.6, 0.85], "fog": [Color("#4a5f94"), 2.0], "rim": Color("#a8d4ff"), "foe": Color("#6fb8ff")},
+	# Their places already have their own dark: only a little is taken, and each keeps its colour on the edge of the armour.
+	"tyrant": {"exp": 1.02, "sat": 0.92, "sun": [Color("#ffb080"), 0.85], "amb": [Color("#6a5a5c"), 0.35, 0.95], "fog": [Color("#5a4038"), 1.15], "rim": Color("#ffc48a"), "foe": Color("#ff7a30")},
+	"sovereign": {"exp": 1.02, "sat": 0.96, "sun": [Color("#c8e0e6"), 0.9], "amb": [Color("#4f7a84"), 0.35, 0.95], "fog": [Color("#2f5f68"), 1.15], "rim": Color("#ffe0b0"), "foe": Color("#8ff0e4")},
 }
 
 var g
