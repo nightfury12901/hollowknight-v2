@@ -935,7 +935,7 @@ func update(delta: float) -> void:
 	for k in cds:
 		cds[k] = float(cds[k]) - delta
 	var th := phase_at()
-	if phase <= th.size() and _hp() <= float(th[phase - 1]) and state not in ["stagger", "intro"]:
+	if phase <= th.size() and _hp() <= float(th[phase - 1]) and state not in ["stagger", "intro", "paired"]:
 		phase += 1
 		_stop_attack()
 		state = "roar"

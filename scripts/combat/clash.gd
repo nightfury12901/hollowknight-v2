@@ -358,7 +358,7 @@ func _let_go() -> void:
 	cd = randf_range(22.0, 30.0)
 	g.motion_lock = false
 	c.stun_t = 0.0
-	if c.act_name in ["lock", "held"]:
+	if c.act_name in ["lock", "held", "throat"]:
 		c.act_name = ""
 
 # --- Between phases ------------------------------------------------------------------------------
