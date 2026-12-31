@@ -14,6 +14,8 @@ const PROFILES := {
 	"gatebreaker": {"near": 3.3, "far": 6.0, "eye": 1.2, "fov": 63.0, "side": 1.0, "turn": 17.0, "crown": 0.45, "foot": 0.05},
 	"oathbroken":  {"near": 2.9, "far": 4.7, "eye": 1.75, "fov": 64.0, "side": 0.85, "turn": 20.0, "crown": 0.45, "foot": 0.03},
 	"ilyra":       {"near": 3.0, "far": 5.4, "eye": 1.6, "fov": 64.0, "side": 0.95, "turn": 18.0, "crown": 0.5, "foot": 0.04},
+	"tyrant":      {"near": 3.0, "far": 5.4, "eye": 1.55, "fov": 64.0, "side": 1.0, "turn": 18.0, "crown": 0.45, "foot": 0.04},
+	"sovereign":   {"near": 3.0, "far": 5.8, "eye": 1.55, "fov": 64.0, "side": 1.0, "turn": 18.0, "crown": 0.55, "foot": 0.04},
 	"monarch":     {"near": 4.0, "far": 8.4, "eye": 1.35, "fov": 67.0, "side": 1.2, "turn": 13.0, "crown": 1.3, "foot": 0.05},
 	"warden":      {"near": 5.0, "far": 11.5, "eye": 1.5, "fov": 70.0, "side": 1.5, "turn": 15.0, "crown": 1.4, "foot": 0.06},
 }

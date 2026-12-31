@@ -122,9 +122,11 @@ var gate_yard = null         # the Gate-Breaker's gate and walls (gate_yard.gd)
 var boss_ctl = null          # the running boss_base.gd fight, if any
 ## Bosses built on scripts/combat/boss_base.gd: encounter kind -> script.
 ## How much harder each great foe hits than its own table says.
-const BITE := {"sentinel": 1.15, "gatebreaker": 1.4, "monarch": 1.3, "oathbroken": 1.2}
+const BITE := {"sentinel": 1.15, "gatebreaker": 1.4, "monarch": 1.3, "oathbroken": 1.2, "tyrant": 1.2, "sovereign": 1.2}
 const BOSSES := {"gatebreaker": preload("res://scripts/combat/gate_breaker.gd"), "warden": preload("res://scripts/combat/warden_unbound.gd"),
-	"oathbroken": preload("res://scripts/combat/oath_broken.gd"), "ilyra": preload("res://scripts/combat/guardian_ilyra.gd")}
+	"oathbroken": preload("res://scripts/combat/oath_broken.gd"), "ilyra": preload("res://scripts/combat/guardian_ilyra.gd"),
+	"tyrant": preload("res://scripts/combat/ashen_tyrant.gd"),
+	"sovereign": preload("res://scripts/combat/drowned_sovereign.gd")}
 var prompt_label: Label
 var quest_label: RichTextLabel
 var goal_marker: Control
@@ -263,7 +265,7 @@ func _add_controls_list(column: VBoxContainer) -> void:
 	grid.add_theme_constant_override("h_separation", 18)
 	grid.add_theme_constant_override("v_separation", 3)
 	for h in [["WASD", "Move"], ["Space", "Jump"], ["C", "Shadow Step"], ["F", "Interact / execute"], ["LMB", "Light attack"], ["RMB", "Heavy (hold: charge)"],
-			["Q", "Guard / parry"], ["Q+LMB", "Severing Wave"], ["Q+RMB", "Shadow Burst"], ["Q+E", "Umbral Grasp"], ["V", "Hollow Release"], ["MMB", "Lock on"], ["K", "Skills"], ["H", "Ember draught"], ["T  E  R  X  Z", "Shadow arts"], ["G", "Goal marker"], ["J", "Journal"], ["M", "Map and travel"], ["F5", "Save"], ["Wheel", "Zoom"]]:
+			["Q", "Guard / parry"], ["Q+LMB", "Severing Wave"], ["Q+RMB", "Shadow Burst"], ["Q+E", "Umbral Grasp"], ["V", "Hollow Release"], ["MMB", "Lock on"], ["K", "Skills"], ["H", "Ember draught"], ["T  E  R  X  Z", "Shadow arts"], ["Q+R", "Ember Edge"], ["Q+X", "Undertow"], ["Space / C", "In water: up / down"], ["G", "Goal marker"], ["J", "Journal"], ["M", "Map and travel"], ["F5", "Save"], ["Wheel", "Zoom"]]:
 		for i in 2:
 			var l := Label.new()
 			l.text = h[i]
@@ -374,6 +376,8 @@ func _cam_extra_distance() -> float:
 	return combat.extra_distance() if combat != null else 0.0
 
 var clear_view = preload("res://scripts/combat/clear_view.gd").new()
+const CamRig := preload("res://scripts/world/sanctuary/cam_rig.gd")
+var rig = null if CamRig.off() else CamRig.new()      # the weight of the lens
 
 func _floater_spot(world: Vector3, text: String) -> Array:
 	if combat == null or combat.huge < 0.4 or combat.giant.prof.is_empty() or not is_instance_valid(enemy):
@@ -1227,7 +1231,7 @@ func _input(event: InputEvent) -> void:
 				jump_buffer_t = JUMP_BUFFER
 				return
 			KEY_C:
-				if not motion_lock:
+				if not motion_lock and not swimming():
 					_dodge()
 				return
 			KEY_F:
@@ -1325,6 +1329,10 @@ func _combat_input(event: InputEvent) -> bool:
 		if k.keycode == KEY_E and combat.guard:
 			if not combat_locked and not motion_lock:
 				combat.arts.cast("grasp")
+			return true
+		if k.keycode in [KEY_R, KEY_X] and combat.guard and combat.powers.has("ember" if k.keycode == KEY_R else "undertow"):
+			if not combat_locked and not motion_lock:
+				combat.powers.cast("ember" if k.keycode == KEY_R else "undertow")
 			return true
 		if k.keycode == KEY_K:
 			open_skills()
@@ -1562,6 +1570,8 @@ func _move_player(delta: float) -> void:
 		player.velocity = Vector3.ZERO
 		_animate_kael(delta, 0.0)
 		return
+	if far != null and far.has_method("swimming") and far.water.move(delta):      # the Drowned Kingdom (scripts/world/drowned/water.gd)
+		return
 	var input_vector := Vector2.ZERO
 	if Input.is_key_pressed(KEY_A):
 		input_vector.x -= 1.0
@@ -1590,6 +1600,8 @@ func _move_player(delta: float) -> void:
 		speed *= 2.4
 	elif combat != null:
 		speed *= combat.move_scale()
+	if far != null and far.has_method("swimming"):
+		speed *= 1.0 - 0.32 * float(far.water.wade)      # water to the thighs
 	# Quick off the mark and quicker to stop: he plants his feet, he does not slide.
 	var turning := move_direction.dot(Vector3(player.velocity.x, 0.0, player.velocity.z)) < 0.0
 	var accel := (52.0 if move_direction == Vector3.ZERO or turning else 38.0) if player.is_on_floor() else 9.0
@@ -1657,7 +1669,9 @@ func _move_player(delta: float) -> void:
 	# Safety: out of bounds or stuck under the terrain returns Kael to the last safe ground.
 	# (or 45 m below the last ground Kael stood on: no route drops that far).
 	if player.global_position.y < -70.0 or (not player.is_on_floor() and (player.global_position.y < last_safe_pos.y - 45.0 or _over_nothing())):
-		_place_player(last_safe_pos + Vector3.UP * 0.5, player.rotation.y)
+		var ground := last_safe_pos
+		_place_player(ground + Vector3.UP * 0.5, player.rotation.y)
+		last_safe_pos = ground      # or every fall would put him back half a metre higher
 		show_toast("The fall would have ended you. You find your footing again.")
 
 # Dialogue "call" actions land here and are forwarded to the Sanctum.
@@ -1674,6 +1688,10 @@ func _sanctum_call(method: String) -> void:
 	var s: Node = region.location("Sanctum") if region != null else null
 	if s != null and s.has_method(method):
 		s.call(method)
+
+var cam_swim := 0.0
+func swimming() -> bool:
+	return far != null and far.has_method("swimming") and far.swimming()
 
 func combat_locked_jump() -> bool:
 	return false
@@ -1824,7 +1842,8 @@ func _update_camera(delta: float) -> void:
 	# Close in, a pivot over his head drops Kael out of the bottom of the picture: bring it down to him.
 	var low: float = combat.fight * (0.2 + 0.7 * clampf((2.9 - cam_len) / 1.7, 0.0, 1.0)) if combat != null else 0.0
 	cam_low = low if delta >= 0.5 else lerpf(cam_low, low, 1.0 - exp(-delta * (6.0 if low > cam_low else 2.0)))
-	var focus: Vector3 = player.global_position + Vector3.UP * (CAMERA_PIVOT_HEIGHT - cam_low * (1.0 - (combat.huge if combat != null else 0.0)))
+	cam_swim = move_toward(cam_swim, 1.0 if swimming() else 0.0, delta * 1.6)      # lying in the water he is not where his head was
+	var focus: Vector3 = player.global_position + Vector3.UP * (CAMERA_PIVOT_HEIGHT - 0.95 * cam_swim - cam_low * (1.0 - (combat.huge if combat != null else 0.0)))
 	if delta >= 0.5:
 		cam_focus = focus
 	else:
@@ -1846,6 +1865,8 @@ func _update_camera(delta: float) -> void:
 			if not _cam_overlaps(space, cand, exclude):
 				pivot = cand
 				break
+	if rig != null:
+		pivot = rig.pivot(pivot, cam_focus, delta)
 	# Desired camera for the player's chosen view, plus the current avoidance offset (eased).
 	var best_extra := Vector2.ZERO
 	var free_len := _cam_sweep(space, pivot, _cam_target(pivot, view_pitch, view_yaw), exclude)
@@ -1872,11 +1893,18 @@ func _update_camera(delta: float) -> void:
 	var yaw_v := view_yaw + deg_to_rad(cam_avoid.y)
 	var cam_basis := Basis.from_euler(Vector3(-pitch_v, yaw_v, 0.0))
 	var desired := _cam_target(pivot, pitch_v, yaw_v)
+	if rig != null and not feels:
+		desired = rig.slide(self, space, pivot, desired, yaw_v, cam_shoulder, exclude, delta)
 	full = (desired - pivot).length()
 	var allowed := _cam_sweep(space, pivot, desired, exclude)
 	# Snap in when blocked; ease back out when the obstruction clears.
-	if delta >= 0.5 or allowed < cam_len:
+	if rig != null and not feels:
+		cam_len = rig.arm(self, space, pivot, desired, yaw_v, exclude, delta)
+		allowed = cam_len
+	elif delta >= 0.5 or allowed < cam_len:
 		cam_len = allowed
+		if rig != null:
+			rig.reset(cam_len)
 	else:
 		cam_len = move_toward(cam_len, allowed, delta * 3.5)
 	if full > 0.001:
@@ -1896,7 +1924,10 @@ func _update_camera(delta: float) -> void:
 	var shake_offset := Vector3.ZERO
 	if cam_shake > 0.001:
 		cam_shake = maxf(0.0, cam_shake - delta * 1.8)
-		shake_offset = Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * cam_shake * 0.35 * KaelCombat.calm()
+		if rig != null:
+			shake_offset = cam_basis * rig.shake(cam_shake * 0.35 * KaelCombat.calm(), delta)
+		else:
+			shake_offset = Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * cam_shake * 0.35 * KaelCombat.calm()
 	if combat != null:
 		shake_offset += combat.camera_offset(delta)
 		camera.fov = lerpf(camera.fov, CAMERA_FOV + combat.extra_fov(), 1.0 - exp(-delta * 3.0)) if delta < 0.5 else CAMERA_FOV
@@ -2056,6 +2087,8 @@ func _update_encounters(delta: float) -> void:
 			if def.get("vareth", false) and (vareth == null or p.x > VARETH_SEAM_X):
 				continue
 			var c: Vector3 = def["center"]
+			if (c.z > FAR_Z) != (p.z > FAR_Z):
+				continue
 			if absf(p.y - (c.y + KAEL_HALF) - (_enc_ground(def) - c.y)) > 6.0:
 				continue
 			if Vector2(p.x - c.x, p.z - c.z).length() <= float(def["radius"]):
@@ -2138,6 +2171,8 @@ func _end_encounter(defeated: bool) -> void:
 		GameState.set_flag(String(def["flag"]))
 		if region != null and region.has_method("on_encounter_defeated"):
 			region.on_encounter_defeated(id)
+		if far != null:
+			far.on_encounter_defeated(id)
 
 func _update_enemy(delta: float) -> void:
 	if boss_ctl != null and is_instance_valid(enemy):
@@ -2264,6 +2299,8 @@ func _damage_enemy(amount: float, message: String) -> void:
 		GameState.kills = kills
 		if region != null and region.has_method("on_encounter_defeated"):
 			region.on_encounter_defeated(id)
+		if far != null:
+			far.on_encounter_defeated(id)
 		_sync_stats_to_state()
 		save_now("")
 
@@ -2349,6 +2386,7 @@ func _update_death_and_respawn(delta: float) -> void:
 				combat.release_time()
 				combat.lock_target = null
 				combat.arts.clear()
+				combat.powers.clear()
 			var cp: Dictionary = GameState.checkpoint
 			var pos := START_POS
 			if cp.has("pos"):
@@ -2436,6 +2474,8 @@ func _apply_loaded_state() -> bool:
 		return false
 	_sync_stats_from_state()
 	var cp: Dictionary = GameState.checkpoint
+	if cp.has("pos") and not open_far_at(Vector3(float(cp["pos"][0]), float(cp["pos"][1]), float(cp["pos"][2]))):
+		cp = {}      # saved in a land this build leaves out
 	if cp.has("pos"):
 		_place_player(Vector3(float(cp["pos"][0]), float(cp["pos"][1]), float(cp["pos"][2])), float(cp.get("yaw", START_YAW)))
 	else:
@@ -2671,8 +2711,10 @@ func _physics_process(delta: float) -> void:
 	if vareth != null:
 		vareth.tick(delta)
 		_tick_grove()
-	if aetherion != null:
+	if aetherion != null and far == null:
 		aetherion.tick(delta)
+	if far != null:
+		far.tick(delta)
 
 func _update_zone(delta: float) -> void:
 	var p := player.global_position
@@ -2728,8 +2770,15 @@ func _update_zone(delta: float) -> void:
 			dawn_rim.light_energy = 0.4 * (1.0 - underground_mix)
 		if sky_fill != null:
 			sky_fill.light_energy = SKY_FILL_ENERGY * (1.0 - underground_mix)
-	_update_vareth_light(p, delta)
-	_update_aetherion_light(p, delta)
+	var away := far != null and p.z > FAR_Z
+	var q := Vector3(0, 0, 40) if away else p
+	_update_vareth_light(q, delta)
+	_update_aetherion_light(q, delta)
+	if away:
+		for n in _sanctuary_nodes:
+			if n is Node3D:
+				(n as Node3D).visible = false
+		far.light(delta, p)
 	boss_mood.g = self
 	boss_mood.tick(delta)
 	_keep_notes(delta)
@@ -2787,19 +2836,105 @@ func can_travel() -> bool:
 
 ## Between two kindled waystones, along roads whose beacons burn.
 func travel_to(stone: Dictionary) -> void:
-	var node: Node3D = (stone["node"] as Node3D).get_parent()
+	var frame := Transform3D(Basis(Vector3.UP, float(stone.get("yaw", 0.0))), Vector3(stone["pos"]))
+	frame.origin -= frame.basis * Vector3(0.0, 0.2, -0.9)
+	if stone["node"] != null:
+		frame = ((stone["node"] as Node3D).get_parent() as Node3D).global_transform
 	motion_lock = true
 	play_chime(0.25)
 	fade_transition(func() -> void:
-		var yaw := node.global_rotation.y + PI
-		_place_player(node.global_position + node.global_basis * Vector3(0.0, 1.1, -1.9), yaw)
+		var yaw := frame.basis.get_euler().y + PI
+		var to := frame * Vector3(0.0, 1.1, -1.9)
+		open_far_at(to)
+		_place_player(to, yaw)
 		motion_lock = false
 		set_checkpoint(player.global_position, yaw, stone["label"])
 		_update_zone(1.0)
 		save_now("")
 		show_toast("The road folds. " + String(stone["label"]) + ".", Color("#a8d8ff")), 0.7)
 
+# ------------------------------------------------------------------------------------------------
+# The far regions (scripts/world/far): built when somebody goes there, let go when they leave
+# ------------------------------------------------------------------------------------------------
+const FAR_Z := 600.0
+const FAR := {"ashen": "res://scripts/world/ashen/ashen_region.gd", "drowned": "res://scripts/world/drowned/drowned_region.gd"}
+var far                       # the one that is open, or null
+var _far_was := {}
+
+static func far_of(p: Vector3) -> String:
+	return "" if p.z < FAR_Z else ("ashen" if p.z < 1400.0 else "drowned")
+
+static func far_wanted(id: String) -> bool:
+	return FAR.has(id) and not OS.get_cmdline_user_args().has("--no-" + id) and ResourceLoader.exists(FAR[id])
+
+## Makes the world around `p` the one that is there. True when p can be stood on.
+func open_far_at(p: Vector3) -> bool:
+	var id := far_of(p)
+	if (far.ID if far != null else "") == id:
+		return true
+	if id != "" and not far_wanted(id):
+		return false
+	if far != null:
+		combat_dir.leave_far()
+		for e in far.encounters():
+			encounters.erase(e)
+		(hf as WorldHeight).far = null
+		far.queue_free()
+		far = null
+	if id == "":
+		if not _far_was.is_empty():
+			for key in _far_was:
+				world_env.set(key, _far_was[key])
+			_far_was = {}
+		if _gold_sky != null:
+			_sky_vm = -1.0
+			_sky_am = -1.0
+			GoldenLook.blend_sky(_gold_sky, 0.0)
+			_gold_sky.set_shader_parameter("sun_col", Color(1.0, 0.82, 0.52))
+			_gold_sky.set_shader_parameter("gain", 1.0)
+			_gold_sky.set_shader_parameter("ridge_far", Color(0.62, 0.68, 0.76))
+			_gold_sky.set_shader_parameter("ridge_near", Color(0.42, 0.52, 0.62))
+		return true
+	if world_env != null and _far_was.is_empty():
+		for key in ["fog_height", "fog_height_density", "fog_aerial_perspective", "adjustment_contrast", "adjustment_saturation", "tonemap_exposure"]:
+			_far_was[key] = world_env.get(key)
+	var t0 := Time.get_ticks_msec()
+	far = (load(FAR[id]) as GDScript).new()
+	far.name = "FarRegion"
+	far.prepare(self, Kit)
+	if not (hf is WorldHeight):
+		hf = WorldHeight.new(hf, null)
+	hf.far = far.terrain
+	world_root.add_child(far)
+	encounters.merge(far.encounters())
+	if combat_dir != null:
+		combat_dir.enter_far(far.squads())
+	far.refresh_from_state()
+	if _gold_sky != null:
+		far.sky(_gold_sky)
+	print("FAR_BUILD ", id, " ms=", Time.get_ticks_msec() - t0)
+	return true
+
+## Along a road between lands, behind the black. `p` a zero vector = where that land's own road comes in.
+func go_far(id: String, p := Vector3.ZERO, yaw := PI, after := Callable()) -> void:
+	motion_lock = true
+	fade_transition(func() -> void:
+		if id != "" and p == Vector3.ZERO:
+			open_far_at(Vector3(0, 0, 720.0 if id == "ashen" else 1520.0))
+			_place_player(far.start, far.start_yaw)
+		else:
+			open_far_at(p)
+			_place_player(p, yaw)
+		motion_lock = false
+		zone_name = ""
+		_update_zone(1.0)
+		save_now("")
+		if after.is_valid():
+			after.call(), 0.9)
+
 func region_for(p: Vector3) -> Node:
+	if far != null and p.z > FAR_Z:
+		return far
 	if vareth != null and p.x < VARETH_SEAM_X:
 		return vareth
 	if aetherion != null and (p.x > 131.0 or (p.x > 101.0 and p.y > 44.0)):
