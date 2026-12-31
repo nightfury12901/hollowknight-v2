@@ -38,7 +38,7 @@ func _build_oath_statues() -> void:
 	for a_deg in [-160.0, -115.0, -65.0, -20.0]:
 		var a := deg_to_rad(a_deg)
 		var out := Vector3(cos(a), 0.0, sin(a))
-		var base := c + out * 9.5
+		var base := c + out * 11.5      # was 9.5: they stood in the way of a man stepping back
 		base.y = k.gy(base.x, base.z)
 		var pivot := Node3D.new()
 		pivot.position = base + out * 0.8
@@ -107,6 +107,7 @@ func _build_perimeter() -> void:
 				k.light(self, p + Vector3(side * 7.6, 5.0, 3.6), Color("#ffc070"), 0.7, 7.0)
 			continue
 		var inward: Vector3 = -Vector3(gt[0]).normalized()
+		var read := 90.0 if inward.x > 0.5 else -90.0 if inward.x < -0.5 else 180.0      # read from the courtyard; it was cut mirrored
 		if Monuments.SR("sr_road_gate"):
 			# Region kit: a blade-arch gate with an attic; the road's name is cut in its panel.
 			CourtyardArt.repaint(Monuments.place(self, "sr_road_gate", p, gt[1], 1.0))
@@ -114,10 +115,10 @@ func _build_perimeter() -> void:
 			for sx in [-1.0, 1.0]:
 				var sz := Vector3(1.7, 6.0, 1.7)
 				k.collider(self, sz, p + along * (sx * 4.8) + Vector3(0.0, 3.0, 0.0))
-			k.sign_text(self, p + Vector3(0.0, 8.65, 0.0) + inward * 0.9, gt[3], gt[2], 40)
+			k.sign_text(self, p + Vector3(0.0, 8.65, 0.0) + inward * 0.9, read, gt[2], 40)
 			continue
 		k.arch(self, p, gt[1], 8.0, 6.0, 1.6, k.m("granite_pale"), 1.4)
-		k.sign_text(self, p + Vector3(0.0, 7.6, 0.0) + inward * 0.9, gt[3], gt[2], 40)
+		k.sign_text(self, p + Vector3(0.0, 7.6, 0.0) + inward * 0.9, read, gt[2], 40)
 		k.banner(self, p + Vector3(0.0, 6.0, 0.0) + inward * 0.85, gt[1], 3.0, 1.6, k.m("cloth_red"))
 	# Collapsed breaches with rubble spill.
 	k.rubble(self, Vector3(-s, 0, 20.5), 3.2, 12, k.m("rubble"), 7)

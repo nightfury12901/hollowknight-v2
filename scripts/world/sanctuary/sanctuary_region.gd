@@ -244,7 +244,7 @@ func record(parent: Node, pos: Vector3, lore_id: String, style: String = "lecter
 		"note":
 			if kit.InteriorArt.on():
 				kit.InteriorArt.prop(kit, holder, "ik_crate", Vector3.ZERO, 0.0, 0.7, kit.art_theme)
-				kit.box(holder, Vector3(0.36, 0.02, 0.26), Vector3(0.0, 0.575, 0.0), kit.m("parchment"), false, Vector3(0.0, 20.0, 0.0))
+				kit.box(holder, Vector3(0.36, 0.012, 0.26), Vector3(0.0, 0.312, 0.0), kit.m("parchment"), false, Vector3(0.0, 20.0, 0.0))
 				style = ""
 	match style:
 		"lectern":
@@ -326,10 +326,24 @@ func waystone(parent: Node, pos: Vector3, yaw: float, label: String) -> Node3D:
 
 ## Simple robed NPC figure; readable as a person through the glyph pass.
 ## Speaking NPCs gesture while their conversation is open.
+var npc_all: Dictionary = {}      # everyone with that name, wherever they stand
 func set_npc_talking(npc_id: String, talking: bool) -> void:
-	var m: Node = npc_models.get(npc_id)
+	var m: Node = npc_here(npc_id)
 	if is_instance_valid(m):
 		CharacterModel.play(m, "Talk" if talking else "Idle")
+
+## Some people are in two places over the story (the camp, then the village): this is the one Kael is with.
+func npc_here(npc_id: String) -> Node:
+	var best: Node = npc_models.get(npc_id)
+	var near := INF
+	for m in npc_all.get(npc_id, []):
+		if not is_instance_valid(m) or not (m as Node3D).is_visible_in_tree():
+			continue
+		var d: float = (m as Node3D).global_position.distance_to(game.player.global_position)
+		if d < near:
+			near = d
+			best = m
+	return best
 
 func npc_figure(parent: Node, pos: Vector3, yaw: float, style: String) -> Node3D:
 	var root := Node3D.new()
@@ -339,6 +353,7 @@ func npc_figure(parent: Node, pos: Vector3, yaw: float, style: String) -> Node3D
 	var model := CharacterModel.spawn(root, style)
 	if model != null:
 		npc_models[style] = model
+		npc_all[style] = npc_all.get(style, []) + [model]
 		if style == "ilyra":
 			kit.light(root, Vector3(0.0, 2.6, -0.8), Color("#ffd58a"), 0.9, 6.0)
 		else:

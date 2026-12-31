@@ -369,6 +369,7 @@ func _build_render_pipeline() -> void:
 	render_viewport.process_mode = Node.PROCESS_MODE_PAUSABLE
 	render_viewport.size = RENDER_SIZE
 	render_viewport.own_world_3d = true
+	render_viewport.audio_listener_enable_3d = true      # a SubViewport is deaf until told otherwise: without this no 3D sound is ever heard
 	render_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	render_viewport.msaa_3d = Viewport.MSAA_4X
 	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
@@ -388,8 +389,15 @@ func _build_render_pipeline() -> void:
 	_resize_render()
 
 func _resize_render() -> void:
+	# The interface is laid out on a 1280 x 720 sheet and stretched to the window; the world must not be. It is drawn at
+	# the window's own pixels (1440 lines at most), or full screen shows 720 lines blown up.
 	var ds := get_viewport().get_visible_rect().size
-	render_viewport.size = Vector2i(maxi(int(ds.x), 320), maxi(int(ds.y), 180))
+	var win := Vector2(get_window().size)
+	var k := maxf(0.25, minf(win.x / maxf(ds.x, 1.0), win.y / maxf(ds.y, 1.0)))
+	if OS.get_cmdline_user_args().has("--old-res"):
+		k = 1.0
+	k = minf(k, maxf(1.0, 1440.0 / maxf(ds.y, 1.0)))
+	render_viewport.size = Vector2i(maxi(roundi(ds.x * k), 320), maxi(roundi(ds.y * k), 180))
 
 func _build_world() -> void:
 	world_root = Node3D.new()
@@ -2374,7 +2382,33 @@ func _fx_logic_projectile(inst: Dictionary, kind: String, frame: int) -> void:
 			inst[flag] = true
 			_damage_enemy(BOOMERANG_DAMAGE, "SWORD BOOMERANG")
 
+## Subclasses may move a number aside (a boss fight keeps them off the bodies).
+func _floater_spot(world: Vector3, _text: String) -> Array:
+	return [world, 1.0]
+
 func _add_floater(world: Vector3, text: String, color: Color, font_size: int = 18) -> void:
+	if preload("res://scripts/combat/feel.gd").mute(self, text):
+		return
+	var spot := _floater_spot(world, text)
+	world = spot[0]
+	font_size = roundi(font_size * float(spot[1]))
+	# A word already on screen is held there, not stacked on itself (numbers still stack).
+	if not text.is_valid_int():
+		for f in floaters:
+			if f["text"] == text and (f["world"] as Vector3).distance_to(world) < 2.5:
+				f["world"] = world
+				f["t"] = minf(float(f["t"]), 0.2)
+				return
+	else:
+		# Blows in one flurry on one body add up in a single number that grows, instead of a column of them.
+		for f in floaters:
+			if String(f["text"]).is_valid_int() and f["color"] == color and float(f["t"]) < 0.4 and float(f.get("age", 0.0)) < 1.4 and (f["world"] as Vector3).distance_to(world) < 3.5 and not text.begins_with("+") and (int(text) > 0) == (int(f["text"]) > 0):
+				f["text"] = str(int(f["text"]) + int(text))
+				f["world"] = world
+				f["age"] = float(f.get("age", 0.0)) + float(f["t"])
+				f["t"] = 0.0
+				f["size"] = mini(font_size + 5, maxi(int(f["size"]), font_size) + 1)
+				return
 	floaters.append({"world": world, "text": text, "color": color, "size": font_size, "t": 0.0, "life": 1.1})
 
 func _update_floaters(delta: float, display_size: Vector2, render_size: Vector2) -> void:
@@ -2394,7 +2428,26 @@ func _update_floaters(delta: float, display_size: Vector2, render_size: Vector2)
 		var color: Color = f["color"]
 		color.a = fade
 		draws.append({"text": f["text"], "size": f["size"], "color": color, "pos": camera.unproject_position(world) * (display_size / render_size)})
-	floater_layer.items = draws
+	# Newest first; an older one that would sit under it is pushed up clear, and only so many are kept.
+	var taken: Array[Rect2] = []
+	var kept: Array = []
+	for d in draws:
+		var wide := float(String(d["text"]).length()) * float(d["size"]) * 0.62
+		var box := Rect2((d["pos"] as Vector2) - Vector2(wide * 0.5, float(d["size"])), Vector2(wide, float(d["size"]) * 1.15))
+		for tries in 6:
+			var hit := false
+			for r in taken:
+				if r.intersects(box):
+					box.position.y = r.position.y - box.size.y - 1.0
+					hit = true
+			if not hit:
+				break
+		taken.append(box)
+		d["pos"] = box.position + Vector2(wide * 0.5, float(d["size"]))
+		kept.append(d)
+		if kept.size() >= 8:
+			break
+	floater_layer.items = kept
 	floater_layer.queue_redraw()
 
 func _damage_enemy(amount: float, message: String) -> void:
@@ -2450,13 +2503,15 @@ func _gain_xp(amount: int) -> void:
 		xp -= _xp_needed()
 		_level_up()
 
+var quiet_level := false       # set while a killing is being watched
 func _level_up() -> void:
 	level += 1
 	player_max_health += 10.0
 	player_health = player_max_health
 	damage_mult += 0.10
 	cooldown_mult = maxf(0.6, cooldown_mult * 0.97)
-	_fx_spawn("levelup", _feet(player), _feet(player), {"follow": "player"})
+	if not quiet_level:
+		_fx_spawn("levelup", _feet(player), _feet(player), {"follow": "player"})
 	var unlocked := ""
 	for skill in SKILL_UNLOCK_LEVEL.keys():
 		if int(SKILL_UNLOCK_LEVEL[skill]) == level:
@@ -2468,7 +2523,8 @@ func _begin_death() -> void:
 	death_timer = 0.0
 	lmb_down = false
 	player.velocity = Vector3.ZERO
-	_fx_spawn("soul", _feet(player), _feet(player))
+	if not preload("res://scripts/combat/feel.gd").on(self):      # in those fights he only falls
+		_fx_spawn("soul", _feet(player), _feet(player))
 	_show_message("KAEL FALLS...")
 
 func _update_death_and_respawn(delta: float) -> void:

@@ -54,10 +54,26 @@ func build() -> void:
 ## Region pass 5: the imported terrain's frozen river used a flat cyan material; give it the kit's
 ## ice (cloudy, cracked, world-triplanar). Deferred so the terrain scene is in the tree.
 func _reskin_river_ice() -> void:
+	var river := ShaderMaterial.new()
+	river.shader = load("res://assets/shaders/river_ice.gdshader")
+	for n in get_tree().root.find_children("RiverIce*", "MeshInstance3D", true, false):
+		preload("res://scripts/world/sanctuary/ice_shelf.gd").close(self, n, k.gy, river)
 	if OS.get_cmdline_user_args().has("--no-region-kit"):
 		return
 	for n in get_tree().root.find_children("RiverIce*", "MeshInstance3D", true, false):
-		(n as MeshInstance3D).material_override = k.m("ice")
+		(n as MeshInstance3D).material_override = river
+	for part in ["FrozenWaterfall*", "FrozenSinkholeIce*"]:      # the same flat blue, on the falls and in the sinkhole
+		for n in get_tree().root.find_children(part, "MeshInstance3D", true, false):
+			(n as MeshInstance3D).material_override = k.m("ice")
+	# The pond behind the bastion came from the same terrain and was still a flat blue sheet.
+	# It lies in the green, so it is dark standing water now, carried out to its banks.
+	var pond := ShaderMaterial.new()
+	pond.shader = load("res://assets/shaders/indoor_water.gdshader")
+	pond.set_shader_parameter("deep_col", Color(0.015, 0.035, 0.03))
+	pond.set_shader_parameter("shallow_col", Color(0.1, 0.13, 0.08))
+	for n in get_tree().root.find_children("FrozenPondIce*", "MeshInstance3D", true, false):
+		preload("res://scripts/world/sanctuary/ice_shelf.gd").close(self, n, k.gy, pond)
+		(n as MeshInstance3D).material_override = pond
 
 func _build_hospice() -> void:
 	var c := Vector3(HOSPICE_C.x, H_FLOOR, HOSPICE_C.z)
@@ -322,11 +338,13 @@ func _build_aqueduct() -> void:
 		"condition": func() -> bool: return GameState.has_flag("puzzle.aqueduct.solved"),
 		"blocked": "The lift cage hangs above, chained to a still wheel."})
 	# The drained culvert in the ravine wall: the back door into the Archive's lower gallery.
-	var cp := Vector3(68.5, k.gy(68.5, DECK_Z + 9.0), DECK_Z + 9.0)
-	k.box(self, Vector3(4.0, 4.0, 1.4), cp + Vector3(0.0, 2.0, 0.6), k.m("granite_dark"))
-	k.box(self, Vector3(2.4, 2.8, 0.2), cp + Vector3(0.0, 1.4, -0.2), k.m("black"), false)
-	r.door(self, "archive_culvert", cp + Vector3(0.0, 0.0, -0.3), 0.0, Vector3(2.6, 3.0, 0.3), k.m("iron"), k.m("iron"), "lift")
-	r.interact(self, cp + Vector3(0.0, 0.0, -1.4), "Enter", "the culvert", func(gm):
+	# (It stood free in the stream, a slab with a grate on it. The wall is the west bank: its mouth looks east, the rest is in the hill.)
+	var cp := Vector3(70.3, k.gy(70.3, DECK_Z + 9.0) - 0.1, DECK_Z + 9.0)
+	k.box(self, Vector3(6.4, 4.2, 4.4), cp + Vector3(-3.0, 1.9, 0.0), k.m("granite"))
+	k.box(self, Vector3(0.7, 0.5, 5.0), cp + Vector3(0.05, 4.1, 0.0), k.m("granite"), false)
+	k.box(self, Vector3(0.2, 2.8, 2.4), cp + Vector3(0.14, 1.4, 0.0), k.m("black"), false)
+	r.door(self, "archive_culvert", cp + Vector3(0.32, 0.0, 0.0), 90.0, Vector3(2.6, 3.0, 0.3), k.m("iron"), k.m("iron"), "lift")
+	r.interact(self, cp + Vector3(1.4, 0.0, 0.0), "Enter", "the culvert", func(gm):
 		gm.fade_transition(func(): gm._place_player(Vector3(27.0, -23.5 + 1.0, 63.5), -PI * 0.5)), {
 		"id": "archive:culvert_out",
 		"condition": func() -> bool: return r.door_open("archive_culvert"),

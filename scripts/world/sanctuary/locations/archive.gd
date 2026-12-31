@@ -74,6 +74,7 @@ func build() -> void:
 	r.add_zone("The Bell Chamber", Vector3(-45, -30, 19), Vector3(-23, -10, 43))
 	r.add_zone("The Hidden Records", Vector3(-57, -30, 23), Vector3(-45, -10, 33))
 	r.add_zone("The Oath-Broken's Rest", Vector3(-23, -30, 13), Vector3(-9, -10, 29))
+	r.add_zone("The Oath-Broken's Rest", Vector3(-53, -30, -10), Vector3(-23, -6, 18.6))
 	r.add_zone("The Antechamber of Shadows", Vector3(-9, -30, 21), Vector3(9, -10, 35))
 	_build_exterior()
 	# Region pass: every archive room gets Order pilasters (book niches at their feet) and ribs.
@@ -135,7 +136,7 @@ func _build_exterior() -> void:
 		gm.show_toast("The sigil answers. The Archive door rises on chains no one has oiled in years.", Color("#ffd27a")), {
 		"id": "archive:door", "radius": 3.0,
 		"condition": func() -> bool: return GameState.has_item("sigil.gatewarden") and not r.door_open("archive_main"),
-		"blocked": "Sealed with the Order's mark. The courtyard's Sentinel carries the gatewarden's sigil."})
+		"blocked": func() -> String: return "" if r.door_open("archive_main") else "Sealed with the Order's mark. The courtyard's Sentinel carries the gatewarden's sigil."})
 	r.interact(self, p + Vector3(0.0, 0.0, -1.2), "Descend", "into the Sunken Archive", func(gm):
 		gm.play_rumble()
 		gm.fade_transition(func():
@@ -192,7 +193,9 @@ func _build_gallery() -> void:
 	# walkway level, or each leaves a narrow trench Kael drops into and cannot climb out of.
 	k.box(self, Vector3(2.4, 1.5, 3.4), Vector3(9.6, F - 0.75, 68.0), k.m("paving"))
 	k.box(self, Vector3(3.4, 1.5, 2.4), Vector3(12.0, F - 0.75, 59.6), k.m("paving"))
-	k.box(self, Vector3(0.3, 0.9, 14.0), Vector3(14.75, F + 0.45, 67.0), k.m("archive"), true).visible = not k.InteriorArt.on()
+	# The parapet, open where the steps go down.
+	for run in [[60.0, 69.8], [72.2, 74.0]]:
+		k.box(self, Vector3(0.3, 0.9, run[1] - run[0]), Vector3(14.75, F + 0.45, (run[0] + run[1]) * 0.5), k.m("archive"), true).visible = not k.InteriorArt.on()
 	# Steps down into the basin (only reachable when drained).
 	k.stairs(self, Vector3(17.6, F - 1.5, 71.0), Vector3(14.6, F, 71.0), 2.2, k.m("paving"))
 	gallery_barrier = Node3D.new()
@@ -224,7 +227,7 @@ func _build_gallery() -> void:
 		gm.show_toast("Somewhere east a grate grinds up. The culvert runs out to the aqueduct ravine.", Color("#bcd8ec")), {
 		"id": "archive:culvert_lever", "one_shot": true, "consumed_flag": "archive.culvert_lever"})
 	r.interact(self, Vector3(28.4, F - 1.5, 63.0), "Follow", "the culvert to the ravine", func(gm):
-		gm.fade_transition(func(): gm._place_player(Vector3(68.5, k.gy(68.5, -4.4) + 1.1, -4.4), PI)), {
+		gm.fade_transition(func(): gm._place_player(Vector3(72.3, k.gy(72.3, -3.0) + 1.1, -3.0), -PI * 0.5)), {
 		"id": "archive:culvert_in",
 		"condition": func() -> bool: return r.door_open("archive_culvert")})
 
@@ -241,14 +244,16 @@ func _build_stacks() -> void:
 	var bseed := 11
 	for z in [44.0, 52.0]:
 		for xr in [[-16.0, -3.0], [3.0, 16.0]]:
-			k.bookcase(self, float(xr[0]), float(xr[1]), z, F, 4.2, 1.0, bseed)
+			# The one beside the gallery stairs stops short of them.
+			k.bookcase(self, float(xr[0]), 12.9 if z == 44.0 and xr[0] > 0.0 else float(xr[1]), z, F, 4.2, 1.0, bseed)
 			bseed += 7
 	for xr in [[-14.0, -3.0], [3.0, 10.0]]:
 		k.bookcase(self, float(xr[0]), float(xr[1]), 48.0, F, 3.0, 1.0, bseed)
 		bseed += 7
 	# Mezzanine walkway along the north wall, with stairs up from the east.
 	k.box(self, Vector3(30.0, 0.5, 3.0), Vector3(0.0, F + 3.75, 41.5), k.m("wood"))
-	k.box(self, Vector3(30.0, 1.0, 0.25), Vector3(0.0, F + 4.5, 43.1), k.m("wood"), true).visible = not k.InteriorArt.on()
+	# The rail, open at its east end where the stairs come up.
+	k.box(self, Vector3(28.2, 1.0, 0.25), Vector3(-0.9, F + 4.5, 43.1), k.m("wood"), true).visible = not k.InteriorArt.on()
 	if k.InteriorArt.on():
 		Interiors.stacks(k, self, F)
 	k.stairs(self, Vector3(14.5, F, 49.0), Vector3(14.5, F + 4.0, 43.2), 2.0, k.m("wood"))
@@ -704,18 +709,63 @@ func _build_arena() -> void:
 	var c := Vector3(-16.0, F, 21.0)
 	k.room(self, c, Vector3(12.0, 8.0, 14.0), k.m("archive_dark"), k.m("paving"), [
 		{"side": "w", "center": 5.0, "width": 3.0, "height": 4.5},
+		{"side": "w", "center": -5.3, "width": 3.0, "height": 5.0},
 		{"side": "e", "center": 5.0, "width": 3.0, "height": 4.5},
 	], true, 1.0)
+	_build_rest_hall()
 	if k.InteriorArt.on():
 		Interiors.rest(k, self, F)
-	for p in [Vector3(-20.5, F, 16.0), Vector3(-11.5, F, 16.0)]:
+	for p in [Vector3(-11.5, F, 16.0)]:
 		k.pillar(self, p, 7.0, 0.45, k.m("archive"), p.x < -16.0)
 	for p in [Vector3(-18.0, F, 22.0), Vector3(-13.0, F, 19.0)]:
-		k.box(self, Vector3(2.2, 0.04, 1.6), p + Vector3(0.0, 0.03, 0.0), k.m("corrupt_dim"), false, Vector3(0, 20, 0))
-	k.statue(self, Vector3(-16.0, F, 15.2), 0.0, "crossed", k.m("archive"), 1.2, true)
+		var stain = k.box(self, Vector3(2.2, 0.04, 1.6), p + Vector3(0.0, 0.03, 0.0), k.m("corrupt_dim"), false, Vector3(0, 20, 0))
+		if k.InteriorArt.on():
+			stain.mesh = Interiors.crack_mesh(3.2, 1.8)
+	if k.InteriorArt.on():      # the Sanctum's own corner stands in this room: carved like the rest of it, not left bare
+		for i in 2:
+			k.InteriorArt.piece(self, "ik_bay_b", Vector3(-16.02, F, 15.6 + 3.0 * i), k.InteriorArt.LONG["e"], Vector3(0.75, 1.36, 0.8), "sanctuary")
+			k.InteriorArt.piece(self, "ik_bay_b", Vector3(-14.5 + 3.0 * i, F, 20.02), k.InteriorArt.LONG["n"], Vector3(0.75, 1.36, 0.8), "sanctuary")
 	k.light(self, Vector3(-16.0, F + 6.0, 21.0), Color("#b07cff"), 0.9, 12.0)
 	k.light(self, Vector3(-16.0, F + 2.0, 16.0), Color("#ff7a5a"), 0.5, 6.0)
 	r.door(self, "archive_arena_east", Vector3(-9.5, F, 26.0), 90.0, Vector3(3.0, 4.5, 0.8), k.m("iron"), k.m("bronze"), "lift")
+
+## Where he waits: the hall his brothers were buried in, cut into the rock north-west of the way in. The fight needs the
+## floor (22 by 25 metres), so everything that stands, stands along the walls.
+const REST := Vector3(-38.5, F, 5.0)
+func _build_rest_hall() -> void:
+	k.room(self, REST, Vector3(22.0, 13.0, 25.0), k.m("archive_dark"), k.m("paving"), [
+		{"side": "e", "center": 10.7, "width": 3.0, "height": 5.0},
+	], true, 1.0, k.m("archive_dark"))
+	# The way through from the outer room.
+	k.box(self, Vector3(3.6, 0.6, 4.6), Vector3(-24.75, F - 0.3, 15.7), k.m("paving"))
+	k.box(self, Vector3(3.6, 0.8, 4.6), Vector3(-24.75, F + 5.4, 15.7), k.m("archive_dark"))
+	for z in [13.9, 17.5]:
+		k.box(self, Vector3(3.6, 5.0, 0.6), Vector3(-24.75, F + 2.5, z), k.m("archive"))
+	# The one he swore to, three times a man's height, at the head of the hall; the candles stand at its feet.
+	k.statue(self, REST + Vector3(0.0, 0.0, -11.2), 0.0, "crossed", k.m("archive"), 2.4, true)
+	for s in [-1.0, 1.0]:
+		for z in [-7.5, -1.5, 4.5]:
+			k.pillar(self, REST + Vector3(s * 9.7, 0.0, z), 12.6, 0.7, k.m("archive"))
+		k.light(self, REST + Vector3(s * 8.6, 3.2, 1.5), Color("#ffb060"), 1.5, 9.0)
+		k.light(self, REST + Vector3(s * 8.6, 3.2, -8.0), Color("#ffb060"), 1.2, 8.0)
+	if k.InteriorArt.on():
+		for s in [-1.0, 1.0]:
+			for z in [-4.5, 1.5, 7.6]:
+				if s > 0.0 and z > 7.0:
+					continue
+				k.InteriorArt.prop(k, self, "ik_tomb", REST + Vector3(s * 9.6, 0.02, z), 90.0 * s, 0.95)
+			k.InteriorArt.candles(k, self, REST + Vector3(s * 9.0, 0.02, 1.5 - 1.7), 0.9, 6.0)
+			for x in [3.75, 6.6]:      # the founder's own dead lie either side of the altar: nothing can be thrown in behind it
+				k.InteriorArt.prop(k, self, "ik_tomb", REST + Vector3(s * x, 0.02, -10.5), 90.0 * s, 0.95)
+		k.InteriorArt.piece(self, "ik_medallion", REST + Vector3(0.0, 0.0, 0.5), 0.0, Vector3(1.5, 0.35, 1.5), "sanctuary")
+		for i in 2:      # the plinth is carved, like everything else the Order stood a Founder on
+			k.InteriorArt.piece(self, "ik_bay_b", REST + Vector3(-1.05 + 2.1 * i, 0.0, -9.25), k.InteriorArt.LONG["n"], Vector3(0.52, 0.42, 0.6), "sanctuary")
+	if RegionDress.on() and Monuments.SR("sr_rose"):
+		Monuments.place(self, "sr_rose", REST + Vector3(0.0, 9.6, -12.35), 180.0, 1.0)
+		for z in [-4.0, 5.0]:
+			Monuments.place(self, "sr_chandelier", REST + Vector3(0.0, 9.6, z), 0.0, 1.1)
+			k.light(self, REST + Vector3(0.0, 8.2, z), Color("#ffd09a"), 1.5, 14.0)
+	k.light(self, REST + Vector3(0.0, 8.5, -9.0), Color("#a9b4ff"), 1.6, 13.0)      # what comes through the glass
 
 func on_encounter_defeated(id: String) -> void:
 	if id == "oathbroken":

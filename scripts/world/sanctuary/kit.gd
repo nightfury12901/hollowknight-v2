@@ -45,7 +45,9 @@ func _init(height_field) -> void:
 	mats["ice"] = flat(Color("#b8d4e8"), 0.15, 0.0, Color("#4a7ca0"), 0.25)
 	if not OS.get_cmdline_user_args().has("--no-region-kit"):
 		mats["ice"] = _ice_material()
-	mats["water"] = flat(Color("#1f7a86"), 0.05, 0.0, Color("#2ab8c0"), 0.9)      # teal reads strongly in ASCII
+	var run := ShaderMaterial.new()      # it was flat teal once, to be read in the ASCII view
+	run.shader = load("res://assets/shaders/channel_water.gdshader")
+	mats["water"] = run
 	mats["water_dark"] = flat(Color("#0d1c2a"), 0.05, 0.0, Color("#183a58"), 0.35)
 	mats["roof"] = roof(Color("#11171c"), Color("#273038"))
 	mats["black"] = flat(Color("#050508"), 1.0)
@@ -480,6 +482,18 @@ func stairs(parent: Node, a: Vector3, b: Vector3, width: float, mat: Material, s
 	var ramp := collider(parent, Vector3(length + 0.3, 0.2, width), Vector3(mid.x, mid.y - 0.1, mid.z))
 	ramp.rotation = Vector3.ZERO
 	ramp.basis = Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.BACK, deg_to_rad(slope))
+	# The steps are drawn solid to the ground, so they are solid: a man must not slide in under the slab and be held there.
+	var across := Vector3(-dir.z, 0.0, dir.x) * (width * 0.5 - 0.02)
+	var foot := minf(a.y, b.y) - 0.4
+	var pts := PackedVector3Array()
+	for e: Vector3 in [a, b]:
+		for s: float in [-1.0, 1.0]:
+			pts.append(e + across * s - Vector3(0.0, 0.12, 0.0) - mid)
+			pts.append(Vector3(e.x, foot, e.z) + across * s - mid)
+	var fill := collider(parent, Vector3.ONE, mid)
+	var wedge := ConvexPolygonShape3D.new()
+	wedge.points = pts
+	(fill.get_child(0) as CollisionShape3D).shape = wedge
 	if side_walls > 0.0:
 		var right := Vector3(-dir.z, 0.0, dir.x)
 		for s in [-1.0, 1.0]:

@@ -45,7 +45,7 @@ static func mat(id: String) -> Material:
 		"ae_dark": m = Court._metal("#0d0c0b", 0.95, 0.0)
 		"ae_leaf": m = Court.mat("hc_ivy")
 		_: m = Court.mat("hc_ivory")
-	_mats[id] = m
+	_mats[id] = load("res://scripts/world/sanctuary/courtyard_art.gd").skinned(id, m)
 	return m
 
 ## Plain blocks of the region kit take the same coursed stone, so nothing stands beside the new work in flat brick.

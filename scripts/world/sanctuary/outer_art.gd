@@ -7,6 +7,9 @@ const Court := preload("res://scripts/world/sanctuary/courtyard_art.gd")
 const GoldenLook := preload("res://scripts/visual/golden_look.gd")
 const Hero := preload("res://scripts/world/hero_set.gd")
 const FOUNTAIN := Vector3(0.0, 0.0, 75.0)
+const WATER := "puzzle.aqueduct.solved"
+var _wet := []
+var _ice: Node3D
 const ROUND := Vector3(46.0, 0.0, -4.0)
 
 var k
@@ -137,9 +140,16 @@ func _fountain() -> void:
 	for i in range(12):
 		var a := TAU * i / 12.0
 		k.collider(self, Vector3(0.8, 1.7, 2.3), c + Vector3(cos(a) * 3.9, 0.6, sin(a) * 3.9), Vector3(0.0, -rad_to_deg(a), 0.0))
-	Court.pool(self, c + Vector3(0, 1.12, 0), 3.55, "#7fe6dc", "#2a9aa6", 0.6)
-	Court.pool(self, c + Vector3(0, 2.8, 0), 1.75, "#a8f0ea", "#4ab8c0", 0.4)
-	Court.pool(self, c + Vector3(0, 4.3, 0), 1.0, "#a8f0ea", "#4ab8c0", 0.4)
+	_wet = [Court.pool(self, c + Vector3(0, 1.12, 0), 3.55, "#7fe6dc", "#2a9aa6", 0.6),
+		Court.pool(self, c + Vector3(0, 2.8, 0), 1.75, "#a8f0ea", "#4ab8c0", 0.4),
+		Court.pool(self, c + Vector3(0, 4.3, 0), 1.0, "#a8f0ea", "#4ab8c0", 0.4)]
+	for i in 3:
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/basin_water.gdshader")
+		m.set_shader_parameter("land", [2.75, 1.65, 0.2][i])
+		m.set_shader_parameter("falls", [9.0, 7.0, 1.0][i])
+		(_wet[i] as MeshInstance3D).material_override = m
+	_frozen(c)
 	for tier in [[4.36, 1.14, 2.8, 1.65, 7, 0.34], [2.9, 2.0, 1.12, 2.75, 9, 0.5]]:
 		for i in range(int(tier[4])):
 			var a := TAU * i / float(tier[4])
@@ -148,7 +158,39 @@ func _fountain() -> void:
 			for j in range(9):
 				var t := j / 8.0
 				path.append(c + d * lerpf(tier[1], tier[3], sqrt(t)) + Vector3.UP * lerpf(tier[0], tier[2], t * t))
-			Court.fall(self, path, tier[5])
+			_wet.append(Court.fall(self, path, tier[5]))
+	_run(GameState.has_flag(WATER))
+	GameState.flag_changed.connect(func(id: String, v: Variant) -> void:
+		if id == WATER: _run(v == true))
+
+## The aqueduct feeds it. Until the wheel turns there is only last winter's ice in it, and icicles where the water fell.
+func _frozen(c: Vector3) -> void:
+	_ice = Node3D.new()
+	add_child(_ice)
+	for t in [[1.02, 3.55], [2.74, 1.75], [4.24, 1.0]]:
+		k.cyl(_ice, t[1], t[1], 0.06, c + Vector3(0, t[0], 0), k.m("ice"), false, 32)
+	var r := RandomNumberGenerator.new()
+	r.seed = 41
+	for t in [[4.24, 1.16, 26], [2.74, 2.02, 40]]:
+		for i in int(t[2]):
+			var a := TAU * i / float(t[2]) + r.randf_range(-0.06, 0.06)
+			var l := r.randf_range(0.18, 0.85)
+			k.cyl(_ice, r.randf_range(0.03, 0.06), 0.004, l, c + Vector3(cos(a) * t[1], t[0] - l * 0.5, sin(a) * t[1]), k.m("ice"), false, 6)
+
+func _run(on: bool) -> void:
+	for w in _wet:
+		if is_instance_valid(w):
+			(w as Node3D).visible = on
+	if _ice != null:
+		_ice.visible = not on
+
+## The water coming down tier by tier, for the scene (0 = still ice, 1 = running).
+func pour(k_: float) -> void:
+	var n := _wet.size()
+	for i in n:
+		var at: float = [0.62, 0.3, 0.0][i] if i < 3 else 0.12 if i < 10 else 0.42
+		(_wet[i] as Node3D).visible = k_ > at
+	_ice.visible = k_ < 0.62
 
 # ================================================================== the Pilgrims' Round
 ## A stepped round where the pilgrim roads met: seen through the broken gate from the courtyard side.
@@ -285,6 +327,11 @@ func _meadow() -> void:
 	var nz := FastNoiseLite.new()
 	nz.seed = 12
 	nz.frequency = 0.05
+	preload("res://scripts/world/wild.gd").sanctuary(k, self, Rect2(-106, -56, 210, 154), 9000, func(x: float, z: float) -> float:
+		if absf(x) < 36.0 and z < 34.0 or absf(x) < 4.2 and z > 34.0 or Vector2(x - ROUND.x, z - ROUND.z).length() < 10.0 or Vector2(x, z - FOUNTAIN.z).length() < 6.5:
+			return NAN
+		var y: float = k.gy(x, z)
+		return NAN if y > 14.0 or y < -5.0 or absf(k.gy(x + 1.0, z) - y) + absf(k.gy(x, z + 1.0) - y) > 0.9 or nz.get_noise_2d(x, z) < -0.1 else y, 62)
 	var buckets := {}
 	for i in range(30000):
 		var x := rng.randf_range(-106.0, 104.0)

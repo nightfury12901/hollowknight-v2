@@ -132,8 +132,8 @@ static func gallery(k, p: Node, f: float, water_root: Node) -> void:
 	for i in range(4):
 		var pos := Vector3(18.0 + i * 3.5, fl, 63.0 + (i % 2) * 7.0)
 		Art.piece(p, "ik_column", pos, 0.0, Vector3(1.25, 6.1 / 6.0, 1.25), s, true)
-	for i in range(4):
-		Art.piece(p, "ik_gallery", Vector3(14.75, f, 61.75 + i * 3.5), -90.0, Vector3(0.875, 0.95, 0.7), s, true)
+	for e in [[61.75, 0.875], [65.25, 0.875], [68.4, 0.7], [73.1, 0.45]]:      # open at the steps down
+		Art.piece(p, "ik_gallery", Vector3(14.75, f, e[0]), -90.0, Vector3(e[1], 0.95, 0.7), s, true)
 	Art.lantern(k, p, Vector3(12.2, f + 5.0, 70.4), 0.9, 8.0)
 	k.light(p, Vector3(22.0, f + 1.4, 68.5), Color("#5fd0c8"), 0.9, 10.0)
 	k.light(p, Vector3(27.0, f + 2.4, 71.5), WARM, 0.8, 6.0)

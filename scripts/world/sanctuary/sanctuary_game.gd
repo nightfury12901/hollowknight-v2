@@ -51,7 +51,7 @@ const VARETH_ENCOUNTERS := {
 	"v_moth_hollow": {"name": "SPORE MOTHS", "kind": "spore_moth", "spawn": Vector3(-279.0, -18.0, -44.0), "center": Vector3(-275.0, -18.0, -44.0), "radius": 7.0, "leash": 18.0, "health": 50.0, "flag": "enc.v_moth_hollow.defeated", "underground": true, "vareth": true},
 	"v_husk_sanctum": {"name": "ROOT HUSK", "kind": "root_husk", "spawn": Vector3(-452.0, -4.0, 14.0), "center": Vector3(-452.0, -4.0, 20.0), "radius": 5.0, "leash": 16.0, "health": 140.0, "flag": "enc.v_husk_sanctum.defeated", "underground": true, "vareth": true},
 	"v_moth_sanctum": {"name": "SPORE MOTHS", "kind": "spore_moth", "spawn": Vector3(-421.0, -12.0, -3.0), "center": Vector3(-423.0, -12.0, -3.0), "radius": 4.5, "leash": 14.0, "health": 60.0, "flag": "enc.v_moth_sanctum.defeated", "underground": true, "vareth": true},
-	"monarch": {"name": "THE ROOTBOUND MONARCH", "kind": "monarch", "spawn": Vector3(-440.0, -24.0, -48.0), "center": Vector3(-440.0, -24.0, -40.0), "radius": 13.0, "leash": 28.0, "health": 900.0, "flag": "boss.monarch.defeated", "underground": true, "vareth": true},
+	"monarch": {"name": "THE ROOTBOUND MONARCH", "kind": "monarch", "spawn": Vector3(-440.0, -24.0, -44.0), "center": Vector3(-440.0, -24.0, -40.0), "radius": 11.0, "leash": 28.0, "health": 900.0, "flag": "boss.monarch.defeated", "underground": true, "vareth": true},
 }
 ## Vareth is built west of this seam in the same world; the Ancient Way tunnel crosses it.
 const VARETH_SEAM_X := -131.0
@@ -81,12 +81,14 @@ const CharacterModel := preload("res://scripts/world/sanctuary/character_model.g
 var dawn_rim: DirectionalLight3D
 var _cam_probe: SphereShape3D = _make_cam_probe()
 var cam_len := 6.0
+var cam_climb := 0.0
 var cam_avoid := Vector2.ZERO   # eased extra (pitch, yaw) in degrees while the view is boxed in
 var zone_min_pitch := -90.0
 var zone_max_pitch := 90.0
 var zone_shoulder := CAMERA_SHOULDER
 var cam_shoulder := CAMERA_SHOULDER
 var cam_low := 0.0           # how far the pivot has come down: in a fight, and when a wall pushes the lens in
+var boss_mood = preload("res://scripts/visual/boss_mood.gd").new()      # the light of a boss fight
 var mood_ambient := Color("#2e3648")
 var mood_energy := -1.0
 var mood_fog := Color("#2a3240")
@@ -116,9 +118,13 @@ var map_ui: Control
 var journal_ui: Control
 var skill_ui: Control
 var hop_v := 0.0             # an attack asks to leave the ground
+var gate_yard = null         # the Gate-Breaker's gate and walls (gate_yard.gd)
 var boss_ctl = null          # the running boss_base.gd fight, if any
 ## Bosses built on scripts/combat/boss_base.gd: encounter kind -> script.
-const BOSSES := {"gatebreaker": preload("res://scripts/combat/gate_breaker.gd")}
+## How much harder each great foe hits than its own table says.
+const BITE := {"sentinel": 1.15, "gatebreaker": 1.4, "monarch": 1.3, "oathbroken": 1.2}
+const BOSSES := {"gatebreaker": preload("res://scripts/combat/gate_breaker.gd"), "warden": preload("res://scripts/combat/warden_unbound.gd"),
+	"oathbroken": preload("res://scripts/combat/oath_broken.gd"), "ilyra": preload("res://scripts/combat/guardian_ilyra.gd")}
 var prompt_label: Label
 var quest_label: RichTextLabel
 var goal_marker: Control
@@ -295,6 +301,7 @@ func _ready() -> void:
 		_sync_stats_from_state()
 	Quests.evaluate()
 	_setup_combat()
+	open_eyes(0.7)
 	if not loaded:
 		hud.hints_t = 22.0
 	message_label.text = ""   # the base scene's prototype control string
@@ -304,17 +311,35 @@ func _ready() -> void:
 	if not loaded:
 		_play_opening.call_deferred()
 
+## The first of a place is never seen half made: it comes up out of the dark.
+func open_eyes(after: float) -> void:
+	if fade_rect == null:
+		return
+	fade_rect.color.a = 1.0
+	var tw := create_tween()
+	tw.tween_interval(after)
+	tw.tween_property(fade_rect, "color:a", 0.0, 0.8)
+
 func _setup_combat() -> void:
 	combat = KaelCombat.new()
 	combat.setup(self)
+	_build_gate_yard.call_deferred()
 	combat_dir = CombatDirector.new()
 	combat_dir.setup(self)
 	add_child(combat_dir)
 	combat_hud = CombatHUD.new()
 	combat_hud.setup(self)
 	add_child(combat_hud)
+	if Story.on(self):
+		story = Story.new()
+		add_child(story)
+		story.setup(self)
 	if is_instance_valid(player):
 		player.collision_mask |= 4   # Kael collides with the squad foes (layer 4)
+
+var story: Node = null           # scripts/story/story.gd, where the story is told
+var subs = null                  # scripts/ui/subtitle.gd
+const Story := preload("res://scripts/story/story.gd")
 
 func _play_opening() -> void:
 	await get_tree().create_timer(0.6).timeout
@@ -348,9 +373,29 @@ func debug_camera_probe() -> String:
 func _cam_extra_distance() -> float:
 	return combat.extra_distance() if combat != null else 0.0
 
+var clear_view = preload("res://scripts/combat/clear_view.gd").new()
+
+func _floater_spot(world: Vector3, text: String) -> Array:
+	if combat == null or combat.huge < 0.4 or combat.giant.prof.is_empty() or not is_instance_valid(enemy):
+		return [world, 1.0]
+	var right := camera.global_basis.x
+	if Vector2(world.x - enemy.global_position.x, world.z - enemy.global_position.z).length() < 1.2:      # off its body, beside the shoulder
+		var tall: float = combat.giant.head.y - (enemy.global_position.y - 1.15)
+		return [Vector3(enemy.global_position.x, enemy.global_position.y - 1.15 + minf(tall * 0.62, 4.0), enemy.global_position.z) + right * (0.7 + tall * 0.26), 0.78]
+	if text.is_valid_int() and Vector2(world.x - player.global_position.x, world.z - player.global_position.z).length() < 0.5:
+		return [world - right * 0.8 + Vector3.DOWN * 0.7, 0.8]
+	return [world, 0.9]
+
 func _cam_target(pivot: Vector3, pitch: float, yaw: float) -> Vector3:
 	var b := Basis.from_euler(Vector3(-pitch, yaw, 0.0))
 	var d := pivot + b * Vector3(cam_shoulder, CAMERA_LIFT, camera_distance + _cam_extra_distance())
+	if combat != null and combat.huge > 0.01 and not combat.giant.prof.is_empty():
+		# A boss: the lens keeps the height its framing asks for, whatever way it is tilted; the mouse still carries it over and under.
+		var fl := Basis(Vector3.UP, yaw)
+		var tilt: float = clampf(pitch - combat.giant.pitch, -1.2, 1.2)
+		var l: float = combat.giant.dist + _cam_extra_distance() - (combat.giant.dist - camera_distance) * combat.huge
+		var e: Vector3 = player.global_position + fl * Vector3(cam_shoulder, 0.0, cos(tilt) * l) + Vector3.UP * (combat.giant.eye - 0.9 + sin(tilt) * l)
+		d = d.lerp(e, combat.huge)
 	if hf != null and player.global_position.y > hf.height_at(player.global_position.x, player.global_position.z) - 3.0:
 		# Only a small lift over a slope: a big one means a cliff (a gorge wall) is behind, and the
 		# sweep against the terrain collider handles that; lifting would put the camera on the cliff top.
@@ -866,12 +911,58 @@ func _show_dev_hud(on: bool) -> void:
 func _fx_spawn(key: String, origin: Vector3, target: Vector3 = Vector3.INF, options: Dictionary = {}) -> Dictionary:
 	if combat != null and key == "levelup":
 		combat.fx.ring(origin, 2.4, Color(1.0, 0.82, 0.45, 0.8), 0.7)
-		combat.fx.ribbons(origin + Vector3.UP, Color("#ffcf7a"), 1.2, 0.9)
+		if preload("res://scripts/combat/feel.gd").off():      # gold ribbons round him belong to the old look
+			combat.fx.ribbons(origin + Vector3.UP, Color("#ffcf7a"), 1.2, 0.9)
 		combat.aura(Color("#ffcf7a"), 1.2, 0.8)
 		return {}
 	if combat != null and key == "hitflash":
 		return {}
+	if _aim_foe != null and key in ["arcane", "boomerang", "wave", "storm", "gravity", "void"]:
+		options = options.duplicate()
+		options["foe"] = _aim_foe
+		options["homing"] = false      # _fx_logic keeps it on him
+		if key in ["wave", "void"] and not preload("res://scripts/combat/ranged_art.gd").off():
+			options["t"] = 0.3         # the old wind-up was half a second of nothing
 	return super._fx_spawn(key, origin, target, options)
+
+## Whom the power now being cast is for (kael_combat.aim_foe). It follows him until it lands.
+var _aim_foe = null
+func _cast_at(what: Callable) -> void:
+	_aim_foe = combat.aim_foe() if combat != null else null
+	var before := fx_instances.size()
+	what.call()
+	var body := {"boomerang": "cast_throw", "wave": "cast_rend", "storm": "cast_call", "gravity": "cast_call", "arcane": "cast_hand", "void": "cast_hand"}
+	if combat != null and fx_instances.size() > before and body.has(fx_instances[-1]["key"]) and not preload("res://scripts/combat/ranged_art.gd").off():
+		combat._start(body[fx_instances[-1]["key"]])      # he throws it with his whole body, at the one it is for
+		if _aim_foe != null:
+			combat.atk_face = combat._flat(_aim_foe.node().global_position - player.global_position).normalized()
+			_face_direction(combat.atk_face, 0.0, true)
+	_aim_foe = null
+
+func _fx_logic(inst: Dictionary, frame: int, delta: float) -> void:
+	var t = inst.get("foe")
+	if t != null and t.alive() and not bool(inst["hit"]):
+		var n: Node3D = t.node()
+		var foot := _feet(n) if n == enemy else n.global_position + Vector3.DOWN * 0.85
+		foot.y = lerpf(foot.y, _ground_y(), 1.0 if inst["kind"] == "wave" and absf(foot.y - _ground_y()) < 1.5 else 0.0)
+		inst["target"] = (inst["target"] as Vector3).lerp(foot, 1.0 - exp(-delta * 14.0))
+		if inst["kind"] in ["storm", "gravity"]:
+			inst["origin"] = inst["target"]
+	super._fx_logic(inst, frame, delta)
+
+## A thrown power reaches the one it is for unless a wall is truly between them.
+func _clip_projectile(from: Vector3, dir: Vector3, range_m: float) -> Dictionary:
+	if _aim_foe == null:
+		return super._clip_projectile(from, dir, range_m)
+	var at: Vector3 = combat.aim_point(_aim_foe)
+	var end := Vector3(at.x, from.y, at.z)
+	var ex: Array = [player.get_rid()]
+	if _aim_foe.node() is CollisionObject3D:
+		ex.append((_aim_foe.node() as CollisionObject3D).get_rid())
+	var wall: Dictionary = combat._los(player.global_position + Vector3.UP * 0.7, at, ex)
+	if wall.is_empty() or (wall["position"] as Vector3).distance_to(at) < 2.6:
+		return {"end": end, "normal": Vector3.ZERO, "point": end}
+	return super._clip_projectile(from, dir, range_m)
 
 func _show_message(value: String) -> void:
 	if hud != null and not HudScript.dev_allowed():
@@ -924,8 +1015,8 @@ func _build_region_ui() -> void:
 	toast_box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	toast_box.offset_left = -400.0
 	toast_box.offset_right = -18.0
-	toast_box.offset_top = -250.0
-	toast_box.offset_bottom = -64.0
+	toast_box.offset_top = -290.0
+	toast_box.offset_bottom = -104.0
 	toast_box.alignment = BoxContainer.ALIGNMENT_END
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(toast_box)
@@ -978,7 +1069,10 @@ func _build_region_ui() -> void:
 	map_ui.closed.connect(_on_ui_closed)
 	var vey := preload("res://scripts/world/vey.gd").new()
 	vey.game = self
-	add_child(vey)
+	if Story.on(self):      # the voice in the sword has these crossings now
+		vey.free()
+	else:
+		add_child(vey)
 	# Keep the pause menu on top of the new UI.
 	move_child(pause_layer, get_child_count() - 1)
 
@@ -990,6 +1084,15 @@ func ui_open() -> bool:
 func show_toast(text: String, color: Color = Color("#e8dcc8"), seconds: float = 4.0) -> void:
 	if toast_box == null:
 		return
+	if story != null:
+		var said: Array = story.recast(text)
+		if said != [text]:
+			for l in said:
+				if not story.quote(l):
+					show_toast(l, color, seconds)
+			return
+		if not current_encounter.is_empty() and story.quote(text):
+			return
 	for old in toast_box.get_children():
 		if (old as Label).text == text and not old.is_queued_for_deletion():
 			return   # already on screen
@@ -1016,6 +1119,8 @@ func show_toast(text: String, color: Color = Color("#e8dcc8"), seconds: float = 
 
 func show_title_card(text: String, secs: float = 4.2) -> void:
 	if title_card == null:
+		return
+	if not current_encounter.is_empty():      # no place-names across a fight
 		return
 	title_card.text = text
 	title_card_t = 3.2
@@ -1128,6 +1233,10 @@ func _input(event: InputEvent) -> void:
 			KEY_F:
 				if combat != null and not combat_locked and combat.try_execute():
 					return
+				if boss_ctl != null and boss_ctl.has_method("use_key") and not motion_lock and boss_ctl.use_key():
+					return
+				if monarch != null and not motion_lock and monarch.use_key():
+					return
 				try_interact()
 				return
 			KEY_J:
@@ -1155,6 +1264,9 @@ func _input(event: InputEvent) -> void:
 			return
 		if motion_lock:
 			return
+	if combat != null and event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E, KEY_R, KEY_X, KEY_Z]:
+		_cast_at(func(): super._input(event))
+		return
 	super._input(event)
 
 ## Kael's melee and the remapped skills. Returns true when the event was used.
@@ -1165,7 +1277,9 @@ func _combat_input(event: InputEvent) -> bool:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
-				if combat_locked:
+				if combat.clash.press():
+					pass
+				elif combat_locked:
 					show_toast("Varynth is sheathed. The Guardian is watching.")
 				elif not motion_lock:
 					combat.on_light()
@@ -1206,7 +1320,7 @@ func _combat_input(event: InputEvent) -> bool:
 			if combat_locked or motion_lock:
 				show_toast("Varynth is sheathed." if combat_locked else "Not now.")
 			elif not combat.busy():
-				call(String(remap[k.keycode]))
+				_cast_at(Callable(self, String(remap[k.keycode])))
 			return true
 		if k.keycode == KEY_E and combat.guard:
 			if not combat_locked and not motion_lock:
@@ -1302,6 +1416,9 @@ func play_story(id: String, after: Callable = Callable()) -> void:
 		if after.is_valid():
 			after.call()
 		return
+	if story != null:
+		story.scene(id, after)
+		return
 	var shots: Array = StoryCinematics.shots(id, self, cinematic)
 	if shots.is_empty():
 		if after.is_valid():
@@ -1312,7 +1429,7 @@ func play_story(id: String, after: Callable = Callable()) -> void:
 			after.call())
 
 func show_record(lore_id: String) -> void:
-	if RECORD_CINEMATICS.has(lore_id) and cinematics_enabled() and not Cinematic.seen(RECORD_CINEMATICS[lore_id]) and cinematic != null and not cinematic.active:
+	if story == null and RECORD_CINEMATICS.has(lore_id) and cinematics_enabled() and not Cinematic.seen(RECORD_CINEMATICS[lore_id]) and cinematic != null and not cinematic.active:
 		play_story(RECORD_CINEMATICS[lore_id], func(): show_record(lore_id))
 		return
 	if GameState.add_journal("lore:" + lore_id):
@@ -1337,6 +1454,9 @@ func start_dialogue(npc_id: String) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		player.velocity = Vector3.ZERO
 		lmb_down = false
+		if combat != null:      # no cut is left hanging in the air while they speak
+			combat.trail.points.clear()
+			combat.trail.tick(0.0)
 
 func _on_dialogue_finished(_npc_id: String) -> void:
 	if not talking_npc.is_empty():
@@ -1383,8 +1503,13 @@ func _update_interaction() -> void:
 	var p := player.global_position
 	var fwd := -player.global_transform.basis.z
 	fwd.y = 0.0
+	# In a boss fight [F] is the finishing blow; levers and notes can wait.
+	var busy: bool = boss_ctl != null and not enemy_dead
 	for node in get_tree().get_nodes_in_group("interactables"):
 		var it := node as Interactable
+		if it != null and busy:      # and their markers with them
+			it.set_proximity(INF, false)
+			continue
 		if it == null or not it.is_usable():
 			continue
 		var to := it.global_position - p
@@ -1394,8 +1519,16 @@ func _update_interaction() -> void:
 		if d > it.radius or vertical > 2.6:
 			it.set_proximity(d if vertical < 4.0 else INF, false)
 			continue
+		if it.is_mute():
+			it.set_proximity(INF, false)
+			continue
 		var facing := fwd.dot(to.normalized()) if d > 0.3 else 1.0
-		var score := d - facing * 0.8
+		if facing < -0.4 and d > 1.3:      # a step behind his back is not what he is looking at
+			it.set_proximity(d, false)
+			continue
+		var score := d - facing * 0.8 + (1.5 if it.is_blocked() else 0.0)      # what can be done comes before what cannot
+		if it.interact_id.begins_with("lore:") and GameState.has_flag("lore." + it.interact_id.substr(5)):
+			score += 4.0      # read already: it gives way to whatever stands beside it
 		if score < best_score:
 			best_score = score
 			best = it
@@ -1407,12 +1540,20 @@ func _update_interaction() -> void:
 		best.set_proximity(0.0, true)
 	focused_interactable = best
 	if prompt_label != null:
-		hud.prompt = best.prompt_text() if best != null and not ui_open() and not motion_lock else ""
-		prompt_label.text = ("[F]  " + best.prompt_text()) if best != null and not ui_open() and not motion_lock else ""
+		hud.prompt = best.prompt_text() if best != null and not ui_open() and not motion_lock and (current_encounter == "" or enemy_dead) else ""
+		prompt_label.text = ("[F]  " + best.prompt_text()) if best != null and not ui_open() and not motion_lock and (current_encounter == "" or enemy_dead) else ""
 
 # ------------------------------------------------------------------------------------------------
 # Movement: gravity, jump, safe ground and scripted traversal (ladders, lifts, mantles)
 # ------------------------------------------------------------------------------------------------
+## Falling, already lower than any step, and no floor of any kind under him: he has gone through the world.
+## Every real drop has something at the bottom of it.
+func _over_nothing() -> bool:
+	if player.velocity.y > -6.0 or player.global_position.y > last_safe_pos.y - 5.0 or player.global_position.y > hf.height_at(player.global_position.x, player.global_position.z) - 3.0:
+		return false
+	var p := player.global_position
+	return player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 80.0, 1, [player.get_rid()])).is_empty()
+
 func _move_player(delta: float) -> void:
 	if player_dead:
 		player.velocity = Vector3.ZERO
@@ -1515,7 +1656,7 @@ func _move_player(delta: float) -> void:
 		last_safe_pos = player.global_position
 	# Safety: out of bounds or stuck under the terrain returns Kael to the last safe ground.
 	# (or 45 m below the last ground Kael stood on: no route drops that far).
-	if player.global_position.y < -70.0 or (not player.is_on_floor() and player.global_position.y < last_safe_pos.y - 45.0):
+	if player.global_position.y < -70.0 or (not player.is_on_floor() and (player.global_position.y < last_safe_pos.y - 45.0 or _over_nothing())):
 		_place_player(last_safe_pos + Vector3.UP * 0.5, player.rotation.y)
 		show_toast("The fall would have ended you. You find your footing again.")
 
@@ -1619,6 +1760,9 @@ func _mouse_ground_point() -> Vector3:
 	if not is_instance_valid(camera) or not is_instance_valid(player):
 		return Vector3.INF
 	var gy := _ground_y()
+	if _aim_foe != null and _aim_foe.alive():
+		var him: Vector3 = _aim_foe.node().global_position
+		return Vector3(him.x, gy, him.z)
 	if _enemy_aim_assisted():
 		return Vector3(enemy.global_position.x, gy, enemy.global_position.z)
 	var point := _mouse_ray_ground()
@@ -1680,7 +1824,7 @@ func _update_camera(delta: float) -> void:
 	# Close in, a pivot over his head drops Kael out of the bottom of the picture: bring it down to him.
 	var low: float = combat.fight * (0.2 + 0.7 * clampf((2.9 - cam_len) / 1.7, 0.0, 1.0)) if combat != null else 0.0
 	cam_low = low if delta >= 0.5 else lerpf(cam_low, low, 1.0 - exp(-delta * (6.0 if low > cam_low else 2.0)))
-	var focus := player.global_position + Vector3.UP * (CAMERA_PIVOT_HEIGHT - cam_low)
+	var focus: Vector3 = player.global_position + Vector3.UP * (CAMERA_PIVOT_HEIGHT - cam_low * (1.0 - (combat.huge if combat != null else 0.0)))
 	if delta >= 0.5:
 		cam_focus = focus
 	else:
@@ -1691,6 +1835,7 @@ func _update_camera(delta: float) -> void:
 	var exclude: Array[RID] = [player.get_rid()]
 	if is_instance_valid(enemy):
 		exclude.append(enemy.get_rid())
+	exclude.append_array(clear_view.update(self, current_encounter))
 	# Pivot: the head, unless the head itself is already touching geometry (Kael pressed against a
 	# wall or under a low lintel); then pull the pivot back toward his body until it is clear.
 	var pivot := cam_focus
@@ -1706,7 +1851,8 @@ func _update_camera(delta: float) -> void:
 	var free_len := _cam_sweep(space, pivot, _cam_target(pivot, view_pitch, view_yaw), exclude)
 	var full := (_cam_target(pivot, view_pitch, view_yaw) - pivot).length()
 	# A short straight view is fine (corridors, tunnels); only search when it gets really cramped.
-	if space != null and free_len < minf(full * 0.6, 2.2):
+	var feels: bool = combat != null and combat.huge > 0.5 and is_instance_valid(enemy) and not enemy_dead and combat.giant.feels()
+	if space != null and not feels and free_len < minf(full * 0.6, 2.2):
 		# Boxed in: look for a clearer view, first higher over the obstacle, then swung to the side.
 		var best_len := free_len
 		for cand in [Vector2(12, 0), Vector2(24, 0), Vector2(36, 0), Vector2(14, 35), Vector2(14, -35), Vector2(20, 70), Vector2(20, -70)]:
@@ -1735,6 +1881,18 @@ func _update_camera(delta: float) -> void:
 		cam_len = move_toward(cam_len, allowed, delta * 3.5)
 	if full > 0.001:
 		desired = pivot + (desired - pivot) / full * minf(cam_len, allowed)
+	# Thrown against a wall in a boss fight there is no room behind him: the lens goes up the wall and looks down over him.
+	var tight := 0.0
+	if combat != null and current_encounter != "":
+		tight = combat.fight * (1.0 - combat.huge) * smoothstep(0.0, 1.0, (2.5 - minf(cam_len, allowed)) / 1.3) if not feels else 0.0
+	if feels and combat.giant.lying():      # and when he is down there with no room behind him, over him
+		tight = smoothstep(0.0, 1.0, (2.6 - minf(cam_len, allowed)) / 1.3)
+	cam_climb = 0.0 if delta >= 0.5 else lerpf(cam_climb, tight, 1.0 - exp(-delta * (7.0 if tight > cam_climb else 2.2)))
+	if cam_climb > 0.01:
+		var top := desired + Vector3.UP * 1.45 * cam_climb
+		desired += (top - desired).normalized() * _cam_sweep(space, desired, top, exclude)
+		if not feels:
+			cam_basis = Basis.from_euler(Vector3(-pitch_v - deg_to_rad(27.0) * cam_climb, yaw_v, 0.0))
 	var shake_offset := Vector3.ZERO
 	if cam_shake > 0.001:
 		cam_shake = maxf(0.0, cam_shake - delta * 1.8)
@@ -1744,7 +1902,117 @@ func _update_camera(delta: float) -> void:
 		camera.fov = lerpf(camera.fov, CAMERA_FOV + combat.extra_fov(), 1.0 - exp(-delta * 3.0)) if delta < 0.5 else CAMERA_FOV
 	if combat != null and delta < 0.5:
 		cam_basis = cam_basis * Basis(Vector3.BACK, combat.cam_roll * KaelCombat.calm())
+	if combat != null and combat.huge > 0.3:
+		var kept: Vector3 = combat.giant.clear_of(desired)
+		if feels and kept.distance_to(desired) > 0.01:      # pushed off him, but not through a wall
+			kept = desired + (kept - desired).normalized() * _cam_sweep(space, desired, kept, exclude)
+		desired = kept
+	if feels and delta < 0.5:
+		cam_basis = combat.giant.hold_both(delta, cam_basis, desired)
 	camera.global_transform = Transform3D(cam_basis, desired + shake_offset)
+	if combat != null and combat.giant.playing() and delta < 0.5:
+		combat.giant.apply(delta)
+	_talk_view(delta)
+
+## While someone speaks the view is on their face, from beside Kael's shoulder, on whichever side has room.
+var _talk_w := 0.0
+var _talk_id := ""
+var _talk_eye := Vector3.ZERO
+var _talk_at := Vector3.ZERO
+func _talk_view(delta: float) -> void:
+	var on: bool = talking_npc != "" and dialogue_ui != null and dialogue_ui.active
+	if on and _talk_id != talking_npc:
+		_talk_id = talking_npc
+		var m: Node = region_for(player.global_position).npc_here(talking_npc)
+		_talk_at = Vector3.ZERO
+		if is_instance_valid(m) and (m as Node3D).global_position.distance_to(player.global_position) < (30.0 if talking_npc == "ilyra" else 7.0):      # after the duel she speaks from her own place
+			_talk_at = _head_of(m as Node3D)
+			var to: Vector3 = (player.global_position - _talk_at) * Vector3(1, 0, 1)
+			to = to.normalized() if to.length() > 0.2 else (m as Node3D).global_basis.z
+			var space := _get_direct_space_state()
+			if talking_npc != "ilyra":
+				_square_up(_talk_at)
+			var him: Vector3 = player.global_position
+			var face: Vector3 = -((m as Node3D).get_parent() as Node3D).global_basis.z * Vector3(1, 0, 1)
+			var best := 0.0
+			var top := 0.0
+			for deg in [30.0, -30.0, 48.0, -48.0, 66.0, -66.0, 12.0, 95.0, -95.0, 125.0, -125.0]:
+				var d := (to.rotated(Vector3.UP, deg_to_rad(deg)) + Vector3.UP * 0.04).normalized()
+				var room := 1.95
+				if space != null:
+					var q := PhysicsRayQueryParameters3D.create(_talk_at + d * 0.45, _talk_at + d * 2.2, 1 | 2 | 8, [player.get_rid()])
+					var hit := space.intersect_ray(q)
+					if not hit.is_empty():
+						room = minf(room, _talk_at.distance_to(hit["position"]) - 0.25)
+					# And back again: a wall right behind their head is one the first look starts beyond.
+					var q2 := PhysicsRayQueryParameters3D.create(_talk_at + d * room, _talk_at + d * 0.12, 1 | 2 | 8, [player.get_rid()])
+					q2.hit_from_inside = true
+					var hit2 := space.intersect_ray(q2)
+					if not hit2.is_empty() and _talk_at.distance_to(hit2["position"]) > 0.16 and not (m as Node3D).get_parent().is_ancestor_of(hit2["collider"]):
+						room = 0.0
+				var along: float = clampf(((him - _talk_at) * Vector3(1, 0, 1)).dot((d * Vector3(1, 0, 1)).normalized()), 0.0, room)
+				var clear: float = ((him - _talk_at - d * along) * Vector3(1, 0, 1)).length()
+				if clear < 0.62 and along > 0.05:      # Kael himself would be in the way
+					room = minf(room, 0.4)
+				var worth: float = room + 0.9 * minf(0.0, face.normalized().dot(d) - 0.1) if room > 0.6 else room      # their face, not the back of their head
+				if worth > top + 0.25:
+					top = worth
+					best = room
+					_talk_eye = _talk_at + d * room
+			var k: Vector3 = player.global_position
+			var apart := Vector2(k.x - _talk_at.x, k.z - _talk_at.z).length()
+			if talking_npc == "ilyra" and apart < 3.2:      # close enough for the two of them: over his shoulder, her face beyond it
+				var back := ((k - _talk_at) * Vector3(1, 0, 1)).normalized()
+				var side := back.cross(Vector3.UP)
+				if (camera.global_position - k).dot(side) < 0.0:
+					side = -side
+				var her := _talk_at
+				best = 0.0
+				for v in [side * 0.95, -side * 0.95, side * 0.6 - back * 0.5, -side * 0.6 - back * 0.5]:      # whichever shoulder has nothing standing before it
+					var eye: Vector3 = k + back * 1.15 + v + Vector3.UP * 0.80
+					var q := PhysicsRayQueryParameters3D.create(eye, her + (eye - her).normalized() * 0.9, 1 | 2 | 8, [player.get_rid()])
+					q.hit_from_inside = true
+					if space == null or space.intersect_ray(q).is_empty():
+						_talk_eye = eye
+						_talk_at = her.lerp(k + Vector3.UP * 0.6, 0.34)
+						best = 2.0
+						break
+			if best < 0.9:
+				_talk_at = Vector3.ZERO      # no room to stand back: the ordinary view stays
+			if has_meta("ilyra_talk"):      # the view is already where they will talk: nothing moves
+				_talk_eye = get_meta("ilyra_talk")[0]
+				_talk_at = get_meta("ilyra_talk")[1]
+				_talk_w = 1.0
+				remove_meta("ilyra_talk")
+	elif not on:
+		_talk_id = ""
+	var want := 1.0 if on and _talk_at != Vector3.ZERO else 0.0
+	_talk_w = move_toward(_talk_w, want, minf(delta, 0.1) * 2.2)
+	if _talk_w <= 0.001 or _talk_eye.distance_to(_talk_at) < 0.5:
+		return
+	var w := smoothstep(0.0, 1.0, _talk_w)
+	var home := camera.global_transform
+	var look := Basis.looking_at(_talk_at + Vector3.DOWN * 0.2 - _talk_eye, Vector3.UP)
+	camera.global_transform = Transform3D(Basis(home.basis.get_rotation_quaternion().slerp(look.get_rotation_quaternion(), w)), home.origin.lerp(_talk_eye, w))
+	camera.fov = lerpf(camera.fov, 46.0, w)
+
+## He turns to whoever is speaking, and does not stand on their toes.
+func _square_up(head: Vector3) -> void:
+	var to := (head - player.global_position) * Vector3(1, 0, 1)
+	if to.length() < 0.05:
+		return
+	player.rotation.y = atan2(-to.x, -to.z)
+	if to.length() < 1.35:
+		player.move_and_collide(-to.normalized() * (1.35 - to.length()))
+
+static func _head_of(m: Node3D) -> Vector3:
+	for s in m.find_children("*", "Skeleton3D", true, false):
+		var sk := s as Skeleton3D
+		for n in ["head", "Head", "head_2"]:
+			var b := sk.find_bone(n)
+			if b >= 0:
+				return sk.global_transform * sk.get_bone_global_pose(b).origin + Vector3.UP * 0.08
+	return m.global_position + Vector3.UP * 1.62
 
 func _cast_blink() -> void:
 	super._cast_blink()
@@ -1762,12 +2030,15 @@ func _define_encounters() -> void:
 		"sentinel": {"name": "CORRUPTED SENTINEL", "kind": "sentinel", "spawn": Vector3(3.2, 0.0, -5.0), "center": Vector3(1.0, 0.0, -3.0), "radius": 17.0, "leash": 55.0, "health": 420.0, "flag": "boss.sentinel.defeated"},
 		"shade_woods": {"name": "SCAVENGER SHADE", "kind": "shade", "spawn": Vector3(-80.0, 0.0, -16.0), "center": Vector3(-80.0, 0.0, -16.0), "radius": 11.0, "leash": 22.0, "health": 80.0, "flag": "enc.shade_woods.defeated"},
 		"shade_bastion": {"name": "SCAVENGER SHADE", "kind": "shade", "spawn": Vector3(-42.0, 0.0, 40.0), "center": Vector3(-42.5, 0.0, 30.0), "radius": 5.5, "leash": 20.0, "health": 80.0, "flag": "enc.shade_bastion.defeated", "floor_y": -0.6},
-		"oathbroken": {"name": "THE OATH-BROKEN", "kind": "oathbroken", "spawn": Vector3(-16.0, -22.0, 20.0), "center": Vector3(-16.0, -22.0, 20.0), "radius": 8.5, "leash": 16.0, "health": 200.0, "flag": "enc.oathbroken.defeated", "underground": true},
-		"ilyra": {"name": "GUARDIAN ILYRA", "kind": "ilyra", "spawn": Vector3(0.0, -24.0, -2.0), "center": Vector3(0.0, -24.0, 4.0), "radius": 0.0, "leash": 40.0, "health": 260.0, "flag": "enc.ilyra_duel.done", "manual": true, "nonlethal": true},
+		"oathbroken": {"name": "THE OATH-BROKEN", "kind": "oathbroken", "spawn": Vector3(-38.5, -22.0, 0.0), "center": Vector3(-38.5, -22.0, 4.0), "radius": 9.5, "leash": 24.0, "health": 2600.0, "flag": "enc.oathbroken.defeated", "underground": true},
+		"ilyra": {"name": "GUARDIAN ILYRA", "kind": "ilyra", "spawn": Vector3(0.0, -24.0, -2.0), "center": Vector3(0.0, -24.0, 4.0), "radius": 0.0, "leash": 40.0, "health": 3000.0, "flag": "enc.ilyra_duel.done", "manual": true, "nonlethal": true},
 	}
 	if not OS.get_cmdline_user_args().has("--no-squads"):
-		encounters["gatebreaker"] = {"name": "THE GATE-BREAKER", "kind": "gatebreaker", "spawn": Vector3(-46.0, 0.0, -2.0), "center": Vector3(-48.0, 0.0, -2.0), "radius": 8.0, "leash": 26.0, "health": 980.0,
+		encounters["gatebreaker"] = {"name": "THE GATE-BREAKER", "kind": "gatebreaker", "spawn": Vector3(-46.0, 0.0, -2.0), "center": Vector3(-48.0, 0.0, -2.0), "radius": 8.0, "leash": 26.0, "health": 1700.0,
 			"flag": "boss.gatebreaker.defeated", "needs": "boss.sentinel.defeated", "xp": 260}
+	# The Astral Warden: begun by hand at its cradle (aetherion/locations/arena.gd).
+	encounters["warden"] = {"name": "THE ASTRAL WARDEN", "kind": "warden", "spawn": Vector3(564.0, 128.1, -10.0), "center": Vector3(544.0, 128.1, -10.0), "radius": 0.0, "leash": 60.0, "health": 2950.0,
+		"flag": "boss.warden.defeated", "manual": true, "floor_y": 128.1, "xp": 520}
 	if not OS.get_cmdline_user_args().has("--no-vareth"):
 		encounters.merge(VARETH_ENCOUNTERS)
 
@@ -1788,6 +2059,8 @@ func _update_encounters(delta: float) -> void:
 			if absf(p.y - (c.y + KAEL_HALF) - (_enc_ground(def) - c.y)) > 6.0:
 				continue
 			if Vector2(p.x - c.x, p.z - c.z).length() <= float(def["radius"]):
+				if story != null and story.before(id):
+					break
 				start_encounter(id)
 				break
 	else:
@@ -1810,6 +2083,12 @@ func _enc_ground(def: Dictionary) -> float:
 		return c.y
 	return hf.height_at(c.x, c.z) if hf != null else c.y
 
+## His gate stands barred across the yard until he comes through it, and lies in pieces once he is dead.
+func _build_gate_yard() -> void:
+	if gate_yard != null or kit == null or not encounters.has("gatebreaker") or preload("res://scripts/combat/feel.gd").off():
+		return
+	gate_yard = preload("res://scripts/combat/gate_yard.gd").build(self)
+
 func start_encounter(id: String) -> void:
 	if not current_encounter.is_empty():
 		_end_encounter(false)
@@ -1828,6 +2107,11 @@ func start_encounter(id: String) -> void:
 	enemy_attack_cooldown = 1.2
 	enemy_respawn_timer = 1.0e9
 	_set_telegraph(false)
+	title_card_t = 0.0
+	if title_card != null:
+		title_card.modulate.a = 0.0
+	hud._title_t = -1.0
+	hud.hints_t = 0.0
 	show_title_card(String(def["name"]))
 	if id == "sentinel":
 		_show_message("THE SENTINEL TURNS. IT IS STILL KEEPING ITS LAST ORDER.")
@@ -1935,13 +2219,13 @@ func _damage_enemy(amount: float, message: String) -> void:
 	if scale_hit <= 0.0:
 		_add_floater(enemy.global_position + Vector3.UP * 2.0, "NO OPENING", Color("#c8d8a0"), 16)
 		return
-	amount *= scale_hit
+	amount *= scale_hit * boss_level("dealt")
 	if monarch != null and enemy_health - roundf(amount * damage_mult) <= 0.0:
 		enemy_health = 1.0
 		monarch.on_defeated()
 		return
 	if monarch != null:
-		monarch.on_hurt()
+		monarch.on_hurt(amount)
 	if is_instance_valid(enemy_model) and CharacterModel.current(enemy_model) != "Attack":
 		CharacterModel.play(enemy_model, "Hurt", true, 0.05)
 	if def.get("nonlethal", false):
@@ -1949,17 +2233,26 @@ func _damage_enemy(amount: float, message: String) -> void:
 		if enemy_health - dealt <= enemy_max_health * 0.3:
 			enemy_health = enemy_max_health * 0.3
 			_add_floater(enemy.global_position + Vector3.UP * 1.9, "YIELDS", Color("#ffd27a"), 22)
+			if boss_ctl != null and boss_ctl.has_method("yield_now"):
+				boss_ctl.yield_now()      # she has a last word before it is over
+				return
 			_end_encounter(true)
 			return
+	if boss_ctl != null and enemy_health - roundf(amount * damage_mult) <= 0.0 and boss_ctl.last_stand(message):
+		enemy_health = 1.0         # it does not go down to an ordinary cut
+		_add_floater(enemy.global_position + Vector3.UP * 1.9, str(roundi(amount * damage_mult)), Color("#ffe08a"), 22)
+		return
 	if boss_ctl != null and enemy_health - roundf(amount * damage_mult) <= 0.0:
 		boss_ctl.leave_body()
+	if current_encounter == "sentinel" and sentinel_boss != null and enemy_health - roundf(amount * damage_mult) <= 0.0:
+		sentinel_boss.leave_body()
 	super._damage_enemy(amount, message)
 	if enemy_dead and def.has("xp"):
 		grant_xp(int(def["xp"]), String(def["name"]).capitalize())
 	if enemy_dead and not current_encounter.is_empty():
 		var id := current_encounter
 		if id != "sentinel":
-			_show_message(String(def["name"]) + " FADES.  +" + str(_kill_xp()) + " XP")
+			_show_message(String(def["name"]) + (" FALLS.  +" if preload("res://scripts/combat/feel.gd").ROLLED.has(id) else " FADES.  +") + str(_kill_xp()) + " XP")
 		elif sentinel_boss != null:
 			show_toast("THE SENTINEL:  \"The watch... is ended.\"", Color("#d8b4ff"), 4.0)
 			sentinel_boss.free_fx()
@@ -1980,6 +2273,10 @@ func _damage_enemy(amount: float, message: String) -> void:
 var blow_passing := false
 var last_blow := ""
 
+## Settings: "Boss fights". Only the six bosses, not the lone creatures that use the same code.
+func boss_level(k: String) -> float:
+	return preload("res://scripts/ui/user_settings.gd").boss(k) if current_encounter in preload("res://scripts/combat/feel.gd").ROLLED else 1.0
+
 func boss_blow(amount: float, from_direction: Vector3, info: Dictionary = {}) -> String:
 	if combat == null:
 		_damage_player(amount, from_direction)
@@ -1989,6 +2286,9 @@ func boss_blow(amount: float, from_direction: Vector3, info: Dictionary = {}) ->
 	var i := {"heavy": amount >= 20.0, "name": "boss"}
 	i.merge(info, true)
 	i["boss"] = true
+	if not current_encounter.is_empty():
+		amount *= float(BITE.get(String(encounters[current_encounter]["kind"]), 1.0))
+		amount *= boss_level("taken")
 	if bool(i.get("unblockable", false)) and not bool(i.get("ranged", false)) and combat._legacy != null and combat._legacy.alive():
 		i["foe"] = combat._legacy      # a red blow can be stepped through (kael_combat._cross)
 	last_blow = combat.receive_attack(player.global_position - d * 2.0, amount, i)
@@ -2040,6 +2340,9 @@ func _update_death_and_respawn(delta: float) -> void:
 			player_health = player_max_health
 			if not current_encounter.is_empty():
 				_end_encounter(false)
+				var short := 2 - GameState.item_count("consumable.ember_draught")      # nobody goes back to a boss with nothing
+				if short > 0:
+					GameState.add_item("consumable.ember_draught", short)
 			if combat_dir != null:
 				combat_dir.clear_all()   # squads re-form where they stood; cleared ones stay cleared
 			if combat != null:
@@ -2054,6 +2357,8 @@ func _update_death_and_respawn(delta: float) -> void:
 			if is_instance_valid(death_fade):
 				death_fade.color.a = 0.0
 			_show_message("YOU WAKE AT " + String(cp.get("label", "THE WAYSTONE")).to_upper())
+			if story != null:
+				story.died()
 	elif is_instance_valid(death_fade) and death_fade.color.a > 0.0:
 		death_fade.color.a = maxf(0.0, death_fade.color.a - delta * 2.0)
 
@@ -2077,11 +2382,16 @@ func drink_draught() -> void:
 	GameState.remove_item("consumable.ember_draught")
 	var heal := float(ContentDB.item("consumable.ember_draught").get("heal", 45))
 	player_health = minf(player_max_health, player_health + heal)
-	_add_floater(player.global_position + Vector3.UP * 2.2, "+" + str(roundi(heal)), Color("#8fe39a"), 20)
+	var quiet: bool = combat != null and preload("res://scripts/combat/feel.gd").on(self)      # a mouthful, not a fanfare: the bar says the rest
+	if not quiet:
+		_add_floater(player.global_position + Vector3.UP * 2.2, "+" + str(roundi(heal)), Color("#8fe39a"), 20)
 	_trigger_kael_action("cast", 0.42)
 	if kael_model != null:
 		kael_model.play_gesture("Consume")
-	_fx_spawn("levelup", _feet(player), _feet(player), {"follow": "player", "size": 0.5})
+	if quiet:
+		combat.fx.burst("ember", player.global_position + Vector3.UP * 0.5, Vector3.UP, 0.6)
+	else:
+		_fx_spawn("levelup", _feet(player), _feet(player), {"follow": "player", "size": 0.5})
 
 # ------------------------------------------------------------------------------------------------
 # Save / load
@@ -2130,6 +2440,7 @@ func _apply_loaded_state() -> bool:
 		_place_player(Vector3(float(cp["pos"][0]), float(cp["pos"][1]), float(cp["pos"][2])), float(cp.get("yaw", START_YAW)))
 	else:
 		_place_player(START_POS, START_YAW)
+	get_tree().call_group_flags(SceneTree.GROUP_CALL_DEFAULT, "world_doors", "sync_from_state")
 	if region != null and region.has_method("refresh_from_state"):
 		region.refresh_from_state()
 	if vareth != null:
@@ -2166,10 +2477,10 @@ const VARYNTH_GRIP_Z := -0.64       # raw z at the middle of the grip
 const VARYNTH_HAND_Z := -0.28       # raw z where the final model's fist closes: up against the guard
 
 ## Varynth as forged for Kael's final model (tools/blender/people/varynth.py): the hand at its origin, blade along -Z.
-const VARYNTH_FORGED := "res://assets/weapons/varynth/varynth.glb"
+## Which forging goes with which body: KaelModel.sword_path().
 
 func _dress_varynth() -> void:
-	if kael_model != null and not OS.get_cmdline_user_args().has("--old-sword") and ResourceLoader.exists(VARYNTH_FORGED):
+	if kael_model != null and not OS.get_cmdline_user_args().has("--old-sword") and ResourceLoader.exists(KaelModel.sword_path()):
 		for i in 30:
 			if is_instance_valid(get("sword_grip")):
 				break
@@ -2179,9 +2490,11 @@ func _dress_varynth() -> void:
 			for c in hold.get_children():
 				if c is MeshInstance3D:
 					(c as MeshInstance3D).visible = false
-			var v := (load(VARYNTH_FORGED) as PackedScene).instantiate() as Node3D
+			var v := (load(KaelModel.sword_path()) as PackedScene).instantiate() as Node3D
 			v.name = "VarynthModel"
 			hold.add_child(v)
+			if is_instance_valid(kael_flame):      # the first prototype's glowing box, drawn over the forged blade until now
+				kael_flame.visible = false
 			return
 	if OS.get_cmdline_user_args().has("--primitive-sword") or not ResourceLoader.exists(VARYNTH_MODEL):
 		return
@@ -2218,12 +2531,35 @@ func _dress_varynth() -> void:
 func _build_vareth_enemy(def: Dictionary, kind: String) -> void:
 	world_root.add_child(enemy)
 	if kind == "monarch":
-		monarch = MonarchBoss.new()
+		var flags := OS.get_cmdline_user_args()
+		monarch = MonarchBoss.new() if "--old-feel" in flags or "--monarch-v1" in flags else load("res://scripts/world/vareth/monarch_fight.gd").new()
 		if not monarch.setup(self, enemy_visual):
 			monarch = null
 		return
 	vfoe = VarethFoe.new()
 	vfoe.setup(self, def, enemy_visual)
+
+## The basin the Monarch sleeps in: there while Kael is near and it is not settled, and for a while after.
+var grove_node: Node3D
+func monarch_grove() -> Node3D:
+	if not is_instance_valid(grove_node):
+		grove_node = load("res://scripts/world/vareth/monarch_grove.gd").new()
+		world_root.add_child(grove_node)
+		grove_node.setup(self)
+	return grove_node
+
+func _tick_grove() -> void:
+	if vareth == null:
+		return
+	var p := player.global_position
+	var far := Vector2(p.x + 440.0, p.z + 40.0).length() + maxf(0.0, p.y + 8.0) * 4.0
+	if is_instance_valid(grove_node):
+		var st: String = grove_node.stage
+		if monarch == null and (st not in ["asleep", "after"] or far > 90.0):
+			grove_node.queue_free()      # he fell or left: the basin goes back to sleep
+			grove_node = null
+	elif far < 48.0 and current_encounter == "" and not GameState.has_flag("boss.monarch.defeated"):
+		monarch_grove()
 
 func _free_vareth_foe() -> void:
 	if boss_ctl != null:
@@ -2241,6 +2577,15 @@ func vareth_heal() -> void:
 	player_health = player_max_health
 	show_toast("Aune's salve stings, then warms. Your wounds close.", Color("#c8f0a0"))
 	_sync_stats_to_state()
+
+## Dialogue calls: a moment of the story inside a talk (scripts/story/chapter1.gd ..).
+func story_promise() -> void:
+	if story != null:
+		story.scene("promise")
+
+func story_morning() -> void:
+	if story != null:
+		story.chapters[1].morning()
 
 ## The Monarch yields: the fight ends without a kill and the choice dialogue opens.
 func monarch_yielded() -> void:
@@ -2266,6 +2611,8 @@ func monarch_resolve() -> void:
 	if monarch != null and is_instance_valid(monarch.body_root):
 		var body: Node3D = monarch.body_root
 		monarch.resolve_pose(offered)
+		if story != null:
+			story.chapters[1].body_at = body.global_position
 		if offered:
 			show_toast("You press the sap core back into the roots. The Monarch lowers itself into the basin and is still, and the Heartwood breathes.", Color("#e8f0c8"), 6.0)
 		else:
@@ -2288,6 +2635,8 @@ func monarch_resolve() -> void:
 	if aetherion != null:
 		aetherion.refresh_from_state()
 	save_now("")
+	if story != null:
+		story.scene("core_offer" if offered else "core_sever", Callable(), true)
 
 # ------------------------------------------------------------------------------------------------
 func _process(delta: float) -> void:
@@ -2321,6 +2670,7 @@ func _physics_process(delta: float) -> void:
 		region.tick(delta)
 	if vareth != null:
 		vareth.tick(delta)
+		_tick_grove()
 	if aetherion != null:
 		aetherion.tick(delta)
 
@@ -2380,13 +2730,16 @@ func _update_zone(delta: float) -> void:
 			sky_fill.light_energy = SKY_FILL_ENERGY * (1.0 - underground_mix)
 	_update_vareth_light(p, delta)
 	_update_aetherion_light(p, delta)
+	boss_mood.g = self
+	boss_mood.tick(delta)
 	_keep_notes(delta)
 	var zreg: Node = region_for(p)
 	if zreg != null and zreg.has_method("zone_at"):
 		var z: String = zreg.zone_at(p)
 		if z != zone_name and not z.is_empty():
 			zone_name = z
-			show_title_card(z.to_upper())
+			if current_encounter.is_empty():      # not across a fight
+				show_title_card(z.to_upper())
 
 # ------------------------------------------------------------------------------------------------
 # Audio: synthesized cues (no audio assets exist in the project yet)

@@ -5,6 +5,7 @@ extends RefCounted
 ## prop() adds colliders. `--legacy-look` or `--no-interior-kit` leaves the old rooms.
 
 const GoldenLook := preload("res://scripts/visual/golden_look.gd")
+const Props := preload("res://scripts/world/props.gd")
 const Court := preload("res://scripts/world/sanctuary/courtyard_art.gd")
 const DIR := "res://assets/environments/interior_kit/"
 const LANDMARKS := "res://assets/environments/region_landmarks/"   # rl_*: outdoor pieces, seen from afar
@@ -42,7 +43,7 @@ static func mat(id: String, theme: String) -> Material:
 		m = _paint("#b3aea0", "#c4b99e", "#80868e", "#e6e0cd", "#3c4048", 0.0, 0.75) if id == "ik_stone" else _paint("#6c727a", "#7d7c78", "#525a66", "#a9adae", "#22262d", 0.0, 0.8)
 		if theme == "pass":
 			(m as ShaderMaterial).set_shader_parameter("snow_z", -58.0)
-		_mats[key] = m
+		_mats[key] = Court.skinned(id, m)
 		return m
 	match id:
 		"ik_stone":
@@ -108,7 +109,7 @@ static func mat(id: String, theme: String) -> Material:
 			m.emission = Color("#48e0b8")
 			m.emission_energy_multiplier = 1.4
 		_: m = Court.mat(id)
-	_mats[key] = m
+	_mats[key] = Court.skinned(id, m)
 	return m
 
 ## Coursed masonry for the room boxes themselves (seen between and behind the bays).
@@ -147,8 +148,15 @@ const SOLID := {"ik_bed": Vector3(2.5, 4.8, 2.4), "ik_bed_b": Vector3(2.5, 4.8, 
 	"ik_sacks": Vector3(1.3, 0.7, 0.8), "ik_candelabrum": Vector3(0.4, 1.8, 0.4), "ik_hearth": Vector3(3.2, 4.0, 1.1), "ik_tomb": Vector3(1.6, 1.2, 2.9), "ik_screen": Vector3(1.8, 1.9, 0.5),
 	"ik_pipe": Vector3(4.0, 0.9, 0.7), "ik_chair": Vector3(0.5, 0.9, 0.5)}
 
+## The scanned pieces that stand in for the hand-made ones (kind: prop, size).
+const SCAN := {"ik_barrel": ["barrel", 1.14], "ik_crate": ["crate", 1.25], "ik_cabinet": ["cabinet", Vector3(1.12, 1.02, 0.62)]}
+
 ## Furniture with a plain box collider. Wall-backed pieces (cabinet, rack, hearth) sit in front of y=0.
 static func prop(k, parent: Node, kind: String, pos: Vector3, yaw := 0.0, s := 1.0, theme := "sanctuary", solid := true) -> Node3D:
+	if SCAN.has(kind) and Props.on():
+		var q: Array = SCAN[kind]
+		var sc: Variant = q[1] * s
+		return Props.wall(k, parent, q[0], pos, yaw, {"s": sc, "solid": solid}) if kind == "ik_cabinet" else Props.put(k, parent, q[0], pos, yaw, {"s": sc, "solid": solid})
 	var n := piece(parent, kind, pos, yaw, Vector3.ONE * s, theme, true)
 	if n == null:
 		return null

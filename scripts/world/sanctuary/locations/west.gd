@@ -64,6 +64,8 @@ func _build_bastion() -> void:
 	var granite: Material = k.m("granite")
 	# Foundation platform: the bastion stands on a levelled stone footing above the marsh.
 	k.box(self, Vector3(28.0, 4.0, 28.0), Vector3(-52.0, FLOOR_Y - 2.0, 32.0), k.m("granite_dark"))
+	# The outer wall leans a metre past that footing on the west, over nothing: carry the stone down.
+	k.box(self, Vector3(1.3, 4.0, 29.6), Vector3(-66.6, FLOOR_Y - 2.05, 32.0), k.m("granite"))
 	k.box(self, Vector3(27.6, 0.1, 27.6), Vector3(-52.0, FLOOR_Y + 0.02, 32.0), k.m("paving"), false)
 	# Ramps up to the east gate and the north postern.
 	# East gate at z 26: at z 32 the ramp ran straight into the courtyard's south-west tower.
@@ -491,8 +493,8 @@ func _build_west_gate() -> void:
 		r.open_door("west_gate")
 		gm.show_toast("The sigil warms in your hand. Chains take the weight of the West Gate.", Color("#ffd27a")), {
 		"id": "gate:west", "radius": 3.0,
-		"condition": func() -> bool: return GameState.has_item("sigil.gatewarden"),
-		"blocked": "The West Gate is sealed with the Order's mark. The gatewarden's sigil would open it."})
+		"condition": func() -> bool: return GameState.has_item("sigil.gatewarden") and not r.door_open("west_gate"),
+		"blocked": func() -> String: return "" if r.door_open("west_gate") else "The West Gate is sealed with the Order's mark. The gatewarden's sigil would open it."})
 	r.waystone(self, k.seat(Vector3(-95.0, 0.0, -1.0)), 90.0, "The West Gate")
 
 func _build_gorge() -> void:

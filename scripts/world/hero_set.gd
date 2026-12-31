@@ -44,7 +44,9 @@ static func sanctum_floor(k, p: Node, c: Vector3) -> void:
 	k.light(p, c + Vector3(0.0, 8.2, 0.0), Color("#ffe2ae"), 2.0, 9.0)
 
 static func founder_stone(k, p: Node, i: int, pos: Vector3, face: float) -> void:
-	Land.put(p, "rl_blade_%d" % i, pos, face + 180.0, Vector3.ONE * 1.12, O, 60.0)
+	var stone := Land.put(p, "rl_blade_%d" % i, pos, face + 180.0, Vector3.ONE * 1.12, O, 60.0)
+	if stone != null:      # the plinth's collider is waist high: without this the lens goes into the stone above it
+		load("res://scripts/world/sanctuary/monuments.gd")._add_camera_hull(stone)
 	var f := Basis(Vector3.UP, deg_to_rad(face))
 	for sx in [-1.0, 1.0]:
 		Interior.piece(p, "ik_candelabrum", pos + f * Vector3(sx * 1.75, 0.0, 0.35), sx * 20.0, Vector3.ONE * 0.8, "sanctuary")

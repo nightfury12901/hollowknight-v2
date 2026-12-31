@@ -36,6 +36,33 @@ static func _stone(p: Dictionary) -> ShaderMaterial:
 		m.set_shader_parameter(key, p[key])
 	return m
 
+const SCANS := "res://assets/textures/cc0/"
+## A material's own scan (Poly Haven / ambientCG, CC0) in place of the stone grain: bark on bark, boards on wood.
+## `--no-scans` goes back to stone grain everywhere.
+static func skin(m: Material, id: String, tile: float, mix := 0.6, grain := 0.9) -> Material:
+	var p := SCANS + id + "/" + id
+	if not (m is ShaderMaterial) or OS.get_cmdline_user_args().has("--no-scans") or not ResourceLoader.exists(p + "_a.jpg"):
+		return m
+	m.set_shader_parameter("grain_alb", load(p + "_a.jpg"))
+	if ResourceLoader.exists(p + "_n.jpg"):
+		m.set_shader_parameter("grain_nrm", load(p + "_n.jpg"))
+	m.set_shader_parameter("grain_tile", tile)
+	m.set_shader_parameter("grain_mix", mix)
+	m.set_shader_parameter("grain", grain)
+	return m
+
+const SKIN := {
+	"hc_bark": ["pine_bark", 1.6, 0.8, 1.2], "vk_bark": ["pine_bark", 1.6, 0.8, 1.2], "ae_bark": ["pine_bark", 1.2, 0.8, 1.2],
+	"vk_root": ["pine_bark", 1.8, 0.7, 1.1], "vk_root_pale": ["pine_bark", 1.8, 0.6, 1.0], "vc_root": ["pine_bark", 2.2, 0.7, 1.1],
+	"vk_wood": ["weathered_planks", 1.7, 0.7, 0.9], "vc_timber": ["weathered_planks", 1.9, 0.75, 0.9], "ae_wood": ["weathered_planks", 1.7, 0.65, 0.9],
+	"ik_wood": ["weathered_planks", 1.7, 0.7, 0.9],
+	"vk_thatch": ["thatch_roof_angled", 1.8, 0.8, 1.2], "ik_thatch": ["thatch_roof_angled", 1.8, 0.8, 1.2], "vk_roof": ["thatch_roof_angled", 1.8, 0.6, 1.0],
+	"ae_lime_in": ["Travertine009", 1.9, 0.6, 0.7],
+	"ae_bronze": ["Metal048C", 1.4, 0.55, 0.6], "ae_metal_plain": ["Metal048C", 1.4, 0.55, 0.6],
+}
+static func skinned(id: String, m: Material) -> Material:
+	return skin(m, SKIN[id][0], SKIN[id][1], SKIN[id][2], SKIN[id][3]) if SKIN.has(id) else m
+
 static func _leaf(dark: String, mid: String, light: String, through: String, sway: float, up: float = 0.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/painted_leaf.gdshader")
@@ -92,7 +119,7 @@ static func mat(id: String) -> Material:
 		"petal_blue": m = _leaf("#547038", "#6f8fd8", "#a9c0f0", "#5070b0", 0.09, 0.6)
 		"petal_red": m = _leaf("#547038", "#cf3526", "#f26a3c", "#a02010", 0.09, 0.6)
 		_: m = _metal("#ff00ff", 0.8, 0.0)
-	_mats[id] = m
+	_mats[id] = skinned(id, m)
 	return m
 
 ## One kit piece, its hc_* materials bound. Pieces share mesh and material, so they batch.
@@ -825,6 +852,9 @@ func _meadow() -> void:
 			return NAN
 		return k.gy(x, z)
 	_scatter("grass", [_tuft_mesh(11, 0.34, 0.2), _tuft_mesh(9, 0.24, 0.24), _tuft_mesh(13, 0.46, 0.17)], mat("grass"), 30000, ground, 0.7, 1.35, 52.0)
+	var bare := func(x: float, z: float) -> float:
+		return NAN if paved(x, z) or paved(x + 0.8, z) or paved(x - 0.8, z) or paved(x, z + 0.8) or paved(x, z - 0.8) or absf(x) < 3.2 else float(ground.call(x, z))
+	preload("res://scripts/world/wild.gd").sanctuary(k, self, Rect2(-36, -56, 72, 88), 2600, bare, 61)
 	var bloom := FastNoiseLite.new()
 	bloom.frequency = 0.09
 	var i := 0

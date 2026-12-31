@@ -304,6 +304,35 @@ static func _planted_ref() -> Dictionary:
 	tmp.free()
 	return _planted
 
+## The courtyard's carved knight, `h` metres tall.
+static func _knight(parent: Node3D, h: float, yaw: float) -> Node3D:
+	var art: GDScript = load("res://scripts/world/sanctuary/courtyard_art.gd")
+	if not art.on():
+		return null
+	var n: Node3D = art.piece(parent, "hc_statue", Vector3.ZERO, yaw, 1.0)
+	if n != null:
+		var top := 0.1
+		for m in n.find_children("*", "MeshInstance3D", true, false):
+			top = maxf(top, ((m as MeshInstance3D).transform * (m as MeshInstance3D).get_aabb()).end.y)
+		n.scale = Vector3.ONE * (h / top)
+	return n
+
+## The founder's own sword takes the place of the carved one, under the knight's hands.
+static func _into_hands(inst: Node3D, knight: Node3D) -> void:
+	var blade := inst.find_child("Blade*", false, false) as MeshInstance3D
+	var hilt := inst.find_child("Hilt*", false, false) as MeshInstance3D
+	var carved := knight.find_child("Greatsword*", true, false) as Node3D
+	if blade == null or carved == null:
+		return
+	carved.visible = false
+	var bb: AABB = blade.transform * blade.get_aabb()
+	var f := 3.4 * knight.scale.y / maxf(bb.size.y, 0.1)
+	var foot := Vector3(bb.get_center().x, bb.position.y, bb.get_center().z)
+	var move := Transform3D(Basis.from_scale(Vector3.ONE * f), knight.transform * Vector3(0.0, 0.02, -1.14) - foot * f)
+	for mi in [blade, hilt]:
+		if mi != null:
+			mi.transform = move * mi.transform
+
 static func _scan_swap(inst: Node3D, kind: String) -> void:
 	if _swap_off < 0:
 		_swap_off = 1 if OS.get_cmdline_user_args().has("--no-scan-swap") else 0
@@ -336,6 +365,11 @@ static func _scan_swap(inst: Node3D, kind: String) -> void:
 				blade_z = mi.get_aabb().get_center().z + mi.position.z
 			continue
 		mi.visible = false
+	if FOUNDER_KINDS.has(kind):      # the scan is a pair of legs under drapery, its sword held by nobody: the Order's own carved knight
+		var knight := _knight(inst, box.end.y, 180.0 if blade_z > 0.0 else 0.0)
+		if knight != null:
+			_into_hands(inst, knight)
+			return
 	if not _cache.has(path):
 		_cache[path] = load(path)
 	var scan := (_cache[path] as PackedScene).instantiate() as Node3D

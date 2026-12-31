@@ -182,6 +182,16 @@ func build() -> void:
 	for i in range(5):
 		var w := k.sphere(self, 0.35, C, k.m("corrupt"))
 		w.visible = false
+		if OS.get_cmdline_user_args().has("--flat-wisps"):
+			wisps.append(w)
+			continue
+		var card := QuadMesh.new()
+		card.size = Vector2(1.15, 1.5)
+		w.mesh = card
+		var wm := ShaderMaterial.new()
+		wm.shader = load("res://assets/shaders/wisp.gdshader")
+		wm.set_shader_parameter("seed", float(i) * 1.7)
+		w.material_override = wm
 		wisps.append(w)
 	# The Ancient Way door (west).
 	r.door(self, "ancient_way", Vector3(-15.5, FS, 4.0), 90.0, Vector3(3.0, 4.5, 0.6), k.m("granite_pale"), k.m("bronze_lit"), "sink")
@@ -208,6 +218,9 @@ func build() -> void:
 	refresh()
 
 func tick(delta: float) -> void:
+	_go_home(delta)
+	if ilyra != null and ilyra.visible and g.current_encounter == "ilyra":      # she is not in two places, however the fight was begun
+		ilyra.visible = false
 	var p: Vector3 = g.player.global_position
 	var inside := p.y < FS + 6.0 and p.y > FS - 3.0 and absf(p.x) < 15.5 and p.z > -21.0 and p.z < 19.0
 	var trial: bool = GameState.has_flag("trial.started") and not GameState.has_flag("npc.ilyra.trial_passed") and g.current_encounter.is_empty()
@@ -234,6 +247,29 @@ func tick(delta: float) -> void:
 		(pillar_lights[i] as OmniLight3D).light_energy = 1.0 if GameState.has_flag("trial.pillar." + str(i + 1)) or GameState.has_flag("npc.ilyra.trial_passed") else 0.0
 		# A dark light still costs per pixel in the clustered renderer: hide it until it is lit.
 		(pillar_lights[i] as OmniLight3D).visible = (pillar_lights[i] as OmniLight3D).light_energy > 0.0
+
+## After the trial she speaks where she stood up, and not from across the hall. When he has heard her she goes back.
+var _her_place := Transform3D.IDENTITY
+var _away := 0.0
+func _speak_here(at: Transform3D) -> void:
+	_her_place = ilyra.global_transform
+	ilyra.global_transform = at
+	_away = 0.01
+func _go_home(delta: float) -> void:
+	if _away <= 0.0:
+		return
+	if g.talking_npc != "" or g.dialogue_ui != null and g.dialogue_ui.active:
+		_away = 1.0
+		return
+	_away += delta
+	if _away < 1.9:
+		return
+	_away = 0.0
+	for p in [ilyra.global_position, _her_place.origin]:
+		for i in 3:
+			g.combat.fx.burst("amber", p + Vector3.UP * (0.5 + 0.7 * i), Vector3.UP, 1.4)
+	g.combat.sfx("glide", ilyra.global_position, 0.0)
+	ilyra.global_transform = _her_place
 
 func refresh() -> void:
 	if ilyra != null:
@@ -298,6 +334,9 @@ func complete_trial() -> void:
 func on_encounter_defeated(id: String) -> void:
 	if id == "ilyra":
 		ilyra.visible = true
+		if g.has_meta("ilyra_stands"):
+			_speak_here(g.get_meta("ilyra_stands"))
+			g.remove_meta("ilyra_stands")
 		g.show_toast("Ilyra lowers her staff. \"Enough. Steel was never the question.\"", Color("#ffd27a"), 5.0)
 		g.call_deferred("start_dialogue", "ilyra")
 

@@ -26,6 +26,7 @@ func build_from_scene(root: Node) -> void:
 		push_error("HeightField: no Terrain mesh found")
 		return
 	var xf := _scene_transform(terrain, root)
+	_level(terrain, root, xf)
 	for s in range(terrain.mesh.get_surface_count()):
 		var arrays := terrain.mesh.surface_get_arrays(s)
 		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -44,6 +45,44 @@ func build_from_scene(root: Node) -> void:
 		min_h = minf(min_h, heights[i])
 		max_h = maxf(max_h, heights[i])
 	ready = true
+
+## Rooms whose floor the hillside came up through: [x0, z0, x1, z1, no higher than this].
+const ROOMS := [[38.0, -36.6, 54.0, -25.4, 2.02]]
+
+func _level(terrain: MeshInstance3D, root: Node, xf: Transform3D) -> void:
+	var inv := xf.affine_inverse()
+	var out := ImporterMesh.new()
+	var any := false
+	for s in range(terrain.mesh.get_surface_count()):
+		var arrays := terrain.mesh.surface_get_arrays(s)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		any = _press(verts, xf, inv) or any
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		out.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, terrain.mesh.surface_get_material(s), terrain.mesh.surface_get_name(s))
+	if not any:
+		return
+	out.generate_lods(25.0, 60.0, [])
+	terrain.mesh = out.get_mesh()
+	for n in root.find_children("*", "CollisionShape3D", true, false):
+		var sh := (n as CollisionShape3D).shape as ConcavePolygonShape3D
+		if sh != null:
+			var cx := _scene_transform(n, root)
+			var f := sh.get_faces()
+			if _press(f, cx, cx.affine_inverse()):
+				var own := sh.duplicate() as ConcavePolygonShape3D
+				own.set_faces(f)
+				(n as CollisionShape3D).shape = own
+
+func _press(v: PackedVector3Array, xf: Transform3D, inv: Transform3D) -> bool:
+	var any := false
+	for i in v.size():
+		var p := xf * v[i]
+		for r in ROOMS:
+			if p.y > r[4] and p.y < r[4] + 1.5 and p.x > r[0] and p.x < r[2] and p.z > r[1] and p.z < r[3]:
+				p.y = r[4]
+				v[i] = inv * p
+				any = true
+	return any
 
 func _scene_transform(node: Node3D, root: Node) -> Transform3D:
 	var xf := node.transform
