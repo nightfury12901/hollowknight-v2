@@ -1,0 +1,614 @@
+{
+ "main.d_gate": {
+  "title": "The River Road",
+  "type": "main",
+  "start_when": {
+   "flag": "zone.drowned.gate"
+  },
+  "summary": "The road Sorn opened runs down to the sea and does not stop there.",
+  "stages": [
+   {
+    "id": "bolts",
+    "text": "Draw the two bolts of the Sunken Gate.",
+    "complete_when": {
+     "all": [
+      {
+       "flag": "gate.bolt_a"
+      },
+      {
+       "flag": "gate.bolt_b"
+      }
+     ]
+    },
+    "map": [
+     0,
+     1582
+    ],
+    "goal": [
+     0,
+     3.5,
+     1582,
+     "The bolt-wheels"
+    ],
+    "journal": "They are at the bottom of the well, under eight metres of sea. There is a bell on the quay that the sea seems to listen to."
+   },
+   {
+    "id": "lift",
+    "text": "Bring the water back, so that the gate can float.",
+    "complete_when": {
+     "any": [
+      {
+       "flag": "gate.open"
+      },
+      {
+       "flag": "zone.drowned.district"
+      }
+     ]
+    },
+    "map": [
+     8.6,
+     1558.5
+    ],
+    "goal": [
+     8.6,
+     13.2,
+     1558.5,
+     "The tide bell"
+    ],
+    "journal": "Copper floats. It opens when it is drowned, not when it is dry."
+   },
+   {
+    "id": "under",
+    "text": "Swim under the gate.",
+    "complete_when": {
+     "flag": "zone.drowned.district"
+    },
+    "map": [
+     0,
+     1612
+    ],
+    "goal": [
+     0,
+     11.7,
+     1612,
+     "The Veiled District"
+    ]
+   }
+  ],
+  "rewards": {
+   "xp": 140
+  }
+ },
+ "main.d_lantern": {
+  "title": "Lantern Night",
+  "type": "main",
+  "start_when": {
+   "flag": "zone.drowned.district"
+  },
+  "summary": "There is a city under the sea with its lamps lit, and music in it.",
+  "stages": [
+   {
+    "id": "mile",
+    "text": "Walk up the street with the lanterns.",
+    "complete_when": {
+     "flag": "lantern.seen"
+    },
+    "map": [
+     0,
+     1630
+    ],
+    "goal": [
+     0,
+     11.7,
+     1630,
+     "The Lantern Mile"
+    ]
+   },
+   {
+    "id": "ione",
+    "text": "Find out who is rowing about at this hour.",
+    "complete_when": {
+     "flag": "npc.ione5.met"
+    },
+    "map": [
+     -28,
+     1660
+    ],
+    "goal": [
+     -28,
+     11.7,
+     1660,
+     "The west canal"
+    ],
+    "journal": "A light going up and down the west canal, very slowly, stopping at every door."
+   }
+  ],
+  "rewards": {
+   "xp": 160
+  }
+ },
+ "main.d_keys": {
+  "title": "A Crank and a Pin",
+  "type": "main",
+  "start_when": {
+   "flag": "npc.ione5.met"
+  },
+  "summary": "The palace sea-gate hangs from the great wheel of the Tidebreaker, and the wheel has been locked with its own two keys.",
+  "stages": [
+   {
+    "id": "crank",
+    "text": "Find the wheelwright's crank under the altar of the Sunken Cathedral.",
+    "complete_when": {
+     "flag": "nave.crank"
+    },
+    "map": [
+     -130,
+     1747
+    ],
+    "goal": [
+     -130,
+     4.5,
+     1747,
+     "The Sunken Cathedral"
+    ],
+    "journal": "The way to the altar is down. Each sluice uncovers a bell."
+   },
+   {
+    "id": "pin",
+    "text": "Find the wheel-pin in the Abyssal Gardens.",
+    "complete_when": {
+     "flag": "garden.pin"
+    },
+    "map": [
+     124,
+     1724
+    ],
+    "goal": [
+     124,
+     13.4,
+     1724,
+     "The Listening Tree"
+    ],
+    "journal": "They gave it to a tree to mind. It will not give it back to somebody it cannot hear."
+   }
+  ],
+  "rewards": {
+   "xp": 360
+  }
+ },
+ "main.d_wheel": {
+  "title": "The Tidebreaker",
+  "type": "main",
+  "start_when": {
+   "all": [
+    {
+     "flag": "nave.crank"
+    },
+    {
+     "flag": "garden.pin"
+    }
+   ]
+  },
+  "summary": "High water shuts the south sluice. To reach the wheel I must cross the Lantern Mile again with the sea out of it.",
+  "stages": [
+   {
+    "id": "low",
+    "text": "Cross the Lantern Mile at low water.",
+    "complete_when": {
+     "any": [
+      {
+       "flag": "lantern.low"
+      },
+      {
+       "flag": "zone.drowned.aqueduct"
+      }
+     ]
+    },
+    "map": [
+     0,
+     1696
+    ],
+    "goal": [
+     0,
+     11.7,
+     1696,
+     "The south sluice"
+    ],
+    "journal": "The bell on the quay will do it. I do not want to see that street without its lights."
+   },
+   {
+    "id": "fill",
+    "text": "Fill the east chamber of the aqueduct.",
+    "complete_when": {
+     "flag": "aq.1"
+    },
+    "map": [
+     30,
+     1770
+    ],
+    "goal": [
+     30,
+     13,
+     1770,
+     "The east chamber"
+    ]
+   },
+   {
+    "id": "span",
+    "text": "Turn the span.",
+    "complete_when": {
+     "flag": "aq.2"
+    },
+    "map": [
+     7.6,
+     1787
+    ],
+    "goal": [
+     7.6,
+     20.6,
+     1787,
+     "The turning span"
+    ]
+   },
+   {
+    "id": "run",
+    "text": "Let the water down on to the wheel.",
+    "complete_when": {
+     "flag": "aqueduct.wheel"
+    },
+    "map": [
+     -19,
+     1773
+    ],
+    "goal": [
+     -19,
+     27.2,
+     1773,
+     "The head of the water"
+    ],
+    "journal": "The west chamber will lift me the rest of the way."
+   }
+  ],
+  "rewards": {
+   "xp": 380
+  }
+ },
+ "main.d_house": {
+  "title": "The House in the Drawing",
+  "type": "main",
+  "start_when": {
+   "flag": "aqueduct.wheel"
+  },
+  "summary": "A blue door, three steps, and a lamp in the window. Ione has been trying every street. I have seen a child sitting there.",
+  "stages": [
+   {
+    "id": "step",
+    "text": "Go to the house with the blue door, at high water.",
+    "complete_when": {
+     "flag": "c5.bargain"
+    },
+    "map": [
+     48,
+     1636
+    ],
+    "goal": [
+     48,
+     11.7,
+     1636,
+     "The house with the blue door"
+    ],
+    "journal": "She said somebody was coming."
+   }
+  ],
+  "rewards": {
+   "xp": 260
+  }
+ },
+ "main.d_sovereign": {
+  "title": "The Last Party",
+  "type": "main",
+  "start_when": {
+   "flag": "c5.bargain"
+  },
+  "summary": "Everybody in this city was happy an hour before the sea came. Somebody asked for that, and somebody very kind said yes.",
+  "stages": [
+   {
+    "id": "doors",
+    "text": "Open the palace.",
+    "complete_when": {
+     "flag": "palace.open"
+    },
+    "map": [
+     0,
+     1843
+    ],
+    "goal": [
+     0,
+     14.4,
+     1843,
+     "The Abyssal Palace"
+    ]
+   },
+   {
+    "id": "light",
+    "text": "Send the light to the pearl over the inner door.",
+    "complete_when": {
+     "flag": "palace.light"
+    },
+    "map": [
+     0,
+     1874
+    ],
+    "goal": [
+     0,
+     14.4,
+     1874,
+     "The hall of rings"
+    ],
+    "journal": "Three stone women, each with a ring. Each can only pass on what she is given."
+   },
+   {
+    "id": "maris",
+    "text": "Find Queen Maris.",
+    "complete_when": {
+     "flag": "boss.sovereign.defeated"
+    },
+    "map": [
+     0,
+     1932
+    ],
+    "goal": [
+     0,
+     13.6,
+     1932,
+     "The Pearl Court"
+    ]
+   }
+  ],
+  "rewards": {
+   "xp": 620
+  }
+ },
+ "main.d_beach": {
+  "title": "Only the Sea",
+  "type": "main",
+  "start_when": {
+   "flag": "boss.sovereign.defeated"
+  },
+  "summary": "It is morning. It has not been morning here for a hundred years.",
+  "stages": [
+   {
+    "id": "ione",
+    "text": "Find Ione on the beach.",
+    "complete_when": {
+     "any": [
+      {
+       "flag": "ione.told"
+      },
+      {
+       "flag": "ione.spared"
+      }
+     ]
+    },
+    "map": [
+     4,
+     1984
+    ],
+    "goal": [
+     4,
+     12.6,
+     1984,
+     "The Last Beach"
+    ]
+   },
+   {
+    "id": "water",
+    "text": "Go down to the edge of the water.",
+    "complete_when": {
+     "flag": "ability.undertow"
+    },
+    "map": [
+     2.6,
+     1979
+    ],
+    "goal": [
+     2.6,
+     12.6,
+     1979,
+     "The edge of the water"
+    ],
+    "journal": "Three seconds. I felt it. It is still in my hand."
+   },
+   {
+    "id": "ferry",
+    "text": "Ring for the north ferry.",
+    "complete_when": {
+     "flag": "chapter5.done"
+    },
+    "map": [
+     7.6,
+     1999
+    ],
+    "goal": [
+     7.6,
+     13,
+     1999,
+     "The north ferry"
+    ]
+   }
+  ],
+  "rewards": {
+   "xp": 420
+  }
+ },
+ "side.d_bell": {
+  "title": "The Last Bell",
+  "type": "side",
+  "start_when": {
+   "flag": "npc.osk.asked"
+  },
+  "summary": "Osk has rung the hours for sixty years on six bells. The seventh has no tongue, and somebody took it out on purpose.",
+  "stages": [
+   {
+    "id": "find",
+    "text": "Find the seventh bell's tongue, in the nave.",
+    "complete_when": {
+     "any": [
+      {
+       "flag": "bell.tongue"
+      },
+      {
+       "flag": "bell.done"
+      }
+     ]
+    },
+    "map": [
+     -123,
+     1727.6
+    ],
+    "goal": [
+     -123,
+     3,
+     1727.6,
+     "The nave"
+    ]
+   },
+   {
+    "id": "hang",
+    "text": "Take it to the seventh bell, and decide.",
+    "complete_when": {
+     "flag": "bell.done"
+    },
+    "map": [
+     -102,
+     1718
+    ],
+    "goal": [
+     -102,
+     13.2,
+     1718,
+     "The seventh bell"
+    ],
+    "journal": "It is the bell that is rung for the dead. They filed the pin so that nobody could."
+   }
+  ],
+  "rewards": {
+   "xp": 180
+  }
+ },
+ "side.d_kept": {
+  "title": "What the Water Kept",
+  "type": "side",
+  "start_when": {
+   "flag": "npc.marda.asked"
+  },
+  "summary": "Marda's grandmother Perrin danced away from her husband for one minute, a hundred years ago, to look for a ring he had dropped.",
+  "stages": [
+   {
+    "id": "ring",
+    "text": "At low water, look in the bed of the east canal.",
+    "complete_when": {
+     "flag": "kept.ring"
+    },
+    "map": [
+     34.8,
+     1670
+    ],
+    "goal": [
+     34.8,
+     6.4,
+     1670,
+     "The east canal"
+    ]
+   },
+   {
+    "id": "give",
+    "text": "Take the ring to Marda.",
+    "complete_when": {
+     "flag": "kept.done"
+    },
+    "map": [
+     -46.2,
+     1626.5
+    ],
+    "goal": [
+     -46.2,
+     11.7,
+     1626.5,
+     "Marda"
+    ]
+   }
+  ],
+  "rewards": {
+   "xp": 180
+  }
+ },
+ "side.d_empty": {
+  "title": "The Empty House",
+  "type": "side",
+  "start_when": {
+   "any": [
+    {
+     "flag": "empty.cups"
+    },
+    {
+     "flag": "empty.shoes"
+    },
+    {
+     "flag": "empty.boat"
+    }
+   ]
+  },
+  "summary": "There is a table laid for five in a house where four people lived.",
+  "stages": [
+   {
+    "id": "look",
+    "text": "Find out who the fifth place was for.",
+    "complete_when": {
+     "all": [
+      {
+       "flag": "empty.cups"
+      },
+      {
+       "flag": "empty.shoes"
+      },
+      {
+       "flag": "empty.boat"
+      }
+     ]
+    },
+    "map": [
+     50,
+     1664
+    ],
+    "goal": [
+     50,
+     11.7,
+     1664,
+     "The empty house"
+    ],
+    "journal": "Cups. Shoes. A toy boat. It is all here. Nobody has sat down."
+   },
+   {
+    "id": "sit",
+    "text": "Go back to the table.",
+    "complete_when": {
+     "flag": "empty.done"
+    },
+    "map": [
+     47.5,
+     1661
+    ],
+    "goal": [
+     47.5,
+     11.7,
+     1661,
+     "The table"
+    ]
+   }
+  ],
+  "rewards": {
+   "xp": 180
+  }
+ }
+}

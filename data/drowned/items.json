@@ -1,0 +1,27 @@
+{
+ "mat.sea_pearl": {
+  "name": "Sea Pearl",
+  "category": "material",
+  "description": "It is not quite round, and there is a light in it that goes out when you are not looking."
+ },
+ "quest.d_crank": {
+  "name": "The Wheelwright's Crank",
+  "category": "key",
+  "description": "Bronze, as long as a forearm, with a hole through the socket where a pin should go."
+ },
+ "quest.d_pin": {
+  "name": "The Wheel-pin",
+  "category": "key",
+  "description": "A tree minded it for a hundred years. It has grown a little grip."
+ },
+ "quest.d_tongue": {
+  "name": "The Seventh Tongue",
+  "category": "quest",
+  "description": "The tongue of the bell that is rung for the dead. The pin was filed through by somebody who took their time."
+ },
+ "quest.d_ring": {
+  "name": "A Thin Gold Ring",
+  "category": "quest",
+  "description": "PERRIN TO JOSS. DON'T LOSE THIS ONE."
+ }
+}

@@ -1,0 +1,77 @@
+{
+ "d_road_sign": {
+  "title": "A Road Sign by the Sea",
+  "place": "The Sunken Gate",
+  "text": "CORAL GATE  1/4\nTHE LANTERN MILE  1/2\nTHE PALACE, by invitation\n\nThe distances have been worn by weather. The words BY INVITATION have been worn by thumbs."
+ },
+ "d_lookout": {
+  "title": "The Lookout's Book, Last Page",
+  "place": "The Sunken Gate",
+  "text": "Tide at the third mark. Tide at the fourth mark. Fifth.\n\nSent the boy down twice to say so. He says they gave him cake.\n\nTide at"
+ },
+ "d_gate_rule": {
+  "title": "The Rule of the Gate",
+  "place": "The Sunken Gate",
+  "text": "THE BELL ASKS THE SEA TO GO.\nTHE SEA MAY BE ASKED TO COME BACK.\n\nDRAW THE BOLTS WHERE A MAN CAN STAND.\nTHE GATE RISES WHERE A MAN CANNOT."
+ },
+ "d_gate_under": {
+  "title": "Scratched Inside the Gate",
+  "place": "The Sunken Gate",
+  "text": "WE SHUT IT FROM THIS SIDE.\n\nUnder it, smaller, by somebody who had to hold their breath to finish: she asked us to and we were glad to."
+ },
+ "d_marks": {
+  "title": "Flood Marks",
+  "place": "The Veiled District",
+  "text": "ANNO 31, up to the knee. ANNO 58, to the sill. ANNO 60. ANNO 61. ANNO 62, to the lamp.\n\nThe last mark is above all the others, and has no date, and is perfectly level, as if whoever cut it had all the time in the world."
+ },
+ "d_salt_board": {
+  "title": "The Saltmarket Board",
+  "place": "The Veiled District",
+  "text": "FISH: by the pound. BREAD: Thursdays.\nDO NOT GO OVER THE BRIDGE FOR A LOOK.\nDO NOT TAKE FOOD FROM THEM. It is not cruel, it is only not food.\nIF YOU HEAR YOUR OWN MOTHER, sing something. Anything."
+ },
+ "d_drawing": {
+  "title": "A Child's Drawing, in Oilcloth",
+  "place": "The Veiled District",
+  "text": "A house with a blue door. Three steps. A lamp. A woman with very long arms, and a smaller person in the arms.\n\nMAMA AND ME AT GRANS. I DID THE ARMS BIG SO THEY WOUD REACH."
+ },
+ "d_altar": {
+  "title": "The Altar Stone",
+  "place": "The Sunken Cathedral",
+  "text": "GIVE BACK WHAT IS LENT.\n\nA later hand, a good one, with gold in the letters: UNLESS IT IS ASKED FOR NICELY."
+ },
+ "d_bell_rule": {
+  "title": "The Ringers' Rule",
+  "place": "The Sunken Cathedral",
+  "text": "A bell full of water has nothing to say.\nLet the nave down by its sluices and each bell will come up into the air to be rung.\n\nThe west bell for the screen. The altar bell for the grille. The door bell if you have lost something at the bottom and would rather swim."
+ },
+ "d_sacristan": {
+  "title": "The Sacristan's Note",
+  "place": "The Sunken Cathedral",
+  "text": "I have put the good candlesticks up here, where the damp will not get them.\n\nI know. I know. But one has to do something."
+ },
+ "d_gardener": {
+  "title": "The Gardener's Book",
+  "place": "The Abyssal Gardens",
+  "text": "It is not a tree. It is nine corals that grew up together and forgot which was which.\n\nIt cannot see and has no leaves to speak of. It listens. Play it three notes it likes and it will do anything for you. It is the only courtier here of whom I can say so."
+ },
+ "d_shells": {
+  "title": "On a Stone by the Water",
+  "place": "The Abyssal Gardens",
+  "text": "ONE LIES OPEN.\nONE SITS WHERE THE WATER RUNS IN CIRCLES: GO IN BY THE DOOR THE WATER USES.\nONE IS KEPT BY LAMPS. THE LAMPS ARE NOT LAMPS."
+ },
+ "d_wheelwright": {
+  "title": "The Wheelwrights' Plate",
+  "place": "The Tidebreaker Aqueduct",
+  "text": "EAST CHAMBER, to the deck.\nSPAN, to the west.\nWEST CHAMBER, to the head.\nHEAD, to the wheel.\nWHEEL, to Her Majesty's gate.\n\nWater does not mind being told. Tell it one thing at a time."
+ },
+ "d_invitation": {
+  "title": "An Invitation",
+  "place": "The Abyssal Palace",
+  "text": "Her Majesty Queen Maris requests the pleasure of your company on Lantern Night.\n\nDancing until morning.\n\nThe word MORNING has been crossed out very lightly, in the same ink, and nothing has been put in its place."
+ },
+ "d_steward": {
+  "title": "The Steward's Tally",
+  "place": "The Abyssal Palace",
+  "text": "Candles: as last night.\nWine: as last night.\nGuests: as last night.\nHer Majesty's supper: untouched, as last night.\n\nHer Majesty asked again if the child in the green hood had been found a chair. I said yes, as last night."
+ }
+}

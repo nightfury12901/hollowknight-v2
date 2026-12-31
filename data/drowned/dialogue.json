@@ -1,0 +1,985 @@
+{
+ "ione5": {
+  "speaker": "Ione",
+  "entries": [
+   {
+    "if": {
+     "flag": "aqueduct.wheel"
+    },
+    "node": "found"
+   },
+   {
+    "if": {
+     "flag": "npc.ione5.met"
+    },
+    "node": "again"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "meet"
+   }
+  ],
+  "nodes": {
+   "meet": {
+    "lines": [
+     [
+      "",
+      "She ships the oars when she sees who it is. There is an oilcloth in her lap, and a drawing in it, and she has worn the corner of it soft."
+     ],
+     [
+      "Ione",
+      "Her name is Linnet. I had to be told it by a fishmonger."
+     ],
+     [
+      "Kael",
+      "What happened?"
+     ],
+     [
+      "Ione",
+      "The rain happened. I checked the figures."
+     ],
+     [
+      "",
+      "The oars have stopped dripping."
+     ],
+     [
+      "Ione",
+      "And afterwards I asked for it not to hurt. And something very kind said yes."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "seen",
+      "text": "There's a little girl, on the Mile.",
+      "next": "seen"
+     },
+     {
+      "id": "voice",
+      "text": "What did it sound like?",
+      "next": "sound"
+     }
+    ]
+   },
+   "sound": {
+    "lines": [
+     [
+      "Ione",
+      "Patient. As if it had all evening."
+     ],
+     [
+      "Ione",
+      "You've gone a bad colour, Kael."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "seen",
+      "text": "There's a little girl, on the Mile.",
+      "next": "seen"
+     }
+    ]
+   },
+   "seen": {
+    "lines": [
+     [
+      "Ione",
+      "Say it again."
+     ],
+     [
+      "Kael",
+      "There's a little girl on the Mile. She's six, or thereabouts."
+     ],
+     [
+      "Ione",
+      "Again."
+     ],
+     [
+      "Kael",
+      "She has a green hood. She said, you came again."
+     ],
+     [
+      "Ione",
+      "Again."
+     ],
+     [
+      "Kael",
+      "Ione. She's there. I saw her."
+     ],
+     [
+      "Ione",
+      "Again, please."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "again",
+      "text": "There is a little girl on the Lantern Mile.",
+      "next": "keys"
+     }
+    ]
+   },
+   "keys": {
+    "lines": [
+     [
+      "Ione",
+      "Thank you."
+     ],
+     [
+      "Ione",
+      "It'll be the queen who keeps it going. The palace sea-gate hangs off the big wheel at the Tidebreaker. They locked the wheel with its own keys, so nobody could change their mind."
+     ],
+     [
+      "Ione",
+      "The crank's under the altar in the cathedral. The pin they gave to a tree. I know, I read it twice. I'll keep trying doors."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "I'll find them.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.ione5.met"
+       }
+      ]
+     },
+     {
+      "id": "rest",
+      "text": "You should sleep.",
+      "next": "rest"
+     }
+    ]
+   },
+   "rest": {
+    "lines": [
+     [
+      "Ione",
+      "I did. For six years. It was lovely."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "I'll find the keys.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.ione5.met"
+       }
+      ]
+     }
+    ]
+   },
+   "again": {
+    "lines": [
+     [
+      "Ione",
+      "A blue door. Three steps. I've done all of this side. I'm beginning to think she drew it better than it was."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "keys",
+      "text": "Where are the wheel's keys, again?",
+      "next": "where"
+     },
+     {
+      "id": "bye",
+      "text": "Keep looking.",
+      "next": "end"
+     }
+    ]
+   },
+   "where": {
+    "lines": [
+     [
+      "Ione",
+      "The crank is under the altar in the cathedral, west of here over the bridge. The pin's in the gardens, east. The tree listens, so make it some noise."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "Right.",
+      "next": "end"
+     }
+    ]
+   },
+   "found": {
+    "lines": [
+     [
+      "Ione",
+      "I felt that. The whole canal went down a hand and came up again. You've done it."
+     ],
+     [
+      "Kael",
+      "I know where the blue door is."
+     ],
+     [
+      "",
+      "She doesn't say anything. She starts to row."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "The east side. By the second bridge.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.ione5.told"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "ione6": {
+  "speaker": "Ione",
+  "entries": [
+   {
+    "if": {
+     "always": true
+    },
+    "node": "a"
+   }
+  ],
+  "nodes": {
+   "a": {
+    "lines": [
+     [
+      "",
+      "She is sitting in the wet sand with her arms in front of her, a little apart, about as wide as a child."
+     ],
+     [
+      "Ione",
+      "There was something in my arms."
+     ],
+     [
+      "",
+      "It is going already. You can see it go. She looks up at you the way people look at a signpost."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "tell",
+      "text": "Her name was Linnet. She was six.",
+      "next": "tell"
+     },
+     {
+      "id": "spare",
+      "text": "You were tired. You fell asleep.",
+      "next": "spare"
+     }
+    ]
+   },
+   "tell": {
+    "lines": [
+     [
+      "Kael",
+      "She was your daughter. She drew you with long arms. You told her you'd be right there, and you were."
+     ],
+     [
+      "",
+      "It takes a long time to arrive. You watch it arrive."
+     ],
+     [
+      "Ione",
+      "I checked the figures."
+     ],
+     [
+      "Ione",
+      "Go away, Kael. Please. Go a long way away."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "go",
+      "text": "...",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "ione.told"
+       }
+      ]
+     }
+    ]
+   },
+   "spare": {
+    "lines": [
+     [
+      "Kael",
+      "You were tired. You rowed all night. You fell asleep."
+     ],
+     [
+      "Ione",
+      "Did I? How silly. I've a lecture to finish."
+     ],
+     [
+      "",
+      "She gets up, and brushes the sand off, and shakes your hand. She is quite happy."
+     ],
+     [
+      "Ione",
+      "Thank you for waiting with me. That was kind."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "go",
+      "text": "...",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "ione.spared"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "marda": {
+  "speaker": "Marda",
+  "entries": [
+   {
+    "if": {
+     "flag": "kept.done"
+    },
+    "node": "after"
+   },
+   {
+    "if": {
+     "all": [
+      {
+       "flag": "kept.ring"
+      }
+     ]
+    },
+    "node": "ring"
+   },
+   {
+    "if": {
+     "flag": "npc.marda.asked"
+    },
+    "node": "wait"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "meet"
+   }
+  ],
+  "nodes": {
+   "meet": {
+    "lines": [
+     [
+      "Marda",
+      "Cod, cod, or more cod. You came in under the *gate*? On purpose?"
+     ],
+     [
+      "Marda",
+      "We're the ones who were out in boats. Our grandparents were, I mean. Seven families, and now seven people. We sell each other fish."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "street",
+      "text": "Who are the people on the Mile?",
+      "next": "street"
+     },
+     {
+      "id": "bye",
+      "text": "Just looking.",
+      "next": "end"
+     }
+    ]
+   },
+   "street": {
+    "lines": [
+     [
+      "Marda",
+      "Everybody else. It's the same evening over there. It's always about to be the good part."
+     ],
+     [
+      "Marda",
+      "My gran's one of them. Perrin. She goes round and round by the fountain, looking at the ground. She'd dropped my grandad's ring. She let go of his hand to look for it, one minute, and he was outside when it closed."
+     ],
+     [
+      "Marda",
+      "He sat on that bridge till he was eighty. I'd like to know if it was ever there."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "yes",
+      "text": "I'll look for it when the water's down.",
+      "next": "yes",
+      "actions": [
+       {
+        "set_flag": "npc.marda.asked"
+       }
+      ]
+     },
+     {
+      "id": "bye",
+      "text": "I'm sorry.",
+      "next": "end"
+     }
+    ]
+   },
+   "yes": {
+    "lines": [
+     [
+      "Marda",
+      "East canal, he always said, by the second bridge. He never could go and see. He said if he found it he'd have to stop being angry."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "I'll see.",
+      "next": "end"
+     }
+    ]
+   },
+   "wait": {
+    "lines": [
+     [
+      "Marda",
+      "Second bridge, east side. When it's dry. Mind the ones in helmets, they don't know they're dead, and they're *very* thorough."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "I'll go.",
+      "next": "end"
+     }
+    ]
+   },
+   "ring": {
+    "lines": [
+     [
+      "",
+      "She turns it round to read the inside. She reads it more than once."
+     ],
+     [
+      "Marda",
+      "\"Don't lose this one.\" Oh, he never *said*. He never said it was the second."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "keep",
+      "text": "It's yours. Keep it.",
+      "next": "keep",
+      "actions": [
+       {
+        "take_item": [
+         "quest.d_ring",
+         1
+        ]
+       },
+       {
+        "set_flag": "kept.done"
+       },
+       {
+        "set_flag": "kept.kept"
+       },
+       {
+        "give_item": [
+         "mat.sea_pearl",
+         1
+        ]
+       }
+      ]
+     },
+     {
+      "id": "back",
+      "text": "I could put it down where she'll find it.",
+      "next": "back",
+      "actions": [
+       {
+        "take_item": [
+         "quest.d_ring",
+         1
+        ]
+       },
+       {
+        "set_flag": "kept.done"
+       },
+       {
+        "set_flag": "kept.back"
+       },
+       {
+        "give_item": [
+         "mat.sea_pearl",
+         1
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "keep": {
+    "lines": [
+     [
+      "Marda",
+      "I'll wear it. Somebody ought to go about in it by daylight."
+     ],
+     [
+      "Marda",
+      "Here. Have this. It's a pearl, it's not a good one, I've been using it as a weight."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "Thank you, Marda.",
+      "next": "end"
+     }
+    ]
+   },
+   "back": {
+    "lines": [
+     [
+      "Marda",
+      "By the fountain. She'd come round, and look down, and there it'd be. Every night. She'd find it every night for ever."
+     ],
+     [
+      "",
+      "She folds your hand shut over it and gives you a pearl from the scale-pan with the other."
+     ],
+     [
+      "Marda",
+      "Yes. Do that. Don't tell me if she smiles."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "I won't.",
+      "next": "end"
+     }
+    ]
+   },
+   "after": {
+    "lines": [
+     [
+      "Marda",
+      "Cod. For you, cod."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "Goodbye, Marda.",
+      "next": "end"
+     }
+    ]
+   }
+  }
+ },
+ "osk": {
+  "speaker": "Osk",
+  "entries": [
+   {
+    "if": {
+     "flag": "bell.rung"
+    },
+    "node": "rung"
+   },
+   {
+    "if": {
+     "flag": "bell.done"
+    },
+    "node": "left"
+   },
+   {
+    "if": {
+     "item_count": [
+      "quest.d_tongue",
+      1
+     ]
+    },
+    "node": "have"
+   },
+   {
+    "if": {
+     "flag": "npc.osk.asked"
+    },
+    "node": "wait"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "meet"
+   }
+  ],
+  "nodes": {
+   "meet": {
+    "lines": [
+     [
+      "Osk",
+      "Eleven. Eleven, I make it. Or it was, when you came up the steps."
+     ],
+     [
+      "Osk",
+      "Six bells. One for each of the hours a person's awake. My father had it from his. There's a seventh, there behind me, and it's never said a word in my life."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "why",
+      "text": "What is the seventh for?",
+      "next": "why"
+     },
+     {
+      "id": "bye",
+      "text": "I'll leave you to it.",
+      "next": "end"
+     }
+    ]
+   },
+   "why": {
+    "lines": [
+     [
+      "Osk",
+      "The dead. You ring it once, and say who. They took the tongue out the week after. The ones on our side of the canal did, my own grandfather. They thought if it was never rung, well. Then nobody'd died."
+     ],
+     [
+      "Osk",
+      "It'll be in the nave somewhere. He couldn't throw it far. He'd a bad shoulder. I've got it too."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "find",
+      "text": "I'll look for it.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.osk.asked"
+       }
+      ]
+     },
+     {
+      "id": "bye",
+      "text": "Perhaps it's better quiet.",
+      "next": "better"
+     }
+    ]
+   },
+   "better": {
+    "lines": [
+     [
+      "Osk",
+      "Perhaps. I've thought so, about half the days. It's the other half."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "find",
+      "text": "I'll look for it.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.osk.asked"
+       }
+      ]
+     }
+    ]
+   },
+   "wait": {
+    "lines": [
+     [
+      "Osk",
+      "In the nave. Behind a pillar, if I know him. When it's drained, or if you've good lungs."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "I'll find it.",
+      "next": "end"
+     }
+    ]
+   },
+   "have": {
+    "lines": [
+     [
+      "Osk",
+      "That's it. That's never it. Look at that pin. He used a *file*, the old devil, he must have been at it an hour."
+     ],
+     [
+      "Osk",
+      "It's on you, now. I'm not being unkind. I've had it on me sixty years. Hang it or don't."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "I'll go up to it.",
+      "next": "end"
+     }
+    ]
+   },
+   "rung": {
+    "lines": [
+     [
+      "Osk",
+      "I said all the names I had. It took till dark. There was one I didn't know I knew."
+     ],
+     [
+      "Osk",
+      "It's half past nothing. I've stopped counting. Come and sit."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "Another time.",
+      "next": "end"
+     }
+    ]
+   },
+   "left": {
+    "lines": [
+     [
+      "Osk",
+      "No. No, I'd have done the same. Somebody's going to have to be the one, but it needn't be this week."
+     ],
+     [
+      "Osk",
+      "Eleven. I make it eleven."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "Goodnight, Osk.",
+      "next": "end"
+     }
+    ]
+   }
+  }
+ },
+ "last_bell": {
+  "speaker": "Kael",
+  "entries": [
+   {
+    "if": {
+     "always": true
+    },
+    "node": "a"
+   }
+  ],
+  "nodes": {
+   "a": {
+    "lines": [
+     [
+      "",
+      "The seventh bell is smaller than the others and has been polished by people leaning on it. Across the canal you can hear the music."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "ring",
+      "text": "Hang the tongue, and ring it.",
+      "next": "ring",
+      "actions": [
+       {
+        "take_item": [
+         "quest.d_tongue",
+         1
+        ]
+       },
+       {
+        "set_flag": "bell.done"
+       },
+       {
+        "set_flag": "bell.rung"
+       },
+       {
+        "give_item": [
+         "mat.sea_pearl",
+         1
+        ]
+       }
+      ]
+     },
+     {
+      "id": "sea",
+      "text": "Leave it in the grass by the frame.",
+      "next": "sea",
+      "actions": [
+       {
+        "take_item": [
+         "quest.d_tongue",
+         1
+        ]
+       },
+       {
+        "set_flag": "bell.done"
+       },
+       {
+        "set_flag": "bell.left"
+       },
+       {
+        "give_item": [
+         "mat.sea_pearl",
+         1
+        ]
+       }
+      ]
+     },
+     {
+      "id": "wait",
+      "text": "Not yet.",
+      "next": "end"
+     }
+    ]
+   },
+   "ring": {
+    "lines": [
+     [
+      "",
+      "It has one note and it is a plain one. Behind you the old man takes his hat off. On the far side of the water, for as long as the sound lasts, somebody has stopped dancing and is looking up."
+     ],
+     [
+      "",
+      "Then the music again."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "...",
+      "next": "end"
+     }
+    ]
+   },
+   "sea": {
+    "lines": [
+     [
+      "",
+      "You set it down. It has made a dent in your palm. The old man nods as if you had told him the time."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "...",
+      "next": "end"
+     }
+    ]
+   }
+  }
+ },
+ "table": {
+  "speaker": "Kael",
+  "entries": [
+   {
+    "if": {
+     "always": true
+    },
+    "node": "a"
+   }
+  ],
+  "nodes": {
+   "a": {
+    "lines": [
+     [
+      "",
+      "Five places. A man, a woman, two who were nearly grown, and the smallest cup, still full. Milk, once."
+     ],
+     [
+      "",
+      "There is no cradle in the house. There is a drawer pulled out by the hearth with a folded blanket in it. They had it all ready. It was going to be this week."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "drink",
+      "text": "Turn the smallest cup over.",
+      "next": "over",
+      "actions": [
+       {
+        "set_flag": "empty.done"
+       },
+       {
+        "set_flag": "empty.over"
+       }
+      ]
+     },
+     {
+      "id": "leave",
+      "text": "Leave it as it is.",
+      "next": "leave",
+      "actions": [
+       {
+        "set_flag": "empty.done"
+       },
+       {
+        "set_flag": "empty.kept"
+       }
+      ]
+     }
+    ]
+   },
+   "over": {
+    "lines": [
+     [
+      "",
+      "You turn it over, and it leaves a ring on the wood, and the ring dries. It is the only thing in the city that has changed in a hundred years."
+     ],
+     [
+      "VOICE",
+      "That was well done. I don't know why. It was."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "...",
+      "next": "end"
+     }
+    ]
+   },
+   "leave": {
+    "lines": [
+     [
+      "",
+      "You push the chair in, so that nobody will trip on it."
+     ],
+     [
+      "VOICE",
+      "You always do that."
+     ],
+     [
+      "KAEL",
+      "I've never been here."
+     ],
+     [
+      "VOICE",
+      "With chairs."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "...",
+      "next": "end"
+     }
+    ]
+   }
+  }
+ }
+}
