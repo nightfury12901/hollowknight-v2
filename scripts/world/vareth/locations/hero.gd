@@ -635,11 +635,12 @@ func _heartwood() -> void:
 	var c: Vector3 = S.arena_center()
 	var d: Vector3 = c - S.TRUNK
 	d.y = 0.0
-	d = d.normalized()
+	# Below the deck and to its side: at full size it stood over the deck and hid Kael while he cut the growth there.
+	d = d.normalized().rotated(Vector3.UP, -0.35)
 	var p: Vector3 = S.TRUNK + d * 5.0
 	p.y = _low(p.x, p.z, 1.5) - 0.2
-	_tint(Land.put(self, "rl_wound", p, Land.facing(d), Vector3.ONE * 1.08, T), "vk_root")
-	k.light(self, p + d * 3.2 + Vector3(0, 5.6, 0), Color("#ffb04c"), 3.2, 16.0)
+	_tint(Land.put(self, "rl_wound", p, Land.facing(d), Vector3.ONE * 0.64, T), "vk_root")
+	k.light(self, p + d * 3.0 + Vector3(0, 3.6, 0), Color("#ffb04c"), 3.2, 16.0)
 
 # ================================================================== where the corruption comes from
 func _sickness() -> void:

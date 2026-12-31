@@ -288,7 +288,12 @@ func build(material: ShaderMaterial) -> void:
 		panels = next
 	for p in panels:
 		_collision_panel(body, p.position.x, p.position.y, p.end.x, p.end.y)
+	for q in ([] if OS.get_cmdline_user_args().has("--bare-seams") else preload("res://scripts/world/ground_seams.gd").strips(panels, _holes(), Rect2i(0, 0, NX - 1, NZ - 1))):
+		_collision_panel(body, q.position.x, q.position.y, q.end.x, q.end.y)
 	add_child(body)
+
+func _holes() -> Array:
+	return OPENINGS.map(func(o: Rect2i) -> Rect2i: return Rect2i(o.position - Vector2i(int(X0), int(Z0)), o.size))
 
 func _collision_panel(body: StaticBody3D, ix0: int, iz0: int, ix1: int, iz1: int) -> void:
 	var w := ix1 - ix0 + 1

@@ -133,6 +133,8 @@ func _cistern() -> void:
 	a.slab(self, Vector3(323.6, 78.1, z), Vector3(7.0, 1.3, 8.6))
 	for e in [[Vector3(324.2, 65, z - 4.6), Vector3(3.4, 12.2, 5.6)], [Vector3(324.2, 65, z + 4.4), Vector3(3.4, 12.2, 5.2)], [Vector3(324.2, 70.2, z), Vector3(3.4, 7.0, 4.4)]]:
 		a.block(self, e[0], e[1], "ae_ashlar")
+	# the threshold: the ground is cut away here for the room behind, and there was nothing to stand on under the fall
+	a.slab(self, Vector3(322.0, 65.98, z), Vector3(6.8, 1.1, 9.4), "ae_floor_dark")
 	a.piece(self, "ae_cliff_c", Vector3(322.6, 63.5, z - 8.4), 90.0, {"s": 0.72})
 	a.piece(self, "ae_cliff_a", Vector3(323.4, 63.0, z + 7.0), 100.0, {"s": Vector3(0.45, 0.95, 0.6)})
 	a.fall(self, Vector3(320.4, 78.2, z), 66.3, Vector3(-1, 0, 0), 3.6)

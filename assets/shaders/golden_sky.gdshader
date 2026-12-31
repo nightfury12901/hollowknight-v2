@@ -15,6 +15,9 @@ uniform float clouds = 1.0;
 uniform float ridges = 1.0;
 uniform float cumulus = 0.0;     // 1 = heaped, hard-edged high cloud (Aetherion)
 uniform float gain = 1.0;
+uniform float storm = 0.0;       // 0 = none of it runs, 1 = the whole sky shut (boss_mood.gd)
+uniform float storm_flash = 0.0; // lightning inside the cloud
+uniform float storm_time = 0.0;
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -52,6 +55,22 @@ void sky() {
 		vec3 clear = mix(mix(mid, top, smoothstep(0.05, 0.60, h)), horizon, (1.0 - smoothstep(0.0, 0.22, h)) * 0.8);
 		clear += sun_col * (pow(s, 8.0) * 0.16 + pow(s, 90.0) * 0.5 + smoothstep(0.9992, 0.9996, s) * 6.0);
 		c = mix(c, mix(clear, k, cv * smoothstep(0.0, 0.10, d.y) * 0.95), cumulus);
+	}
+	if (storm > 0.001 && d.y > -0.05) {
+		// A low dark deck that turns slowly about the head of the sky and closes from the horizon inwards.
+		float y = max(d.y, 0.0);
+		vec2 q = d.xz / (y + 0.20);
+		float tw = 0.5 * exp(-length(q) * 0.6) + storm_time * 0.012;
+		q = mat2(vec2(cos(tw), sin(tw)), vec2(-sin(tw), cos(tw))) * q + vec2(storm_time * 0.035, 0.0);
+		float n1 = fbm(q * 0.9 + 3.0);
+		float n2 = fbm(q * 2.6 + n1 * 1.7 + 11.0);
+		float body = n1 * 0.62 + n2 * 0.38;
+		vec3 dark = mix(vec3(0.018, 0.024, 0.040), vec3(0.17, 0.205, 0.27), smoothstep(0.34, 0.68, body));
+		dark = mix(dark, vec3(0.20, 0.25, 0.33), (1.0 - smoothstep(0.0, 0.22, y)) * 0.7);
+		float cell = smoothstep(0.50, 0.72, fbm(q * 0.55 + floor(storm_time * 0.9) * 3.7));
+		dark += vec3(0.42, 0.58, 1.0) * storm_flash * (0.10 + 0.95 * cell * smoothstep(0.3, 0.7, n2));
+		float shut = smoothstep(1.02 - storm * 1.05, 1.32 - storm * 1.05, 1.0 - y * 0.55 + (body - 0.5) * 0.9 - 0.25);
+		c = mix(c, dark, clamp(shut + storm - 0.75, 0.0, 1.0) * min(storm * 1.6, 1.0));
 	}
 	float a = atan(d.x, d.z);
 	vec2 rp = vec2(cos(a), sin(a));

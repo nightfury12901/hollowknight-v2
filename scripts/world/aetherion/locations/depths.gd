@@ -47,6 +47,8 @@ func build() -> void:
 	a.piece(self, "ae_dial", post, 0.0)
 	r.interact(self, post + Vector3(-0.6, 0, -1.4), "Examine", "the Silverspine lift", func(gm):
 		GameState.set_flag("route.hollow_depths.examined")
-		gm.show_record("a_silverspine_head"), {"id": "route:a_depths", "color": Color("#7fd8c8"), "radius": 2.4})
+		gm.show_record("a_silverspine_head")
+		if GameState.has_flag("item.wardens_keystone"):
+			gm.show_toast("The keystone turns in the socket. Far down, something answers. But there is no floor to stand on yet.", Color("#7fd8c8"), 7.0), {"id": "route:a_depths", "color": Color("#7fd8c8"), "radius": 2.4})
 	r.record(self, C + Vector3(-8.6, 0.1, -3.4), "a_miners_count", "note", 300.0)
 	a.shards(self, C + Vector3(9.6, 0.0, -7.6), 0.9)

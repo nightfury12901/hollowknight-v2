@@ -165,6 +165,16 @@ func _charts() -> void:
 	a.light(self, c + Vector3(0, 5.2, 0), Color("#ffce95"), 1.6, 11.0)
 	k.inscription(self, c + Vector3(0, 5.5, 6.45), 0.0, "THE HOUSE OF CHARTS", Vector2(4.2, 0.8), 46, Color("#f0dcae"), a.mat("ae_metal_plain"))
 	a.Interior.bunch(k, self, [["ik_cabinet", c + Vector3(-7.4, 0, -2.4), 270.0], ["ik_rack", c + Vector3(7.5, 0, -2.6), 90.0], ["ik_desk", c + Vector3(6.4, 0, 3.4), 90.0]])
+	if a.Props.on():
+		a.Props.shelf(k, self, c + Vector3(-7.6, 0, 1.5), 270.0, 1)
+		a.Props.shelf(k, self, c + Vector3(-5.2, 0, -4.6), 180.0, 2)
+		a.Props.shelf(k, self, c + Vector3(-3.7, 0, -4.6), 180.0, 3)
+		a.Props.shelf(k, self, c + Vector3(5.0, 0, -4.6), 180.0, 4)
+		a.Props.put(k, self, "armillary", c + Vector3(6.4, 0, 0.9), 30.0, {"s": 1.3})
+		a.Props.put(k, self, "globe", c + Vector3(-5.9, 0, -2.9), 0.0, {"s": 1.05})
+		a.Props.desk(k, self, c + Vector3(6.4, 0.93, 3.4), 90.0, 0)
+		a.Props.put(k, self, "candleholders", c + Vector3(7.1, 0, 5.0), 0.0, {"v": 2, "s": 1.9, "solid": false})
+		a.Props.light(k, self, c + Vector3(7.0, 1.9, 4.8), 1.0, 7.0)
 	# The floor chart: seven sockets, three stars missing. The Open Hand.
 	a.disc(self, c + Vector3(0, 0.08, 0), 3.4, 0.3, a.star_floor(3.4, {"gloss": 0.6, "worn_amt": 0.3}))
 	for i in range(7):
@@ -194,6 +204,11 @@ func _charts() -> void:
 	a.piece(self, "ae_globe", v + Vector3(3.6, 0, -2.6), 40.0)
 	a.light(self, v + Vector3(0, 3.6, 0), Color("#ffcf9a"), 1.3, 9.0)
 	a.lamp(self, v + Vector3(4.4, 0, 2.8), true, 0.8, 6.0)
+	if a.Props.on():
+		a.Props.shelf(k, self, v + Vector3(-5.8, 0, -1.6), 270.0, 5)
+		a.Props.shelf(k, self, v + Vector3(-5.8, 0, -0.1), 270.0, 6)
+		a.Props.shelf(k, self, v + Vector3(5.8, 0, 0.9), 90.0, 7)
+		a.Props.desk(k, self, v + Vector3(-3.4, 0.93, 1.0), 90.0, 1)
 	r.record(self, v + Vector3(1.4, 0, -2.6), "a_sealed_minutes", "lectern", 180.0)
 	a.cache(self, v + Vector3(-4.6, 0, 2.8), 270.0, "chart_archive", {"relic.a_fall_control": 1, "quest.a_brass_lens": 1}, 140, "the sealed case")
 
@@ -274,6 +289,13 @@ func _workshop() -> void:
 	a.piece(self, "ae_ring_2", c + Vector3(1.6, 0.35, 0.6), 0.0, {"s": 0.42, "tilt": Vector3(6, 0, 4), "solid": false})
 	a.piece(self, "ae_scope", c + Vector3(3.0, 0, 2.6), 250.0, {"s": 0.6})
 	a.light(self, c + Vector3(0, 4.2, 0), Color("#ffc489"), 1.8, 10.0)
+	if a.Props.on():
+		a.Props.put(k, self, "globe", c + Vector3(-5.0, 0, 2.9), 120.0, {"s": 1.2})
+		a.Props.put(k, self, "armillary", c + Vector3(-4.8, 0.95, 0.0), 40.0, {"s": 0.42, "solid": false})
+		a.Props.put(k, self, "lantern_wood", c + Vector3(-2.4, 0.93, 3.2), 10.0)
+		a.Props.put(k, self, "bucket", c + Vector3(4.9, 0, -2.4), 0.0)
+		for i in range(3):
+			a.Props.put(null, self, "scroll", c + Vector3(-3.0 + 0.3 * i, 0.96, 3.1), 30.0 * i)
 	r.record(self, c + Vector3(4.4, 0, 1.0), "a_workshop", "note", 270.0)
 	_star_piece(c + Vector3(-4.8, 1.05, -1.4), 2)
 

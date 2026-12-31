@@ -104,7 +104,7 @@ func _water_lock() -> void:
 	# The float channel in the sill: dry until the aqueduct runs.
 	k.box(self, Vector3(3.0, 0.5, 6.0), Vector3(door_x + 2.5, S1.y - 0.2, S1.z), v.m("slate"))
 	lock_water = v.water_plane(self, Vector3(door_x + 2.5, S1.y - 0.3, S1.z), Vector2(2.6, 5.6), Vector2(0, 1), 0.8)
-	r.record(self, Vector3(door_x + 3.6, S1.y, S1.z + 4.4), "v_sanctum_hall", "plaque", -90.0, "Read")
+	r.record(self, Vector3(door_x + 4.3, S1.y, S1.z + 3.5), "v_sanctum_hall", "plaque", -90.0, "Read")
 	k.light(self, Vector3(door_x + 4.0, S1.y + 4.0, S1.z), Color("#a8e0ff"), 0.6, 10.0)
 	# Hall.
 	var g1 := [{"side": "e", "center": 0.0, "width": 4.2, "height": 6.0},
@@ -319,7 +319,17 @@ func _descent() -> void:
 	for i in range(6):
 		var t := float(i) / 5.0
 		var p := a.lerp(b, t) + Vector3(0, 3.2 + (a.y - b.y) * (1.0 - t) * 0.0, (1.4 if i % 2 else -1.4))
-		k.sphere(self, 0.45, p, v.m("v_pollen"), Vector3(1.0, 1.4, 1.0))
+		var knot := MeshInstance3D.new()
+		var card := QuadMesh.new()
+		card.size = Vector2(1.7, 1.7)
+		knot.mesh = card
+		var pm := ShaderMaterial.new()
+		pm.shader = load("res://assets/shaders/pollen.gdshader")
+		pm.set_shader_parameter("seed", t * 7.0)
+		knot.material_override = pm
+		knot.position = p
+		knot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(knot)
 	k.light(self, (a + b) * 0.5 + Vector3(0, 2.5, 0), Color("#d8f0a0"), 0.6, 10.0)
 
 # ------------------------------------------------------------------------------- S5 archives -----
@@ -528,6 +538,19 @@ func _arena() -> void:
 		var b: Vector3 = steps[i + 1]
 		var span = v.walk_span(self, a + Vector3(0, 0.1, 0), b + Vector3(0, 0.1, 0), 1.8, "timber_dark")
 		v.root(self, "bridge", (a + b) * 0.5 + Vector3(0, -0.6, 0), rad_to_deg(atan2(-(b.z - a.z), b.x - a.x)), 0.5)
+	# The lowest span comes down to the floor. A shove could push Kael in under it, where he could not stand or get out.
+	var lo_: Vector3 = steps[0]
+	var hi_: Vector3 = steps[1]
+	var out_ := (hi_ - lo_) * Vector3(1, 0, 1)
+	var wide := out_.normalized().cross(Vector3.UP) * 0.88
+	var pts := PackedVector3Array()
+	for e: Vector3 in [lo_, hi_]:
+		for s: float in [-1.0, 1.0]:
+			pts.append(e + wide * s - Vector3(0, 0.08, 0))
+			pts.append(Vector3(e.x, lo_.y - 0.6, e.z) + wide * s)
+	var wedge := ConvexPolygonShape3D.new()
+	wedge.points = pts
+	(k.collider(self, Vector3.ONE, Vector3.ZERO).get_child(0) as CollisionShape3D).shape = wedge
 	v.deck(self, NODE + Vector3(1.6, 0.0, 0.4), 2.2, false, 0.0)
 	r.add_zone("The Heartwood Basin / roots", NODE + Vector3(-4, -3, -4), NODE + Vector3(6, 4, 6), "vareth.basin.node_reached")
 	# Exit roots (rise after the Monarch is resolved): a climb out of the basin to the north rim.
@@ -583,6 +606,8 @@ func refresh() -> void:
 	_apply_heal()
 
 func _on_flag(id: String, _value) -> void:
+	if id == "puzzle.v_aqueduct.solved":      # the water lifts the Sanctum door there and then, not after a reload
+		refresh.call_deferred()
 	if id in ["boss.monarch.offered", "boss.monarch.severed", "puzzle.v_gate.solved"]:
 		_apply_heal()
 

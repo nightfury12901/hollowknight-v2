@@ -15,6 +15,13 @@ uniform sampler2D path_albedo : source_color, filter_linear_mipmap_anisotropic, 
 uniform sampler2D path_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D cliff_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;   // bedded stone for the painted look
 uniform sampler2D cliff_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+// Scanned litter, wet leaf mud and mossy setts (Poly Haven, CC0). scans = 0: the look before them.
+uniform float scans = 0.0;
+uniform sampler2D litter_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D mud_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D mud_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D sett_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D sett_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 ground_mul = vec3(1.0);
 uniform vec3 rock_mul = vec3(1.0);
 uniform vec3 moss_mul = vec3(1.0);
@@ -159,6 +166,15 @@ void fragment() {
 		vec3 litter = mix(vec3(0.082, 0.054, 0.028), vec3(0.150, 0.098, 0.044), st);
 		float li = smoothstep(0.46, 0.66, fbm(wpos.xz * 0.12 + 11.0) + (vnoise(wpos.xz * 1.3) - 0.5) * 0.16);
 		vec3 flat_c = mix(grass, litter, li * 0.62) * (0.8 + 0.4 * st) * mix(1.0, gl, 0.45);
+		if (scans > 0.5) {
+			// Two sizes of the same scan, turned against each other, so no tile shows.
+			vec2 q = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * wpos.xz;
+			float tw = smoothstep(0.35, 0.65, fbm(wpos.xz * 0.19 + 41.0));
+			vec3 lv = mix(texture(litter_albedo, wpos.xz / 2.6).rgb, texture(litter_albedo, q / 3.7).rgb, tw);
+			vec3 md = mix(texture(mud_albedo, wpos.xz / 2.9).rgb, texture(mud_albedo, q / 4.3).rgb, tw);
+			vec3 floor_c = mix(lv * vec3(0.92, 0.82, 0.62), md * vec3(0.85, 0.80, 0.68), smoothstep(0.45, 0.7, b1));
+			flat_c = mix(flat_c, floor_c, clamp(li * 0.95 + 0.10, 0.0, 1.0) * 0.85);
+		}
 		float strata = fbm(vec2(wpos.y * 0.9 + b2 * 1.5, (wpos.x + wpos.z) * 0.07));
 		vec3 rock = mix(vec3(0.150, 0.150, 0.128), vec3(0.330, 0.305, 0.235), smoothstep(0.3, 0.72, strata)) * mix(1.0, rl, 0.4);
 		vec2 al = vec2(wpos.x * 0.8 + wpos.z, wpos.x - wpos.z * 0.7);
@@ -188,10 +204,14 @@ void fragment() {
 	if (overhaul > 0.5) {
 		float pl = clamp(dot(pa, vec3(0.33)) / 0.075, 0.45, 1.5);
 		pa = mix(vec3(0.190, 0.162, 0.108), vec3(0.300, 0.255, 0.170), fbm(wpos.xz * 0.5)) * mix(1.0, pl, 0.6);
+		if (scans > 0.5) {
+			vec3 st = texture(sett_albedo, wpos.xz / 2.8).rgb;
+			pa = mix(vec3(dot(st, vec3(0.33))), st, 0.75) * vec3(1.05, 0.98, 0.82);
+		}
 		pa = mix(pa, vec3(0.050, 0.100, 0.028), smoothstep(0.5, 0.68, fbm(wpos.xz * 0.8 + 6.0)) * 0.75);
 	}
 	alb = mix(alb, pa, path);
-	nrm = normalize(mix(nrm, tri_nrm(path_normal, wpos, n, vec3(0.0, 1.0, 0.0), path_tile, 1.0), path));
+	nrm = normalize(mix(nrm, scans > 0.5 ? tri_nrm(sett_normal, wpos, n, vec3(0.0, 1.0, 0.0), 2.8, 1.2) : tri_nrm(path_normal, wpos, n, vec3(0.0, 1.0, 0.0), path_tile, 1.0), path));
 
 	// wet umber margins by water
 	float wet = clamp(vcol.g, 0.0, 1.0);

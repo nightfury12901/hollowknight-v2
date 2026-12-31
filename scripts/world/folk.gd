@@ -40,6 +40,7 @@ func add(kind: String, stops: Array, o := {}) -> Node3D:
 	opts["condition"] = func() -> bool: return n.visible
 	if o.has("id"):
 		r.npc_models[o["id"]] = model
+		r.npc_all[o["id"]] = r.npc_all.get(o["id"], []) + [model]
 		opts["id"] = "npc:" + String(o["id"])
 		e["reach"] = 2.6
 		e["it"] = r.interact(n, Vector3(0, 0, -1.1), "Talk to", o["title"], func(gm): gm.start_dialogue(o["id"]), opts)

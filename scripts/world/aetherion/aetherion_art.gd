@@ -2,6 +2,7 @@ extends RefCounted
 ## Aetherion's materials, sculpted pieces (tools/blender/build_aetherion_kit.py) and building helpers.
 ## Yaw follows the camera: a piece at yaw 0 faces north (-Z), 90 west, 180 south, 270 east.
 
+const Props := preload("res://scripts/world/props.gd")
 const Court := preload("res://scripts/world/sanctuary/courtyard_art.gd")
 const Interior := preload("res://scripts/world/interior_art.gd")
 const DIR := "res://assets/environments/aetherion/"
@@ -166,7 +167,7 @@ static func mat(id: String) -> Material:
 			cr.set_shader_parameter("prop", 1.0)
 			m = cr
 		_: m = Court.mat(id)
-	_mats[id] = m
+	_mats[id] = Court.skinned(id, m)
 	return m
 
 static func ground() -> ShaderMaterial:

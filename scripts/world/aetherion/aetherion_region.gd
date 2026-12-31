@@ -70,6 +70,10 @@ const A_MOODS := {
 	"The Silverspine Head": {"ambient": Color("#8c94ac"), "energy": 0.84, "fog": Color("#8595b8"), "sun": Color("#ffd8aa"), "sun_energy": 2.8},
 }
 
+## The sky over the Crown while the Warden's fight has it awake (locations/arena.gd).
+var crown_power := 0.0
+const RUPTURE := {"ambient": Color("#6b72c4"), "energy": 0.70, "fog": Color("#3b3d86"), "sun": Color("#b4c0ff"), "sun_energy": 2.3}
+
 func mood_at(p: Vector3) -> Dictionary:
 	var best: Dictionary = A_MOODS["Cloudfall Expanse"]
 	var vol := INF
@@ -78,9 +82,16 @@ func mood_at(p: Vector3) -> Dictionary:
 		if b.has_point(p) and b.get_volume() < vol and A_MOODS.has(String(z["name"])):
 			vol = b.get_volume()
 			best = A_MOODS[String(z["name"])]
+	if crown_power > 0.3 and best == A_MOODS["The Astral Crown"]:
+		var w := smoothstep(0.3, 1.0, crown_power)
+		var m := best.duplicate()
+		for key in RUPTURE:
+			m[key] = lerp(best[key], RUPTURE[key], w)
+		return m
 	return best
 
 # ------------------------------------------------------------------ the cloud sea
+var banks: Array = []         # the towers' materials (boss_mood.gd darkens them)
 func _clouds() -> void:
 	for i in range(2):
 		var pm := PlaneMesh.new()
@@ -119,6 +130,7 @@ func _clouds() -> void:
 		bank.sorting_offset = -900.0 + i * 100.0
 		bank.set_meta("no_grain", true)
 		add_child(bank)
+		banks.append(bank.material_override)
 
 ## The Sanctuary is hidden once Kael is well inside Aetherion; cloud then lies where it stood.
 func set_west_open(on: bool) -> void:

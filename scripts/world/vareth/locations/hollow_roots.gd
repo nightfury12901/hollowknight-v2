@@ -67,7 +67,27 @@ func _shaft() -> void:
 	v.root(self, "tangle", c + Vector3(-3.6, top_y, 0.8), 40.0, 1.3)
 	v.root(self, "wall", c + Vector3(1.0, top_y - 1.0, -4.5), 0.0, 0.9)
 	r.ladder(self, c + Vector3(0.0, FL, 1.3), c + Vector3(0.0, top_y, 1.3), Vector3(0, 0, -1), "the root ladder")
+	_way_out()
 	k.light(self, c + Vector3(0, FL + 3.0, 0), Color("#c8e0b0"), 0.8, 8.0)
+
+## The bowl is too steep to walk out of: a scarred root lies up its east side, for whoever slips in.
+func _way_out() -> void:
+	var lo := Vector3(PIT.x + 4.7, 0.0, PIT.y)
+	var hi := Vector3(PIT.x + 9.5, 0.0, PIT.y)
+	lo.y = v.terrain.height_at(lo.x, lo.z)
+	hi.y = v.terrain.height_at(hi.x, hi.z)
+	var rise := hi - lo
+	var vis: Node3D = v.root(self, "climb", lo + Vector3(0.1, -0.2, 0.0), 0.0, rise.length() / 6.0)
+	if vis != null:
+		vis.rotation.z = -atan2(rise.x, rise.y)
+	var up := Vector3(0.0, 0.95, 0.0)
+	var land := Vector3(hi.x + 0.8, v.terrain.height_at(hi.x + 0.8, hi.z) + 1.05, hi.z)
+	var mid := lo.lerp(hi, 0.5) + Vector3(-0.5, 1.5, 0.0)
+	var secs := 1.2 + rise.y * 0.18
+	r.interact(self, lo, "Climb", "the sinkhole's scarred root", func(gm):
+		gm.play_motion([lo + up, mid, land], secs))
+	r.interact(self, hi, "Climb down", "the sinkhole's scarred root", func(gm):
+		gm.play_motion([mid, lo + up], secs))
 
 func rand_from(i: int) -> float:
 	return fposmod(sin(float(i) * 12.9898) * 43758.5453, 1.0) - 0.5

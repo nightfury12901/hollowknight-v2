@@ -8,6 +8,8 @@ uniform vec3 shade : source_color = vec3(0.50, 0.58, 0.72);
 uniform vec3 storm : source_color = vec3(0.30, 0.31, 0.45);
 uniform float seed = 0.0;
 uniform float rise = 1.0;
+uniform float dusk = 0.0;         // a boss has shut the sky (boss_mood.gd)
+uniform float dusk_flash = 0.0;
 varying vec3 op;
 void vertex() { op = VERTEX; }
 float puff(vec2 p) {
@@ -35,6 +37,6 @@ void fragment() {
 	vec3 col = mix(shade, lit, smoothstep(0.2, 0.85, l));
 	col = mix(col, mix(storm, storm * 1.9 + 0.06, l), east * 0.75 * smoothstep(0.0, 0.9, body + 0.3));
 	col = mix(vec3(0.80, 0.82, 0.86), col, smoothstep(-0.5, 0.9, q.y) * 0.72);      // thinned by the miles of air
-	ALBEDO = col;
+	ALBEDO = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * vec3(0.20, 0.25, 0.34) * (1.0 + 2.0 * dusk_flash), dusk);
 	ALPHA = al * 0.92;
 }

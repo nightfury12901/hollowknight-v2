@@ -8,6 +8,8 @@ uniform vec3 far_col : source_color = vec3(0.86, 0.87, 0.88);
 uniform vec2 sun_xz = vec2(-0.7, 0.7);
 uniform float west = 0.0;        // 1 = the Sanctuary is hidden and cloud lies there too
 uniform float layer = 0.0;
+uniform float dusk = 0.0;         // a boss has shut the sky (boss_mood.gd)
+uniform float dusk_flash = 0.0;
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
 varying vec3 wp;
 // Billows: rounded heaps, not ripples. Inverted cell-like noise gives domed tops with dark creases.
@@ -44,6 +46,6 @@ void fragment() {
 	float soft = clamp((-v.z / v.w + VERTEX.z) / mix(8.0, 20.0, h), 0.0, 1.0);
 	float a = layer < 0.5 ? 1.0 : smoothstep(0.62, 0.82, h + (big - 0.5) * 0.4) * 0.8 * (1.0 - smoothstep(300.0, 700.0, dist));
 	a *= mix(smoothstep(140.0, 172.0, wp.x), 1.0, west);
-	ALBEDO = c;
+	ALBEDO = mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))) * vec3(0.20, 0.25, 0.34) * (1.0 + 2.0 * dusk_flash), dusk);
 	ALPHA = a * soft * soft * (3.0 - 2.0 * soft);
 }

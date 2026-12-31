@@ -40,6 +40,7 @@ func build() -> void:
 	_works()
 	_terrace()
 	_crown()
+	_study()
 
 ## The Crown of Glass: what stands over the dome and marks the Observatory from every part of the region.
 const STAGE := 45.0
@@ -213,6 +214,52 @@ func _gallery() -> void:
 		o._star_piece(C + Vector3(12.0, y + 0.85, -11.6), 3)
 		a.piece(self, "ae_star_table", C + Vector3(12.0, y, -11.6), 0.0, {"s": 0.75})
 	a.cache(self, C + Vector3(0.0, y, -16.4), 180.0, "upper_deck", {"consumable.ember_draught": 1}, 60)
+
+## The working furniture of the watch: books, charts and instruments round the wall, clear of the dials, the
+## doors and the stair.
+func _study() -> void:
+	var P = a.Props
+	if not P.on():
+		return
+	var at := func(yaw: float, rad: float, y := 0.0) -> Vector3: return C + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0, 0, -rad) + Vector3(0, y, 0)
+	for y in [112.0, 118.5, 203.0, 209.5, 330.0, 336.5]:
+		P.shelf(k, self, at.call(y, 16.9), y + 180.0, int(y))
+	P.wall(k, self, "cabinet", at.call(127.0, 16.8), 307.0, {"s": Vector3(1.12, 1.02, 0.7)})
+	a.Interior.bunch(k, self, [["ik_desk", at.call(141.0, 15.3), 321.0, 1.0], ["ik_desk", at.call(222.0, 15.3), 42.0, 1.0], ["ik_chair", at.call(141.0, 14.1), 141.0], ["ik_chair", at.call(222.0, 14.1), 222.0]])
+	P.desk(k, self, at.call(141.0, 15.3, 0.93), 321.0, 0)
+	P.desk(k, self, at.call(222.0, 15.3, 0.93), 42.0, 1)
+	P.put(k, self, "astrolabe", at.call(141.0, 15.3, 0.96), 156.0, {"s": 1.4})
+	P.put(k, self, "globe", at.call(236.0, 14.9), 20.0, {"s": 1.25})
+	P.put(k, self, "armillary", at.call(250.0, 14.9), 70.0, {"s": 1.5})
+	P.put(k, self, "armillary", at.call(30.0, 14.9), 10.0, {"s": 1.7})
+	for y in [104.0, 195.0, 257.0, 38.0]:
+		P.put(k, self, "candleholders", at.call(y, 15.6), y, {"v": 2, "s": 2.0, "solid": true})
+		P.light(k, self, at.call(y, 15.2, 2.0), 1.1, 8.0)
+	# The upper deck: the older books, and a seat for the one who watched.
+	for y in [70.0, 110.0, 155.0, 162.0, 200.0, 250.0]:
+		P.shelf(k, self, at.call(y, 17.3, 9.3), y + 180.0, int(y) + 3)
+	P.put(k, self, "armillary", at.call(25.0, 16.3, 9.3), 205.0, {"s": 1.8})
+	P.put(k, self, "chest", at.call(177.0, 17.0, 9.3), 357.0)
+	# The works.
+	var c := Vector3(C.x, LOW + 0.25, C.z)
+	for e in [["barrel", 4.0, 12.0, 0.0, 1.15], ["barrel", 5.0, 11.6, 40.0, 1.1], ["crate", -3.6, 12.2, 15.0, 1.3], ["bucket", -2.4, 11.9, 0.0, 1.0], ["chest", 11.6, 5.0, 250.0, 1.1]]:
+		P.put(k, self, e[0], c + Vector3(e[1], 0, e[2]), e[3], {"s": e[4]})
+	# Outside: junipers in the lee of the dome, and low growth at the foot of the wall.
+	var t := Vector3(374, 110.02, -138)
+	for e in [[-27.0, 14.0, 0.62], [28.0, 1.0, 0.7], [-22.0, -22.0, 0.55], [14.0, -29.0, 0.66]]:
+		P.put(null, self, "juniper", t + Vector3(e[0], -0.2, e[1]), float(e[0]) * 9.0, {"s": e[2], "solid": false})
+		k.collider(self, Vector3(1.0, 5.0, 1.0), t + Vector3(e[0], 2.4, e[1]))
+	var rg := RandomNumberGenerator.new()
+	rg.seed = 77
+	for id in ["shrub_a", "empodium", "heliophila", "grass_b"]:
+		var xf := []
+		for i in range({"shrub_a": 14, "empodium": 60, "heliophila": 40, "grass_b": 160}[id]):
+			var y := rg.randf() * 360.0
+			if absf(fposmod(y + 45.0, 90.0) - 45.0) < 14.0:
+				continue
+			var p: Vector3 = at.call(y, 22.9 + rg.randf() * (0.9 if id == "shrub_a" else 1.5))
+			xf.append(Transform3D(Basis(Vector3.UP, rg.randf() * TAU).scaled(Vector3.ONE * rg.randf_range(0.8, 1.4) * (0.8 if id == "shrub_a" else 1.4)), Vector3(p.x, 110.0, p.z)))
+		P.scatter(self, id, xf, 90.0 if id == "shrub_a" else 45.0, id == "shrub_a")
 
 func _works() -> void:
 	var c := Vector3(C.x, LOW, C.z)

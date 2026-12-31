@@ -3,7 +3,7 @@ extends Node3D
 ##   WEATHER WITHOUT A MASTER - three weather-glasses. Set a lens in each, then turn each until it looks at
 ##     what it was cut for: the gate at the road, the lookout at the Crown, the terrace at the water.
 ##   ONE NOTE - three winches on one line, taken up middle, far, near. The basket then runs lookout to plaza.
-##   The Astral Warden, seen three times from a long way off. It is only passing.
+##   The Astral Warden (sky_dragon.gd), seen three times, and at home over its Crown. It is only watching.
 
 const SIGHTS := {"the road up from the Sanctuary": Vector3(163, 52, -4), "the Observatory": Vector3(374, 120, -132), "the Astral Crown": Vector3(540, 128, -10),
 	"the Aqueduct": Vector3(290, 80, -96), "the hanging streets": Vector3(374, 90, 80), "Orison": Vector3(381, 84, -8), "the bridge": Vector3(264, 60, -4)}
@@ -221,7 +221,138 @@ func _in_view(at: Vector3) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(cam.global_position, p, 0xffffffff, [g.player.get_rid()])
 	return g.player.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
+# The Warden as it is now: a dragon that glides in, perches, looks, and goes. `--old-warden` keeps the walking instrument.
+const SkyDragon := preload("res://scripts/world/aetherion/sky_dragon.gd")
+const CROWN := Vector3(544, 128.1, -10)
+var dragon: Node3D
+var _scene := ""                   # "" | "come" | "sit" | "go" | "crown"
+var _which := -1
+var _sat := 0.0
+var _far := 0.0
+
+func _dragon() -> Node3D:
+	if dragon == null:
+		dragon = SkyDragon.new()
+		add_child(dragon)
+		dragon.done.connect(_dragon_done)
+		dragon.fade(0.0)
+	dragon.watch = g.player
+	return dragon
+
+## Somewhere open to come from and leave to: outward from the city, over the drop.
+func _away(perch: Vector3, side: float) -> Vector3:
+	var out := Vector3(perch.x - 400.0, 0.0, perch.z + 8.0)
+	out = out.normalized() if out.length() > 5.0 else Vector3(0, 0, 1)
+	return perch + out.rotated(Vector3.UP, side) * 210.0 + Vector3.UP * 75.0
+
+func _dragon_tick(delta: float) -> void:
+	if g.current_encounter == "warden" or GameState.has_flag("boss.warden.defeated"):
+		if dragon != null:      # it is down on the floor, or it is gone
+			dragon.queue_free()
+			dragon = null
+		_scene = ""
+		return
+	var kael: Vector3 = g.player.global_position
+	var by_crown := kael.distance_to(CROWN) < 95.0 and kael.y > 108.0
+	match _scene:
+		"":
+			if by_crown:
+				var d := _dragon()
+				d.global_position = CROWN + Vector3(70, 60, 0)
+				d.circle(CROWN + Vector3.UP * 44.0, 64.0)
+				_scene = "crown"
+				_far = 0.0
+				return
+			for i in SEEN.size():
+				if GameState.has_flag("warden.seen.%d" % (i + 1)) or kael.distance_to(SEEN[i][0]) >= float(SEEN[i][1]) or GameState.has_flag("puzzle.a_crown.solved"):
+					continue
+				_unseen += delta
+				if _unseen < UNSEEN_LIMIT and not _in_view(SEEN[i][2][1]):
+					return
+				_unseen = 0.0
+				_which = i
+				var perch: Vector3 = SEEN[i][2][1]
+				perch.y = _floor_at(perch, perch)
+				var from := _away(perch, 0.5)
+				var d := _dragon()
+				d.global_position = from
+				d.fly([from, from.lerp(perch, 0.55) + Vector3.UP * 26.0, perch + (from - perch).normalized() * 34.0 + Vector3.UP * 9.0, perch + Vector3.UP * 0.6], 27.0)
+				d.rotation.y = atan2(from.x - perch.x, from.z - perch.z)
+				_scene = "come"
+				_far = 0.0
+				return
+		"come", "go":
+			_far += delta
+			dragon.fade(clampf(_far / 1.5, 0.0, 1.0) if _scene == "come" else clampf((dragon.path_len - dragon.path_t) / 60.0, 0.0, 1.0) if dragon.path != null else 1.0)
+		"sit":
+			_sat += delta
+			if dragon.clip == "Idle":
+				dragon.face(kael, delta * 0.25)
+			if _sat > 13.0 or kael.distance_to(dragon.global_position) < 9.0 and _sat > 3.0:
+				_leave()
+		"crown":
+			_crown(delta, kael, by_crown)
+
+func _leave() -> void:
+	_scene = "leave"
+	dragon.act([["Unfold"], ["TakeOff"]])
+	if _which >= 0:
+		GameState.set_flag("warden.seen.%d" % (_which + 1))
+		g.show_toast(["Something vast has settled among the far pillars. A broken ring stands over its brow.", "It is on the high aqueduct now. It waits until you have seen it.", "Closer, this time. It sets each foot between the thorn bushes, looks, and goes."][_which], Color("#cfd6f0"), 6.0)
+
+func _dragon_done(what: String) -> void:
+	match [_scene, what]:
+		["come", "path"]:
+			_scene = "sit"
+			_sat = 0.0
+			dragon.fade(1.0)
+			dragon.act([["Land"], ["Fold"], ["Idle", 60.0]])
+		["leave", "TakeOff"]:
+			var at: Vector3 = dragon.global_position
+			var off: Vector3 = -dragon.global_basis.z
+			off.y = 0.0
+			var to := _away(at, -0.6)
+			dragon.fly([at, at + off.normalized() * 22.0 + Vector3.UP * 11.0, at.lerp(to, 0.5) + Vector3.UP * 14.0, to], 25.0)
+			_scene = "go"
+			_far = 9.0
+		["go", "path"]:
+			dragon.fade(0.0)
+			_scene = ""
+			_which = -1
+		["crown", "path"]:
+			dragon.act([["Land"], ["Roar"], ["Fold"], ["Idle", 90.0]])
+			_sat = 0.0
+			_far = 1.0
+		["crown", "TakeOff"]:
+			dragon.circle(CROWN + Vector3.UP * 44.0, 64.0)
+			_far = 0.0
+
+## Over the Astral Crown it keeps its rounds. The first time Kael walks out on the floor it comes down to look at him.
+func _crown(delta: float, kael: Vector3, near: bool) -> void:
+	dragon.fade(minf((1.0 - dragon.meshes[0].transparency) + delta * 0.5, 1.0) if near else maxf((1.0 - dragon.meshes[0].transparency) - delta * 0.4, 0.0))
+	if not near:
+		if not dragon.visible:
+			dragon.orbit = {}
+			_scene = ""
+		return
+	var flat := Vector2(kael.x - CROWN.x, kael.z - CROWN.z)
+	if not dragon.orbit.is_empty() and flat.length() < 26.0 and absf(kael.y - CROWN.y) < 4.0 and not GameState.has_flag("dragon.crown_met"):
+		GameState.set_flag("dragon.crown_met")
+		var away := Vector3(-flat.x, 0, -flat.y).normalized() if flat.length() > 3.0 else Vector3.RIGHT
+		var spot := CROWN + away * 14.0
+		var from: Vector3 = dragon.global_position
+		dragon.fly([from, spot + away * 60.0 + Vector3.UP * 34.0, spot + away * 24.0 + Vector3.UP * 9.0, spot + Vector3.UP * 0.2], 24.0)
+	elif dragon.path == null and dragon.orbit.is_empty() and dragon.clip == "Idle":
+		_sat += delta
+		dragon.face(kael, delta * 0.4)
+		if _sat > 12.0 or kael.distance_to(dragon.global_position) < 10.0:
+			dragon.act([["Unfold"], ["TakeOff"]])
+			g.show_toast("It has gone back up to its rounds. Below, the cradle it broke is still warm.", Color("#cfd6f0"), 6.0)
+
 func _warden_tick(delta: float) -> void:
+	if SkyDragon.ready_to_use():
+		_dragon_tick(delta)
+		return
 	var kael: Vector3 = g.player.global_position
 	if _walk.is_empty():
 		for i in SEEN.size():

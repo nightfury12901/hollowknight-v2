@@ -237,6 +237,12 @@ func ground_material() -> ShaderMaterial:
 		g.set_shader_parameter("moss_amount", 0.38)
 		# Emerald, not olive: the moss tint had drifted yellow-grey.
 		g.set_shader_parameter("moss_mul", Vector3(1.3, 1.75, 1.45))
+	const CC0 := "res://assets/textures/cc0/"
+	if ResourceLoader.exists(CC0 + "forest_leaves_03/forest_leaves_03_a.jpg") and not OS.get_cmdline_user_args().has("--no-scans"):
+		g.set_shader_parameter("scans", 1.0)
+		for row in [["litter_albedo", "forest_leaves_03", "a"], ["mud_albedo", "brown_mud_leaves_01", "a"], ["mud_normal", "brown_mud_leaves_01", "n"],
+				["sett_albedo", "mossy_cobblestone", "a"], ["sett_normal", "mossy_cobblestone", "n"]]:
+			g.set_shader_parameter(row[0], load(CC0 + row[1] + "/" + row[1] + "_" + row[2] + ".jpg"))
 	mats["ground"] = g
 	return g
 
@@ -768,13 +774,51 @@ func scan_static(id: String, pos: Vector3, yaw_deg: float = 0.0, s: float = 1.0,
 func climb_root(parent: Node, base: Vector3, top_y: float, face_dir: Vector3, label: String = "the scarred root") -> Node3D:
 	var height := top_y - base.y
 	var yaw := rad_to_deg(atan2(-face_dir.x, -face_dir.z))
-	var vis := root(parent, "climb", base + face_dir * 0.15, yaw + 180.0, height / 6.0)
+	# The model is a root six metres high. Over a tall wall it is repeated, not blown up: at 42 m it was a trunk
+	# eleven metres thick with Kael and the lens inside it.
+	var each := height
+	var n := 1
+	if height > 10.0:
+		n = int(ceil(height / 8.0))
+		each = height / n
+	var vis: Node3D = null
+	for i in n:
+		var piece := root(parent, "climb", base + face_dir * 0.15 + Vector3.UP * (each * 0.86 * i) + face_dir * (0.32 * each * i * 0.3), yaw + 180.0 + (7.0 if i % 2 == 1 else 0.0), each / 6.0)
+		if vis == null:
+			vis = piece
 	var top := base + face_dir * 0.9 + Vector3(0.0, height, 0.0)
+	var foot := base - face_dir * 0.4 + Vector3(0, 0.95, 0)
+	if n > 1:      # as much of the climb as is worth watching, and then he is there
+		var part := 5.5
+		# The wall leans back: the rim is where the ground has come up to that height, not straight overhead.
+		for i in 60:
+			var q := base + face_dir * (0.9 + 0.5 * i)
+			if terrain.height_at(q.x, q.z) >= top_y - 0.8:
+				q += face_dir * 3.0
+				top = Vector3(q.x, terrain.height_at(q.x, q.z) + 0.1, q.z)
+				break
+		region.interact(parent, base - face_dir * 0.5, "Climb", label, func(gm):
+			gm.play_motion([foot + Vector3.UP * part], 2.8, func(): _climb_cut(gm, top + Vector3(0, 0.95, 0), [])), {"height": 1.5, "color": Color("#e8dcb8")})
+		region.interact(parent, top, "Climb down", label, func(gm):
+			_climb_cut(gm, foot + Vector3.UP * part, [foot]), {"height": 1.2, "color": Color("#e8dcb8")})
+		return vis
 	region.interact(parent, base - face_dir * 0.5, "Climb", label, func(gm):
-		gm.play_motion([base - face_dir * 0.4 + Vector3(0, 0.95, 0), base - face_dir * 0.3 + Vector3(0.0, height + 0.6, 0.0), top + Vector3(0, 0.95, 0)], 1.4 + height * 0.14, Callable(), [], face_dir), {"height": 1.5, "color": Color("#e8dcb8")})
+		gm.play_motion([foot, base - face_dir * 0.3 + Vector3(0.0, height + 0.6, 0.0), top + Vector3(0, 0.95, 0)], 1.4 + height * 0.14, Callable(), [], face_dir), {"height": 1.5, "color": Color("#e8dcb8")})
 	region.interact(parent, top, "Climb down", label, func(gm):
 		gm.play_motion([base - face_dir * 0.3 + Vector3(0.0, height + 0.6, 0.0), base - face_dir * 0.6 + Vector3(0, 0.95, 0)], 1.2 + height * 0.12, Callable(), [], -face_dir), {"height": 1.2, "color": Color("#e8dcb8")})
 	return vis
+
+## Dark, and he is at `to`; from there he goes on along `then`.
+func _climb_cut(gm, to: Vector3, then: Array) -> void:
+	gm.motion_lock = true
+	gm.fade_transition(func():
+		gm.player.global_position = to
+		gm.player.velocity = Vector3.ZERO
+		gm.last_safe_pos = to if then.is_empty() else then.back()
+		if then.is_empty():
+			gm.motion_lock = false
+		else:
+			gm.play_motion(then, 2.4))
 
 # ================================================================================ ARCHITECTURE =
 const ARCH := "res://assets/vareth/arch/"
@@ -1028,6 +1072,23 @@ func pollen_trail(parent: Node, a: Vector3, b: Vector3, amount: int = 24) -> GPU
 	fm.emission_enabled = true
 	fm.emission = Color("#d8ff80")
 	fm.emission_energy_multiplier = 3.0
+	var g := Gradient.new()      # a soft round mote; it was a square
+	g.set_color(0, Color.WHITE)
+	g.set_color(1, Color(1, 1, 1, 0))
+	g.add_point(0.35, Color(1, 1, 1, 0.8))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.width = 32
+	gt.height = 32
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	fm.albedo_texture = gt
+	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fm.proximity_fade_enabled = false
+	fm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	fm.distance_fade_min_distance = 0.3
+	fm.distance_fade_max_distance = 1.6
 	qm.material = fm
 	p.draw_pass_1 = qm
 	p.amount = amount
@@ -1072,7 +1133,7 @@ func lever(parent: Node, pos: Vector3, yaw: float, verb: String, title: String, 
 	arm.position = Vector3(0.0, 1.0, 0.0)
 	holder.add_child(arm)
 	kit.box(arm, Vector3(0.1, 0.9, 0.1), Vector3(0.0, 0.45, 0.0), m("copper"), false)
-	kit.sphere(arm, 0.12, Vector3(0.0, 0.92, 0.0), m("v_cap"))
+	kit.sphere(arm, 0.10, Vector3(0.0, 0.92, 0.0), kit.m("bronze_lit"))
 	arm.rotation_degrees.x = -35.0
 	holder.set_meta("arm", arm)
 	var o := opts.duplicate()
@@ -1107,6 +1168,7 @@ func finish() -> void:
 	_resolve_features()
 	if VarethArt.on():
 		VarethArt.undergrowth(self, region)
+		preload("res://scripts/world/wild.gd").vareth(self, region)
 	var holder := Node3D.new()
 	holder.name = "VarethInstances"
 	region.add_child(holder)

@@ -109,6 +109,7 @@ func _houses() -> void:
 		# A porch lamp each (warm caps through the mist).
 		var fwd := Vector3(-sin(deg_to_rad(yaw)), 0.0, -cos(deg_to_rad(yaw)))
 		k.light(self, p + fwd * 4.6 + Vector3(0, 2.8, 0), Color("#ffb060"), 0.7, 7.0)
+	preload("res://scripts/world/wild.gd").hearthward(k, self, spots, _face_center, _gy)
 	# Hollis's workbench outside his shop: the mended beacon lens sits on it (The Broken Watch).
 	var bench := Vector3(-331.0, _gy(-331.0, 19.0), 19.0)
 	k.box(self, Vector3(2.2, 0.9, 0.9), bench + Vector3(0, 0.45, 0), v.m("timber_dark"), true, Vector3(0, 20, 0))
@@ -221,7 +222,7 @@ const PROPS := [
 func _region_layout() -> void:
 	if not v.has_region_piece("vr_cottage"):
 		return
-	for cs in [[Vector2(-341.0, -31.0), 0], [Vector2(-299.0, -32.5), 1], [Vector2(-346.0, 45.0), 2]]:
+	for cs in [[Vector2(-341.0, -31.0), 0], [Vector2(-299.0, -32.5), 1], [Vector2(-326.0, 64.0), 2]]:      # the third clear of the junction tower, whose ladder is the way onto the aqueduct
 		var q: Vector2 = cs[0]
 		v.clear(q, 9.0)
 		var p := Vector3(q.x, _gy(q.x, q.y) - 0.1, q.y)

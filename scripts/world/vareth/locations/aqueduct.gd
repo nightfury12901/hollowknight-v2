@@ -135,6 +135,8 @@ func _tower() -> void:
 			body.visible = false
 			tw.scale = Vector3(1.0, maxf(1.0, h / 17.0), 1.0)
 	k.box(self, Vector3(6.8, 0.6, 6.8), c + Vector3(0, h + 0.3, 0), v.m("slate"))
+	# A sill over the gap between the tower's deck and the start of the channel, a step down.
+	k.box(self, Vector3(3.0, 0.5, 1.3), Vector3(AX, floor_y + 0.02, Z0 - 0.15), v.m("slate"))
 	r.ladder(self, c + Vector3(3.4, 0.0, 0.0), Vector3(AX + 2.6, floor_y + 0.6, Z0 - 4.0), Vector3(-1, 0, 0), "the junction tower")
 	k.light(self, c + Vector3(0, h + 2.0, 0), Color("#ffd8a0"), 0.8, 10.0)
 	# The way up must read from the Hearthward side: a lantern post at the ladder foot, a lit
@@ -153,7 +155,8 @@ func _diverter() -> void:
 	diverter.position = p
 	add_child(diverter)
 	k.box(diverter, Vector3(0.3, 1.0, 2.6), Vector3(0, 0, 0), v.m("copper"), false)
-	k.cyl(diverter, 0.7, 0.7, 0.2, Vector3(0, 0.8, 0), v.m("v_cap"), false, 12)
+	k.cyl(diverter, 0.7, 0.7, 0.2, Vector3(0, 0.8, 0), v.m("copper"), false, 24)
+	k.cyl(diverter, 0.2, 0.26, 0.16, Vector3(0, 0.96, 0), k.m("bronze"), false, 16)
 	k.box(self, Vector3(3.0, 0.8, 0.5), p + Vector3(-3.0, -0.2, 0), v.m("slate"))
 	k.box(self, Vector3(3.0, 0.8, 0.5), p + Vector3(3.0, -0.2, 0), v.m("slate"))
 	k.sign_text(self, p + Vector3(-3.2, 0.6, 0.0), 0.0, "SANCTUM", 40, Color("#d8cdb4"))

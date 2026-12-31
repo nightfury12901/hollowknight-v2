@@ -34,7 +34,7 @@ func build() -> void:
 	a.slab(self, Vector3(92.2, floor_y - 0.01, -4.2), Vector3(3.8, 0.6, 2.6), "ae_pave", -49.0)
 	a.rail(self, Vector3(91.4, floor_y, -2.2), Vector3(91.8, floor_y, -0.2), 0.3)
 	a.rail(self, Vector3(92.8, floor_y, 0.6), Vector3(96.6, floor_y, 2.6), 0.3)
-	a.lamp(self, Vector3(X - 5.0, floor_y, Z - 3.4))
+	a.lamp(self, Vector3(X - 4.8, floor_y, Z - 4.7))      # against the pier: a gap between them once held Kael fast
 	a.lamp(self, Vector3(X - 5.0, floor_y, Z + 3.4))
 	# --- the shaft: four storeys of open arcade, a turret at each corner
 	var h := TOP - floor_y

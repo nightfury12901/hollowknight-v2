@@ -112,6 +112,8 @@ func build(material: Material) -> void:
 				if q.size.x > 0 and q.size.y > 0:
 					next.append(q)
 		panels = next
+	var holes: Array = OPENINGS.map(func(o: Rect2i) -> Rect2i: return Rect2i(o.position - Vector2i(X0, Z0), o.size))
+	panels.append_array(preload("res://scripts/world/ground_seams.gd").strips(panels, holes, Rect2i(0, 0, NX - 1, NZ - 1)))
 	for p in panels:
 		var data := PackedFloat32Array()
 		for iz in range(p.position.y, p.end.y + 1):

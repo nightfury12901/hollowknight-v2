@@ -109,7 +109,7 @@ func _start_climb() -> void:
 	var base := Vector3(START.x, gy, START.y)
 	var top := _deck_pos(0)
 	var face := Vector3(top.x - base.x, 0.0, top.z - base.z).normalized()
-	v.climb_root(self, base + face * 0.6, top.y, face, "the scarred root")
+	v.climb_root(self, base + face * 1.7, top.y, face, "the scarred root")
 	r.add_zone("The Whispering Canopy / path", Vector3(-250, deck_y[0] - 2.0, -125), Vector3(-200, deck_y[0] + 14.0, -62), "vareth.canopy.reached")
 	k.light(self, base + Vector3(0.0, 2.5, 0.0), Color("#e8f8b0"), 0.4, 6.0)
 

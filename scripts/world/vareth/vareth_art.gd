@@ -80,7 +80,7 @@ static func mat(id: String) -> Material:
 	var m: Material
 	if cut() and id in ["vk_stone", "hc_ivory"]:
 		m = _paint("#7a766a", "#8f8468", "#565f5d", "#c4bca4", "#23261f", 0.55, 0.7, {"bed_mix": 0.4, "grain_mix": 0.34})
-		_mats[id] = m
+		_mats[id] = Court.skinned(id, m)
 		return m
 	match id:
 		"vc_stone": m = _paint("#7a766a", "#8f8468", "#565f5d", "#c6bea6", "#23261f", 0.42, 0.7, {"course": Vector3(1.05, 0.5, 0.5), "bed_mix": 0.38, "grain_mix": 0.34})
@@ -115,7 +115,7 @@ static func mat(id: String) -> Material:
 			m = Court._stone({"base": Color("#2b2430"), "warm": Color("#3a2c34"), "cool": Color("#1c1a22"), "edge_col": Color("#6a5570"), "deep_col": Color("#0c0a10"), "moss": -0.4, "grain": 0.8})
 		"hc_rock": m = Court._stone(green.merged({"base": Color("#8c8a76"), "warm": Color("#a39a78"), "cool": Color("#626c62"), "moss": 0.78, "grain": 0.8, "grain_tile": 2.4}))
 		_: m = Court.mat(id)
-	_mats[id] = m
+	_mats[id] = Court.skinned(id, m)
 	return m
 
 ## Scanned scatter that clashed with the painted look, exchanged for kit pieces: [] drops it.
