@@ -55,3 +55,7 @@ docs/visual_benchmark/after/
 
 # Rock relief sampled from Megascans cliffs: a derivative, so it stays local like the scans.
 tools/aetherion/rock_relief.npz
+
+# Mixamo motions converted to our skeletons: free to use in the game, not to hand out as files, so they stay local.
+# Without them every enemy falls back to its own clips (scripts/combat/foe_moves.gd).
+assets/characters/mixamo/
