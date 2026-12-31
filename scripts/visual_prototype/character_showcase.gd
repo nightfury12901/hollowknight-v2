@@ -141,8 +141,8 @@ func build(id: String, parent: Node3D) -> Node3D:
 			var at := BoneAttachment3D.new()
 			sk.add_child(at)
 			at.bone_name = "grip_r"
-			if ResourceLoader.exists("res://assets/weapons/varynth/varynth.glb"):
-				var v := (load("res://assets/weapons/varynth/varynth.glb") as PackedScene).instantiate() as Node3D
+			if ResourceLoader.exists(KaelModel.sword_path()):
+				var v := (load(KaelModel.sword_path()) as PackedScene).instantiate() as Node3D
 				at.add_child(v)
 				var r := sk.get_bone_global_rest(sk.find_bone("grip_r"))
 				var z := -r.basis.y.normalized()
@@ -174,7 +174,7 @@ func build(id: String, parent: Node3D) -> Node3D:
 				foe.queue_free()
 		"warden":
 			m = _warden(hold)
-			m.position.y = 4.75
+			m.position.y = 0.0 if load("res://scripts/world/aetherion/sky_dragon.gd").ready_to_use() else 4.75
 		"monarch_v3":
 			m = CharacterModel.spawn(hold, id, Vector3.ZERO, 1.25)
 		_:
@@ -197,6 +197,12 @@ func build(id: String, parent: Node3D) -> Node3D:
 	return hold
 
 func _warden(hold: Node3D) -> Node3D:
+	var SkyDragon = load("res://scripts/world/aetherion/sky_dragon.gd")
+	if SkyDragon.ready_to_use():
+		var d := (load(SkyDragon.MODEL) as PackedScene).instantiate() as Node3D
+		d.scale = Vector3.ONE * 1.6
+		hold.add_child(d)
+		return d
 	if ResourceLoader.exists("res://assets/characters/bosses/astral_warden.glb"):
 		var w := (load("res://assets/characters/bosses/astral_warden.glb") as PackedScene).instantiate() as Node3D
 		hold.add_child(w)
