@@ -1,15 +1,15 @@
 # The Hollow Crown: Story Guide
 
 Read this first. It is the source of truth: if a chapter and this guide disagree, this guide wins and the chapter gets fixed.
-Story locked 28 December 2026. Chapter scripts are first drafts. Building of Chapters 1 to 3 was authorised on 31 December 2026: see [BUILD_BRIEF_CHAPTERS_1_TO_3](BUILD_BRIEF_CHAPTERS_1_TO_3.md).
+Story locked 28 December 2026. Chapter scripts are first drafts. Building of Chapters 1 to 3 was authorised on 31 December 2026: see [BUILD_BRIEF_CHAPTERS_1_TO_3](BUILD_BRIEF_CHAPTERS_1_TO_3.md). Chapters 4 and 5 were built on 31 December 2026; where they differ from the script is listed in [STORY_BIBLE](../../STORY_BIBLE.md).
 
 | File | What | Kingdom built? |
 |---|---|---|
 | [CHAPTER_1_SANCTUARY](CHAPTER_1_SANCTUARY.md) | Stillness | Yes |
 | [CHAPTER_2_VARETH](CHAPTER_2_VARETH.md) | Growth | Yes |
 | [CHAPTER_3_AETHERION](CHAPTER_3_AETHERION.md) | Height | Yes |
-| [CHAPTER_4_ASHEN_REACH](CHAPTER_4_ASHEN_REACH.md) | Heat | No |
-| [CHAPTER_5_DROWNED_KINGDOM](CHAPTER_5_DROWNED_KINGDOM.md) | Tide | No |
+| [CHAPTER_4_ASHEN_REACH](CHAPTER_4_ASHEN_REACH.md) | Heat | Yes |
+| [CHAPTER_5_DROWNED_KINGDOM](CHAPTER_5_DROWNED_KINGDOM.md) | Tide | Yes |
 | [CHAPTER_6_FROSTBOUND](CHAPTER_6_FROSTBOUND.md) | Memory | No |
 | [CHAPTER_7_HOLLOW_DEPTHS](CHAPTER_7_HOLLOW_DEPTHS.md) | Depth | No |
 | [CHAPTER_8_THE_ISLAND](CHAPTER_8_THE_ISLAND.md) | The secret | No |
