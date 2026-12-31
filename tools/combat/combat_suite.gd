@@ -1184,7 +1184,7 @@ func t_mobs() -> void:
 	if part >= 10:
 		await _mob_fight([["hollowed_knight", "hollowed_knight"], ["oathbound_captain", "hollow_acolyte"], ["thornbound", "blightcaller"], ["oathbreaker_sentinel", "frostbound_archer"]][part - 10])
 		return
-	for ty in [["hollowed_knight"], ["oathbound_captain"], ["hollow_acolyte"], ["thornbound"], ["oathbreaker_sentinel"], ["frostbound_archer", "blightcaller", "pale_wraith"]][maxi(part, 0)]:
+	for ty in [["hollowed_knight"], ["oathbound_captain"], ["hollow_acolyte"], ["thornbound"], ["oathbreaker_sentinel"], ["frostbound_archer", "blightcaller", "pale_wraith"], ["drowned_guard"], ["sea_dancer"]][maxi(part, 0)]:
 		check(Moves.path(ty) != "", ty + " has the captured moves")
 		var giant: bool = ty in Moves.GIANTS
 		for a in Moves._more(ty):
@@ -1217,7 +1217,7 @@ func t_mobs() -> void:
 					await shot("mob_" + ty + "_" + String(a["id"]))
 			check(not landed.is_empty() and clip_ok, "%s %s lands at %s (due %.2f, clip %s)" % [ty, a["id"], str(landed), float(a["hits"][0][0]), "right" if clip_ok else "WRONG"])
 		# Off its feet, from the front and from behind.
-		if not giant and ty != "pale_wraith" and ty != "oathbound_captain":
+		if not giant and ty not in ["pale_wraith", "oathbound_captain", "drowned_guard"]:      # too heavy to throw
 			for behind in [false, true]:
 				await fresh()
 				var f = await dummy(ty, 2.4)
@@ -2700,8 +2700,12 @@ func t_duel() -> void:
 			who = x.trim_prefix("--who=")
 		if x.begins_with("--miss="):
 			miss = float(x.trim_prefix("--miss="))
-	var spot: Vector3 = {"oathbroken": Vector3(-38.0, -20.8, 5.0), "ilyra": Vector3(0, -22.8, 5.0)}[who]
-	game._place_player(spot, 0.0)
+	var spot: Vector3 = {"oathbroken": Vector3(-38.0, -20.8, 5.0), "ilyra": Vector3(0, -22.8, 5.0), "tyrant": Vector3(0, 37.0, 1178.0), "sovereign": Vector3(0, 14.6, 1938.0)}[who]
+	if spot.z > 600.0:      # the far kingdoms are only there when somebody is
+		game.open_far_at(spot)
+		await _wait(0.5)
+		GameState.set_flag("cine.meet_%s.seen" % who)
+	game._place_player(spot, 0.0 if spot.z < 600.0 else PI)
 	await _wait(0.5)
 	if game.current_encounter != who:
 		game.start_encounter(who)
@@ -2738,7 +2742,7 @@ func t_duel() -> void:
 			look_at_point(e)
 			c.toggle_lock()      # a player keeps a boss locked: the camera is the game's own from here
 		if shots_dir != "":
-			var k: String = b.state + str(b.a.get("id", "")) + "P%d" % b.phase + ("END" if b.get("ending") == true else "")
+			var k: String = b.state + str(b.a.get("id", "")) + "P%d" % b.phase + ("END" if b.get("ending") == true else "") + ("S" if b.has_method("shielded") and b.shielded() else "")
 			if not shots.has(k) and float(b.t) > (0.62 if b.state == "attack" else 0.9 if b.state != "gone" else 0.2):
 				shots[k] = true
 				await shot(who + "_" + k)
@@ -2799,6 +2803,15 @@ func t_duel() -> void:
 		if String(b.a.get("id", "")) == "riposte" and b.state == "attack" and b.struck.is_empty() and b.open < 0:
 			release_all()      # his cut was turned aside: he waits for the answer and meets it
 			continue
+		var lure: Vector3 = b.lure(kpos()) if b.has_method("lure") else Vector3.INF
+		if lure != Vector3.INF and (b.state in ["chase", "ready", "recover", "flinch"] or b.has_method("lure_act")):      # iron too hot to cut: walk him into the water
+			if Vector2(lure.x - kpos().x, lure.z - kpos().z).length() > 0.9:
+				move_dir(lure - kpos(), true)
+			else:
+				release_all()
+				if b.has_method("lure_act") and b.lure_act() and c.atk == "":
+					await click()
+			continue
 		if d > 2.6:
 			move_dir(e - kpos(), d > 7.0)
 		else:
@@ -2818,6 +2831,10 @@ func t_duel() -> void:
 			res[k] = int(res.get(k, 0)) + 1
 	for k in states:
 		states[k] = snappedf(states[k], 0.1)
+	for i in b.event_log.size():
+		if String(b.event_log[i][1]) == "MISSED":
+			say("DUEL missed: " + str(b.event_log.slice(maxi(0, i - 7), i + 2)))
+	say("DUEL two bodies %s, hands on him %s" % [str(c.paired.stats), str(b.grasp.stats) if b.get("grasp") != null else "-"])
 	say("DUEL %s %.0f s, Kael lost %.0f, boss at %.0f, breaks %d, finals %d, draughts %d, miss %.2f, Kael %s, height off %.2f" % [who, now() - t, took, game.enemy_health, c.duel.breaks, finals, drunk, miss, "DEAD" if game.player_dead else "alive", gone_out])
 	if b.get("broken") != null:
 		say("SPELLS broken %d" % b.broken)
@@ -2829,6 +2846,10 @@ func t_duel() -> void:
 	say("states: " + str(states))
 	if who == "ilyra":
 		say("blades returned %d, unmoved %d, moved %d, let up %d" % [b.returned, b.unmoved, b.moved_hits, b.falls])
+	elif who == "tyrant":
+		say("quenched %d, skidded %d, struck while he held the names %d, out of breath %d, Kael in the fire %d, names %s" % [b.quenches, b.skids, b.held_blows, b.spent, b.fell, b.guarded])
+	elif who == "sovereign":
+		say(b.report())
 	else:
 		say("echoes %d, ripostes %d" % [b.echoes, b.ripostes])
 	check(phases.has(3) or miss > 0.3, "all three phases are reached")
@@ -3871,8 +3892,12 @@ func t_sentlab() -> void:
 			say("VIEW huge %.2f pitch %.2f len %s off %s" % [c.huge, game.camera_pitch, str(game.get("cam_len")), str(game.player.global_transform.affine_inverse() * game.camera.global_position)])
 			check(game.enemy_dead, "he is dead")
 			check(not game.motion_lock, "Kael has his legs back")
-		"parry", "tells", "hits":
-			var list: Array = {"parry": ["thrust", "overhead"], "tells": ["overhead", "sweep", "stomp", "leap"], "hits": ["l1", "l2", "h1"]}[what]
+		"parry", "tells", "hits", "chain":
+			var list: Array = {"parry": ["thrust", "overhead"], "tells": ["overhead", "sweep", "stomp", "leap"], "hits": ["l1", "l2", "h1"], "chain": ["lash", "reel", "lash"]}[what]
+			if what == "chain":
+				b.phase = 3
+				b._build_lash()
+				await _wait(0.4)
 			for a in list:
 				b.seq = []
 				b.combo_left = 0
@@ -3881,7 +3906,7 @@ func t_sentlab() -> void:
 				place(Vector2(1.0, -2.0), 0.0)
 				game.player_iframes = 3.0
 				var k := kpos()
-				game.enemy.global_position = Vector3(k.x, game.enemy.global_position.y, k.z) + Vector3(0, 0, -4.2 if what != "hits" else -2.9)
+				game.enemy.global_position = Vector3(k.x, game.enemy.global_position.y, k.z) + Vector3(0, 0, -4.2 if what != "hits" else -2.9) * (1.9 if a == "lash" else 1.0)
 				game._face_direction(Vector3.FORWARD, 0.0, true)
 				if what == "parry":
 					game.player_iframes = 0.0
@@ -4101,3 +4126,99 @@ func t_kit() -> void:
 	var hp0: float = game.enemy_health
 	await _wait(0.6)
 	check(c.arts.umbra < 90.0 and game.enemy_health < hp0, "and Shadow Burst spends it: %.0f left, the Sentinel lost %.0f" % [c.arts.umbra, hp0 - game.enemy_health])
+
+## The two last crowns, hands on: --only=kinglab --who=tyrant|sovereign --do=crit|seize|free|dodge [--stills=<folder>] [--every=0.2]
+func t_kinglab() -> void:
+	var what := "crit"
+	var who := "tyrant"
+	var dir := ""
+	var every := 0.2
+	for x in OS.get_cmdline_user_args():
+		if x.begins_with("--do="):
+			what = x.trim_prefix("--do=")
+		elif x.begins_with("--who="):
+			who = x.trim_prefix("--who=")
+		elif x.begins_with("--stills="):
+			dir = x.trim_prefix("--stills=")
+		elif x.begins_with("--every="):
+			every = float(x.trim_prefix("--every="))
+	var c = game.combat
+	var n := [0]
+	var snap := func(secs: float, stop: Callable) -> void:
+		var t := 0.0
+		var next := 0.0
+		while t < secs and not stop.call():
+			await get_tree().process_frame
+			t += get_process_delta_time()
+			if t >= next and dir != "":
+				next += every
+				await RenderingServer.frame_post_draw
+				game.render_viewport.get_texture().get_image().save_jpg("%s/%s_%s_%03d_%05.2f.jpg" % [dir, who, what, n[0], t], 0.85)
+				n[0] += 1
+	var spot: Vector3 = {"tyrant": Vector3(0, 37.0, 1178.0), "sovereign": Vector3(0, 14.6, 1938.0)}[who]
+	game.open_far_at(spot)
+	await _wait(0.5)
+	GameState.set_flag("cine.meet_%s.seen" % who)
+	game._place_player(spot, PI)
+	await _wait(0.4)
+	if game.current_encounter != who:
+		game.start_encounter(who)
+	await _frames(3)
+	var b = game.boss_ctl
+	lift_dark()
+	var t0 := now()
+	while b.state in ["intro", "roar"] and now() - t0 < 12.0:
+		await tap(KEY_ESCAPE)
+		await _wait(0.1)
+	if game.is_paused:      # the last of the taps found nothing to skip
+		await tap(KEY_ESCAPE)
+	c.lock_target = c._legacy
+	for id in ["line_t", "spout_t", "vent_t"]:
+		if b.get(id) != null:
+			b.set(id, 60.0)
+	for step in what.split(","):
+		c.stun_t = 0.0
+		c.act_name = ""
+		b._stop_attack()
+		b._unmark()
+		b.state = "chase"
+		b.cooldown = 9.0
+		game.player_iframes = 0.0
+		game.player_health = 100.0
+		var m: Vector3 = b.mid()
+		var up: float = game.enemy.global_position.y
+		game.enemy.global_position = Vector3(m.x, up, m.z - 1.0)
+		b.face = Vector3.BACK
+		game._place_player(Vector3(m.x, b._feet().y + 1.0, m.z + (1.6 if step == "crit" else 2.6)), 0.0)
+		await _wait(0.5)
+		if step == "crit":
+			b.break_stance(3.5)
+			c.duel.broken_t = 3.5
+			await _wait(0.4)
+			c.paired.begin(b.grab_move(), "grabs")
+			await snap.call(5.0, func(): return not c.paired.on and b.state != "paired" and b.t > 0.3)
+			check(int(c.paired.stats["grabs"]) > 0 and b.state != "paired", "the critical is played through")
+		else:
+			var hp0: float = game.player_health
+			idle_hands = step == "seize"
+			for x in b.attacks():
+				if x["id"] == "seize":
+					b.start(x)
+			check(b.state == "reach", "it reaches for him")
+			var dodged := [0]
+			var took0: int = b.grasp.stats["took"]
+			var done := func() -> bool:
+				if step == "dodge" and b.state == "reach" and b.t > 0.62 and dodged[0] == 0:
+					dodged[0] = 1
+					key(KEY_D, true)
+					tap(KEY_C)
+				return b.state == "chase"
+			await snap.call(7.0, done)
+			key(KEY_D, false)
+			say("LAB %s: %s, health %.0f to %.0f, clash %s" % [step, str(b.grasp.stats), hp0, game.player_health, str(c.clash.stats)])
+			match step:
+				"seize": check(int(b.grasp.stats["kept"]) > 0 and game.player_health < hp0 - 10.0, "held to the end, it hurts him")
+				"free": check(int(b.grasp.stats["broke"]) > 0, "he can break the grip")
+				"dodge": check(int(b.grasp.stats["took"]) == took0, "it can be stepped away from")
+		await _wait(0.3)
+	say("LAB %s %s: %s off %s" % [who, what, str(c.paired.stats), str(c.paired.off)])

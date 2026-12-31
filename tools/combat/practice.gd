@@ -1,9 +1,9 @@
 extends "res://tools/combat/combat_suite.gd"
 ## Any boss, straight away, played by hand. Uses a save slot of its own: the player's game is never touched.
-##   godot --path . res://tools/combat/practice.tscn [-- --boss=sentinel|gate|oath|ilyra|monarch|warden]
-## 1 to 6 picks a boss, F9 comes back here at any time.
+##   godot --path . res://tools/combat/practice.tscn [-- --boss=sentinel|gate|oath|ilyra|monarch|warden|tyrant|sovereign]
+## 1 to 8 picks a boss, F9 comes back here at any time.
 
-const LIST := [["sentinel", "The Sentinel"], ["gate", "The Gate-Breaker"], ["oath", "The Oath-Broken"], ["ilyra", "Guardian Ilyra"], ["monarch", "The Rootbound Monarch"], ["warden", "The Astral Warden"]]
+const LIST := [["sentinel", "The Sentinel"], ["gate", "The Gate-Breaker"], ["oath", "The Oath-Broken"], ["ilyra", "Guardian Ilyra"], ["monarch", "The Rootbound Monarch"], ["warden", "The Astral Warden"], ["tyrant", "The Ashen Tyrant"], ["sovereign", "The Drowned Sovereign"]]
 static var again := ""         # the last one fought: Enter fights it again
 
 var menu: CanvasLayer
@@ -99,6 +99,15 @@ func _pick(id: String) -> void:
 				game.start_encounter("ilyra")
 		"monarch":
 			game._place_player(Vector3(-440.0, -23.0, -21.0), 0.0)
+		"tyrant", "sovereign":
+			GameState.set_flag("ability.ember_edge")
+			GameState.set_flag("varynth.forged")
+			var at_ := Vector3(0, 37.0, 1160.0) if id == "tyrant" else Vector3(0, 14.6, 1920.0)
+			game.open_far_at(at_)
+			game._place_player(at_, PI)
+			await _wait(0.6)
+			if game.current_encounter == "" and not (game.story != null and game.story.before(id)):
+				game.start_encounter(id)
 		"warden":
 			game._place_player(Vector3(552, 129.3, -10), -PI * 0.5)
 			await _wait(0.8)

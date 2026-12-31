@@ -97,8 +97,9 @@ func _ms() -> int:
 
 ## Whoever plays these tests answers a blade lock the way a player does: LMB, about eight times a second.
 var _mash := 0
+var idle_hands := false      # for the tests that want to see what happens when he does not
 func _physics_process(_d: float) -> void:
-	if game == null or game.get("combat") == null or game.combat == null or not game.combat.clash.on:
+	if game == null or game.get("combat") == null or game.combat == null or not game.combat.clash.on or idle_hands:
 		_mash = 0
 		return
 	_mash += 1
