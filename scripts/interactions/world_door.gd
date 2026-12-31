@@ -61,6 +61,7 @@ func _ready() -> void:
 			band.material_override = trim_material
 			band.position = Vector3(0.0, size.y * yb, 0.0)
 			_visual.add_child(band)
+	add_to_group("world_doors")
 	GameState.flag_changed.connect(_on_flag)
 	if GameState.has_flag(flag_id()):
 		_apply_open(true)
@@ -68,6 +69,14 @@ func _ready() -> void:
 func _on_flag(id: String, value: Variant) -> void:
 	if id == flag_id() and value and not is_open:
 		_apply_open(false)
+
+## A save is read after the world is built, so the doors have to be told what it says.
+func sync_from_state() -> void:
+	if GameState.has_flag(flag_id()):
+		_apply_open(true)
+	elif is_open:
+		is_open = false
+		_panel.transform = Transform3D.IDENTITY
 
 func open_door() -> void:
 	GameState.set_flag(flag_id())

@@ -13,13 +13,19 @@ var _cache_key := ""
 var _pos := Vector3.ZERO
 var _label := ""
 var _has := false
+var _side: Array = []      # [position, label] of side quests that give a place to go, when they are near enough to walk to
+var _side_t := 0.0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_resolve()
+	_side_t -= delta
+	if _side_t <= 0.0:
+		_side_t = 0.5
+		_resolve_side()
 	queue_redraw()
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -58,6 +64,22 @@ func _resolve() -> void:
 			_pos.y = float(g[1])
 	_has = true
 
+func _resolve_side() -> void:
+	_side = []
+	if game == null or not is_instance_valid(game.player):
+		return
+	for qid in Quests.active_quests():
+		var def: Dictionary = ContentDB.quests.get(qid, {})
+		var stages: Array = def.get("stages", [])
+		var i: int = Quests.stage_index(qid)
+		if String(def.get("type", "")) == "main" or i >= stages.size() or not (stages[i] as Dictionary).has("goal"):
+			continue
+		var g: Array = stages[i]["goal"]
+		var p := Vector3(float(g[0]), float(g[1]), float(g[2]))
+		var d: float = game.player.global_position.distance_to(p)
+		if d < 150.0 and d > 6.0 and absf(game.player.global_position.y - p.y) < 16.0:
+			_side.append([p, String(g[3])])
+
 func _ground(x: float, z: float) -> float:
 	if game == null or not is_instance_valid(game.player):
 		return 0.0
@@ -75,27 +97,32 @@ func _fighting() -> bool:
 	return dir != null and dir.fighting()
 
 func _draw() -> void:
-	if not enabled or not _has or game == null or game.camera == null or not is_instance_valid(game.player):
+	if not enabled or game == null or game.camera == null or not is_instance_valid(game.player):
 		return
 	if game.has_method("ui_open") and game.ui_open():
 		return
 	if _fighting():
 		return
+	for m in _side:
+		_mark(m[0], m[1], Color("#a9cdf0", 0.7), 4.0)
+	if _has:
+		_mark(_pos, _label, Color("#e6c27a", 0.8), 5.5)
+
+func _mark(at: Vector3, label: String, col: Color, r: float) -> void:
 	var cam: Camera3D = game.camera
 	var vp: SubViewport = game.render_viewport
 	var scale := size / Vector2(vp.size)
-	var target := _pos + Vector3(0.0, 2.2, 0.0)
-	var dist: float = game.player.global_position.distance_to(_pos)
+	var target := at + Vector3(0.0, 2.2, 0.0)
+	var dist: float = game.player.global_position.distance_to(at)
 	var behind := cam.is_position_behind(target)
 	var sp: Vector2 = cam.unproject_position(target) * scale
 	var margin := 46.0
 	var rect := Rect2(Vector2(margin, margin + 40.0), size - Vector2(margin * 2.0, margin * 2.0 + 60.0))
 	var on_screen := not behind and rect.has_point(sp)
-	var col := Color("#e6c27a", 0.8)
 	var font: Font = Hud.font()
 	if on_screen:
-		_diamond(sp, 5.5, col)
-		var txt := _label + "  " + str(roundi(dist)) + " m"
+		_diamond(sp, r, col)
+		var txt := label + "  " + str(roundi(dist)) + " m"
 		var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 		draw_string_outline(font, sp + Vector2(-w * 0.5, -14.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color(0, 0, 0, 0.85))
 		draw_string(font, sp + Vector2(-w * 0.5, -14.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, col)

@@ -18,7 +18,7 @@
     "if": {
      "flag": "lore.threshold_record"
     },
-    "text": "It cannot be destroyed. It was broken into fragments, and I carry one of them."
+    "text": "It is broken, and its pieces go where they are carried. I am carrying one."
    },
    {
     "if": {
@@ -63,13 +63,31 @@
     }
    ]
   },
-  "text": "Six names on the roll. The seventh taken off with a knife, carefully.",
+  "text": "Six names on the roll. The seventh taken off with a knife, carefully. The records say she broke the Crown.",
   "more": [
+   {
+    "if": {
+     "flag": "lore.seventh_place"
+    },
+    "text": "She says she did not. She says she asked who it was for."
+   },
+   {
+    "if": {
+     "flag": "lore.two_swords"
+    },
+    "text": "Somebody swore to a lie about her, and could not lift a hand for it."
+   },
    {
     "if": {
      "item": "sword.seventh"
     },
     "text": "The blade was laid down facing the road, not thrown."
+   },
+   {
+    "if": {
+     "flag": "story.c3.broke"
+    },
+    "text": "She did not break it. I saw who did."
    }
   ]
  },
@@ -79,13 +97,19 @@
   "if": {
    "flag": "lore.threshold_record"
   },
-  "text": "What the Crown became, or what it was given to. The records disagree, and I notice that they all stop short in the same place.",
+  "text": "Who the Crown was for, or who it was given to. They say his name to children. The records disagree about him, and I notice that they all stop short in the same place.",
   "more": [
    {
     "if": {
      "flag": "dlg.ione.king"
     },
     "text": "Ione Marr says the oldest charts leave a space for the name. Left, not scraped. I am to distrust anyone who fills it in for me."
+   },
+   {
+    "if": {
+     "flag": "story.c3.broke"
+    },
+    "text": "He was its guardian. He held it out in front of him like something hot, and said please, and broke it. They call him Hollow for that."
    }
   ]
  },
@@ -95,7 +119,21 @@
   "if": {
    "always": true
   },
-  "text": "My sword. Issued, not inherited. It has outlived everyone who could have asked for it back."
+  "text": "My sword. Issued, not inherited. It has outlived everyone who could have asked for it back. It talks to me.",
+  "more": [
+   {
+    "if": {
+     "flag": "story.c1.hospice"
+    },
+    "text": "It has a friend's voice. Sometimes, a long way off, I see somebody tall with his back to me, and when I come near there is nobody."
+   },
+   {
+    "if": {
+     "flag": "story.c3.broke"
+    },
+    "text": "I asked who told it the Seventh broke the Crown. It said: I told you what I was told."
+   }
+  ]
  },
  "corruption": {
   "title": "Corruption",

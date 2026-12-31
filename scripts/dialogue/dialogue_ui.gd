@@ -14,7 +14,7 @@ const Settings := preload("res://scripts/ui/user_settings.gd")
 const CharacterModel := preload("res://scripts/world/sanctuary/character_model.gd")
 const SPEAKER_COLORS := {
 	"Kael": Color("#a9c8ff"), "Guardian Ilyra": Color("#ffd27a"), "Ilyra": Color("#ffd27a"), "Joric Fen": Color("#e0b48a"), "Joric": Color("#e0b48a"),
-	"Varynth": Color("#cfd8e8"), "The Fragment": Color("#c07cff"), "Nera Vale": Color("#b7d08a"), "Hollis Brack": Color("#dba873"), "Mother Aune": Color("#d9cda2"),
+	"Varynth": Color("#cfd8e8"), "The Fragment": Color("#c07cff"), "The Voice": Color("#b9b4c6"), "Nera Vale": Color("#b7d08a"), "Hollis Brack": Color("#dba873"), "Mother Aune": Color("#d9cda2"),
 	"Sefa Rook": Color("#e69a84"), "Dov Marren": Color("#9cc3cf"), "Old Ketter": Color("#cfc6b4"), "Wren Tallow": Color("#e6b56c"), "Ama Fennick": Color("#e2c478"),
 	"Orin Pell": Color("#e8b77a"), "Keeper Halden": Color("#d9d2bf"), "Ione Marr": Color("#a6bdf0"), "Perrin": Color("#b5d1c4"), "Cass Renn": Color("#f0a878"),
 }
@@ -152,6 +152,17 @@ func _face(kind: String) -> void:
 	_portrait.visible = true
 	_pv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	CharacterModel.play(m, "Talk")
+	for i in 3:
+		await get_tree().process_frame
+	if kind != _pwho or not is_instance_valid(m):
+		return
+	for n in m.find_children("*", "Skeleton3D", true, false):      # where the head really is: some of them stoop
+		var sk := n as Skeleton3D
+		var b := maxi(sk.find_bone("head"), sk.find_bone("head_2"))
+		if b >= 0:
+			var at: Vector3 = sk.global_transform * sk.get_bone_global_pose(b).origin
+			_pcam.position = at + Vector3(0.28, 0.12, -1.30)
+			_pcam.look_at(at + Vector3(0.0, 0.05, 0.0))
 
 func start(id: String) -> bool:
 	data = ContentDB.dialogue.get(id, {})
@@ -203,7 +214,7 @@ func _show_line() -> void:
 	_name.text = speaker
 	_name.add_theme_color_override("font_color", SPEAKER_COLORS.get(speaker, Color("#c4b8d7")))
 	var t := String(l[1]).replace("{corruption}", str(roundi(GameState.corruption)))
-	if speaker == "The Fragment":
+	if speaker in ["The Fragment", "The Voice"]:
 		t = "[i]" + t + "[/i]"
 	_text.text = t
 	_text.add_theme_font_size_override("normal_font_size", roundi(18 * float(Settings.get_("text_size"))))

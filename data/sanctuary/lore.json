@@ -2,7 +2,7 @@
  "approach_waystone": {
   "title": "Waystone at the Head of the Pass",
   "place": "The Broken Approach",
-  "text": "WHO CLIMBS THIS ROAD COMES HOME.\n\nBeneath the Order's inscription someone has scratched, much later: 'Not all of us.'\n\nYou do not remember the climb. Your boots are wet with snow that does not fall here. Varynth is at your hip and it is humming, very faintly, as if it recognises the stone."
+  "text": "WHO CLIMBS THIS ROAD COMES HOME.\n\nBeneath the Order's words somebody has scratched, much later: 'Not all of us.'\n\nThe word HOME has been touched so many times that it is almost worn away."
  },
  "dreadspire_seal": {
   "title": "Avalanche Ice",
@@ -27,12 +27,12 @@
  "maren_2": {
   "title": "Sister Maren's Note (II)",
   "place": "The Northern Watchtower",
-  "text": "I climbed the tower to see if the road was clear. It was not. Nothing comes up the north road any more, and nothing goes down.\n\nThe Seventh left her sword in the woods and went into the Archive with the others. Only six came out. They will not say what they sealed down there.\n\nThe Guardian says the Seven will be needed again. She says it as if she has already counted them, and one is missing."
+  "text": "I climbed the tower to see if the road was clear. It was not. Nothing comes up the north road any more, and nothing goes down.\n\nThe Seventh laid a sword in the woods, wrapped like something asleep, and went into the Archive with the others. Six came out. They say she broke the Crown, all of them in the same words, and none of them looks at the others when it is said.\n\nThe Guardian says the bearer will be needed again. She says it as if she has already counted, and the number is not one."
  },
  "maren_3": {
   "title": "Sister Maren's Note (III)",
   "place": "The Flooded Gallery",
-  "text": "If you are reading this the water has gone down, so the wheel turns again. Good.\n\nI understand now. The voices in the beds were not fever. Each of them had touched the Crown's fragment, the same way the Seventh did, the same way the one who will carry Varynth will.\n\nThe Guardian is not keeping the fragment out. She is keeping it in. When the bearer comes back, and the bearer will come back, Ilyra will ask one question. Answer it honestly.\n\nI am going to sleep now. Tell Joric he counted right."
+  "text": "If you are reading this the water has gone down, so the wheel turns again. Good.\n\nI understand now. The voices in the beds were not fever. They all heard the same one. I asked the baker's boy what it said to him and he told me: \"It asks if I'm cold.\"\n\nI wanted it to be a cruel thing. I could have hated a cruel thing. It sat up with nine of mine whom I was too tired to sit with, and not one of them died frightened, and every one of them died.\n\nWhen the bearer comes back, Ilyra will ask one question. Answer it honestly.\n\nI am going to sleep now. Tell Joric he counted right."
  },
  "courtyard_inscription": {
   "title": "Inscription on the Seven-Blade Monument",
@@ -57,7 +57,7 @@
  "joric_ledger": {
   "title": "The Quartermaster's Ledger",
   "place": "The Armory Vault",
-  "text": "Issued and returned, issued and returned, forty years of it in a careful hand.\n\nThe last page is different:\n'Seven swords issued. Six returned. One left by its bearer at the woodland shrine, by her own choice. I have not recorded it as lost. It is not lost. She knows where it is.'\n\n'Insignia of the Quartermaster: returned by the quartermaster. Reason: no longer fit to hold it.'"
+  "text": "Issued and returned, issued and returned, forty years of it in a careful hand. One entry comes back every winter, and never changes:\n\n'Visitor, tall. Gave no name. Sat with the bed nearest the door until morning. Took no soup.'\n\nThe last page is different:\n'Seven swords issued. Six returned. The Seventh laid one at the woodland shrine, wrapped. I have not recorded it as lost. She knows where it is. It is not the one I issued her.'\n\n'Insignia of the Quartermaster: returned by the quartermaster. Reason: no longer fit to hold it.'"
  },
  "bastion_armory_ledger": {
   "title": "Armory Roll",
@@ -117,7 +117,7 @@
  "threshold_record": {
   "title": "The Threshold Record",
   "place": "The Hidden Records",
-  "text": "Set down by the Guardian, for the bearer who returns.\n\nThe Hollow Crown was not destroyed. It cannot be. It was broken into fragments, and the Order took one into itself to keep it from the world. The Seventh carried it first. When it began to speak in her voice, she went below the Sanctum and held the stair shut from the inside. The other six sealed the door behind her.\n\nThe fragment did not stay with her. Fragments go where they are carried. One day a bearer will come up the north road with a sword called Varynth and no memory of the climb, and the fragment will be in them.\n\nThe Sanctum door answers to the oath. Each of the Seven laid their shadow upon the star. The eighth ray was broken when the Crown was hollowed. Turn the oath-statues so their blades point to the heart of the star, and their shadows will fall where they swore.\n\nThen come to me. I will ask what you promised."
+  "text": "Set down by the Guardian, for the bearer who returns.\n\nThe Hollow Crown is broken. Six of us have sworn that the Seventh broke it, and that is what the record shall say. I have the hand for it. I have written it very clearly.\n\nIts pieces go where they are carried. One of them is in a sword called Varynth. One day a bearer will come up the north road with that sword and no memory of the climb, and it will be speaking to them. It will be kind. I ask the bearer to remember that I said so, and that I did not say it as a comfort.\n\nThe Sanctum door answers to the oath. Each of the Seven laid their shadow upon the star. The eighth ray was broken when the Crown was hollowed. Turn the oath-statues so their blades point to the heart of the star, and their shadows will fall where they swore.\n\nThen come to me. I will ask what you promised."
  },
  "archive_roll_of_the_seven": {
   "title": "Roll of the Seven",
@@ -143,5 +143,15 @@
   "title": "Six Cups",
   "place": "The Seventh Place",
   "text": "Six cups on the shelf, turned down. One on the table, turned up, and a ring in the dust under it.\n\nIt has been moved. Not long ago."
+ },
+ "two_swords": {
+  "title": "Two Wooden Swords",
+  "place": "Behind a wall in the Archive",
+  "text": "A small space behind the stone, the size of a cupboard. Two practice swords of ash wood lie in it, one long and one short, tied together with a strip of red cloth. The short one has been chewed at the pommel.\n\nCut into the back of the slab, by someone who wrote well and was crying:\n\nWE SWORE TO SAY THAT SHE BROKE IT. SIX HANDS WERE RAISED. I CANNOT LIFT MINE."
+ },
+ "king_beds": {
+  "title": "A Folded Blanket",
+  "place": "The Hospice",
+  "text": "The end bed was never given out. The blanket on it is folded the way soldiers fold them, square, with the corner turned in, and there is no dust on the fold.\n\nSomebody has pinned a slip to it.\n\n'For whoever sits up with them. You must get cold. M.'\n\nBelow, in another hand, large and slow, as if the writer had not held a pen in a very long time:\n\n'Thank you. I don't, any more. Give it to the boy.'"
  }
 }

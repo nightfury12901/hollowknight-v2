@@ -948,6 +948,10 @@
      [
       "Sefa Rook",
       "Quiet night. First in years. I keep waiting for it to stop."
+     ],
+     [
+      "Sefa Rook",
+      "If you're going, go by the gate. I'd like to see which way."
      ]
     ],
     "again": [
@@ -1036,7 +1040,11 @@
     "lines": [
      [
       "Old Ketter",
-      "Because you came. Took you eleven years, but you came."
+      "You don't light it because they're coming. You light it so it's lit."
+     ],
+     [
+      "Old Ketter",
+      "And then you came. Took you eleven years, but you came."
      ]
     ],
     "choices": [
@@ -1136,7 +1144,7 @@
      ],
      [
       "Ama Fennick",
-      "The scarred root I came up on swung away when the branch shifted. There's a peg on the trunk below me. Knock it out and the root drops back."
+      "The scarred root I came up on didn't fall. It was cut, clean as cheese. There's a peg on the trunk below me. Knock it out and the other end drops back."
      ]
     ],
     "choices": [
@@ -1194,7 +1202,7 @@
      ],
      [
       "Tobin Reed",
-      "We only opened one. Wanted to see if it was seed or grain. It's seed. We can't eat seed for long."
+      "We only opened one. Wanted to see if it was seed or grain. It's seed. You can't eat seed for long. We tied it shut again."
      ]
     ],
     "choices": [
@@ -1286,22 +1294,30 @@
    "choice": {
     "lines": [
      [
-      "Narrator",
-      "The Monarch sinks against the buttress roots. Its crown of seed has split; the sap core in its chest beats slowly, pale and bright."
+      "The Voice",
+      "Take it. Growth, Kael. You could grow anything."
      ],
      [
-      "The Fragment",
-      "Take it. Sever the bindings and the core is yours. Growth, Kael. You could grow anything."
+      "The Monarch",
+      "You carry the same wound... as the one who broke us."
+     ],
+     [
+      "Kael",
+      "What wound?"
+     ],
+     [
+      "The Monarch",
+      "Does it still talk so kindly?"
      ],
      [
       "Narrator",
-      "The roots around the clearing are still. They are waiting, the way the road waited."
+      "It is not looking at the sword. It is looking at his chest."
      ]
     ],
     "choices": [
      {
       "id": "offer",
-      "text": "Give the core back to the forest. Let the warden rest in the roots.",
+      "text": "Cut away the dead growth. Give it back its heart, and let it rest.",
       "next": "offer",
       "actions": [
        {
@@ -1323,7 +1339,7 @@
      },
      {
       "id": "sever",
-      "text": "Sever the bindings. Cut the warden free of the forest.",
+      "text": "End it. Take the core.",
       "next": "sever",
       "actions": [
        {
@@ -1349,11 +1365,11 @@
     "lines": [
      [
       "Narrator",
-      "You press the core back into the roots. They close over it like a hand over a hand. Above, all through Vareth, the black seams in the bark begin to fade."
+      "He cuts only what is dead. It looks once down the road, the way it has every day for three hundred years, and then it sits down."
      ],
      [
       "Narrator",
-      "A single seed falls from the broken crown into your palm. It is warm."
+      "A single seed falls from the broken crown into his palm. It is warm."
      ]
     ]
    },
@@ -1361,11 +1377,7 @@
     "lines": [
      [
       "Narrator",
-      "Varynth parts the bindings one by one. The warden's copper shell comes free of the wood and falls open, empty. The forest flinches and goes still."
-     ],
-     [
-      "The Fragment",
-      "Good. You see? Nothing keeps you."
+      "It is quick and it is quiet. Every leaf in the clearing turns over at once, pale side up, and the birds stop."
      ],
      [
       "Narrator",
@@ -1395,6 +1407,83 @@
       "Kael",
       "Two housings, two counterweights. One chain is choked with root. The other housing is missing its gear."
      ]
+    ]
+   }
+  }
+ },
+ "sefa_watch": {
+  "speaker": "Sefa Rook",
+  "entries": [
+   {
+    "if": {
+     "always": true
+    },
+    "node": "ask"
+   }
+  ],
+  "nodes": {
+   "ask": {
+    "lines": [
+     [
+      "Sefa Rook",
+      "It's not a trick question."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "back",
+      "text": "I'll come back.",
+      "next": "back",
+      "actions": [
+       {
+        "set_flag": "story.sefa.promised"
+       }
+      ]
+     },
+     {
+      "id": "dunno",
+      "text": "I don't know.",
+      "next": "plain"
+     },
+     {
+      "id": "quiet",
+      "text": "(Say nothing.)",
+      "next": "plain"
+     }
+    ]
+   },
+   "back": {
+    "lines": [
+     [
+      "Kael",
+      "I'll come b..."
+     ],
+     [
+      "Narrator",
+      "He stops half way through it, as if the words have hurt his teeth."
+     ],
+     [
+      "Sefa Rook",
+      "It's all right. People do go. I only like to know which watch I'm covering."
+     ]
+    ],
+    "actions": [
+     {
+      "call": "story_morning"
+     }
+    ]
+   },
+   "plain": {
+    "lines": [
+     [
+      "Sefa Rook",
+      "It's all right. People do go. I only like to know which watch I'm covering."
+     ]
+    ],
+    "actions": [
+     {
+      "call": "story_morning"
+     }
     ]
    }
   }

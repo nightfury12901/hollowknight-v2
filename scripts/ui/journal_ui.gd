@@ -7,7 +7,7 @@ signal closed
 const Style := preload("res://scripts/ui/ui_style.gd")
 const Codex := preload("res://scripts/ui/codex.gd")
 const Settings := preload("res://scripts/ui/user_settings.gd")
-const TAB_NAMES := ["QUESTS", "CLUES", "PEOPLE", "PLACES", "CODEX", "RECORDS", "BELONGINGS"]
+const TAB_NAMES := ["QUESTS", "CLUES", "PEOPLE", "PLACES", "CODEX", "RECORDS", "BELONGINGS", "THE LEDGER"]
 const REGIONS := {"zone.sanct": "The Last Sanctuary", "zone.vareth": "Vareth", "zone.aetherion": "Aetherion"}
 
 var tab := 0
@@ -87,7 +87,7 @@ func _ready() -> void:
 	_act.focus_mode = Control.FOCUS_NONE
 	_act.visible = false
 	right.add_child(_act)
-	col.add_child(Style.label("Q / E  section        W / S  entry        M  map        J  close", 13, Style.DIM))
+	col.add_child(Style.label("Q / E  section        W / S  entry        M  map        J / F  close", 13, Style.DIM))
 
 	_read_panel = _panel(Vector2(760.0, 460.0))
 	_read_panel.visible = false
@@ -131,8 +131,41 @@ func close() -> void:
 	closed.emit()
 
 func _go(i: int) -> void:
-	tab = posmod(i, TAB_NAMES.size())
+	tab = posmod(i, TAB_NAMES.size() if deaths() > 0 else LEDGER)
 	_refresh()
+
+## The ledger: a line for every time he has died, and the eleven that were there before. Nobody can read it yet.
+const LEDGER := 7
+const SMEAR := "shader_type canvas_item;
+void fragment() {
+	float a = 0.0;
+	for (int i = -4; i <= 4; i++) for (int j = -1; j <= 1; j++) a += texture(TEXTURE, UV + vec2(float(i) * 1.5, float(j) * 1.3) * TEXTURE_PIXEL_SIZE).a;
+	COLOR = vec4(COLOR.rgb, clamp(a / 27.0 * 1.15, 0.0, 1.0) * 0.8);
+}"
+var _smear: ShaderMaterial
+
+static func deaths() -> int: return int(GameState.get_flag("story.deaths", 0))
+
+func open_ledger() -> void:
+	open_journal(LEDGER)
+
+func _ledger_text() -> String:
+	var f := FileAccess.open("res://data/story/ledger.json", FileAccess.READ)
+	var d: Dictionary = JSON.parse_string(f.get_as_text()) if f != null else {}
+	var all: Array = (d.get("before", []) as Array).duplicate()
+	var each: Array = d.get("each", [])
+	for i in deaths():
+		all.append(each[i % each.size()] if not each.is_empty() else "")
+	var out := ""
+	var rng := RandomNumberGenerator.new()
+	for l in all.slice(-16):      # written down, and past reading: the letters are there in the wrong places
+		rng.seed = hash(l)
+		for w in String(l).split(" "):
+			for k in w.length():
+				out += "aeounmrscitlhdy"[rng.randi() % 15]
+			out += " "
+		out += "\n\n"
+	return out
 
 func _add(id: String, label: String, dim := false) -> void:
 	_entries.append(id)
@@ -164,6 +197,19 @@ func _refresh() -> void:
 	_list.clear()
 	_entries.clear()
 	_count.text = ""
+	(_tabs.get_child(LEDGER) as Button).visible = deaths() > 0
+	_body.material = null
+	_list.visible = tab != LEDGER
+	if tab == LEDGER:
+		if _smear == null:
+			_smear = ShaderMaterial.new()
+			_smear.shader = Shader.new()
+			_smear.shader.code = SMEAR
+		_act.visible = false
+		_body.text = _ledger_text()
+		_body.material = _smear
+		_count.text = "%d lines" % (11 + deaths())
+		return
 	match tab:
 		0:
 			var ids: Array = GameState.quests.keys().filter(func(q): return ContentDB.quests.has(q))
@@ -196,7 +242,7 @@ func _refresh() -> void:
 			var items: Array = GameState.inventory.keys()
 			_grouped(items, func(id): return names.get(String(ContentDB.item(id).get("category", "")), "Other"), func(id): return ContentDB.item_name(id) + ("   ×%d" % GameState.item_count(id) if GameState.item_count(id) > 1 else ""))
 	_act.visible = false
-	_body.text = "[color=#8b8170][i]%s[/i][/color]" % ["Nothing asked of you yet.", "No puzzles found yet.", "You have met no one yet.", "The road is still ahead.", "Kael writes down what the world is made of here, as he learns it.", "No records yet.", "Your hands are empty."][tab]
+	_body.text = "[color=#8b8170][i]%s[/i][/color]" % ["Nothing asked of you yet.", "No puzzles found yet.", "You have met no one yet.", "The road is still ahead.", "Kael writes down what the world is made of here, as he learns it.", "No records yet.", "Your hands are empty.", ""][tab]
 	for i in _entries.size():
 		if _entries[i] != "":
 			_list.select(i)
@@ -304,7 +350,7 @@ func handle_input(event: InputEvent) -> void:
 			close()
 		return
 	match event.keycode:
-		KEY_J, KEY_ESCAPE:
+		KEY_J, KEY_ESCAPE, KEY_F:
 			close()
 		KEY_M:
 			close()

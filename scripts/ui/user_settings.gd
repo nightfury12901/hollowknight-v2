@@ -2,11 +2,21 @@ extends RefCounted
 ## What the player chose: volume, mouse, reading. Saved in user://settings.cfg, apart from the save game.
 
 const CFG := "user://settings.cfg"
-const DEFAULTS := {"Master": 1.0, "mouse": 1.0, "invert_y": false, "reduced_shake": false, "text_speed": 1.0, "text_size": 1.0, "hints": true}
+const DEFAULTS := {"Master": 1.0, "mouse": 1.0, "invert_y": false, "reduced_shake": false, "lock_bosses": true, "boss_level": 1, "text_speed": 1.0, "text_size": 1.0, "hints": true, "blood": true, "damage_numbers": false}
 const Style := preload("res://scripts/ui/ui_style.gd")
 const GoldenLook := preload("res://scripts/visual/golden_look.gd")
 
 static var v := {}
+
+## How hard the bosses are. Hard is the fight as it was built; the others change only what a blow costs, on either side,
+## and how long a boss waits between its strings. Nothing a boss does is taken away.
+const BOSS_LEVELS := [{"name": "Story", "taken": 0.32, "dealt": 1.9, "pace": 0.45}, {"name": "Balanced", "taken": 0.5, "dealt": 1.45, "pace": 0.6}, {"name": "Hard", "taken": 1.0, "dealt": 1.0, "pace": 1.0}]
+static func boss(k: String) -> float:
+	var i := int(get_("boss_level"))
+	for a in OS.get_cmdline_user_args():      # tests: --boss-level=2
+		if a.begins_with("--boss-level="):
+			i = int(a.trim_prefix("--boss-level="))
+	return float(BOSS_LEVELS[clampi(i, 0, 2)][k])
 
 static func ready_() -> void:
 	if v.is_empty():
@@ -40,7 +50,8 @@ static func page(on_quality: Callable) -> Control:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 7)
 	for sect in [["SOUND", [["Volume", "Master", 0.0, 1.0]]],
-			["CAMERA", [["Mouse speed", "mouse", 0.3, 2.5], ["Invert up and down", "invert_y"], ["Reduced shake and impact zoom", "reduced_shake"]]],
+			["CAMERA", [["Mouse speed", "mouse", 0.3, 2.5], ["Invert up and down", "invert_y"], ["Reduced shake and impact zoom", "reduced_shake"], ["Lock onto bosses by itself", "lock_bosses"]]],
+			["COMBAT", [["Blood", "blood"], ["Damage numbers", "damage_numbers"]]],
 			["READING", [["Text speed", "text_speed", 0.5, 4.0], ["Text size", "text_size", 0.9, 1.4], ["Offer puzzle hints in the journal", "hints"]]]]:
 		col.add_child(Style.label(sect[0], 14, Style.GOLD))
 		for e in sect[1]:
@@ -71,6 +82,14 @@ static func page(on_quality: Callable) -> Control:
 				row.add_child(s)
 				row.add_child(n)
 			col.add_child(row)
+	var said := func() -> String: return "Boss fights:  " + String(BOSS_LEVELS[clampi(int(get_("boss_level")), 0, 2)]["name"])
+	var lv := Style.button(said.call(), func(): pass, 15)
+	lv.name = "BossLevel"
+	lv.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	lv.pressed.connect(func():
+		set_("boss_level", (int(get_("boss_level")) + 1) % 3)
+		lv.text = said.call())
+	col.add_child(lv)
 	col.add_child(Style.label("PICTURE", 14, Style.GOLD))
 	var cap := func() -> String: return "Graphics:  " + String(GoldenLook.LEVELS[GoldenLook.level()])
 	var g := Style.button(cap.call(), func(): pass, 15)

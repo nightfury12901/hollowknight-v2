@@ -29,5 +29,10 @@
   "effect": {
    "max_health": 10.0
   }
+ },
+ "key.a_keystone": {
+  "name": "The Warden's Keystone",
+  "category": "key",
+  "description": "A pale scale the size of a hand, with a lock's teeth cut into its edge. BY THE WARDEN'S LEAVE, says the plate at the Silverspine Head."
  }
 }

@@ -27,7 +27,31 @@ var marker_height := 1.6
 var marker_color := Color("#ffd27a")
 
 var _marker: MeshInstance3D
-var _marker_mat: StandardMaterial3D
+var _marker_mat: ShaderMaterial
+static var hush := false      # a scene or a memory is on: nothing asks to be used
+static var _spark: Shader
+## A held breath of light: a small four-pointed star in a soft glow. It thins out close to the lens.
+const SPARK := "shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+uniform vec3 tint : source_color = vec3(1.0, 0.82, 0.48);
+uniform float power = 0.6;
+varying float near_;
+void vertex() {
+	vec4 at = MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0);
+	float s = length(MODEL_MATRIX[0].xyz);
+	near_ = smoothstep(1.4, 3.0, distance(CAMERA_POSITION_WORLD, at.xyz));
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * s, INV_VIEW_MATRIX[1] * s, INV_VIEW_MATRIX[2] * s, at);
+}
+void fragment() {
+	vec2 p = (UV - 0.5) * 2.0;
+	float d = length(p);
+	float pulse = 0.85 + 0.15 * sin(TIME * 2.6);
+	float star = 0.0022 / (abs(p.x) * abs(p.y) + 0.0022) * (1.0 - smoothstep(0.1, 0.75 * pulse, d));
+	float core = 1.0 - smoothstep(0.0, 0.16, d);
+	float halo = pow(max(0.0, 1.0 - d), 3.0) * 0.35;
+	ALBEDO = mix(tint, vec3(1.0), core * 0.7) * 1.5;
+	ALPHA = clamp(star * 0.8 + core + halo, 0.0, 1.0) * power * near_;
+}"
 var _focus := false
 var _t := 0.0
 
@@ -35,18 +59,16 @@ func _ready() -> void:
 	if not consumed_flag.is_empty() and GameState.has_flag(consumed_flag):
 		enabled = false
 	_marker = MeshInstance3D.new()
-	var mesh := PrismMesh.new()
-	mesh.size = Vector3(0.22, 0.3, 0.22)
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(0.46, 0.46)
 	_marker.mesh = mesh
-	_marker_mat = StandardMaterial3D.new()
-	_marker_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_marker_mat.albedo_color = marker_color
-	# Never a big blank shape in front of the lens: it dissolves close to the camera.
-	_marker_mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
-	_marker_mat.distance_fade_min_distance = 2.2
-	_marker_mat.distance_fade_max_distance = 4.0
+	if _spark == null:
+		_spark = Shader.new()
+		_spark.code = SPARK
+	_marker_mat = ShaderMaterial.new()
+	_marker_mat.shader = _spark
+	_marker_mat.set_shader_parameter("tint", marker_color)
 	_marker.material_override = _marker_mat
-	_marker.rotation_degrees.z = 180.0
 	_marker.position = Vector3(0.0, marker_height, 0.0)
 	_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_marker.visible = false
@@ -60,6 +82,10 @@ func is_usable() -> bool:
 
 func is_blocked() -> bool:
 	return condition.is_valid() and not bool(condition.call())
+
+## Nothing to do here now and nothing to say about it: it is not offered at all.
+func is_mute() -> bool:
+	return is_blocked() and (not blocked_text.is_valid() or String(blocked_text.call()).is_empty())
 
 func prompt_text() -> String:
 	if is_blocked() and blocked_text.is_valid():
@@ -89,12 +115,13 @@ func set_proximity(distance: float, focused: bool) -> void:
 	_focus = focused
 	if _marker == null:
 		return
-	_marker.visible = is_usable() and distance < 9.0
-	_marker_mat.albedo_color = marker_color if focused else marker_color.darkened(0.45)
-	_marker.scale = Vector3.ONE * (0.75 if focused else 0.5)
+	_marker.visible = is_usable() and distance < 9.0 and not hush
+	_marker_mat.set_shader_parameter("power", 1.0 if focused else 0.5)
+	_marker.scale = Vector3.ONE * (1.0 if focused else 0.62)
 
 func _process(delta: float) -> void:
+	if hush and _marker != null:
+		_marker.visible = false
 	if _marker != null and _marker.visible:
 		_t += delta
-		_marker.position.y = marker_height + sin(_t * 3.0) * 0.08
-		_marker.rotation.y += delta * 1.6
+		_marker.position.y = marker_height + sin(_t * 1.8) * 0.05

@@ -164,27 +164,46 @@
   }
  },
  "side.seventh_place": {
-  "title": "The Shrine of the Seventh Place",
+  "title": "The Candles in the Woods",
   "type": "optional",
   "start_when": {
-   "flag": "lore.woods_shrine_marker"
+   "any": [
+    {
+     "flag": "lore.woods_shrine_marker"
+    },
+    {
+     "flag": "story.c1.candles"
+    }
+   ]
   },
-  "summary": "A waymarker in the Whispering Woods points to a shrine no Order map records.",
+  "summary": "Somebody has lit candles from the courtyard into the Whispering Woods, toward a shrine no Order map records.",
   "stages": [
    {
     "id": "find_path",
-    "text": "Find the hidden path to the woodland shrine.",
+    "text": "Follow the candles into the woods.",
     "complete_when": {
      "flag": "path.woods_roots.cut"
     },
-    "journal": "Roots have grown over an old path in the woods. Varynth could sever them."
+    "journal": "The candles stop at a wall of roots grown over an old path. Varynth could sever them.",
+    "goal": [
+     -75.4,
+     1.5,
+     -39,
+     "The candles"
+    ]
    },
    {
     "id": "align_stones",
     "text": "Turn the three waystones to face the shrine.",
     "complete_when": {
      "flag": "puzzle.woods_stones.solved"
-    }
+    },
+    "goal": [
+     -83.0,
+     2.0,
+     -37,
+     "The shrine"
+    ]
    },
    {
     "id": "claim",
@@ -202,20 +221,36 @@
   }
  },
  "side.frozen_aqueduct": {
-  "title": "The Frozen Aqueduct",
+  "title": "The Fountain That Stopped",
   "type": "optional",
   "start_when": {
-   "flag": "lore.aqueduct_plaque"
+   "any": [
+    {
+     "flag": "lore.aqueduct_plaque"
+    },
+    {
+     "flag": "story.c1.fountain"
+    },
+    {
+     "flag": "dlg.joric.water"
+    }
+   ]
   },
-  "summary": "The Order's aqueduct once fed the hospice and the archive cisterns. Ice and a jammed gate have turned the water into the archive's lower gallery.",
+  "summary": "The fountain on the south road is frozen dry. The Order's aqueduct fed it once, and the hospice too, until ice and a jammed gate stopped the wheel.",
   "stages": [
    {
     "id": "gates",
-    "text": "Set the three aqueduct sluice gates so water reaches the waterwheel.",
+    "text": "Bring the water back: break the ice on the aqueduct and set its three gates.",
     "complete_when": {
      "flag": "puzzle.aqueduct.solved"
     },
-    "journal": "The plaque shows the flow path: high channel, then the eastern spillway, then down to the wheel. Each gate has three positions."
+    "journal": "The plaque shows the flow path: high channel, then the eastern spillway, then down to the wheel. Each gate has three positions.",
+    "goal": [
+     58.5,
+     2.5,
+     -11,
+     "The Frozen Aqueduct"
+    ]
    },
    {
     "id": "lift",

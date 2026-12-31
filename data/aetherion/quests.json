@@ -545,5 +545,52 @@
   "rewards": {
    "xp": 130
   }
+ },
+ "side.a_warden": {
+  "title": "By the Warden's Leave",
+  "type": "side",
+  "start_when": {
+   "flag": "dragon.crown_met"
+  },
+  "summary": "The Warden came down to look at Kael, and went back to its rounds. Its cradle on the Astral Crown stands empty.",
+  "stages": [
+   {
+    "id": "call",
+    "text": "Set a hand on the empty cradle, and be ready.",
+    "complete_when": {
+     "flag": "boss.warden.defeated"
+    },
+    "map": [
+     559,
+     -10
+    ],
+    "goal": [
+     559,
+     128,
+     -10,
+     "The Empty Cradle"
+    ]
+   },
+   {
+    "id": "key",
+    "text": "Take what it left in the cradle.",
+    "complete_when": {
+     "flag": "item.wardens_keystone"
+    },
+    "map": [
+     559,
+     -10
+    ],
+    "goal": [
+     559,
+     128,
+     -10,
+     "The Empty Cradle"
+    ]
+   }
+  ],
+  "rewards": {
+   "xp": 200
+  }
  }
 }
