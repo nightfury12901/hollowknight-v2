@@ -81,10 +81,26 @@ func tick(delta: float) -> void:
 	_update_projectiles(delta)
 	_update_hazards(delta)
 
+## The far region that is open brings its own squads (scripts/world/far).
+var _more := {}
+func enter_far(squads: Dictionary) -> void:
+	_more = squads
+
+func leave_far() -> void:
+	for id in _more:
+		if active.has(id):
+			for f in active[id]["foes"]:
+				f.free_all()
+			active.erase(id)
+	_more = {}
+
+func squad(id: String) -> Dictionary:
+	return _more[id] if _more.has(id) else SQUADS[id]
+
 func _spawn_check() -> void:
 	var p: Vector3 = g.player.global_position
-	for id in SQUADS:
-		var sq: Dictionary = SQUADS[id]
+	for id in (_more if p.z > 600.0 else SQUADS):
+		var sq: Dictionary = squad(id)
 		var c: Vector3 = sq["center"]
 		var dist := Vector2(p.x - c.x, p.z - c.z).length()
 		if active.has(id):
@@ -111,7 +127,7 @@ func _spawn_check() -> void:
 			spawn_squad(id)
 
 func spawn_squad(id: String) -> void:
-	var sq: Dictionary = SQUADS[id]
+	var sq: Dictionary = squad(id)
 	var list: Array = []
 	for entry in sq["foes"]:
 		var xz: Vector2 = entry[1]
@@ -143,7 +159,7 @@ func spawn_single(type_id: String, xz: Vector2, yaw_deg: float, opts: Dictionary
 	return f
 
 func _clear_squad(id: String) -> void:
-	var sq: Dictionary = SQUADS[id]
+	var sq: Dictionary = squad(id)
 	active.erase(id)
 	GameState.set_flag(_flag(id))
 	g.show_toast(String(sq["name"]) + " IS BROKEN", Color("#ffd27a"), 3.5)
@@ -179,7 +195,7 @@ func alert_all(source) -> void:
 			f.wake()
 	if active.has(sid) and not bool(active[sid]["engaged"]):
 		active[sid]["engaged"] = true
-		g.show_title_card(String(SQUADS[sid]["name"]), 2.4)
+		g.show_title_card(String(squad(sid)["name"]), 2.4)
 
 # ------------------------------------------------------------------------------------------------
 # Attack tokens: at most two foes may press Kael with melee at once (one if a heavy is among them).

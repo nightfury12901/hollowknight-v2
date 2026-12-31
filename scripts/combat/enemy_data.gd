@@ -85,4 +85,75 @@ const TYPES := {
 			{"id": "counter", "clip": "Special", "tell": 0.34, "hits": [[0.34, 0.46, 18.0, 3.0, 120.0]], "dur": 1.0, "w": 0.0, "cd": 1.02, "min": 0.0, "max": 3.2, "lunge": 3.0, "heavy": true},
 			{"id": "order", "clip": "Cast", "tell": 1.4, "kind": "buff", "dur": 2.0, "w": 1.2, "cd": 10.88, "min": 0.0, "max": 30.0},
 		]},
+	# ------------------------------------------------ Ashen Reach
+	# A covered soldier: shield up, in line, and gone when the line is broken. They were never asked to die here.
+	"ash_soldier": {"arch": "basic", "name": "Covered Soldier", "region": "ashen", "hp": 205.0, "poise": 96.0, "speed": 2.60, "run": 5.40, "radius": 0.45, "height": 2.05,
+		"mass": 1.1, "mat": "metal", "xp": 30, "pref": 2.4, "aggro": 16.0, "brain": "soldier", "turn": 6.0, "yields": 0.24, "eye": Color("#ffb070"),
+		"attacks": [
+			{"id": "cut", "clip": "Attack1", "tell": 0.6, "hits": [[0.6, 0.72, 13.0, 2.6, 90.0], [1.05, 1.17, 14.0, 2.6, 90.0]], "dur": 1.7, "w": 3.0, "cd": 1.1, "min": 0.0, "max": 2.8, "lunge": 2.6},
+			{"id": "thrust", "clip": "Attack2", "tell": 0.72, "hits": [[0.72, 0.85, 17.0, 3.2, 40.0]], "dur": 1.5, "w": 2.0, "cd": 1.4, "min": 1.6, "max": 3.8, "lunge": 4.4},
+			{"id": "bash", "clip": "Special", "tell": 0.55, "hits": [[0.55, 0.66, 10.0, 2.0, 70.0]], "dur": 1.2, "w": 1.2, "cd": 3.0, "min": 0.0, "max": 2.2, "lunge": 2.4, "heavy": true, "knock": 8.0},
+		]},
+	# Heats the ground from a distance; close to, he only has the pipe.
+	"ash_bellows": {"arch": "ranged", "name": "Bellows-man", "region": "ashen", "hp": 120.0, "poise": 44.0, "speed": 2.50, "run": 4.60, "radius": 0.50, "height": 2.05,
+		"mass": 1.2, "mat": "flesh", "xp": 32, "pref": 9.0, "aggro": 20.0, "brain": "caller", "turn": 5.0, "eye": Color("#ff9a50"),
+		"attacks": [
+			{"id": "gout", "clip": "Attack1", "tell": 0.85, "kind": "proj", "dmg": 11.0, "dur": 1.5, "w": 2.4, "cd": 1.7, "min": 3.0, "max": 17.0, "speed": 17.0},
+			{"id": "heat", "clip": "Special", "tell": 1.0, "kind": "zone", "dmg": 5.0, "dur": 1.7, "w": 2.2, "cd": 5.0, "min": 3.0, "max": 16.0, "radius": 2.6, "delay": 1.1, "linger": 4.5, "at_target": true},
+			{"id": "vent", "clip": "Attack2", "tell": 0.7, "kind": "aoe", "dmg": 14.0, "dur": 1.6, "w": 2.0, "cd": 3.4, "min": 0.0, "max": 3.0, "radius": 3.2, "delay": 0.0, "unblockable": true},
+		]},
+	"slag_hound": {"arch": "agile", "name": "Slag Hound", "region": "ashen", "hp": 128.0, "poise": 34.0, "speed": 4.40, "run": 9.40, "radius": 0.55, "height": 1.4,
+		"mass": 0.9, "mat": "stone", "xp": 24, "pref": 4.6, "aggro": 16.0, "brain": "stalker", "turn": 9.0, "eye": Color("#ff8a3c"),
+		"attacks": [
+			{"id": "maul", "clip": "Attack1", "tell": 0.42, "hits": [[0.42, 0.50, 9.0, 2.2, 90.0], [0.64, 0.72, 9.0, 2.2, 90.0], [0.92, 1.02, 12.0, 2.5, 90.0]], "dur": 1.4, "w": 3.0, "cd": 1.3, "min": 0.0, "max": 2.5, "lunge": 2.6},
+			{"id": "pounce", "clip": "Leap", "tell": 0.6, "hits": [[0.8, 1.0, 17.0, 2.1, 120.0]], "dur": 1.6, "w": 2.0, "cd": 2.6, "min": 3.5, "max": 9.0, "leap": true, "unblockable": true, "miss_recover": 1.4, "shock": 2.2},
+		]},
+	# The Smiling do not hit. They hold on.
+	"smiling_a": {"arch": "basic", "name": "The Smiling", "region": "ashen", "hp": 84.0, "poise": 26.0, "speed": 1.70, "run": 2.90, "radius": 0.40, "height": 1.9,
+		"mass": 0.7, "mat": "flesh", "xp": 6, "pref": 1.6, "aggro": 14.0, "brain": "smiling", "turn": 5.0, "eye": Color("#ffe8c8"),
+		"attacks": [
+			{"id": "hold", "clip": "Special", "tell": 0.75, "hits": [[0.75, 0.95, 3.0, 1.9, 110.0]], "dur": 1.7, "w": 3.0, "cd": 1.6, "min": 0.0, "max": 2.0, "lunge": 2.0, "holds": 1.6, "unblockable": true},
+		]},
+	"smiling_b": {"arch": "basic", "name": "The Smiling", "region": "ashen", "hp": 84.0, "poise": 26.0, "speed": 1.60, "run": 2.70, "radius": 0.40, "height": 1.8,
+		"mass": 0.7, "mat": "flesh", "xp": 6, "pref": 1.6, "aggro": 14.0, "brain": "smiling", "turn": 5.0, "eye": Color("#ffe8c8"),
+		"attacks": [
+			{"id": "hold", "clip": "Special", "tell": 0.75, "hits": [[0.75, 0.95, 3.0, 1.9, 110.0]], "dur": 1.7, "w": 3.0, "cd": 1.6, "min": 0.0, "max": 2.0, "lunge": 2.0, "holds": 1.6, "unblockable": true},
+		]},
+	# ------------------------------------------------ the Drowned Kingdom
+	"drowned_guard": {"arch": "basic", "name": "Drowned Sentinel", "region": "drowned", "hp": 225.0, "poise": 104.0, "speed": 2.30, "run": 5.00, "radius": 0.48, "height": 2.1,
+		"mass": 1.2, "mat": "metal", "xp": 34, "pref": 3.2, "aggro": 16.0, "brain": "soldier", "turn": 5.5, "tide": true, "eye": Color("#8fffe8"),
+		"attacks": [
+			{"id": "sweep", "clip": "Attack1", "tell": 0.7, "hits": [[0.7, 0.86, 15.0, 3.4, 130.0]], "dur": 1.6, "w": 3.0, "cd": 1.2, "min": 0.0, "max": 3.4, "lunge": 2.4},
+			{"id": "lance", "clip": "Attack2", "tell": 0.78, "hits": [[0.78, 0.92, 19.0, 4.4, 30.0]], "dur": 1.6, "w": 2.4, "cd": 1.7, "min": 2.0, "max": 5.2, "lunge": 5.0},
+			{"id": "undertide", "clip": "Special", "tell": 1.0, "kind": "aoe", "dmg": 15.0, "dur": 1.9, "w": 1.0, "cd": 5.5, "min": 0.0, "max": 4.0, "radius": 3.6, "delay": 0.0, "unblockable": true},
+		]},
+	"sea_dancer": {"arch": "agile", "name": "Tidebound Dancer", "region": "drowned", "hp": 118.0, "poise": 32.0, "speed": 3.80, "run": 6.60, "radius": 0.42, "height": 2.0,
+		"mass": 0.7, "mat": "spirit", "xp": 28, "pref": 3.4, "aggro": 16.0, "brain": "wraith", "turn": 9.0, "eye": Color("#c8f4ff"),
+		"attacks": [
+			{"id": "turn", "clip": "Attack1", "tell": 0.5, "hits": [[0.5, 0.62, 10.0, 2.6, 160.0], [0.86, 0.98, 10.0, 2.6, 160.0]], "dur": 1.5, "w": 3.0, "cd": 1.1, "min": 0.0, "max": 2.8, "lunge": 3.4},
+			{"id": "ribbon", "clip": "Attack2", "tell": 0.75, "kind": "proj", "dmg": 10.0, "dur": 1.3, "w": 1.6, "cd": 2.4, "min": 4.0, "max": 14.0, "speed": 15.0, "homing": 1.2},
+			{"id": "embrace", "clip": "Special", "tell": 0.85, "hits": [[0.85, 1.05, 6.0, 2.1, 110.0]], "dur": 1.7, "w": 1.2, "cd": 5.0, "min": 0.0, "max": 2.4, "lunge": 2.6, "holds": 1.2, "unblockable": true},
+		]},
+	"hollow_diver": {"arch": "heavy", "name": "Hollow Diver", "region": "drowned", "hp": 340.0, "poise": 130.0, "speed": 1.80, "run": 3.20, "radius": 0.62, "height": 2.3,
+		"mass": 2.4, "mat": "metal", "xp": 52, "pref": 3.4, "aggro": 16.0, "brain": "golem", "turn": 2.6, "armor": 60.0, "eye": Color("#8fffe8"),
+		"attacks": [
+			{"id": "hook", "clip": "Attack1", "tell": 0.95, "hits": [[0.95, 1.12, 24.0, 3.4, 150.0]], "dur": 2.0, "w": 2.4, "cd": 1.7, "min": 0.0, "max": 3.4, "lunge": 2.0, "heavy": true},
+			{"id": "drop", "clip": "Attack2", "tell": 1.2, "hits": [[1.2, 1.36, 32.0, 3.4, 50.0]], "dur": 2.4, "w": 1.8, "cd": 2.4, "min": 0.0, "max": 3.4, "lunge": 1.6, "heavy": true, "unblockable": true, "shock": 2.6},
+			{"id": "breath", "clip": "Special", "tell": 1.1, "kind": "zone", "dmg": 5.0, "dur": 2.0, "w": 1.2, "cd": 6.0, "min": 2.0, "max": 10.0, "radius": 2.8, "delay": 0.8, "linger": 4.0, "at_target": true},
+		]},
+	"royal_guardian": {"arch": "elite", "name": "Royal Guardian", "region": "drowned", "hp": 470.0, "poise": 160.0, "speed": 2.80, "run": 6.20, "radius": 0.58, "height": 2.5,
+		"mass": 1.8, "mat": "metal", "xp": 96, "pref": 3.2, "aggro": 18.0, "brain": "captain", "turn": 6.0, "armor": 70.0, "eye": Color("#ffe0a0"),
+		"attacks": [
+			{"id": "combo", "clip": "Attack1", "tell": 0.66, "hits": [[0.66, 0.78, 16.0, 3.4, 120.0], [1.10, 1.22, 16.0, 3.4, 120.0], [1.66, 1.80, 22.0, 3.6, 100.0]], "dur": 2.5, "w": 3.0, "cd": 1.3, "min": 0.0, "max": 3.6, "lunge": 3.0},
+			{"id": "impale", "clip": "Attack2", "tell": 0.85, "hits": [[0.85, 1.0, 26.0, 4.8, 32.0]], "dur": 1.9, "w": 2.0, "cd": 2.8, "min": 1.8, "max": 6.4, "lunge": 8.0, "unblockable": true, "heavy": true},
+			{"id": "leap", "clip": "Leap", "tell": 0.7, "hits": [[1.05, 1.2, 28.0, 2.8, 140.0]], "dur": 2.2, "w": 1.6, "cd": 4.2, "min": 4.5, "max": 10.0, "leap": true, "unblockable": true, "heavy": true, "shock": 3.0},
+			{"id": "counter", "clip": "Special", "tell": 0.36, "hits": [[0.36, 0.48, 18.0, 3.2, 120.0]], "dur": 1.0, "w": 0.0, "cd": 1.0, "min": 0.0, "max": 3.4, "lunge": 3.0, "heavy": true},
+			{"id": "order", "clip": "Cast", "tell": 1.4, "kind": "buff", "dur": 2.0, "w": 1.0, "cd": 11.0, "min": 0.0, "max": 30.0},
+		]},
+	"abyssal_stalker": {"arch": "agile", "name": "Abyssal Stalker", "region": "drowned", "hp": 142.0, "poise": 32.0, "speed": 4.60, "run": 9.80, "radius": 0.52, "height": 1.4,
+		"mass": 0.8, "mat": "flesh", "xp": 28, "pref": 5.0, "aggro": 16.0, "brain": "stalker", "turn": 10.0, "eye": Color("#7fffe0"),
+		"attacks": [
+			{"id": "bite", "clip": "Attack1", "tell": 0.40, "hits": [[0.40, 0.48, 9.0, 2.3, 90.0], [0.62, 0.70, 9.0, 2.3, 90.0], [0.90, 1.00, 12.0, 2.5, 90.0]], "dur": 1.4, "w": 3.0, "cd": 1.2, "min": 0.0, "max": 2.6, "lunge": 2.8},
+			{"id": "breach", "clip": "Leap", "tell": 0.55, "hits": [[0.75, 0.95, 17.0, 2.1, 120.0]], "dur": 1.5, "w": 2.2, "cd": 2.4, "min": 3.5, "max": 10.0, "leap": true, "unblockable": true, "miss_recover": 1.3},
+		]},
 }

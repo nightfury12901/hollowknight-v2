@@ -87,6 +87,7 @@ var jit := Vector3.ZERO       # the shudder of a blow, felt through the hit-stop
 var jit_end := 0
 var caught := false           # it has the motion-captured moves (foe_moves.gd)
 var face_down := false        # which way it fell, and so how it gets up
+var held := false              # the sea has left it standing: it does not move until the water is back (drowned_region.gd)
 var over_back := false        # a killing blow that lifts it off its feet
 
 func setup(game, director, id: String, pos: Vector3, yaw: float, opts: Dictionary = {}) -> void:
@@ -341,6 +342,12 @@ func hit(info: Dictionary) -> void:
 			knock += dir * 6.0
 			vy = 3.6
 		_die()
+		return
+	if T.has("yields") and hp < max_hp * float(T["yields"]) and state not in ["executed", "withdraw", "launched", "down"]:
+		_break_off("withdraw")      # he has done what he was paid for: he turns and goes
+		st = 0.0
+		return
+	if state == "withdraw":
 		return
 	if state == "buff_cast" or state == "tell" and type_id == "blightcaller":
 		_stagger(2.0)   # the Blightcaller is vulnerable when interrupted
@@ -640,6 +647,15 @@ func update(delta: float) -> void:
 		_update_dead(delta)
 		return
 	vel = Vector3.ZERO
+	if anim != null and held != (anim.speed_scale == 0.0):
+		anim.speed_scale = 0.0 if held else 1.0
+	if held and state not in ["hurt", "stagger", "executed", "launched", "down"]:
+		if state in ["tell", "active", "recover"]:
+			state = "engage"
+		st = 0.0
+		d.release_token(self)
+		_move(delta)
+		return
 	match state:
 		"hidden":
 			_update_hidden()
@@ -694,6 +710,19 @@ func update(delta: float) -> void:
 				st = 0.0
 				if to_kael().length() < 2.6 and cds.has("bash") and float(cds["bash"]) <= 0.0:
 					_begin_attack(_attack_by_id("bash"))
+		"withdraw":
+			var off := -to_kael().normalized()
+			_face_to(off, delta, 9.0)
+			vel = _steer(off) * float(T["run"]) * 0.9
+			_play("Run", false, 0.9)
+			if st > 2.0:
+				visual.scale = Vector3.ONE
+				for mi in visual.find_children("*", "GeometryInstance3D", true, false):
+					(mi as GeometryInstance3D).transparency = clampf((st - 2.0) / 0.8, 0.0, 1.0)
+			if st > 2.8:
+				state = "dead"
+				dead_t = 4.1
+				d.on_foe_died(self)
 		"retreat":
 			_update_retreat(delta)
 		"charging":
@@ -859,7 +888,7 @@ func _update_engage(delta: float) -> void:
 		return
 	_face_to(dir, delta)
 	match String(T["brain"]):
-		"knight":
+		"knight", "soldier":
 			# A soldier: covers up when a swing comes at him and it is not his turn, then bashes out of it.
 			if not has_token and dist < 3.6 and g.combat.clock > guard_cd and String(g.combat.atk) != "" and float(g.combat.atk_t) < float(g.combat.atk_def["act"][0]) and rng.randf() < delta * 5.0:
 				guard_cd = g.combat.clock + 6.0
@@ -901,6 +930,15 @@ func _update_engage(delta: float) -> void:
 			if dist > 5.0 and dist < 12.0 and rng.randf() < delta * 0.6:
 				_begin_blink()
 				return
+		"smiling":
+			# Straight to him, slowly, arms out: no circling, no waiting for a turn.
+			var hold := _choose_attack(dist)
+			if not hold.is_empty():
+				_begin_attack(hold)
+				return
+			vel = _steer(dir) * float(T["run"] if dist > 5.0 else T["speed"]) if dist > 1.3 else Vector3.ZERO
+			_play("Walk" if dist > 1.3 else "Idle", false, 0.8)
+			return
 	var arch := String(T["arch"])
 	if back_t > 0.0 and dist < 5.5:
 		# The blow is thrown: it gives ground instead of standing in the answer.
@@ -1210,6 +1248,8 @@ func _try_melee_hit(a: Dictionary, h: Array) -> void:
 		pass
 	if res == "hit":
 		stain(a)
+		if a.has("holds"):
+			g.combat.hold_on(self, float(a["holds"]))
 	if res == "parried":
 		_on_parried(hits_done.size() < (a["hits"] as Array).size())
 	elif res == "hit":
