@@ -23,6 +23,9 @@ func _ready() -> void:
 	await _wait(1.0)
 	if o.has("at"):
 		var v := String(o["at"]).split_floats(",")
+		if v[2] > 600.0:
+			game.open_far_at(Vector3(v[0], v[1], v[2]))
+			await _wait(0.5)
 		game._place_player(Vector3(v[0], v[1], v[2]), deg_to_rad(v[3]) if v.size() > 3 else 0.0)
 		await _wait(2.4)
 	t0 = _ms()
@@ -43,6 +46,12 @@ func _one(id: String, dir: String, every: float, secs: float) -> void:
 	var st = game.story
 	var cn = game.cinematic
 	var ran := true
+	for ch in st.chapters:      # a scene of a far kingdom is played there
+		if id in ch.SCENES and ch.get("LAND") is Vector3 and game.far_of(game.player.global_position) != game.far_of(ch.LAND):
+			game.open_far_at(ch.LAND)
+			await _wait(0.4)
+			game._place_player(ch.LAND, PI)
+			await _wait(0.6)
 	if id == "stay":      # only stands there: what comes, comes
 		pass
 	elif id.begins_with("mem:") or id.begins_with("walk:") or id.begins_with("fight:"):
