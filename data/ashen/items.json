@@ -1,0 +1,17 @@
+{
+ "mat.ember_glass": {
+  "name": "Ember Glass",
+  "category": "material",
+  "description": "Sand that has been through a mountain. It is warm in the hand and stays warm. Bexa wants it."
+ },
+ "quest.s_name": {
+  "name": "Name-slate",
+  "category": "quest",
+  "description": "A slate from a burned house, with a name on it that nobody has cut anywhere yet."
+ },
+ "quest.s_chisel": {
+  "name": "Sorn's Chisel",
+  "category": "key",
+  "description": "The handle is worn to the shape of somebody else's hand."
+ }
+}

@@ -1,0 +1,870 @@
+{
+ "bexa": {
+  "speaker": "Bexa",
+  "entries": [
+   {
+    "if": {
+     "flag": "npc.bexa.mended"
+    },
+    "node": "after"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "meet"
+   }
+  ],
+  "nodes": {
+   "meet": {
+    "lines": [
+     [
+      "Bexa",
+      "Who's been sharpening that, a cow?"
+     ],
+     [
+      "Kael",
+      "I have."
+     ],
+     [
+      "Bexa",
+      "With what? No, don't tell me. A rock. You found a rock. Give it here."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "give",
+      "text": "Give her Varynth.",
+      "next": "mend"
+     },
+     {
+      "id": "who",
+      "text": "You're the smith?",
+      "next": "who"
+     },
+     {
+      "id": "bye",
+      "text": "It cuts well enough.",
+      "next": "enough"
+     }
+    ]
+   },
+   "enough": {
+    "lines": [
+     [
+      "Bexa",
+      "It cuts because it's better than you are. It's embarrassed. Look at it."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "give",
+      "text": "Give her Varynth.",
+      "next": "mend"
+     },
+     {
+      "id": "bye",
+      "text": "Later.",
+      "next": "end"
+     }
+    ]
+   },
+   "who": {
+    "lines": [
+     [
+      "Bexa",
+      "I'm the 'prentice. I'm the smith as well, since spring. He went up the hill to ask the Tyrant to leave us alone."
+     ],
+     [
+      "Kael",
+      "What did the Tyrant say?"
+     ],
+     [
+      "Bexa",
+      "He said yes. Then he said for how long, and Master Odo didn't like how he said it, and he hasn't been right to talk to. So. I'm the smith. I'm fourteen, before you ask, everybody asks."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "give",
+      "text": "Give her Varynth.",
+      "next": "mend"
+     }
+    ]
+   },
+   "mend": {
+    "lines": [
+     [
+      "Bexa",
+      "Oh, that's lovely. That's so *lovely*. Who did this to you?"
+     ],
+     [
+      "",
+      "She works for a while without talking, which seems to be hard for her. The edge comes up like water."
+     ],
+     [
+      "Bexa",
+      "There. Don't you dare use a rock again."
+     ],
+     [
+      "Kael",
+      "What do I owe you?"
+     ],
+     [
+      "Bexa",
+      "Don't be stupid. Eat something. You look like a coat somebody left out. The inn's got beds."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "thank",
+      "text": "Thank you, Bexa.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.bexa.met"
+       },
+       {
+        "set_flag": "npc.bexa.mended"
+       }
+      ]
+     },
+     {
+      "id": "odd",
+      "text": "You said 'you'. To the sword.",
+      "next": "you",
+      "actions": [
+       {
+        "set_flag": "npc.bexa.met"
+       },
+       {
+        "set_flag": "npc.bexa.mended"
+       }
+      ]
+     }
+    ]
+   },
+   "you": {
+    "lines": [
+     [
+      "Bexa",
+      "Did I? You do, with good ones. You say please to a good hammer."
+     ],
+     [
+      "Bexa",
+      "It was warm down one side, though. Your sword. Just the one. Is it always?"
+     ]
+    ],
+    "choices": [
+     {
+      "id": "dont",
+      "text": "I don't know.",
+      "next": "end"
+     }
+    ]
+   },
+   "after": {
+    "lines": [
+     [
+      "Bexa",
+      "Bed. Inn. Go *on*. It won't get any sharper from you standing there."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "tyrant",
+      "text": "Are you afraid of the Tyrant?",
+      "next": "tyrant"
+     },
+     {
+      "id": "bye",
+      "text": "Goodnight, Bexa.",
+      "next": "end"
+     }
+    ]
+   },
+   "tyrant": {
+    "lines": [
+     [
+      "Bexa",
+      "He gives people blankets. That's what gets me. If he was just horrible you'd know what to do."
+     ],
+     [
+      "Bexa",
+      "My aunt was in Cairn. She wasn't marked. She's got a blanket."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "Goodnight, Bexa.",
+      "next": "end"
+     }
+    ]
+   }
+  }
+ },
+ "runa": {
+  "speaker": "Runa",
+  "entries": [
+   {
+    "if": {
+     "flag": "hearth.burned"
+    },
+    "node": "step"
+   },
+   {
+    "if": {
+     "flag": "npc.runa.met"
+    },
+    "node": "again"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "meet"
+   }
+  ],
+  "nodes": {
+   "meet": {
+    "lines": [
+     [
+      "Runa",
+      "You're not from the hill. You've no slate. Good. Sorry. Good."
+     ],
+     [
+      "Runa",
+      "It's my boy, Tam. He's a lovely sleeper now. He never was. He talks. Not nonsense, he talks *lovely*, like a grown man who's fond of somebody."
+     ],
+     [
+      "Runa",
+      "I ought to be glad, oughtn't I? He sounds so kind."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "what",
+      "text": "What does he say?",
+      "next": "what"
+     },
+     {
+      "id": "tell",
+      "text": "Have you told anybody?",
+      "next": "tell"
+     },
+     {
+      "id": "bye",
+      "text": "I'll keep an eye out.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.runa.met"
+       }
+      ]
+     }
+    ]
+   },
+   "what": {
+    "lines": [
+     [
+      "Runa",
+      "That somebody's nearly here. He's been saying it since before you came over the hill, so it can't be you."
+     ],
+     [
+      "Runa",
+      "His window's just there, round the side. If you wanted to. He's down for his nap."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "tell",
+      "text": "Have you told anybody?",
+      "next": "tell"
+     },
+     {
+      "id": "bye",
+      "text": "I'll listen.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.runa.met"
+       },
+       {
+        "set_flag": "npc.runa.window"
+       }
+      ]
+     }
+    ]
+   },
+   "tell": {
+    "lines": [
+     [
+      "Runa",
+      "And have them come with a slate? He's seven."
+     ],
+     [
+      "Runa",
+      "You won't. You've got a kind face. Somebody's knocked it about, but it's kind."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "I won't.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.runa.met"
+       },
+       {
+        "set_flag": "npc.runa.window"
+       }
+      ]
+     }
+    ]
+   },
+   "again": {
+    "lines": [
+     [
+      "Runa",
+      "He's sleeping. He's such a good sleeper now."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "Good.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.runa.window"
+       }
+      ]
+     }
+    ]
+   },
+   "step": {
+    "lines": [
+     [
+      "Runa",
+      "You carried him. I saw you carry him. I'll never, I don't know how to."
+     ],
+     [
+      "Runa",
+      "He's not got a mark on him. Not one. The healer keeps looking at him and then going away."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "sleep",
+      "text": "Does he still talk in his sleep?",
+      "next": "sleep"
+     },
+     {
+      "id": "bye",
+      "text": "Look after him.",
+      "next": "end"
+     }
+    ]
+   },
+   "sleep": {
+    "lines": [
+     [
+      "Runa",
+      "He doesn't sleep. Not since. He just sits there, smiling at the hill."
+     ],
+     [
+      "Runa",
+      "He says he's waiting for you to come back. Isn't that sweet."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "...Yes.",
+      "next": "end"
+     }
+    ]
+   }
+  }
+ },
+ "cards": {
+  "speaker": "Old man",
+  "entries": [
+   {
+    "if": {
+     "flag": "npc.cards.won"
+    },
+    "node": "again"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "meet"
+   }
+  ],
+  "nodes": {
+   "meet": {
+    "lines": [
+     [
+      "Old man",
+      "Sit. You're blocking my light, and I'm losing to nobody."
+     ],
+     [
+      "Old man",
+      "High card takes. Loser tells the truth. That's the whole of the rules, so don't ask."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "low",
+      "text": "Turn the card on the left.",
+      "next": "win"
+     },
+     {
+      "id": "mid",
+      "text": "Turn the card in the middle.",
+      "next": "win"
+     },
+     {
+      "id": "bye",
+      "text": "I don't play.",
+      "next": "no"
+     }
+    ]
+   },
+   "no": {
+    "lines": [
+     [
+      "Old man",
+      "Everybody plays. Some people don't know they've sat down."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "ok",
+      "text": "...Turn a card, then.",
+      "next": "win"
+     },
+     {
+      "id": "bye",
+      "text": "Another time.",
+      "next": "end"
+     }
+    ]
+   },
+   "win": {
+    "lines": [
+     [
+      "",
+      "You turn a queen. He turns a two, and does not look surprised, and slides the two back into his sleeve where the others are."
+     ],
+     [
+      "Old man",
+      "Ah. You've beaten me. Ask, then."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "cheat",
+      "text": "You let me win.",
+      "next": "cheat"
+     },
+     {
+      "id": "why",
+      "text": "Why does everybody stay here?",
+      "next": "why"
+     }
+    ]
+   },
+   "cheat": {
+    "lines": [
+     [
+      "Old man",
+      "I've a sleeve full of twos. People tell a man things when they've beaten him. They're sorry for him."
+     ],
+     [
+      "Old man",
+      "You can't be sorry for a man and afraid of him in the same minute. Try it on the hill, if you go."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "I'll remember that.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.cards.won"
+       }
+      ]
+     }
+    ]
+   },
+   "why": {
+    "lines": [
+     [
+      "Old man",
+      "Because it's warm, and the plums are nearly ready, and he said not yet. You'd be amazed how long a person can live on not yet."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "Thank you for the game.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.cards.won"
+       }
+      ]
+     }
+    ]
+   },
+   "again": {
+    "lines": [
+     [
+      "Old man",
+      "Beat me again if you like. I've plenty of twos."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "Another time.",
+      "next": "end"
+     }
+    ]
+   }
+  }
+ },
+ "cards2": {
+  "speaker": "Old man",
+  "entries": [
+   {
+    "if": {
+     "always": true
+    },
+    "node": "a"
+   }
+  ],
+  "nodes": {
+   "a": {
+    "lines": [
+     [
+      "Old man",
+      "They burned my sleeve. Look at that. Not one two left. I'll have to start losing honestly."
+     ],
+     [
+      "Old man",
+      "Forty years I've sat on that step. You held the door up. I heard your back go. Why'd you do that for a cheat?"
+     ]
+    ],
+    "choices": [
+     {
+      "id": "a",
+      "text": "You owed me a game.",
+      "next": "b"
+     },
+     {
+      "id": "b",
+      "text": "I didn't think about it.",
+      "next": "b"
+     }
+    ]
+   },
+   "b": {
+    "lines": [
+     [
+      "Old man",
+      "Hm. High card takes, loser tells the truth. You won, so I still owe you one."
+     ],
+     [
+      "Old man",
+      "The boy walked through a wall of fire, and I was the only one who didn't cheer. There."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "...",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.cards2.told"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "bexa2": {
+  "speaker": "Bexa",
+  "entries": [
+   {
+    "if": {
+     "all": [
+      {
+       "flag": "fallen.hearth"
+      }
+     ]
+    },
+    "node": "end_"
+   },
+   {
+    "if": {
+     "all": [
+      {
+       "flag": "npc.bexa2.glass"
+      },
+      {
+       "not_flag": "ember.tempered"
+      },
+      {
+       "item_count": [
+        "mat.ember_glass",
+        3
+       ]
+      },
+      {
+       "flag": "ability.ember_edge"
+      }
+     ]
+    },
+    "node": "glass"
+   },
+   {
+    "if": {
+     "flag": "boss.tyrant.defeated"
+    },
+    "node": "won"
+   },
+   {
+    "if": {
+     "flag": "varynth.forged"
+    },
+    "node": "forged"
+   },
+   {
+    "if": {
+     "flag": "npc.bexa2.glass"
+    },
+    "node": "wait"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "meet"
+   }
+  ],
+  "nodes": {
+   "meet": {
+    "lines": [
+     [
+      "Bexa",
+      "Don't look at me like that. I'm not crying, it's a forge, it's *smoke*."
+     ],
+     [
+      "Bexa",
+      "The lift to the hill runs off these three. If you want him, you want them lit. I know how. Master Odo made me say it every morning like prayers."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "how",
+      "text": "Tell me.",
+      "next": "how"
+     },
+     {
+      "id": "stay",
+      "text": "You should be with the others.",
+      "next": "stay"
+     }
+    ]
+   },
+   "stay": {
+    "lines": [
+     [
+      "Bexa",
+      "The others are sitting in a row looking at a hill. No thank you."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "how",
+      "text": "Then tell me how.",
+      "next": "how"
+     }
+    ]
+   },
+   "how": {
+    "lines": [
+     [
+      "Bexa",
+      "First one lifts, second one runs, third one gets told to stop. Ore, then fire, then breath. Each of them leaves you something the next one needs."
+     ],
+     [
+      "Bexa",
+      "And if you see ember glass, little beads, always warm, pick it up. Three would do. I've an idea about your sword."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "I'll look.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.bexa2.glass"
+       }
+      ]
+     }
+    ]
+   },
+   "wait": {
+    "lines": [
+     [
+      "Bexa",
+      "Scale's down there. Brake's on the left. If it groans, that's good. If *you* groan, get off the pan."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "Right.",
+      "next": "end"
+     }
+    ]
+   },
+   "forged": {
+    "lines": [
+     [
+      "Bexa",
+      "It's still breathing. I can hear it from here."
+     ],
+     [
+      "Bexa",
+      "Go and do what you're going to do. And then come back, all right? Everybody always says the first bit."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "I'll come back.",
+      "next": "end"
+     }
+    ]
+   },
+   "won": {
+    "lines": [
+     [
+      "Bexa",
+      "The hill's gone dark. I've never seen it dark."
+     ],
+     [
+      "Kael",
+      "He gave me a chisel."
+     ],
+     [
+      "Bexa",
+      "...You'll want somebody to hold the lamp, then. I'll come. Tell me when."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "glass",
+      "text": "You wanted ember glass.",
+      "next": "ask"
+     },
+     {
+      "id": "bye",
+      "text": "At the wall. When you're ready.",
+      "next": "end"
+     }
+    ]
+   },
+   "ask": {
+    "lines": [
+     [
+      "Bexa",
+      "Three beads. Ground fine. I'll put them in along the good side, the warm one."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "I'll bring them.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "npc.bexa2.glass"
+       }
+      ]
+     }
+    ]
+   },
+   "glass": {
+    "lines": [
+     [
+      "Bexa",
+      "You found them! Give it, give it. Hold the light. No, *higher*, how have you lived this long."
+     ],
+     [
+      "",
+      "She works the glass into the steel along one side only. When she lifts the hammer the sword goes on ringing for a while by itself."
+     ],
+     [
+      "Bexa",
+      "There. It'll hold a heat a good bit longer now. Don't show off with it."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "Thank you.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "ember.tempered"
+       },
+       {
+        "take_item": [
+         "mat.ember_glass",
+         3
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "end_": {
+    "lines": [
+     [
+      "Bexa",
+      "I'm going to do the rest of them. All the villages. I've got the good chisel."
+     ],
+     [
+      "Bexa",
+      "I'll leave yours till last. I'm going to be ever so old. I'm just telling you."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "glass",
+      "text": "You wanted ember glass.",
+      "next": "ask"
+     },
+     {
+      "id": "bye",
+      "text": "I'll hold you to it.",
+      "next": "end"
+     }
+    ]
+   }
+  }
+ }
+}

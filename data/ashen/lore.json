@@ -1,0 +1,92 @@
+{
+ "s_farm_slate": {
+  "title": "A Slate by a Farm Gate",
+  "place": "Cinder Approach",
+  "text": "WINNA HALLAM, 41. No.\nPETER HALLAM, 44. No.\nJOSS HALLAM, 16. No.\nLITTLE WIN, 5. |\n\nThe last mark is one stroke, cut twice, as if the hand had gone over it to be sure."
+ },
+ "s_watch_order": {
+  "title": "Standing Order, Watch Posts",
+  "place": "Cinder Approach",
+  "text": "Count them out. Count them again at the wagons.\n\nIf one is missing, somebody goes back in. I do not care whose turn it is. If it is nobody's turn it is mine.\n\nH. Sorn"
+ },
+ "s_wagon_toy": {
+  "title": "A Note Pinned to a Crate",
+  "place": "Cinder Approach",
+  "text": "These are Little Win's. She is not to have them until she is better.\n\nUnder it, in a different hand: She was not going to be better. I have kept the horse. Tell me if that is wrong."
+ },
+ "s_decree": {
+  "title": "The Decree at the Outlook",
+  "place": "Cinder Approach",
+  "text": "ANY TOWN WHERE THE VOICE IS HEARD IN FOUR SLEEPERS IS TO BE EMPTIED AND BURNED.\nTHE MARKED STAY.\nTHE REST ARE TO BE GIVEN BREAD, BLANKETS, AND THE TRUTH.\n\nSomebody has scratched under it: What truth?\nAnd under that, in the same square letters as the decree: That I do not know another way."
+ },
+ "s_gate_slate": {
+  "title": "The Slate at Hearth's Gate",
+  "place": "Emberfall Valley",
+  "text": "Names, ages, trades. Two hundred and six of them.\n\nBeside four there is a mark. Beside TAM, SON OF RUNA, 7, the mark has been rubbed out with a thumb, and drawn again, and rubbed out."
+ },
+ "s_inn_board": {
+  "title": "The Board at the Inn",
+  "place": "Emberfall Valley",
+  "text": "SOUP. PLUMS. SOUP WITH PLUMS (ask first).\nBEDS: all of them.\n\nThe man on the hill sent payment for Low Harrow's cattle again. I have sent it back again. If anybody has a better idea about what to do with it, tell me."
+ },
+ "s_cairn": {
+  "title": "Cairn",
+  "place": "Emberfall Valley",
+  "text": "Six heaps of stones, one for each house. The stones are small. Children built them.\n\nCAIRN. BURNED IN THE EIGHTH YEAR. ELEVEN STAYED. THEY SANG IT WITH ONE VOICE UNTIL THE ROOF WENT."
+ },
+ "s_harrow": {
+  "title": "A Letter Under a Plate, Low Harrow",
+  "place": "Emberfall Valley",
+  "text": "My love, the soldiers say an hour, and to bring what we can carry. I have carried you eleven years and shall manage another hill.\n\nThe table is laid because Mother will not go without having laid it. Do not laugh. When we come back it will be ready."
+ },
+ "s_anvil_rule": {
+  "title": "The Rule of the Anvil",
+  "place": "Black Anvil",
+  "text": "THE FIRST FIRE LIFTS.\nTHE SECOND FIRE RUNS.\nTHE THIRD FIRE IS TOLD TO STOP.\n\nANY FOOL CAN DO THE FIRST TWO."
+ },
+ "s_flow_note": {
+  "title": "Founder's Chalk, Second Forge",
+  "place": "Black Anvil",
+  "text": "It goes downhill. It is not clever. Turn the stones until downhill is where you want it.\n\nDo not stand in it. (Odo.)"
+ },
+ "s_temper_note": {
+  "title": "The Tempering",
+  "place": "Black Anvil",
+  "text": "Three breaths, all drawing. Then the hammer. The hammer does not know who is under it.\n\nWhat comes out should be a little ashamed of having been soft. That is how you know it will hold."
+ },
+ "s_fallen": {
+  "title": "The Wall of Names",
+  "place": "Hearth of the Fallen",
+  "text": "These are the ones who were not on his slates. Tinkers. A bride from over the hill. A soldier who went back in.\n\nIf you know one, cut it. There are chisels in the box. Put the chisel back."
+ },
+ "s_first_name": {
+  "title": "The First Name",
+  "place": "Hearth of the Fallen",
+  "text": "ANNIS SORN, 9.\n\nIt is the oldest cut on the wall and the deepest. Every other name in the valley was cut by somebody who had learned how."
+ },
+ "s_depths": {
+  "title": "The Paymaster's Warning",
+  "place": "Furnace Depths",
+  "text": "Under here is what the citadel burns so that it need not burn anything else. It has been getting hungrier since the third town.\n\nThe floor was sound when I wrote this."
+ },
+ "s_depths_hidden": {
+  "title": "A Resignation, Never Sent",
+  "place": "Furnace Depths",
+  "text": "My lord, I have paid for four thousand blankets, four thousand loaves and eleven chisels.\n\nI can find no line in the book for what the marked ones were owed. I have left it blank for a year. I should like to stop."
+ },
+ "s_citadel_order": {
+  "title": "Order of the Gate",
+  "place": "Crownfire Citadel",
+  "text": "THE GATE IS NOT TO BE BARRED.\nTHE HALL IS NOT TO BE BARRED.\nIF ANYONE COMES TO KILL ME, ASK THEM WHETHER THEY HAVE EATEN."
+ },
+ "s_sorn_table": {
+  "title": "On the War Table",
+  "place": "Crownfire Citadel",
+  "text": "A map of the valley. Every village has a small bronze house on it. Nine of the houses have been laid on their sides, gently, so as not to scratch the paint.\n\nBeside Hearth there is a tenth, held up by a folded paper. The paper says: Not yet. Ask again on the first."
+ },
+ "s_sorn_bed": {
+  "title": "A Soldier's Cot",
+  "place": "Crownfire Citadel",
+  "text": "There is a bed for a king in the next room, with dust on it.\n\nThis one is a cot, and a bucket for his hands, and a wooden doll with a burn down one side of its face."
+ }
+}

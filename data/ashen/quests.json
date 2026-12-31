@@ -1,0 +1,515 @@
+{
+ "main.s_vent_road": {
+  "title": "The Vent Road",
+  "type": "main",
+  "start_when": {
+   "flag": "boss.warden.defeated"
+  },
+  "summary": "With the Warden gone the seal on the southern vent road has let go. Something at the far end of it is still burning.",
+  "stages": [
+   {
+    "id": "door",
+    "text": "Take the vent road, in the south-east of the Sanctuary.",
+    "complete_when": {
+     "flag": "zone.ashen.approach"
+    },
+    "map": [
+     66,
+     88
+    ],
+    "goal": [
+     66,
+     null,
+     88.5,
+     "The Vent Road"
+    ]
+   },
+   {
+    "id": "valley",
+    "text": "Follow the lamp-posts down to the valley.",
+    "complete_when": {
+     "flag": "zone.ashen.emberfall"
+    },
+    "map": [
+     12,
+     840
+    ],
+    "goal": [
+     12,
+     24,
+     840,
+     "Emberfall Valley"
+    ],
+    "journal": "The road is under the ash somewhere. The lamps still know where."
+   }
+  ],
+  "rewards": {
+   "xp": 120
+  }
+ },
+ "main.s_hearth": {
+  "title": "Hearth",
+  "type": "main",
+  "start_when": {
+   "flag": "zone.ashen.emberfall"
+  },
+  "summary": "A living town, with its windows lit, a morning's walk from the man who burns towns.",
+  "stages": [
+   {
+    "id": "smith",
+    "text": "Find somebody who can mend a sword.",
+    "complete_when": {
+     "flag": "npc.bexa.mended"
+    },
+    "map": [
+     -9,
+     892.5
+    ],
+    "goal": [
+     -9,
+     20,
+     892.5,
+     "The Smith's Yard"
+    ],
+    "journal": "The girl at the anvil has been looking at Varynth since I came through the gate."
+   },
+   {
+    "id": "sleep",
+    "text": "Sleep at the inn.",
+    "complete_when": {
+     "flag": "hearth.night"
+    },
+    "map": [
+     -52,
+     902
+    ],
+    "goal": [
+     -52,
+     20,
+     902,
+     "The Inn at Hearth"
+    ],
+    "journal": "It has been a long time since anybody offered me a bed and meant only that."
+   },
+   {
+    "id": "fire",
+    "text": "Bring them out.",
+    "complete_when": {
+     "flag": "hearth.burned"
+    },
+    "journal": "Listen for them. Go to whoever you hear."
+   }
+  ],
+  "rewards": {
+   "xp": 320
+  }
+ },
+ "main.s_forges": {
+  "title": "The Three Forges",
+  "type": "main",
+  "start_when": {
+   "flag": "hearth.burned"
+  },
+  "summary": "The way to the Tyrant's citadel is a chain-lift, and the lift runs on the old forge city. The Black Anvil has been cold for eleven years.",
+  "stages": [
+   {
+    "id": "one",
+    "text": "Light the first forge: the Weight.",
+    "complete_when": {
+     "flag": "forge.1"
+    },
+    "map": [
+     130,
+     980
+    ],
+    "goal": [
+     130,
+     31,
+     980,
+     "The Black Anvil"
+    ],
+    "journal": "It wants ore, in the right pan, and somebody to let the brake off."
+   },
+   {
+    "id": "two",
+    "text": "Light the second forge: the Flow.",
+    "complete_when": {
+     "flag": "forge.2"
+    },
+    "map": [
+     134,
+     1006
+    ],
+    "goal": [
+     134,
+     37,
+     1006,
+     "The Second Forge"
+    ],
+    "journal": "The fire from the first runs through here. It only has to be told where."
+   },
+   {
+    "id": "three",
+    "text": "Light the third forge: the Tempering.",
+    "complete_when": {
+     "flag": "forge.3"
+    },
+    "map": [
+     134,
+     1035
+    ],
+    "goal": [
+     134,
+     43,
+     1035,
+     "The Third Forge"
+    ],
+    "journal": "All the bellows at once, and the hammer, and whatever comes up the stairs while I am at it."
+   },
+   {
+    "id": "lay",
+    "text": "Lay Varynth on the anvil.",
+    "complete_when": {
+     "flag": "varynth.forged"
+    },
+    "map": [
+     134,
+     1030
+    ],
+    "goal": [
+     134,
+     43,
+     1030,
+     "The Great Anvil"
+    ],
+    "journal": "Bexa says to put it down flat and stand where she can see my hands."
+   }
+  ],
+  "rewards": {
+   "xp": 420
+  }
+ },
+ "main.s_tyrant": {
+  "title": "Four Thousand and Eleven",
+  "type": "main",
+  "start_when": {
+   "flag": "varynth.forged"
+  },
+  "summary": "The forges turn, and the chain-lift at the bridgehead turns with them. Hadric Sorn is at the other end.",
+  "stages": [
+   {
+    "id": "back",
+    "text": "Go back through the villages to the bridgehead.",
+    "complete_when": {
+     "any": [
+      {
+       "flag": "silent.step"
+      },
+      {
+       "flag": "zone.ashen.depths"
+      }
+     ]
+    },
+    "map": [
+     86,
+     940
+    ],
+    "goal": [
+     86,
+     25,
+     940,
+     "High Step"
+    ],
+    "journal": "The people from Hearth are camped on High Step. I ought to tell them it's done."
+   },
+   {
+    "id": "down",
+    "text": "Ride the chain-lift down.",
+    "complete_when": {
+     "flag": "zone.ashen.depths"
+    },
+    "map": [
+     -9,
+     950
+    ],
+    "goal": [
+     -9,
+     26,
+     950,
+     "The Chain-lift"
+    ]
+   },
+   {
+    "id": "up",
+    "text": "Cross the Furnace Depths to the lift beneath the citadel.",
+    "complete_when": {
+     "any": [
+      {
+       "flag": "citadel.bridge"
+      },
+      {
+       "flag": "zone.ashen.hall"
+      }
+     ]
+    },
+    "map": [
+     0,
+     1188
+    ],
+    "goal": [
+     0,
+     -38,
+     1188,
+     "The Furnace Depths"
+    ],
+    "journal": "The floor is not to be trusted, and the fire is not the worst of it."
+   },
+   {
+    "id": "sorn",
+    "text": "Find Hadric Sorn.",
+    "complete_when": {
+     "flag": "boss.tyrant.defeated"
+    },
+    "map": [
+     0,
+     1155
+    ],
+    "goal": [
+     0,
+     36,
+     1155,
+     "The Hall of Names"
+    ],
+    "journal": "He has not barred the door. He never has."
+   }
+  ],
+  "rewards": {
+   "xp": 600
+  }
+ },
+ "main.s_edge": {
+  "title": "What the Furnace Kept",
+  "type": "main",
+  "start_when": {
+   "flag": "boss.tyrant.defeated"
+  },
+  "summary": "The great furnace has gone quiet. There is writing inside it.",
+  "stages": [
+   {
+    "id": "edge",
+    "text": "Go to the quiet furnace behind the throne.",
+    "complete_when": {
+     "flag": "ability.ember_edge"
+    },
+    "map": [
+     0,
+     1195
+    ],
+    "goal": [
+     0,
+     36,
+     1195,
+     "The Great Furnace"
+    ]
+   },
+   {
+    "id": "names",
+    "text": "Cut the names of Hearth into the wall.",
+    "complete_when": {
+     "flag": "fallen.hearth"
+    },
+    "map": [
+     -127,
+     1034
+    ],
+    "goal": [
+     -127,
+     43,
+     1034,
+     "Hearth of the Fallen"
+    ],
+    "journal": "He put the chisel in my hand. I know what it is for."
+   },
+   {
+    "id": "river",
+    "text": "Go to the River Road gate in the south-west of Vareth. Sorn's word will open it.",
+    "complete_when": {
+     "flag": "zone.drowned.gate"
+    },
+    "map": [
+     -440,
+     176
+    ],
+    "goal": [
+     -440,
+     null,
+     176,
+     "The River Road"
+    ],
+    "journal": "Water, very slow, and something like a bell under it."
+   }
+  ],
+  "rewards": {
+   "xp": 400
+  }
+ },
+ "side.s_names": {
+  "title": "Three Slates",
+  "type": "side",
+  "start_when": {
+   "any": [
+    {
+     "flag": "name.farm"
+    },
+    {
+     "flag": "name.cairn"
+    },
+    {
+     "flag": "name.harrow"
+    },
+    {
+     "flag": "lore.s_fallen"
+    }
+   ]
+  },
+  "summary": "There is a wall in the west where people cut the names the Tyrant's soldiers did not.",
+  "stages": [
+   {
+    "id": "find",
+    "text": "Find three name-slates left in burned places.",
+    "complete_when": {
+     "any": [
+      {
+       "item_count": [
+        "quest.s_name",
+        3
+       ]
+      },
+      {
+       "flag": "fallen.names"
+      }
+     ]
+    },
+    "map": [
+     -112,
+     920
+    ],
+    "goal": [
+     -112,
+     27,
+     920,
+     "Low Harrow"
+    ],
+    "journal": "A farm by the road. Cairn. Low Harrow. Somebody left one in each."
+   },
+   {
+    "id": "cut",
+    "text": "Cut them into the wall at the Hearth of the Fallen.",
+    "complete_when": {
+     "flag": "fallen.names"
+    },
+    "map": [
+     -127,
+     1034
+    ],
+    "goal": [
+     -127,
+     43,
+     1034,
+     "The Wall of Names"
+    ]
+   }
+  ],
+  "rewards": {
+   "xp": 140
+  }
+ },
+ "side.s_lamps": {
+  "title": "Somebody Should Keep Them Lit",
+  "type": "side",
+  "start_when": {
+   "flag": "zone.ashen.fallen"
+  },
+  "summary": "Three watch-fires stand cold in front of the wall of names.",
+  "stages": [
+   {
+    "id": "light",
+    "text": "Light the three watch-fires.",
+    "complete_when": {
+     "flag": "fallen.lit"
+    },
+    "map": [
+     -112,
+     1000
+    ],
+    "goal": [
+     -112,
+     40,
+     1000,
+     "Hearth of the Fallen"
+    ]
+   }
+  ],
+  "rewards": {
+   "xp": 80
+  }
+ },
+ "side.s_glass": {
+  "title": "A Better Edge",
+  "type": "side",
+  "start_when": {
+   "flag": "npc.bexa2.glass"
+  },
+  "summary": "Bexa says ember glass, ground fine and quenched in twice, will hold a heat longer than steel wants to.",
+  "stages": [
+   {
+    "id": "get",
+    "text": "Bring Bexa three beads of ember glass.",
+    "complete_when": {
+     "any": [
+      {
+       "item_count": [
+        "mat.ember_glass",
+        3
+       ]
+      },
+      {
+       "flag": "ember.tempered"
+      }
+     ]
+    },
+    "map": [
+     104,
+     968
+    ],
+    "goal": [
+     104,
+     31,
+     968,
+     "The Black Anvil"
+    ],
+    "journal": "Chests, mostly. People hid it. It was worth hiding."
+   },
+   {
+    "id": "give",
+    "text": "Give the glass to Bexa.",
+    "complete_when": {
+     "flag": "ember.tempered"
+    },
+    "map": [
+     107,
+     966
+    ],
+    "goal": [
+     107,
+     31,
+     966,
+     "Bexa"
+    ]
+   }
+  ],
+  "rewards": {
+   "xp": 160
+  }
+ }
+}

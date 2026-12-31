@@ -459,6 +459,10 @@ func _build_aetherion_lift() -> void:
 	k.sign_text(self, b + Vector3(-2.2, 3.6, 0.0), -90.0, "THE SILVERSPINE LIFT\nTO AETHERION", 36, Color("#bcd8ec"))
 	r.interact(self, b + Vector3(-2.2, 0.0, 0.0), "Examine", "the Silverspine lift", func(gm): gm.show_record("aetherion_lift"), {"id": "route:aetherion", "color": Color("#9fd0ff")})
 
+## The seal was the Warden's to keep: it goes with him.
+func _vent_open() -> bool:
+	return GameState.has_flag("boss.warden.defeated") and r.game.far_wanted("ashen")
+
 func _build_ashen_portal() -> void:
 	var p := Vector3(66.0, k.gy(66.0, 88.5) - 0.2, 88.5)
 	k.box(self, Vector3(9.0, 9.0, 3.0), p + Vector3(0.0, 4.5, 2.0), k.m("granite_dark"))
@@ -468,7 +472,8 @@ func _build_ashen_portal() -> void:
 		k.box(self, Vector3(0.08, 2.0 + i * 0.3, 0.05), p + Vector3(-1.4 + i * 0.7, 2.4, 0.05), k.m("glow_red"), false, Vector3(0, 0, float(i * 9 - 18)))
 	k.light(self, p + Vector3(0.0, 2.0, -1.5), Color("#ff6a3a"), 1.0, 8.0)
 	k.sign_text(self, p + Vector3(0.0, 6.4, -0.6), 180.0, "THE SOUTHERN VENT ROAD\nTO THE ASHEN REACH", 36, Color("#ffb08a"))
-	r.interact(self, p + Vector3(0.0, 0.0, -1.6), "Examine", "the sealed vent road", func(gm): gm.show_record("ashen_door"), {"id": "route:ashen", "color": Color("#ff8a5a")})
+	r.interact(self, p + Vector3(0.0, 0.0, -1.6), "Examine", "the sealed vent road", func(gm): gm.show_record("ashen_door"), {"id": "route:ashen", "color": Color("#ff8a5a"), "condition": func(): return not _vent_open()})
+	r.interact(self, p + Vector3(0.0, 0.0, -1.6), "Take", "the vent road to Ashen Reach", func(gm): gm.go_far("ashen"), {"id": "route:ashen_go", "radius": 3.0, "color": Color("#ff8a5a"), "condition": _vent_open})
 
 func refresh() -> void:
 	if lift_tower != null:
