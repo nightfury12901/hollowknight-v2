@@ -21,9 +21,10 @@ const ATTACKS := Data.ATTACKS
 const CombatAudio := preload("res://scripts/combat/combat_audio.gd")
 const ImpactFX := preload("res://scripts/combat/impact_fx.gd")
 const Duel := preload("res://scripts/combat/duel.gd")
+const Feel := preload("res://scripts/combat/feel.gd")
 
-const PARRY_WINDOW := 0.2
-const PARRY_MIN := 0.09       # what the window shrinks to when the guard is only being mashed
+const PARRY_WINDOW := 0.28     # was 0.20, which only a machine met every time
+const PARRY_MIN := 0.14       # what the window shrinks to when the guard is only being mashed
 ## Kael's own posture: blocked blows fill it, and a full one breaks his guard. It empties when he is
 ## left alone, faster behind a still guard, slower when he is badly hurt. A parry never costs any.
 const POSTURE := {"block": 1.5, "heavy": 1.9, "hit": 0.5, "rest": 14.0, "guard_rest": 26.0, "wait": 0.8, "break": 1.0}
@@ -62,6 +63,7 @@ var atk_dmg_mul := 1.0
 var atk_face := Vector3.FORWARD
 var _impact_done := false
 var buffered := ""
+var _feet: Dictionary = STEP      # the dodge under way: a step or a roll
 var buffer_t := 0.0
 var chain := 0
 var chain_t := 0.0
@@ -78,6 +80,10 @@ var since_dodge := 9.0
 var echo_t := 0.0
 var echo_cd := 0.0
 var lock_target = null
+var _let_go := ""             # the fight in which the player took the lock off by hand
+const AIM_RANGE := 30.0
+const RangedArt := preload("res://scripts/combat/ranged_art.gd")
+var ranged := RangedArt.new()
 var severance := 0.0
 var sev_t := 0.0
 var cds := {"void_slash": 0.0, "burst": 0.0, "grasp": 0.0}
@@ -91,7 +97,13 @@ var _slow_scale := 1.0
 var _legacy: LegacyTarget
 var _sev_told := false
 var arts: Arts
+const Ink := preload("res://scripts/combat/ink.gd")
+var ink: Ink                    # his strikes as brush strokes, and the shadow that strikes with him
 var duel: Duel
+var clash = preload("res://scripts/combat/clash.gd").new()
+var finisher = preload("res://scripts/combat/finisher.gd").new()
+var paired = preload("res://scripts/combat/paired.gd").new()
+var touch_log: Array = []      # how far the blade was from the body on every hit (tests)
 var posture := 0.0
 var posture_q := 9.0         # seconds since it last rose
 var since_press := 9.0       # seconds since the guard key went down (a tap parries too)
@@ -119,6 +131,7 @@ var legs := PackedFloat32Array([0, 0, 0, 0, 0, 0])
 var hip_drop := 0.0
 var gait := Vector2(0, 1)
 var charge_kind := "hc"
+var _ring_t := 0.0
 var _vis_rest := Vector3.INF
 var _turns_left := 0
 var _pre_done := false
@@ -133,6 +146,9 @@ var _aura_t := 0.0
 var _aura_dur := 1.0
 var _fov_kick := 0.0
 var _big := 0.0
+var _huge_t := 0.0
+var giant = preload("res://scripts/combat/boss_camera.gd").new()
+var huge := 0.0              # 1 against something the size of a house: the view stands well back and looks up
 var focus_p := Vector3.ZERO
 var focus_c := Color.BLACK
 var focus_k := 0.0
@@ -162,20 +178,32 @@ var _yaw_idle := 0.0
 func setup(game) -> void:
 	g = game
 	fx = ImpactFX.new()
+	fx.game = g
+	finisher.setup(self)
+	paired.setup(self)
+	Feel.buses()
 	g.world_root.add_child(fx)
 	trail = ImpactFX.SwordTrail.new()
 	g.world_root.add_child(trail)
-	for i in range(6):
+	for i in range(16):
 		var ap := AudioStreamPlayer3D.new()
-		ap.max_distance = 40.0
-		ap.unit_size = 6.0
+		ap.max_distance = 46.0
+		ap.unit_size = 9.0
+		ap.bus = "SFX"
+		ap.panning_strength = 0.6
 		g.world_root.add_child(ap)
 		_players.append(ap)
 	_legacy = LegacyTarget.new(game)
 	arts = Arts.new()
 	arts.setup(self)
+	ink = Ink.new()
+	g.world_root.add_child(ink)
+	ink.setup(self)
+	fx.ink = null if Ink.off() else ink
+	ranged.setup(self)
 	duel = Duel.new()
 	duel.setup(self)
+	clash.setup(self)
 	Skills.adopt_old_save(int(g.level))
 
 # ------------------------------------------------------------------------------------------------
@@ -191,6 +219,18 @@ func sfx(name: String, pos: Vector3, vol_db: float = 0.0, pitch: float = 1.0) ->
 	ap.pitch_scale = pitch * randf_range(0.94, 1.06)
 	ap.global_position = pos
 	ap.play()
+
+## A wind that takes his cape: off wings, off a roar.
+func kick_cape(v: Vector3) -> void:
+	if g.get("kael_model") != null and "blast" in g.kael_model:
+		g.kael_model.blast = v
+
+## A blow of this weight has landed, in a fight that uses feel.gd: it holds, the ground shakes, the lens comes in.
+func weigh(kind: String, dir := Vector3.ZERO) -> void:
+	hitstop(float(Feel.STOP.get(kind, 0.05)))
+	g.cam_shake = maxf(g.cam_shake, float(Feel.SHAKE.get(kind, 0.1)))
+	_fov_kick = minf(_fov_kick, float(Feel.PUSH_IN.get(kind, 0.0)))
+	cam_kick += dir * 0.05 * (1.0 if kind == "light" else 2.0)
 
 func hitstop(seconds: float) -> void:
 	if seconds <= 0.0 or OS.get_cmdline_user_args().has("--no-hitstop"):
@@ -296,6 +336,30 @@ func _pick_target(max_range: float):
 			best = t
 	return best
 
+## Whom a thrown power goes to: the one locked, or the boss wherever he looks, or whoever is before him.
+func aim_foe(reach: float = AIM_RANGE):
+	if lock_target != null and lock_target.alive() and gap_to(lock_target) <= reach:
+		return lock_target
+	if _legacy.alive() and _legacy.boss() and gap_to(_legacy) <= reach:
+		return _legacy
+	return _pick_target(minf(reach, 18.0))
+
+func aim_point(t) -> Vector3:
+	var ctl = duel.controller() if t == _legacy else null
+	if ctl != null and ctl.has_method("aim_at"):
+		return ctl.aim_at()
+	return t.node().global_position + Vector3.UP * minf(1.2, float(t.height()) * 0.5)
+
+## A boss is watched from the first moment (Settings: "Lock onto bosses"). Taking the lock off by hand holds for that fight.
+func _watch_boss() -> void:
+	if g.current_encounter == "" or not _legacy.alive() or not _legacy.boss():
+		_let_go = ""
+		return
+	if lock_target != null or _let_go == g.current_encounter or g.motion_lock or not bool(UserSettings.get_("lock_bosses")):
+		return
+	if gap_to(_legacy) < LOCK_RANGE or _legacy.radius() > 2.0 and gap_to(_legacy) < 60.0:
+		lock_target = _legacy
+
 ## The nearest foe Kael faces while he moves the other way.
 func _near_front(want: Vector3):
 	for t in targets():
@@ -332,7 +396,13 @@ func off_hand() -> Vector3:
 func busy() -> bool:
 	return atk != "" or charging or stunned()
 
+## On his back or on his knees: any of the three quick keys brings him up in a roll.
+func floored() -> bool:
+	return act_name in ["down", "wall", "fallen"] and stun_t > 0.0
+
 func on_light() -> void:
+	if Feel.on(g) and floored() and act_t > Feel.GET_UP_AFTER and step():
+		return
 	if g.player_dead:
 		return
 	arts.idle_t = 0.0
@@ -355,6 +425,8 @@ func _note_press() -> void:
 
 ## A press is remembered for 0.45 s; one made once a slow move is under way is kept until it can be used.
 func _buffer_time() -> float:
+	if Feel.on(g):
+		return Feel.BUFFER + (maxf(0.0, float(atk_def.get("chain_at", atk_def["dur"])) - atk_t) if atk != "" else 0.0)
 	if atk != "" and atk_t > float(atk_def["act"][0]) * 0.4:
 		return maxf(0.45, float(atk_def.get("chain_at", atk_def["dur"])) - atk_t + 0.08)
 	return 0.45
@@ -459,7 +531,7 @@ func on_guard(pressed: bool) -> void:
 		if stunned() or g.player_dead:
 			return
 		# Pressing again and again without meeting anything closes the window: read the blow.
-		parry_window = maxf(PARRY_MIN, parry_window - 0.045) if since_press < 0.5 and not _press_paid else PARRY_WINDOW
+		parry_window = maxf(PARRY_MIN, parry_window - 0.05) if since_press < 0.5 and not _press_paid else PARRY_WINDOW
 		_press_paid = false
 		since_press = 0.0
 		guard = true
@@ -494,14 +566,24 @@ func on_dodge() -> void:
 func step() -> bool:
 	if g.player_dead or (float(g.dodge_time) > 0.0 and step_chain > 0):
 		return false
-	if act_name == "down" and stun_t > 0.0:
-		if act_t < 0.42:
+	if act_name in (["down", "wall", "fallen"] if Feel.on(g) else ["down", "wall"]) and stun_t > 0.0:
+		if act_t < (0.42 if act_name == "down" else Feel.GET_UP_AFTER + 0.2 if act_name == "wall" else 0.7):
 			return false   # still falling
 	elif stunned() or dodge_blocked():
 		buffered = "dodge"
 		buffer_t = 0.35
 		return false
-	if since_dodge < float(STEP["again"]):
+	var kit := Feel.on(g)
+	if kit:
+		if since_dodge < (float(Feel.ROLL["again"]) if step_chain > 0 else float(STEP["again"])):
+			if step_chain > 0 or since_dodge > float(Feel.TWICE[1]):
+				return false
+			if since_dodge < float(Feel.TWICE[0]):
+				return false
+			step_chain = 1
+		else:
+			step_chain = 0
+	elif since_dodge < float(STEP["again"]):
 		if step_chain >= 1 or not has_tech("long_step") or since_dodge < 0.16:
 			return false
 		step_chain += 1
@@ -512,7 +594,8 @@ func step() -> bool:
 		d = -_fwd() if lock_target != null or _threatened() else _fwd()
 	dodge_dir = d
 	on_dodge()
-	g.dodge_time = float(STEP["time"])
+	_feet = STEP if not kit else Feel.ROLL if step_chain > 0 else Feel.TAP
+	g.dodge_time = float(_feet["time"])
 	g.dodge_cooldown = 0.0
 	var l: Vector3 = g.player.global_transform.basis.inverse() * d
 	var facing: bool = lock_target != null or _threatened()
@@ -520,7 +603,10 @@ func step() -> bool:
 		g._face_direction(d, 0.0, true)
 		l = Vector3.FORWARD
 	play_action("step_f" if l.z < -0.6 else "step_b" if l.z > 0.6 else "step_r" if l.x > 0.0 else "step_l")
-	g.player.velocity = Vector3(d.x, 0.0, d.z) * float(STEP["fast"])
+	if kit and step_chain > 0:
+		act_def = (act_def as Dictionary).duplicate()
+		act_def["dur"] = float(Feel.ROLL["dur"])
+	g.player.velocity = Vector3(d.x, 0.0, d.z) * float(_feet["fast"])
 	fx.burst("void", _kpos() + Vector3.DOWN * 0.3, -d + Vector3.UP * 0.2, 0.8)
 	fx.burst("dust", feet(), -d + Vector3.UP * 0.4, 0.9)
 	return true
@@ -532,10 +618,10 @@ func _threatened() -> bool:
 	return false
 
 func step_speed() -> float:
-	return lerpf(float(STEP["slow"]), float(STEP["fast"]), clampf(float(g.dodge_time) / float(STEP["time"]), 0.0, 1.0))
+	return lerpf(float(_feet["slow"]), float(_feet["fast"]), clampf(float(g.dodge_time) / float(_feet["time"]), 0.0, 1.0)) * (float(Feel.ROLL["tech"]) if _feet == Feel.ROLL and has_tech("long_step") else 1.0)
 
 func untouchable() -> bool:
-	return since_dodge >= float(STEP["safe_from"]) and since_dodge <= float(STEP["safe_to"]) or act_name == "flip" and act_t < 0.5
+	return since_dodge >= float(STEP["safe_from"]) and since_dodge <= float(_feet.get("safe", STEP["safe_to"])) or act_name == "flip" and act_t < 0.5
 
 ## The base _dodge runs unless this says the current attack is still committed.
 func dodge_blocked() -> bool:
@@ -543,14 +629,19 @@ func dodge_blocked() -> bool:
 		return true
 	if atk == "":
 		return false
+	if Feel.on(g):      # out of the wind-up or the follow-through of anything, never out of the cut itself
+		return atk.begins_with("exec") or atk_t >= float(atk_def["act"][0]) and atk_t < float(atk_def["act"][1])
 	# Anticipation of a heavy is a commitment; light anticipation and every recovery can be cancelled.
 	var act0 := float(atk_def["act"][0])
 	return String(atk_def["str"]) != "light" and atk_t < act0
 
 func toggle_lock() -> void:
 	if lock_target != null:
+		if lock_target == _legacy:
+			_let_go = g.current_encounter
 		lock_target = null
 		return
+	_let_go = ""
 	var best = null
 	var best_score := 1.0e9
 	var cf := _cam_fwd()
@@ -590,6 +681,10 @@ func switch_target(dirn: int) -> void:
 
 func can_execute():
 	for t in targets():
+		if t == _legacy and Feel.on(g) and t.executable() and duel.controller() != null and duel.controller().has_method("within"):      # too great to be reached by its middle
+			if duel.controller().within(_kpos()):
+				return t
+			continue
 		if t.executable() and gap_to(t) < 2.4 and absf(t.node().global_position.y - _kpos().y) < 2.0 and _los(_kpos() + Vector3.UP * 0.3, t.node().global_position + Vector3.UP * 0.6, [g.player.get_rid(), (t.node() as CollisionObject3D).get_rid()]).is_empty():
 			return t
 	return null
@@ -608,6 +703,17 @@ func try_execute() -> bool:
 	if t == null:
 		return false
 	lock_target = t
+	if t == _legacy and Feel.on(g) and duel.controller() != null and duel.controller().has_method("grab_move"):
+		var ctl = duel.controller()
+		if ctl.get("ending") == true and ctl.has_method("kill_move"):      # it is on its knees for the last time
+			paired.begin(ctl.kill_move(), "kills")
+		else:
+			paired.begin(ctl.grab_move(), "grabs")
+		stats["executions"] += 1
+		return true
+	if t == _legacy and finisher.begin(t):
+		stats["executions"] += 1
+		return true
 	var big: bool = float(t.mass()) >= 2.0
 	_exec_n += 1
 	_start("exec_big" if big else "exec_b" if _exec_n % 2 == 0 else "exec")
@@ -670,6 +776,9 @@ func _start(id: String) -> void:
 	act_name = ""
 	atk_def = (ATTACKS[id] as Dictionary).duplicate()
 	atk_dmg_mul = 1.0
+	if Feel.on(g) and Feel.LAST_BLOW.has(id):
+		atk_def["reach"] = float(atk_def["reach"]) + float(Feel.LAST_BLOW[id])
+		atk_def["lunge"] = float(atk_def["lunge"]) * 1.35
 	flow = _flow_next
 	_flow_next = false
 	_presses = 0
@@ -717,12 +826,21 @@ func _start(id: String) -> void:
 	trail.max_age = 0.24 if atk_def.has("ribbon") or id in ["hc", "rheavy", "h3"] else 0.2 if weighty else 0.15
 	trail.weight = 1.0 if weighty else 0.35 if id == "l3" else 0.0
 	trail.dark = 1.0 if sev_t > 0.0 or bool(atk_def.get("void", false)) or id == "void_slash" else 0.0
+	if Feel.on(g):
+		trail.ribbon = true
+		trail.max_age = Feel.TRAIL_LIFE
+		if weighty:
+			sfx("kael_effort", _kpos() + Vector3.UP * 0.6, -9.0)
+	else:
+		trail.ribbon = false
 	g.atk_gain = 1.0 if id.begins_with("exec") else 1.25
 	if String(atk_def["str"]) == "special" and not id.begins_with("exec"):
 		# The fragment wakes in the hand and the blade before it is let go.
 		aura(arts.color(), dur + 0.25, 1.1)
 		fx.burst("shade", off_hand() if id == "grasp" else _tip(), Vector3.UP, 0.5)
-	if id in ["hc", "rheavy", "exec", "exec_big"]:
+	if not Ink.off():
+		trail.color = Color(ink.hue(id), 0.75)
+	elif id in ["hc", "rheavy", "exec", "exec_big"]:
 		trail.color = Color(1.0, 0.85, 0.6, 0.65) if sev_t <= 0.0 else trail.color
 
 func _end_attack() -> void:
@@ -750,7 +868,10 @@ func physics_update(delta: float) -> void:
 			try_severance()
 	if atk.begins_with("exec"):
 		breather_until = maxf(breather_until, clock + 0.5)
+	finisher.tick(delta)
+	paired.tick(delta)
 	duel.tick(delta)
+	clash.tick(delta)
 	last_heavy_t += delta
 	chain_t = maxf(0.0, chain_t - delta)
 	buffer_t = maxf(0.0, buffer_t - delta)
@@ -777,9 +898,10 @@ func physics_update(delta: float) -> void:
 		sev_t = maxf(0.0, sev_t - delta)
 		if sev_t <= 0.0:
 			g._show_message("The fragment quiets.")
-	if lock_target != null and (not lock_target.alive() or _flat(lock_target.node().global_position - _kpos()).length() > LOCK_RANGE + 6.0):
+	if lock_target != null and (not lock_target.alive() or _flat(lock_target.node().global_position - _kpos()).length() > (LOCK_RANGE + 6.0 if huge < 0.3 else 95.0)):
 		lock_target = null
 		toggle_lock()   # the lock passes to the next foe when the target falls
+	_watch_boss()
 	if g.player_dead:
 		atk = ""
 		charging = false
@@ -798,11 +920,16 @@ func physics_update(delta: float) -> void:
 			on_heavy_release()
 		elif atk == "" and not charging and not stunned() and rmb_t >= 0.35 and has_tech("charged"):
 			charging = true
+			_ring_t = 0.0
 			charge_kind = "hs" if chain_t > 0.0 and chain > 0 and has_tech("whirl") else "hc"
 			fx.star(_tip(), Color(1.0, 0.85, 0.55, 0.9), 0.7, 0.25)
 			sfx("void" if GameState.corruption >= 25.0 else "swing_heavy", _kpos(), -10.0, 0.6)
 	if charging:
 		var k := clampf((rmb_t - 0.35) / 0.85, 0.0, 1.0)
+		_ring_t -= delta
+		if _ring_t <= 0.0:
+			_ring_t = lerpf(0.26, 0.16, k)
+			ink.gather(k, Ink.RED)
 		var arm: Array = WHIRL_ARM if charge_kind == "hs" else CHARGE_ARM
 		var twist := 0.95 if charge_kind == "hs" else 0.55
 		g.atk_arm_keys = [[0.0] + arm + [0], [1.0] + arm + [0]]
@@ -863,10 +990,13 @@ func physics_update(delta: float) -> void:
 	if atk_t - delta < act0 and atk_t >= act0:
 		var lunge := float(atk_def["lunge"])
 		event_log.append([atk, "open", atk_t])
+		ink.swing(atk)
 		var tgt = _pick_target(maxf(SOFT_RANGE + absf(lunge) * 0.3, float(atk_def.get("seek", 0.0)) + 1.0))
 		if tgt != null and lunge > 0.0:
 			# Never lunge through the target: stop at striking distance.
-			var gap := _flat(tgt.node().global_position - _kpos()).length() - float(tgt.radius()) - 1.3
+			var gap := _flat(tgt.node().global_position - _kpos()).length() - (Feel.LUNGE_GAP if Feel.on(g) and tgt.boss() else float(tgt.radius()) + 1.3)
+			if tgt.boss() and Feel.on(g) and duel.controller() != null and duel.controller().has_method("reach_of"):
+				gap = duel.controller().reach_of(_kpos()) - 0.75
 			lunge = clampf(gap * (4.6 if atk_def.has("seek") else 3.0), 0.0, lunge * (1.5 if atk_def.has("seek") else 1.0))
 		g.push_vel += _fwd() * lunge * (1.4 if atk_def.has("leap") else 1.0)
 		var vol := -4.0 if String(atk_def["str"]) == "light" else 0.0
@@ -874,7 +1004,7 @@ func physics_update(delta: float) -> void:
 		if atk_def.has("special") and not atk.begins_with("exec"):
 			arts.release(String(atk_def["special"]))
 		if atk_def.has("ribbon"):
-			fx.ribbons(_kpos() + Vector3.UP * 0.1, Color(0.95, 0.95, 0.9, 0.7) if sev_t <= 0.0 else Color(arts.color(), 0.6), 1.9, 0.42)
+			fx.ribbons(_kpos() + Vector3.UP * 0.1, Color(0.95, 0.95, 0.9, 0.7) if sev_t <= 0.0 else Color(arts.color(), 0.6), 1.9 if not Feel.on(g) else 1.0, 0.42 if not Feel.on(g) else 0.25)
 		if String(atk_def["str"]) == "heavy" or lunge > 4.0:
 			fx.burst("dust", feet(), -_fwd() + Vector3.UP * 0.5, 0.9 if lunge > 4.0 else 0.6)
 	trail.push(_hilt(), _tip())
@@ -887,7 +1017,7 @@ func physics_update(delta: float) -> void:
 		if n - 1 - turn < _turns_left:
 			_turns_left = n - 1 - turn
 			atk_hits.clear()
-			fx.ribbons(_kpos() + Vector3.UP * 0.1, Color(0.95, 0.95, 0.9, 0.7), 2.0, 0.4)
+			fx.ribbons(_kpos() + Vector3.UP * 0.1, Color(0.95, 0.95, 0.9, 0.7), 2.0 if not Feel.on(g) else 1.0, 0.4 if not Feel.on(g) else 0.25)
 		_sweep_hits(atk_t, delta, act0 + span * turn, act0 + span * (turn + 1))
 	if atk_t >= act1 and not _impact_done:
 		_impact_done = true
@@ -959,7 +1089,9 @@ func _tick_action(delta: float) -> void:
 		_vis_rest = vis.position
 	var want := Quaternion.IDENTITY
 	var lift := 0.0
-	if act_name != "":
+	if paired.on:
+		want = paired.tilt()
+	elif act_name != "":
 		act_t += delta
 		var p := act_t / float(act_def["dur"])
 		if p >= 1.0:
@@ -1002,6 +1134,8 @@ func _react(dir: Vector3, heavy: bool) -> void:
 		stun_t = 1.12
 		g.player_iframes = maxf(g.player_iframes, 1.5)
 		g.push_vel = dir * 11.0
+		if not g.current_encounter.is_empty():
+			clash.hurl(dir, 7.0 if clash._big_foe() else 5.0)      # a boss's heavy blow carries him
 		guard = false
 		_fov_kick = -4.0
 	elif heavy:
@@ -1105,8 +1239,11 @@ func _cross(foe) -> void:
 	g.dodge_time = float(STEP["time"])
 	since_dodge = minf(since_dodge, 0.06)
 	fx.burst("void", n.global_position + Vector3.UP, dodge_dir, 1.6)
-	fx.ribbons(n.global_position + Vector3.UP, arts.color(), 1.6, 0.5)
-	fx.slash_flare(n.global_position + Vector3.UP * 1.2, 0.0, 1.6, arts.color())
+	if Feel.on(g):      # his, and no bigger than he is
+		fx.ribbons(_kpos() + Vector3.UP * 0.3, Color(arts.color(), 0.4), 0.7, 0.3)
+	else:
+		fx.ribbons(n.global_position + Vector3.UP, arts.color(), 1.6, 0.5)
+		fx.slash_flare(n.global_position + Vector3.UP * 1.2, 0.0, 1.6, arts.color())
 	arts.gain(14.0)
 	counter_t = 0.0
 	foe.crossed()
@@ -1169,6 +1306,8 @@ func _tick_lock(delta: float) -> void:
 			ex.append((n as CollisionObject3D).get_rid())
 		var seen: bool = _los(_kpos() + Vector3.UP * 0.6, n.global_position + Vector3.UP * minf(1.4, float(lock_target.height()) * 0.7), ex).is_empty()
 		_occ_t = 0.0 if seen else _occ_t + 0.15
+	if _occ_t > 1.5 and huge > 0.5 and giant.feels():
+		_occ_t = 0.0                # a slab between them does not end a duel
 	if _occ_t > 1.5:
 		_occ_t = 0.0
 		lock_target = null
@@ -1279,6 +1418,7 @@ func _tip() -> Vector3:
 	return _kpos() + Vector3.UP * 1.2 + _fwd() * 1.4
 
 var _blade_was: Array = []
+var _touch := {}      # where the blade met him: {"d", "at", "bone"}
 
 func _sweep_hits(t: float, delta: float, act0: float, act1: float) -> void:
 	var sw: Array = atk_def["sweep"]
@@ -1328,6 +1468,19 @@ func _sweep_hits(t: float, delta: float, act0: float, act1: float) -> void:
 				var w := (q + 1) / 4.0
 				dd = minf(dd, _seg_seg((was[0] as Vector3).lerp(hilt, w), (was[1] as Vector3).lerp(tip, w), axis_a, axis_b))
 			in_arc = dd < rad + 0.15
+		var ctl = duel.controller() if tg.boss() and Feel.on(g) else null
+		if ctl != null and ctl.has_method("touch"):      # nothing is hit until the steel is on him
+			var near := {"d": 99.0}
+			for q in 4:
+				var w := (q + 1) / 4.0
+				var n: Dictionary = ctl.touch((was[0] as Vector3).lerp(hilt, w), (was[1] as Vector3).lerp(tip, w))
+				if float(n["d"]) < float(near["d"]):
+					near = n
+			if float(near["d"]) > Feel.TOUCH and not (in_arc and t + delta >= act1 and float(near["d"]) < Feel.TOUCH_LATE):
+				continue
+			_touch = near
+			touch_log.append(snappedf(near["d"], 0.01))
+			in_arc = true
 		if not in_arc:
 			continue
 		atk_hits[tg] = true
@@ -1371,6 +1524,17 @@ func _apply_hit(tg, dir: Vector3) -> void:
 		dmg *= float(FLOW["dmg"])
 	echo_t = 0.0
 	var pos := body.global_position + Vector3.UP * minf(1.25, float(tg.height()) * 0.55) - dir * float(tg.radius()) * 0.8
+	var felt := not _touch.is_empty()
+	var ctl = duel.controller() if felt else null
+	if felt:
+		pos = _touch["at"]
+		if ctl.has_method("guards") and ctl.guards():      # steel, not him
+			_touch = {}
+			tg.hit({"dmg": dmg, "poise": poise, "dir": dir, "str": strength, "attack": atk, "msg": _msg(), "pos": ctl.weapon_at(_hilt(), _tip()), "knock": 0.0, "side": 0.0})
+			stats["turned"] = int(stats.get("turned", 0)) + 1
+			return
+		ctl.struck_at(_touch, strength, signf(float(atk_def["sweep"][1]) - float(atk_def["sweep"][0])))
+		_touch = {}
 	var info := {"dmg": dmg, "poise": poise, "dir": dir, "str": strength, "attack": atk, "msg": _msg(), "pos": pos, "knock": float(atk_def.get("knock", 2.6 if strength == "light" else 4.5)) * (1.35 if strength == "heavy" else 1.0),
 		"side": signf(float(atk_def["sweep"][0]) - float(atk_def["sweep"][1]))}
 	for k in ["launch", "down"]:
@@ -1393,9 +1557,16 @@ func _apply_hit(tg, dir: Vector3) -> void:
 	var sw: Array = atk_def["sweep"]
 	var cut := float(atk_def.get("cut", 12.0 if float(sw[1]) > float(sw[0]) else -14.0 if float(sw[1]) < float(sw[0]) else 82.0))
 	var flare: Color = FLARE.get(mat, FLARE["metal"]) if sev_t <= 0.0 else arts.color()
-	fx.slash_flare(pos, cut, (1.45 if heavy else 0.85) * (1.2 if atk == "l4" else 1.0) * (0.6 if turned else 1.0), flare)
-	if flow:
-		fx.slash_flare(pos, cut + 24.0, 0.9, Color("#ffffff") if arts.tier() < 1 else arts.color())
+	if felt:
+		fx.burst("plate", pos, -dir + Vector3.UP * 0.5, 1.6 if heavy else 0.8)      # it sheds what it is made of
+		if heavy:
+			fx.burst("dust", pos, -dir, 0.6)
+	elif Ink.off():
+		fx.slash_flare(pos, cut, (1.45 if heavy else 0.85) * (1.2 if atk == "l4" else 1.0) * (0.6 if turned else 1.0), flare)
+	ink.bite(pos, dir, cut, heavy, Feel.LAST_BLOW.has(atk) or atk in ["hc", "rheavy", "hf"], ink.hue(atk))
+	if flow and not felt:
+		if Ink.off():
+			fx.slash_flare(pos, cut + 24.0, 0.9, Color("#ffffff") if arts.tier() < 1 else arts.color())
 		arts.gain(2.0)
 	if turned and not heavy:
 		# The edge skids off: sparks back along the blade, and Kael is pushed off his step.
@@ -1404,7 +1575,7 @@ func _apply_hit(tg, dir: Vector3) -> void:
 		cam_roll -= 0.012
 	if tg.tainted():
 		fx.burst("shade", pos, dir + Vector3.UP * 0.4, 0.8 if heavy else 0.5)
-	if heavy:
+	if heavy and not felt:
 		_fov_kick = -5.0
 		if float(atk_def["stop"]) >= 0.12:
 			focus(pos, Color(0.07, 0.04, 0.02), 0.5, 0.3)
@@ -1413,9 +1584,14 @@ func _apply_hit(tg, dir: Vector3) -> void:
 		fx.burst("metal", pos, -dir + Vector3.UP * 0.6, 0.6)
 	if sev_t > 0.0 or bool(atk_def.get("void", false)):
 		fx.burst("void", pos, dir + Vector3.UP * 0.3, 1.0)
-	fx.flash(pos, Color("#ffd9a0") if mat == "metal" else Color("#ffe8c8"), 3.0 if heavy else 1.8, 4.0)
-	sfx(CombatAudio.hit_sound_for(mat), pos, 0.0 if heavy else -3.0, 0.85 if heavy else 1.0)
-	hitstop(float(atk_def["stop"]) * (1.2 if tg.boss() else 1.0))
+	fx.flash(pos, Color("#ffd9a0") if mat == "metal" else Color("#ffe8c8"), (3.0 if heavy else 1.8) * (Feel.FLASH if felt else 1.0), 4.0)
+	sfx("hit_metal_heavy" if heavy and mat == "metal" else CombatAudio.hit_sound_for(mat), pos, 2.0 if heavy else -2.0, 0.92 if heavy else 1.0)
+	if felt:
+		weigh("last" if Feel.LAST_BLOW.has(atk) else "heavy" if heavy else "light", dir)
+		if Feel.LAST_BLOW.has(atk):
+			arts.gain(Feel.COMBO_UMBRA)
+	else:
+		hitstop(float(atk_def["stop"]) * (1.2 if tg.boss() else 1.0))
 	cam_roll += (0.028 if heavy else 0.011) * (1.0 if float(sw[1]) > float(sw[0]) else -1.0 if float(sw[1]) < float(sw[0]) else 0.0)
 	cam_kick += dir * float(atk_def["kick"]) + Vector3.DOWN * float(atk_def["kick"]) * (0.6 if heavy else 0.2)
 	severance = minf(100.0, severance + (6.0 if heavy else 3.0)) if sev_t <= 0.0 else severance
@@ -1434,7 +1610,7 @@ func _ground_impact() -> void:
 	if atk != "ground":
 		cam_kick += Vector3.DOWN * float(atk_def["kick"]) * 0.8
 		_fov_kick = -4.0
-	fx.ring(gp, r, Color(1.0, 0.8, 0.5, 0.8) if sev_t <= 0.0 else Color(0.7, 0.35, 1.0, 0.9), 0.35)
+	if not Feel.on(g): fx.ring(gp, r, Color(1.0, 0.8, 0.5, 0.8) if sev_t <= 0.0 else Color(0.7, 0.35, 1.0, 0.9), 0.35)
 	fx.burst("dust", gp, Vector3.UP, 1.2)
 	fx.burst("stone", gp, Vector3.UP, 1.0)
 	if atk != "ground":
@@ -1443,7 +1619,7 @@ func _ground_impact() -> void:
 	var void_hit := sev_t > 0.0 or bool(atk_def.get("void", false))
 	if void_hit:
 		fx.burst("void", gp, Vector3.UP, 1.6)
-		fx.ring(gp, r * 1.3, Color(0.55, 0.2, 0.9, 0.7), 0.5)
+		if not Feel.on(g): fx.ring(gp, r * 1.3, Color(0.55, 0.2, 0.9, 0.7), 0.5)
 	for tg in targets():
 		var rel := _flat(tg.node().global_position - gp)
 		if rel.length() - float(tg.radius()) > r * (1.3 if void_hit else 1.0):
@@ -1456,7 +1632,7 @@ func _ground_impact() -> void:
 		_apply_hit(tg, rel.normalized() if rel.length() > 0.05 else _fwd())
 
 ## Severing Wave: a standing crescent of the fragment's light (shadow_arts.gd decides how many).
-func spawn_wave(dir: Vector3, dmg: float, col: Color, size: float = 1.0) -> void:
+func spawn_wave(dir: Vector3, dmg: float, col: Color, size: float = 1.0, foe = null) -> void:
 	var origin := _kpos() + Vector3.UP * 0.25 + dir * 0.9
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = g.fx3d._arc_sheet(1.0 * size, 1.8 * size, -0.95, 0.95, 20)
@@ -1469,10 +1645,16 @@ func spawn_wave(dir: Vector3, dmg: float, col: Color, size: float = 1.0) -> void
 	m.albedo_color = Color(col, 0.9)
 	mesh.material_override = m
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	g.world_root.add_child(mesh)
+	var tilt := deg_to_rad(randf_range(14.0, 26.0)) * (1.0 if randf() < 0.5 else -1.0)
+	if RangedArt.off():
+		g.world_root.add_child(mesh)
+		mesh.global_rotation = Vector3(0.0, atan2(-dir.x, -dir.z) + PI * 0.5, deg_to_rad(18.0))
+	else:
+		mesh.free()
+		mesh = ranged.wave_node(size)
+		fx.burst("shade", origin, dir, 0.8)
 	mesh.global_position = origin
-	mesh.global_rotation = Vector3(0.0, atan2(-dir.x, -dir.z) + PI * 0.5, deg_to_rad(18.0))
-	projectiles.append({"node": mesh, "pos": origin, "dir": dir, "speed": 26.0, "life": 0.65, "hit": {}, "dmg": dmg, "size": size})
+	projectiles.append({"node": mesh, "pos": origin, "dir": dir, "speed": 26.0, "life": 0.65 if foe == null else 1.15, "hit": {}, "dmg": dmg, "size": size, "foe": foe, "tilt": tilt, "puff": 0.0})
 	fx.flash(origin, col, 3.5, 5.0)
 	fx.slash_flare(origin, 18.0, 1.1, col)
 
@@ -1481,6 +1663,10 @@ func update_projectiles(delta: float) -> void:
 		var p: Dictionary = projectiles[i]
 		var node: MeshInstance3D = p["node"]
 		p["life"] = float(p["life"]) - delta
+		if p["foe"] != null and p["foe"].alive() and not (p["hit"] as Dictionary).has(p["foe"]):      # it finds him, however he moves
+			var to_him: Vector3 = aim_point(p["foe"]) - (p["pos"] as Vector3)
+			if to_him.length() > 0.5:
+				p["dir"] = (p["dir"] as Vector3).slerp(to_him.normalized(), 1.0 - exp(-delta * 9.0)).normalized()
 		var step: Vector3 = (p["dir"] as Vector3) * float(p["speed"]) * delta
 		var from: Vector3 = p["pos"]
 		var to: Vector3 = from + step
@@ -1495,7 +1681,16 @@ func update_projectiles(delta: float) -> void:
 		p["pos"] = to
 		if is_instance_valid(node):
 			node.global_position = to
-			(node.material_override as StandardMaterial3D).albedo_color.a = clampf(float(p["life"]) / 0.2, 0.0, 0.85)
+			if node.material_override is StandardMaterial3D:
+				(node.material_override as StandardMaterial3D).albedo_color.a = clampf(float(p["life"]) / 0.2, 0.0, 0.85)
+			else:
+				var d: Vector3 = p["dir"]
+				node.global_basis = Basis.looking_at(d, Vector3.UP if absf(d.y) < 0.95 else Vector3.RIGHT) * Basis(Vector3.BACK, float(p["tilt"])) * Basis.from_scale(Vector3.ONE * 1.55 * float(p["size"]))
+				(node.material_override as ShaderMaterial).set_shader_parameter("alpha", clampf(float(p["life"]) / 0.18, 0.0, 1.0))
+				p["puff"] = float(p["puff"]) - delta
+				if float(p["puff"]) <= 0.0:
+					p["puff"] = 0.05
+					fx.burst("void", to - d * 0.5, -d, 0.4)
 		var hit: Dictionary = p["hit"]
 		for tg in targets():
 			if hit.has(tg):
@@ -1528,8 +1723,9 @@ func receive_attack(source_pos: Vector3, dmg: float, info: Dictionary = {}) -> S
 			slow_motion(0.28, 0.35)
 			fx.burst("void", _kpos() + Vector3.UP, Vector3.UP, 1.0)
 			arts.gain(18.0 * (2.0 if has_tech("kindle") else 1.0))
-			fx.ribbons(_kpos(), arts.color(), 1.5, 0.5)
-			focus(_kpos(), Color(0.06, 0.04, 0.16), 0.7, 0.55)
+			if not Feel.on(g):
+				fx.ribbons(_kpos(), arts.color(), 1.5, 0.5)
+				focus(_kpos(), Color(0.06, 0.04, 0.16), 0.7, 0.55)
 			aura(arts.color(), 1.0, 1.2)
 			if bool(info.get("heavy", false)):
 				play_action("flip")   # the big ones he turns over
@@ -1546,6 +1742,9 @@ func receive_attack(source_pos: Vector3, dmg: float, info: Dictionary = {}) -> S
 	var unblockable := bool(info.get("unblockable", false))
 	if (guard or parrying()) and frontal and not unblockable and atk == "":
 		var spark := _hilt().lerp(_tip(), 0.55)
+		var feel := Feel.on(g)
+		if feel and bool(info.get("boss", false)) and not bool(info.get("ranged", false)) and duel.controller() != null and duel.controller().has_method("weapon_at"):
+			spark = duel.controller().weapon_at(_hilt(), _tip())      # where the two weapons are nearest
 		if parrying():
 			stats["parries"] += 1
 			_press_paid = true
@@ -1554,7 +1753,11 @@ func receive_attack(source_pos: Vector3, dmg: float, info: Dictionary = {}) -> S
 			if bool(info.get("more", false)):
 				# Another blow of the same chain is coming: steel on steel, and he stays in it.
 				arts.gain(6.0)
-				fx.slash_flare(spark, 35.0 if stats["parries"] % 2 == 0 else -40.0, 1.1, Color(1.0, 0.9, 0.68))
+				ink.turned(spark, false)
+				if feel:
+					duel.controller().knocked(0.6)
+				elif Ink.off():
+					fx.slash_flare(spark, 35.0 if stats["parries"] % 2 == 0 else -40.0, 1.1, Color(1.0, 0.9, 0.68))
 				fx.burst("metal", spark, to_src.normalized() + Vector3.UP * 0.5, 1.5)
 				fx.flash(spark, Color("#fff0c0"), 3.5, 4.0)
 				sfx("parry", spark, 1.0, 1.0 + 0.06 * float(stats["parries"] % 3))
@@ -1571,15 +1774,21 @@ func receive_attack(source_pos: Vector3, dmg: float, info: Dictionary = {}) -> S
 				g.push_vel += dir_from_src * 6.0
 				fx.burst("dust", feet(), -dir_from_src, 1.0)
 			arts.gain(14.0 * (2.0 if has_tech("kindle") else 1.0))
-			fx.slash_flare(spark, 35.0, 1.5, Color(1.0, 0.92, 0.7))
-			focus(spark, Color(0.12, 0.07, 0.02), 0.6, 0.45)
+			ink.turned(spark, bool(info.get("heavy", false)))
+			if not feel and Ink.off():
+				fx.slash_flare(spark, 35.0, 1.5, Color(1.0, 0.92, 0.7))
+				focus(spark, Color(0.12, 0.07, 0.02), 0.6, 0.45)
 			_fov_kick = -5.0
 			severance = minf(100.0, severance + 12.0) if sev_t <= 0.0 else severance
 			fx.burst("metal", spark, to_src.normalized() + Vector3.UP * 0.5, 2.0)
-			fx.flash(spark, Color("#fff0c0"), 5.0, 5.0)
+			fx.flash(spark, Color("#fff0c0"), 5.0 * (Feel.FLASH if feel else 1.0), 5.0)
 			sfx("parry", spark, 3.0)
-			hitstop(0.09)
-			slow_motion(0.25, 0.4)
+			if feel:
+				weigh("parry", -to_src.normalized())
+				slow_motion(Feel.STOP["parry"] + Feel.PARRY_SLOW[0], Feel.PARRY_SLOW[1])
+			else:
+				hitstop(0.09)
+				slow_motion(0.25, 0.4)
 			cam_kick += -to_src.normalized() * 0.06
 			_word("PARRY", spark)
 			return "parried"
@@ -1637,13 +1846,18 @@ func receive_attack(source_pos: Vector3, dmg: float, info: Dictionary = {}) -> S
 			_resume_attack()
 		elif not g.player_dead:
 			_react(dir_from_src, heavy_blow)
+			sfx("hit_flesh", _kpos() + Vector3.UP * 0.4, 1.0)
+			sfx("kael_pain", _kpos() + Vector3.UP * 0.7, -5.0)
 	return "hit"
 
 
 ## One word where it happened, gone in half a second.
 func _word(s: String, at: Vector3, col: Color = Color("#ffe9b8")) -> void:
+	if Feel.mute(g, s):
+		return
 	g._add_floater(at, s, col, 16)
-	g.floaters[g.floaters.size() - 1]["life"] = 0.6
+	if not g.floaters.is_empty():
+		g.floaters[g.floaters.size() - 1]["life"] = 0.6
 
 ## Which way on the screen the blow came from (the hurt edge of the frame, combat only).
 func _hurt_from(dir: Vector3) -> void:
@@ -1664,6 +1878,12 @@ func camera_assist(delta: float) -> void:
 		if gap_to(t) < 12.0:
 			tall = maxf(tall, clampf((float(t.height()) - 2.6) / 1.2, 0.0, 1.0))
 	_big = lerpf(_big, tall, 1.0 - exp(-delta * 1.6))
+	giant.g = g
+	if not giant.profile().is_empty():
+		_huge_t = 2.0            # and it stays a moment while the body lies there
+		giant.frame(delta)
+	_huge_t = maxf(0.0, _huge_t - delta)
+	huge = lerpf(huge, 1.0 if _huge_t > 0.0 else 0.0, 1.0 - exp(-delta * 2.4))
 	framing = lerpf(framing, clampf(float(near - 1) / 3.0, 0.0, 1.0), 1.0 - exp(-delta * 2.0))
 	fight = move_toward(fight, 1.0 if near > 0 else 0.0, delta * (1.6 if near > 0 else 0.7))
 	_pick_side(delta)
@@ -1672,7 +1892,14 @@ func camera_assist(delta: float) -> void:
 	else:
 		_yaw_idle += delta
 	cam_roll = lerpf(cam_roll, 0.0, 1.0 - exp(-delta * 9.0))
-	if atk.begins_with("exec") and lock_target != null and is_instance_valid(lock_target.node()):
+	if paired.on and paired.d.has("home") and paired.t > 1.5:      # where the view is to come home to
+		var hm: Vector2 = (paired.d["home"] as Callable).call()
+		g.camera_yaw = hm.x
+		g.camera_pitch = hm.y
+		_yaw_seen = hm.x
+		view_off = 0.0
+		return
+	if atk.begins_with("exec") and not (duel.controller() != null and duel.controller().get("colossal") == true) and lock_target != null and is_instance_valid(lock_target.node()):
 		# The finisher is watched from the side, low and close.
 		var ev := _flat(lock_target.node().global_position - _kpos())
 		if ev.length() > 0.3:
@@ -1685,13 +1912,35 @@ func camera_assist(delta: float) -> void:
 	if lock_target != null and lock_target.alive():
 		var tp: Vector3 = lock_target.node().global_position
 		var rel := _flat(tp - _kpos())
-		if rel.length() > 1.2:
+		var ctl = duel.controller()
+		if ctl != null and ctl.has_method("view_point"):      # the thing being struck is not the thing being fought: both stay in the picture
+			var vp: Vector3 = _flat(ctl.view_point() - _kpos())
+			if vp != Vector3.ZERO and vp.length() > 1.5 and rel.length() > 0.1:
+				var near_ := clampf((rel.length() - 3.0) / 6.0, 0.0, 1.0)
+				rel = vp.normalized() * maxf(1.3, rel.length()) if vp.length() < 8.1 and vp.length() > 7.9 else (vp.normalized() * lerpf(0.8, 0.45, near_) + rel.normalized() * lerpf(0.2, 0.55, near_)).normalized() * maxf(1.3, rel.length())
+		if rel.length() > 1.2 or ctl != null and ctl.has_method("view_point"):
 			off = side * deg_to_rad(lerpf(17.0, 4.0, clampf((rel.length() - 2.0) / 8.0, 0.0, 1.0))) * (0.5 if _big > 0.5 or lock_target.boss() else 1.0)
+			if huge > 0.5 and not giant.prof.is_empty():
+				off = side * deg_to_rad(float(giant.prof["turn"])) * lerpf(1.0, 0.45, clampf((rel.length() - 3.0) / 7.0, 0.0, 1.0))
 			var want_yaw := atan2(-rel.x, -rel.z) + view_off
-			g.camera_yaw = lerp_angle(g.camera_yaw, want_yaw, 1.0 - exp(-delta * 5.0))
+			if huge > 0.5 and giant.feels():
+				giant.find_room(delta, want_yaw)
+				want_yaw += giant.swing
+			g.camera_yaw = lerp_angle(g.camera_yaw, want_yaw, 1.0 - exp(-delta * (5.0 if huge < 0.5 else lerpf(2.2, 6.5, clampf(absf(wrapf(want_yaw - g.camera_yaw, -PI, PI)) / 0.9, 0.0, 1.0)))))
 			var h := clampf((tp.y - _kpos().y) / maxf(rel.length(), 1.0), -0.6, 0.6)
 			var want_pitch := clampf(0.16 - h * 0.6 + (0.05 if rel.length() < 3.0 else 0.0) + 0.06 * framing - 0.07 * _big, -0.55, 0.6)
+			if huge > 0.01:
+				want_pitch = lerpf(want_pitch, giant.pitch, huge)
 			g.camera_pitch = lerpf(g.camera_pitch, want_pitch, 1.0 - exp(-delta * 3.0))
+	elif huge > 0.5 and _yaw_idle > 0.4 and _legacy != null and _legacy.alive():
+		# Not locked on, hands off the mouse: a thing that size is still never let out of the picture.
+		var bp: Vector3 = _legacy.node().global_position
+		var br := _flat(bp - _kpos())
+		if br.length() > 1.2:
+			if not giant.prof.is_empty():
+				off = side * deg_to_rad(float(giant.prof["turn"])) * lerpf(1.0, 0.45, clampf((br.length() - 3.0) / 7.0, 0.0, 1.0))
+			g.camera_yaw = lerp_angle(g.camera_yaw, atan2(-br.x, -br.z) + view_off, 1.0 - exp(-delta * 2.6))
+			g.camera_pitch = lerpf(g.camera_pitch, giant.pitch, 1.0 - exp(-delta * 2.0))
 	elif atk != "" and _yaw_idle > 0.5:
 		# No lock, hands off the mouse, fighting something at the edge of the frame: the view drifts to it.
 		var t = _pick_target(SOFT_RANGE)
@@ -1727,7 +1976,8 @@ func _pick_side(delta: float) -> void:
 		_side_t = 2.0
 
 func shoulder(base: float) -> float:
-	return side * base * (1.0 + 0.35 * fight * (1.0 - _big))
+	var s := base * (1.0 + 0.35 * fight * (1.0 - _big))
+	return side * (lerpf(s, float(giant.prof["side"]), huge) if not giant.prof.is_empty() else s)
 
 static func calm() -> float:
 	return 0.25 if bool(UserSettings.get_("reduced_shake")) else 1.0
@@ -1746,15 +1996,16 @@ func camera_offset(delta: float) -> Vector3:
 	return o
 
 func extra_distance() -> float:
-	return framing * 1.2 - fight * 0.35 * (1.0 - framing) * (1.0 - _big) + _big * 2.7 + (0.4 if charging else 0.0) - (1.5 if atk in ["exec", "exec_b"] else 0.0)
+	return lerpf(framing * 1.2 - fight * 0.35 * (1.0 - framing) * (1.0 - _big) + _big * 2.7, giant.dist - float(g.camera_distance), huge) + (0.4 if charging else 0.0) - (1.5 if atk in ["exec", "exec_b"] else 0.0)
 
 func extra_fov() -> float:
-	return framing * 5.0 + _big * 5.0 + _fov_kick * calm() - (6.0 if atk.begins_with("exec") else 0.0) + (4.0 if sev_t > 0.0 else 0.0)
+	return framing * 5.0 * (1.0 - huge) + _big * 5.0 * (1.0 - huge) + (float(giant.prof["fov"]) - g.CAMERA_FOV if not giant.prof.is_empty() else 0.0) * huge + _fov_kick * calm() - (6.0 if atk.begins_with("exec") else 0.0) + (4.0 if sev_t > 0.0 else 0.0)
 
 func process(delta: float) -> void:
 	focus_t = maxf(0.0, focus_t - delta)
 	_aura_t = maxf(0.0, _aura_t - delta)
 	update_projectiles(delta)
+	ranged.tick(delta)
 
 # ------------------------------------------------------------------------------------------------
 class LegacyTarget:
@@ -1775,16 +2026,24 @@ class LegacyTarget:
 				return 1.3
 			"gatebreaker":
 				return 1.0
+			"warden":
+				return 2.1
 			"sentinel", "briar_stag":
 				return 0.8
 		return 0.55
 	func height() -> float:
-		return 3.6 if _kind() in ["monarch", "gatebreaker"] else 2.3
+		return 3.6 if _kind() in ["monarch", "gatebreaker", "warden"] else 2.3
 	func material() -> String:
 		match _kind():
-			"sentinel", "ilyra", "oathbroken", "gatebreaker":
+			"gatebreaker", "oathbroken":      # men, whatever has been done to them
+				return "flesh"
+			"sentinel", "ilyra":
 				return "metal"
-			"monarch", "root_husk", "briar_stag":
+			"monarch":
+				return g.monarch.hit_material() if g.monarch != null else "stone"
+			"warden":
+				return "ichor" if Feel.on(g) else "flesh"
+			"root_husk", "briar_stag":
 				return "wood"
 			"spore_moth", "shade":
 				return "spirit"
@@ -1792,9 +2051,9 @@ class LegacyTarget:
 	func staggered() -> bool:
 		return g.combat.duel.broken_t > 0.0 or g.monarch != null and String(g.monarch.state) == "stagger" or g.boss_ctl != null and g.boss_ctl.staggered()
 	func executable() -> bool:
-		return g.combat.duel.executable()
-	func turns(_dir: Vector3, _strength: String) -> bool:
-		return false
+		return g.combat.duel.executable() and not (g.monarch != null and g.monarch.phase in [2, 4])
+	func turns(_dir: Vector3, strength: String) -> bool:
+		return g.current_encounter == "sentinel" and g.sentinel_boss != null and g.sentinel_boss.guarding() and strength == "light"
 	func tainted() -> bool:
 		return _kind() == "shade"
 	func jolt(_dir: Vector3) -> void:

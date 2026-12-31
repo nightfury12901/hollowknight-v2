@@ -68,6 +68,8 @@ func _draw() -> void:
 	var vs := get_viewport().get_visible_rect().size
 	var ui := maxf(1.0, vs.y / 720.0)
 	var base := Vector2(vs.x * 0.5, vs.y - 54.0 * ui)
+	if not g.current_encounter.is_empty() and g.combat.huge > 0.4:      # the middle belongs to Kael's feet and the ground he reads
+		base = Vector2(vs.x - 150.0 * ui, vs.y - 48.0 * ui)
 	var mw := 200.0 * ui
 	var near := false
 	for t in c.targets():
@@ -75,7 +77,7 @@ func _draw() -> void:
 	_show = move_toward(_show, 1.0 if near or c.guard or c.arts.umbra < 55.0 or c.sev_t > 0.0 else 0.0, get_process_delta_time() * 2.0)
 	# Kael's own stance: grows out from the middle while it is under strain, gone when he is fresh.
 	if c.posture > 1.0 or c.guard_break_t > 0.0:
-		_stance(base + Vector2(0.0, -40.0 * ui), 300.0 * ui, 1.0 if c.guard_break_t > 0.0 else c.posture / 100.0, 5.0 * ui, clampf(c.posture / 12.0, 0.0, 1.0) if c.guard_break_t <= 0.0 else 1.0)
+		_stance(Vector2(vs.x * 0.5, vs.y - 24.0 * ui), 300.0 * ui, 1.0 if c.guard_break_t > 0.0 else c.posture / 100.0, 5.0 * ui, clampf(c.posture / 12.0, 0.0, 1.0) if c.guard_break_t <= 0.0 else 1.0)
 	if _show > 0.02:
 		var al := _show
 		var col: Color = c.arts.color()
@@ -97,10 +99,18 @@ func _draw() -> void:
 				_text(font, base + Vector2(0.0, -12.0 * ui), "[V]  HOLLOW RELEASE", int(15 * ui), Color(1.0, 0.9, 0.7, al), true)
 		# The arts, only when the hand is on the guard (that is when they can be thrown).
 		var x: float = base.x - 128.0 * ui
+		if base.x > vs.x * 0.6:
+			if not c.guard:
+				return _late(font, vs, ui, c)
+			x -= 60.0 * ui
 		for id in ["void_slash", "burst", "grasp"]:
 			if c.has_tech(id):
 				_art(font, Vector2(x, base.y + 24.0 * ui), id, c, ui, al * (1.0 if c.guard else 0.55))
 			x += 128.0 * ui
+	_late(font, vs, ui, c)
+
+func _late(font: Font, vs: Vector2, ui: float, c) -> void:
+	var base := Vector2(vs.x * 0.5, vs.y - 54.0 * ui)
 	# A foe about to strike from outside the frame.
 	if g.combat_dir != null:
 		for f in g.combat_dir.foes:
@@ -111,6 +121,16 @@ func _draw() -> void:
 				var red: bool = not f.atk.is_empty() and bool(f.atk.get("unblockable", false)) or f.state == "charging"
 				var nrm := Vector2(-dv.y, dv.x)
 				draw_colored_polygon(PackedVector2Array([pc + dv * 16.0 * ui, pc - dv * 5.0 * ui + nrm * 13.0 * ui, pc - dv * 5.0 * ui - nrm * 13.0 * ui]), Color("#ff5a3a") if red else Color("#ffd27a"))
+	# The same for the one he came for.
+	if g.current_encounter != "" and is_instance_valid(g.enemy) and not g.enemy_dead and not c.paired.on and not g.motion_lock and c.Feel.on(g):
+		var at: Vector3 = g.enemy.global_position + Vector3.UP * 0.6
+		var sp2 := _proj(at)
+		if g.camera.is_position_behind(at) or not Rect2(Vector2.ZERO, vs).grow(-0.02 * vs.x).has_point(sp2):
+			var lb: Vector3 = g.camera.global_transform.basis.inverse() * (at - g.player.global_position)
+			var bd := Vector2(lb.x, lb.z).normalized()
+			var bp := vs * 0.5 + bd * vs.y * 0.36
+			var bn := Vector2(-bd.y, bd.x)
+			draw_colored_polygon(PackedVector2Array([bp + bd * 16.0 * ui, bp - bd * 6.0 * ui + bn * 12.0 * ui, bp - bd * 2.0 * ui, bp - bd * 6.0 * ui - bn * 12.0 * ui]), Color(0.94, 0.86, 0.70, 0.8))
 	if c.charging:
 		var k := clampf((c.rmb_t - 0.35) / 0.85, 0.0, 1.0)
 		draw_rect(Rect2(base + Vector2(-50.0 * ui, -30.0 * ui), Vector2(100.0 * ui, 6.0 * ui)), Color(0, 0, 0, 0.7))
@@ -131,6 +151,13 @@ func _stance(mid: Vector2, w: float, k: float, h: float, al: float) -> void:
 	draw_rect(Rect2(mid - Vector2(w * 0.5, h * 0.5) - Vector2(1, 1), Vector2(w, h) + Vector2(2, 2)), Color(0.02, 0.015, 0.02, 0.55 * al))
 	draw_rect(Rect2(mid - Vector2(w * 0.5 * k, h * 0.5), Vector2(w * k, h)), Color(col, al))
 	draw_rect(Rect2(mid - Vector2(1.0, h * 0.5 + 1.0), Vector2(2.0, h + 2.0)), Color(1.0, 0.95, 0.85, al))
+
+## The one key that is wanted now, and nothing else.
+func _key(font: Font, p: Vector2, ui: float) -> void:
+	var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.009)
+	draw_circle(p, 15.0 * ui, Color(0.04, 0.03, 0.04, 0.78))
+	draw_arc(p, (15.0 + 3.0 * beat) * ui, 0.0, TAU, 40, Color(0.95, 0.82, 0.55, 0.9 - 0.4 * beat), 1.6 * ui, true)
+	_text(font, p + Vector2(0.0, 6.0 * ui), "F", int(17 * ui), Color("#f4e8cf"), true)
 
 ## Where the finishing blow goes in.
 func _mark(world: Vector3) -> void:
@@ -198,6 +225,8 @@ func _boss_bar(font: Font, vs: Vector2, ui: float) -> void:
 	if g.current_encounter.is_empty() or g.enemy_dead or not is_instance_valid(g.enemy):
 		_lag = -1.0
 		return
+	if g.monarch != null and g.monarch.veiled:
+		return
 	var name_s := String(g.encounters[g.current_encounter]["name"])
 	var mx: float = maxf(1.0, float(g.enemy_max_health))
 	var k := clampf(float(g.enemy_health) / mx, 0.0, 1.0)
@@ -218,7 +247,29 @@ func _boss_bar(font: Font, vs: Vector2, ui: float) -> void:
 	var du = g.combat.duel
 	if du.most() > 0.0:
 		_stance(Vector2(vs.x * 0.5, pos.y + h + 10.0 * ui), w * 0.72, 1.0 if du.broken_t > 0.0 else du.worn / du.most(), 5.0 * ui, 1.0)
+	var asks = g.boss_ctl if g.boss_ctl != null else g.monarch
+	if asks != null and asks.has_method("use_prompt"):
+		var say: String = asks.use_prompt()
+		if say != "":
+			_text(font, Vector2(vs.x * 0.5, vs.y * 0.7), say, int(21 * ui), Color("#a8dcff"), true)
+	var cl = g.combat.clash
+	if cl.on:
+		var mid := Vector2(vs.x * 0.5, vs.y * 0.74)
+		var bw := 340.0 * ui
+		var hit: float = 0.5 + 0.5 * sin(cl.lock_t * 26.0)
+		_text(font, mid - Vector2(0, 16.0 * ui), cl.label, int((21 + 2.0 * hit) * ui), Color("#ffe08a").lerp(Color.WHITE, hit * 0.5), true)
+		draw_rect(Rect2(mid - Vector2(bw * 0.5 + 3, 3), Vector2(bw + 6, 10.0 * ui + 6)), Color(0, 0, 0, 0.72))
+		draw_rect(Rect2(mid - Vector2(bw * 0.5, 0), Vector2(bw * cl.push, 10.0 * ui)), Color("#d8b46a").lerp(Color("#b8242a"), clampf(1.0 - cl.push * 2.0, 0.0, 1.0)))
+		draw_rect(Rect2(mid + Vector2(bw * (cl.push - 0.5) - 1.5, -5), Vector2(3, 10.0 * ui + 10)), Color.WHITE)
+	var who = du.controller()
+	if who != null and who.has_method("asks_key") and who.asks_key():
+		_key(font, _proj(who.prompt_at()), ui)
+		return
 	if du.executable():
+		if g.combat.Feel.on(g):
+			if g.combat.can_execute() != null:
+				_key(font, _proj(du.controller().prompt_at() if du.controller().has_method("prompt_at") else g.enemy.global_position + Vector3.UP), ui)
+			return
 		_mark(g.enemy.global_position + Vector3.UP * 0.3)
 		if g.combat.can_execute() != null:
 			_text(font, _proj(g.enemy.global_position + Vector3.UP * 2.0), "[F]  FINISHING BLOW", int(20 * ui), Color("#ffe08a"), true)

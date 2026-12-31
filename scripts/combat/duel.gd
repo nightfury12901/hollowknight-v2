@@ -6,7 +6,7 @@ extends RefCounted
 ##   moment and [F] lands a finishing blow: a deep wound, never a skipped fight.
 ## A boss joins in by having break_stance(seconds) -> bool on its controller (false = not now).
 
-const STANCE := {"sentinel": 150.0, "monarch": 200.0, "gatebreaker": 170.0, "ilyra": 120.0, "oathbroken": 110.0, "shade": 60.0,
+const STANCE := {"sentinel": 150.0, "monarch": 150.0, "gatebreaker": 170.0, "warden": 330.0, "ilyra": 210.0, "oathbroken": 200.0, "shade": 60.0,
 	"root_husk": 95.0, "poacher": 60.0, "briar_stag": 100.0, "spore_moth": 0.0}
 const PARRY := 26.0
 const PARRY_HEAVY := 40.0
@@ -57,15 +57,19 @@ func add(amount: float) -> void:
 func _break() -> void:
 	var ctl = controller()
 	if ctl != null and ctl.has_method("break_stance"):
-		if not ctl.break_stance(BREAK_TIME):
+		if not ctl.break_stance(open_for()):
 			worn = most() * 0.92      # it cannot fall now (mid-leap, a cinematic): the next blow will do it
 			return
 	else:
 		g.enemy_stun = maxf(g.enemy_stun, BREAK_TIME)
 	worn = most()
-	broken_t = BREAK_TIME
+	broken_t = open_for()
 	breaks += 1
 	var p: Vector3 = g.enemy.global_position
+	if c.Feel.on(g):      # his body says it (sentinel_boss.gd break_stance)
+		c.weigh("stagger")
+		c.slow_motion(0.5, 0.35)
+		return
 	c.fx.star(p + Vector3.UP * 1.0, Color(1.0, 0.85, 0.5), 2.6, 0.5, g.enemy)
 	c.fx.ring(p + Vector3.DOWN * 1.1, 3.2, Color(1.0, 0.8, 0.5, 0.8), 0.4)
 	c.sfx("parry", p, 2.0, 0.55)
@@ -73,9 +77,11 @@ func _break() -> void:
 	c.focus(p, Color(0.1, 0.06, 0.02), 0.7, 0.7)
 	g._show_message("STANCE BROKEN")
 
+func open_for() -> float: return c.Feel.STAGGER if c.Feel.on(g) else BREAK_TIME
+
 func executable() -> bool:
 	var ctl = controller()
-	return broken_t > 0.1 and exec_t < 0.0 and not (ctl != null and ctl.has_method("finishing") and ctl.finishing())
+	return broken_t > 0.1 and exec_t < 0.0 and not c.finisher.on() and not c.paired.on and not (ctl != null and ctl.has_method("finishing") and ctl.finishing())
 
 func begin_execution(at: float) -> void:
 	exec_t = at
@@ -109,14 +115,21 @@ func _finishing_blow() -> void:
 	var mx := float(g.enemy_max_health)
 	var dmg := maxf(70.0, mx * (0.09 if mx > 400.0 else 0.45)) / maxf(1.0, float(g.damage_mult))
 	var mat := String(c._legacy.material())
-	c.fx.slash_flare(p + Vector3.UP * 0.6, 70.0, 2.2, Color(1.0, 0.85, 0.55))
-	c.fx.burst(mat, p + Vector3.UP * 0.6, Vector3.UP, 2.6)
-	c.fx.ring(p + Vector3.DOWN * 1.1, 3.4, Color(1.0, 0.75, 0.45, 0.9), 0.45)
-	c.fx.flash(p + Vector3.UP, Color("#ffd9a0"), 5.0, 8.0)
-	c.sfx("slam", p, 2.0, 0.8)
-	c.cam_kick += Vector3.DOWN * 0.16
-	c.hitstop(0.16)
+	if not c.finisher.bare:
+		c.fx.slash_flare(p + Vector3.UP * 0.6, 70.0, 2.2, Color(1.0, 0.85, 0.55))
+		c.fx.burst(mat, p + Vector3.UP * 0.6, Vector3.UP, 2.6)
+		c.fx.ring(p + Vector3.DOWN * 1.1, 3.4, Color(1.0, 0.75, 0.45, 0.9), 0.45)
+		c.fx.flash(p + Vector3.UP, Color("#ffd9a0"), 5.0, 8.0)
+	if c.Feel.on(g):
+		c.weigh("finisher")
+	else:
+		c.sfx("slam", p, 2.0, 0.8)
+		c.cam_kick += Vector3.DOWN * 0.16
+		c.hitstop(0.16)
 	broken_t = 0.0        # one finishing blow for each stance broken
 	worn = 0.0
 	rest_t = 2.0
 	g._damage_enemy(dmg, "FINISHING BLOW")
+	if live() and g.boss_ctl != null and g.boss_ctl.has_method("thrown"):
+		var away: Vector3 = (p - g.player.global_position) * Vector3(1, 0, 1)
+		g.boss_ctl.thrown(away.normalized(), 1.0)
