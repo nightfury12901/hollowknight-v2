@@ -1,6 +1,6 @@
 """Puts Mixamo moves (local files, never in the repo) on one of our skeletons and writes a moves-only GLB
 that lent_moves.gd can lend from.
-blender -b --python mixamo.py -- <target.glb> <out.glb> <human|giant|sentinel|breaker|duelist|hero>
+blender -b --python mixamo.py -- <target.glb> <out.glb> <human|giant|sentinel|breaker|duelist|hero|water|folk>
 A clip is (file, first frame, last frame, travel): travel "hold" keeps the hips over the spot (falls, hits: the game
 moves the body), "even" takes out only the steady drift (attacks), "loop" the same for walks."""
 import bpy, sys, os
@@ -51,7 +51,24 @@ HERO = {
     "KxMount": (ON + "braced_hang_to_crouch", 0, -1, "hold"), "KxLeapOff": (ON + "jump_from_wall", 0, -1, "hold"),
     "KxBraceIn": (ON + "overhead_squat_start", 0, -1, "hold"), "KxBrace": (ON + "overhead_squat", 0, -1, "loop"),
     "KxStab": (ON + "stab_reverse_grip", 0, -1, "even"), "KxPlunge": (ON + "two_hand_overhead", 0, -1, "even")}
-tgt, out, kind = sys.argv[sys.argv.index("--") + 1:][:3]; human = kind in ("human", "duelist", "hero"); M = {}
+## Kael in the water, and with somebody in his arms.
+WATER = {
+    "KxSwim": (ON + "swimming", 0, -1, "loop"), "KxTread": (ON + "treading_water", 0, -1, "loop"),
+    "KxCarry": (ON + "carrying", 0, -1, "loop"), "KxCarryWalk": (ON + "carrying_walk", 0, -1, "loop")}
+## Kael's feet and what a blow does to him: sidesteps, turning on the spot, giving ground, being struck.
+STEPS = {
+    "KxSideA": (SS + "strafe", 0, -1, "loop"), "KxSideB": (SS + "strafe (2)", 0, -1, "loop"), "KxSideC": (SS + "strafe (3)", 0, -1, "loop"), "KxSideD": (SS + "strafe (4)", 0, -1, "loop"),
+    "KxBackWalk": (SS + "walk (2)", 0, -1, "loop"), "KxTurnL": (GS + "turn", 0, 22, "hold"), "KxTurnR": (GS + "turn (2)", 0, 24, "hold"), "KxAbout": (SS + "180 turn", 0, -1, "hold"), "KxAbout2": (GS + "180 turn", 0, -1, "hold"),
+    "KxHitA": (SS + "impact", 0, -1, "hold"), "KxHitB": (SS + "impact (2)", 0, -1, "hold"), "KxHitC": (SS + "impact (3)", 0, -1, "hold"), "KxHitD": (GS + "impact (4)", 0, 20, "hold"), "KxHitE": (GS + "impact (5)", 0, 29, "hold"), "KxHitF": (GS + "impact (3)", 0, 38, "hold"),
+    "KxWardHit": (GS + "impact", 0, 26, "hold"), "KxGut": (ON + "big_stomach_hit", 4, 40, "hold"), "KxDie": (SS + "death (2)", 0, -1, "hold"), "KxDieBack": (SS + "death", 0, -1, "hold"), "KxSheath": (SS[:-len("sword and shield ")] + "sheath sword 1", 0, -1, "hold"), "KxDraw": ("packs/Great Sword Pack/draw a great sword 1", 0, -1, "hold")}
+## Townsfolk and the sea's guests, and the trident (a staff or a bayonet in the source: both hands on a long shaft).
+ZP = "packs/Scary Zombie Pack/"
+FOLK = {
+    "FxRumba": (ON + "rumba", 0, -1, "loop"), "FxSalsa": (ON + "salsa_side", 0, -1, "loop"), "FxTerror": (ON + "terrified", 0, 300, "loop"), "FxCry": (ON + "crying", 0, -1, "loop"),
+    "FxKneel": (ON + "kneeling_idle", 0, -1, "loop"),
+    "FxStab": (ON + "bayonet_stab", 0, 54, "even"), "FxSlash": (ON + "slash_advance", 0, 50, "even"), "FxSmash": (ON + "staff_smash", 0, 60, "even"), "FxThrust": (ON + "upward_thrust", 0, 50, "even"),
+    "FxGrope": (ZP + "zombie idle", 0, -1, "loop"), "FxShamble": (ZP + "zombie walk", 0, -1, "loop"), "FxClaw": (ZP + "zombie attack", 0, -1, "even"), "FxBite": (ZP + "zombie neck bite", 0, -1, "even"), "FxHang": (ZP + "zombie biting", 0, -1, "hold")}
+tgt, out, kind = sys.argv[sys.argv.index("--") + 1:][:3]; human = kind in ("human", "duelist", "hero", "water", "folk", "steps"); M = {}
 if human:
     M = {"pelvis": "Hips", "spine_01": "Spine", "spine_02": "Spine1", "spine_03": "Spine2", "neck_01": "Neck", "head": "Head"}
     CH = {"pelvis": "spine_01", "spine_01": "spine_02", "spine_02": "spine_03", "spine_03": "neck_01", "neck_01": "head"}
@@ -75,7 +92,7 @@ for pb in arm.pose.bones: pb.matrix_basis = Matrix.Identity(4); pb.rotation_mode
 TW = arm.matrix_world.copy(); tr = {b.name: TW @ b.matrix_local for b in arm.data.bones}; rot = lambda m: m.to_quaternion().to_matrix(); th = lambda n: tr[n].translation
 REF = None; order = [b for b in arm.data.bones if b.name in M and not b.name.startswith(("index", "middle", "ring", "pinky"))]; made = []
 flat = lambda v: Vector((v.x, v.y, 0)).normalized()
-CLIPS = {"human": HUMAN, "giant": GIANT, "sentinel": SENTINEL, "breaker": BREAKER, "duelist": DUELIST, "hero": HERO}[kind]
+CLIPS = {"human": HUMAN, "giant": GIANT, "sentinel": SENTINEL, "breaker": BREAKER, "duelist": DUELIST, "hero": HERO, "water": WATER, "steps": STEPS, "folk": FOLK}[kind]
 for name, (f, f0, f1, travel) in sorted(CLIPS.items(), key=lambda c: not c[1][0].startswith(ON)):
     before = set(bpy.data.objects); acts0 = set(bpy.data.actions); bpy.ops.import_scene.fbx(filepath=f"{I}/{f}.fbx"); sc.render.fps = 30
     new = [o for o in bpy.data.objects if o not in before]; src = next(o for o in new if o.type == "ARMATURE"); act = max((a for a in bpy.data.actions if a not in acts0), key=lambda a: a.frame_range[1] - a.frame_range[0])
@@ -106,6 +123,7 @@ for name, (f, f0, f1, travel) in sorted(CLIPS.items(), key=lambda c: not c[1][0]
         for h in hips: h.z *= s
     if name == "MxLeap":      # the game throws the body itself; the clip only adds the gather and the stretch
         for h in hips: h.z = h.z * (0.5 if kind == "breaker" else 0.3) if h.z > 0 else h.z * (0.62 if kind == "breaker" else 1.0)
+    if kind == "steps": print("WENT", name, round(n / 30, 2), "s", round(z.x - a.x, 2), round(z.y - a.y, 2), "m; speed", round(((z.x - a.x) ** 2 + (z.y - a.y) ** 2) ** 0.5 / (n / 30), 2))
     for i in range(n):
         sc.frame_set(base + f0 + i); W = {}
         d = hips[i].copy()
@@ -121,6 +139,12 @@ for name, (f, f0, f1, travel) in sorted(CLIPS.items(), key=lambda c: not c[1][0]
             if nm in prev and prev[nm].dot(ql) < 0: ql.negate()
             prev[nm] = ql; pb.rotation_quaternion = ql; pb.keyframe_insert("rotation_quaternion", frame=i)
             if nm == HIP: pb.location = (rot(tr[HIP]).transposed() @ d) / TW.to_scale().x; pb.keyframe_insert("location", frame=i)
+    if kind in ("water", "folk", "steps"):      # when the hands move fastest: the game reads the blow off it
+        pts = []
+        for i in range(n):
+            sc.frame_set(i); pts.append([(TW @ arm.pose.bones[b].matrix).translation for b in ("hand_r", "hand_l")])
+        sp = sorted(((max((pts[i][j] - pts[i-1][j]).length for j in (0, 1)) * 30, round(i / 30, 2)) for i in range(1, n)), reverse=True)[:5]
+        print("PEAK", name, round(n / 30, 2), "s", [(t, round(v, 1)) for v, t in sp], "hips", round(min(h.z for h in hips), 2), round(max(h.z for h in hips), 2))
     oa.use_fake_user = True; made.append((name, n, round(k, 2), "armT %.2f" % abs((sh("upperarm_l" if human else "upper_arm.L") - sh("lowerarm_l" if human else "forearm.L")).normalized().z)))
     for o in new: bpy.data.objects.remove(o)
     for x in [x for x in bpy.data.actions if x not in acts0 and x is not oa]: bpy.data.actions.remove(x)

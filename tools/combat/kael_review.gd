@@ -30,6 +30,11 @@ func _process(_d: float) -> void:
 	var t: Vector3 = game.sword_grip.global_position if on_hand else k + Vector3.UP * (0.02 + aim)
 	cam.global_position = t + Vector3(sin(yaw), 0.0, cos(yaw)) * dist + Vector3.UP * high
 	cam.look_at(t)
+	if not close.is_empty():
+		var sk: Skeleton3D = close[0]
+		var hp: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone(close[1])).origin + Vector3.DOWN * 0.06
+		cam.global_position = hp + Vector3(sin(yaw + float(close[2])), 0.25, cos(yaw + float(close[2]))) * 0.75
+		cam.look_at(hp)
 	cam.make_current()
 
 ## Film time: the scene is run with --fixed-fps 60, so a frame is a sixtieth however long it took.
@@ -365,3 +370,77 @@ func t_back() -> void:
 			print("CAPE v(%.1f %.1f) key %s back %s " % [v.x, v.z, m.key, m.backing], s)
 	key(KEY_S, false)
 	print("SHEET back: highest point over the shoulder %.2f" % top)
+
+## His feet when he circles and gives ground, what blows from four sides do, the guard struck, and the two deaths.
+func t_steps() -> void:
+	dist = 4.0
+	await begin()
+	var f = await dummy("hollowed_knight", 5.0, 9000.0)
+	game.combat.lock_target = f
+	ang = 0.5
+	for k in [KEY_A, KEY_D]:
+		key(k, true)
+		await _wait(0.5)
+		await film(6, 5)
+		key(k, false)
+		await _wait(0.3)
+	mouse(MOUSE_BUTTON_RIGHT, false)
+	game.combat.lock_target = null
+	sheet("circling", 6)
+	for d in [[Vector3.FORWARD, "front"], [Vector3.BACK, "back"], [Vector3.LEFT, "left"], [Vector3.RIGHT, "right"]]:
+		await begin()
+		for heavy in [false, true]:
+			game.player_health = 100.0
+			game.player_iframes = 0.0
+			game.combat.down_cd = 9.0
+			game.combat._react(-(game.player.global_basis * (d[0] as Vector3)), heavy)
+			await film(6, 4)
+			await _wait(0.5)
+	sheet("struck", 6)
+	await t_ends()
+
+## The guard struck twice, and the two deaths.
+func t_ends() -> void:
+	await begin()
+	key(KEY_Q, true)
+	await _wait(0.4)
+	for heavy in [false, true]:
+		game.kael_model.guard_hit(0.6, heavy)
+		await film(6, 3)
+		await _wait(0.4)
+	key(KEY_Q, false)
+	sheet("guard", 6)
+	for n in ["KxDie", "KxDieBack"]:
+		await begin()
+		game.kael_model.dies = n
+		game.kael_model.act(n, false, 1.6 if n == "KxDie" else 1.35, 0.0, "react")
+		await film(8, 17)
+		game.kael_model.act("")
+	sheet("dying", 8)
+
+## Both hands close to: at rest, running, on guard, in the ready stance, talking.
+func t_hands() -> void:
+	await begin()
+	high = 0.25
+	var sk: Skeleton3D = game.kael_model.sk
+	for state in ["ease", "ready", "guard", "run", "talk"]:
+		if state == "ready":
+			game.kael_model.ready_w = 1.0
+			game.kael_model.ease_t = 0.0
+		game.combat.guard = state == "guard"
+		if state == "run":
+			key(KEY_W, true)
+		if state == "talk":
+			game.kael_model.act("Idle_Talking_Loop", true, 1.0, 0.3)
+		await _wait(0.6)
+		for h in ["hand_l", "hand_r"]:
+			for a in [0.4, 1.7, -1.2]:
+				close = [sk, h, a]
+				await _frames(2)
+				cells.append(await snap())
+		close = []
+		key(KEY_W, false)
+	game.combat.guard = false
+	game.kael_model.act("")
+	sheet("hands", 6)
+var close: Array = []

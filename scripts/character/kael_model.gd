@@ -25,7 +25,7 @@ const MOVES := {
 	"h3": ["Sword_Regular_A", 1.0, 6.2, 9.4, 13.0], "hc": ["Sword_Attack", 8.6, 11.4, 14.6, 30.0], "hf": ["Sword_Heavy_Combo", 10.0, 13.2, 15.8, 21.0], "hs": ["Sword_Heavy_Combo", 10.0, 13.2, 15.8, 21.0],
 	"run": ["Sword_Dash", 4.0, 8.4, 11.4, 30.0], "dodge": ["Sword_Heavy_Combo", 47.0, 52.6, 57.2, 66.0], "riposte": ["Sword_Dash", 5.0, 8.4, 11.4, 34.0], "back": ["Sword_Regular_B", 3.0, 6.4, 9.6, 16.0],
 	"thrust": ["Punch_Cross", 1.0, 4.4, 8.0, 27.0], "rheavy": ["Sword_Heavy_Combo", 68.0, 76.6, 79.6, 102.0], "air": ["Sword_Heavy_Combo", 74.5, 76.8, 79.4, 100.0], "ground": ["Sword_Heavy_Combo", 69.0, 76.6, 79.6, 102.0],
-	"void_slash": ["Sword_Regular_B", 2.0, 6.4, 9.6, 16.0], "burst": ["Sword_Heavy_Combo", 71.0, 76.6, 79.6, 100.0], "grasp": ["Spell_Simple_Enter", 4.0, 11.0, 15.0, 16.0],
+	"void_slash": ["Sword_Regular_B", 2.0, 6.4, 9.6, 16.0], "burst": ["Sword_Heavy_Combo", 71.0, 76.6, 79.6, 100.0], "grasp": ["Spell_Simple_Enter", 4.0, 11.0, 15.0, 16.0], "ember": ["Sword_Heavy_Combo", 71.0, 76.6, 79.6, 100.0], "undertow": ["Spell_Simple_Enter", 4.0, 11.0, 15.0, 16.0],
 	"cast_throw": ["Sword_Regular_B", 2.0, 6.4, 9.6, 16.0], "cast_rend": ["Sword_Attack", 4.0, 11.4, 14.6, 30.0], "cast_call": ["Sword_Heavy_Combo", 71.0, 76.6, 79.6, 100.0], "cast_hand": ["Spell_Simple_Enter", 4.0, 11.0, 15.0, 16.0],
 	"exec": ["Sword_Regular_C", 13.0, 18.2, 21.0, 40.0], "exec_big": ["Sword_Heavy_Combo", 52.0, 76.6, 79.6, 100.0], "exec_b": ["Sword_Dash", 3.0, 8.4, 11.4, 34.0]}
 const LOCO := [["Walk_Loop", 1.05, 0.0], ["Jog_Fwd_Loop", 3.6, 0.0], ["Sprint_Loop", 9.2, 0.93]]   # clip, its ground speed, phase of the left foot
@@ -43,6 +43,9 @@ var pelvis := -1
 var pelvis_rest := Vector3.ZERO
 var lower := PackedByteArray()     # 1 = hips and legs
 var arm_r := PackedByteArray()
+var arms := PackedByteArray()
+var bears := false                 # a child in his arms
+var bears_w := 0.0
 var fing_r := PackedByteArray()
 var cur: Array[Quaternion] = []
 var cur_p := Vector3.ZERO
@@ -71,6 +74,7 @@ var gesture_t := 0.0
 var land_t := 9.0
 var air_t := 0.0
 var dead_t := 0.0
+var dies := "Death01"
 var faces: Array[MeshInstance3D] = []
 var blink_t := 2.0
 var effort := 0.0
@@ -107,6 +111,7 @@ func setup(game) -> void:
 		bone[n] = i
 		rest_q.append(sk.get_bone_rest(i).basis.get_rotation_quaternion())
 		lower.append(1 if n == "pelvis" or n.begins_with("thigh") or n.begins_with("calf") or n.begins_with("foot") or n.begins_with("ball") else 0)
+		arms.append(1 if n.trim_suffix("_l").trim_suffix("_r") in ["clavicle", "upperarm", "lowerarm", "hand"] else 0)
 		arm_r.append(1 if n in ["clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"] else 0)
 		var f := 0
 		for x in FINGERS:
@@ -115,7 +120,7 @@ func setup(game) -> void:
 		fing_r.append(f)
 	pelvis = int(bone["pelvis"])
 	pelvis_rest = sk.get_bone_rest(pelvis).origin
-	for a in [cur, from, tmp, tmp2, grip_pose]:
+	for a in [cur, from, tmp, tmp2, grip_pose, wet, wet2, wet3]:
 		a.assign(rest_q)
 	var ap := root.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	for n in ap.get_animation_list():
@@ -141,18 +146,23 @@ func setup(game) -> void:
 
 ## The climbing, hanging and bracing he does on the dragon, from the local Mixamo set (never in the repo).
 ## Without the file, or with `--no-mixamo`, those scenes use his own clips instead (warden_unbound.gd _kx).
+const WATER_MOVES := "res://assets/characters/mixamo/kael_water.glb"      # swimming, and somebody in his arms
 const DRAGON_MOVES := "res://assets/characters/mixamo/kael_dragon.glb"
+const STEP_MOVES := "res://assets/characters/mixamo/kael_steps.glb"       # sidesteps, giving ground, being struck, dying (`--old-steps` without)
 func _borrow(ap: AnimationPlayer) -> void:
-	if not ResourceLoader.exists(DRAGON_MOVES) or OS.get_cmdline_user_args().has("--no-mixamo") or path() != preload("res://scripts/combat/lent_moves.gd").KAEL:
-		return
 	var L := preload("res://scripts/combat/lent_moves.gd")
-	var ask := {}
-	for n in L.names(DRAGON_MOVES):
-		if String(n).begins_with("Kx"):
-			ask[String(n)] = String(n)
-	var lib: AnimationLibrary = L.fitted(root, ap, DRAGON_MOVES, ask)[0]
-	for n in lib.get_animation_list():
-		_learn(String(n), lib.get_animation(n))
+	if OS.get_cmdline_user_args().has("--no-mixamo") or path() != L.KAEL:
+		return
+	for file in [DRAGON_MOVES, WATER_MOVES, STEP_MOVES]:
+		if not ResourceLoader.exists(file) or file == STEP_MOVES and OS.get_cmdline_user_args().has("--old-steps"):
+			continue
+		var ask := {}
+		for n in L.names(file):
+			if String(n).begins_with("Kx"):
+				ask[String(n)] = String(n)
+		var lib: AnimationLibrary = L.fitted(root, ap, file, ask)[0]
+		for n in lib.get_animation_list():
+			_learn(String(n), lib.get_animation(n))
 
 ## A scene has him (scripts/ui/cinematic.gd kael()): one clip, until act("").
 var scene := ""
@@ -439,8 +449,11 @@ func _action(delta: float) -> Array:
 		scene_t += delta * scene_v
 		return ["scene%d" % scene_n, scene_fade, scene, fposmod(scene_t, len_) if scene_loop else clampf(scene_t, 0.0, len_ - 0.01), 1.0]
 	if bool(g.player_dead):
+		if dead_t == 0.0:
+			var fd: Vector3 = c.fig_dir if c != null else Vector3.BACK
+			dies = "Death01" if not clips.has("KxDie") else "KxDieBack" if fd.z > 0.4 and randf() < 0.55 else "KxDie" if fd.z > -0.4 else "Death01"
 		dead_t += delta
-		return ["dead", "dead", "Death01", dead_t * 1.35, 1.0]
+		return ["dead", "dead", dies, minf(dead_t * (1.35 if dies != "KxDie" else 1.6), float(clips[dies][3]) - 0.02), 1.0]
 	dead_t = 0.0
 	trip_age += delta
 	if c != null and c.paired.on:
@@ -479,9 +492,13 @@ func _action(delta: float) -> Array:
 		match String(c.act_name):
 			"flinch":
 				pain = maxf(pain, 0.7)
-				return ["flinch%d" % flinch_n, "react", "Hit_Chest" if flinch_n % 2 == 0 else "Hit_Head", p * 1.05, 1.0]
+				return ["flinch%d" % flinch_n, "react", _takes(), p * 1.05 if not _takes().begins_with("Kx") else 0.04 + p * 1.25, 1.0]
 			"reel":
 				pain = maxf(pain, 1.0)
+				if clips.has("KxGut") and absf(c.fig_dir.z) > 0.5 and c.fig_dir.z > 0.0:      # doubled over it
+					return ["reel", "react", "KxGut", 0.03 + 0.95 * pow(p / dur, 0.8), 1.0]
+				if clips.has("KxHitF") and c.fig_dir.z > -0.5:      # spun half round by it
+					return ["reel", "react", "KxHitF", 0.05 + 1.05 * pow(p / dur, 0.85), 1.0]
 				return ["reel", "react", "Idle_Shield_Break", (2.0 + 28.0 * p / dur) / FPS, 1.0]
 			"down":
 				pain = maxf(pain, 1.0)
@@ -503,6 +520,9 @@ func _action(delta: float) -> Array:
 			"held":      # hanging, and fighting it
 				pain = maxf(pain, 1.0)
 				return ["held", "react", "Hit_Knockback", (9.0 + 2.6 * sin(time * 11.0) + 1.2 * sin(time * 23.0)) / FPS, 1.0]
+			"throat":    # upright, off the floor, kicking
+				pain = maxf(pain, 1.0)
+				return ["throat", "react", "Jump_Loop", fposmod(time * 0.55 + 0.05 * sin(time * 17.0), 1.0), 1.0]
 			"lock":      # braced behind the blade, shaking with it
 				effort = maxf(effort, 1.0)
 				return ["lock", "guard", "Sword_Block", (9.0 + 0.9 * sin(time * 31.0) + 5.0 * (float(c.clash.push) - 0.5)) / FPS, 1.0]
@@ -699,11 +719,18 @@ func pose(delta: float) -> void:
 	for i in nb:      # the fist never opens on the hilt
 		if fing_r[i] == 1 and (stow < 0.88 or key.begins_with("ladder")):
 			cur[i] = grip_pose[i]
+	bears_w = move_toward(bears_w, 1.0 if bears else 0.0, delta * 3.0)
+	if bears_w > 0.0 and clips.has("KxCarry"):      # arms only: his legs go as they always do
+		_sample("KxCarry", _loop("KxCarry", time / 10.0), tmp2)
+		for i in nb:
+			if arms[i] == 1:
+				cur[i] = cur[i].slerp(tmp2[i], bears_w)
 	_apply(cur, cur_p)
+	_swim(delta, body)
 	if scene != "":
 		if scene_fix.is_valid():
 			scene_fix.call(self)
-	else:
+	elif swim_w < 0.5:
 		_on_top(delta, String(a[2]) == "" or key == "guard")
 	var two: bool = c != null and c.paired.on      # a move shared with another body (paired.gd)
 	if key == "ladder" and not two:
@@ -718,6 +745,56 @@ func pose(delta: float) -> void:
 	var au: Color = c.aura_now() if c != null else Color(0, 0, 0, 0)
 	aura.set_shader_parameter("aura", Vector4(au.r, au.g, au.b, au.a))
 	_rot(delta, au)
+
+## In the water: laid out along the way he goes, a breaststroke with the legs following it; upright and treading when he stays.
+var swim_w := 0.0
+var _laid := 0.0
+var swim_t := 0.0
+var wet: Array[Quaternion] = []
+var wet2: Array[Quaternion] = []
+var wet3: Array[Quaternion] = []
+func _swim(delta: float, body: Node3D) -> void:
+	var on: bool = g.has_method("swimming") and g.swimming() and scene == ""
+	swim_w = move_toward(swim_w, 1.0 if on else 0.0, delta * (5.0 if on else 7.0))
+	if swim_w <= 0.0:
+		return
+	var w = g.far.water if g.far != null and g.far.has_method("swimming") else null
+	var go := clampf(float(w.pace) / 3.0, 0.0, 1.0) if w != null else 0.0
+	var ph := fposmod(float(w.stroke) / TAU, 1.0) if w != null else 0.0
+	_laid = lerpf(_laid, go, 1.0 - exp(-delta * 4.0))
+	var lie := lerpf(0.14, (1.18 if w != null and not w.under else 1.42) - (float(w.pitch) if w != null else 0.0), _laid)
+	if clips.has("KxSwim") and clips.has("KxTread"):      # filmed swimming: treading when he stays, laid out when he goes
+		swim_t += delta * lerpf(0.9, 1.0 + 0.45 * go, _laid)
+		var p0 := _sample("KxTread", _loop("KxTread", swim_t / float(clips["KxTread"][3])), wet)
+		var p1 := _sample("KxSwim", _loop("KxSwim", swim_t / float(clips["KxSwim"][3])), wet2)
+		_mix(wet, wet2, _laid)
+		wet3.assign(cur)
+		_mix(wet3, wet, swim_w)
+		_apply(wet3, cur_p.lerp(p0.lerp(p1, _laid) + Vector3.UP * lerpf(0.0, 0.42, _laid), swim_w))
+		body.rotation.x = (float(w.pitch) if w != null else 0.0) * _laid * swim_w
+		return
+	body.rotation.x = -lie * swim_w + 0.05 * sin(ph * TAU) * _laid
+	# the arms: reach out ahead together, sweep round and back, and come in under the chest
+	var pull := smoothstep(0.30, 0.62, ph) - smoothstep(0.62, 0.98, ph)
+	var ang := smoothstep(0.30, 0.66, ph) * (1.0 - smoothstep(0.92, 1.0, ph))
+	for s in 2:
+		var side := "l" if s == 0 else "r"
+		var x := 1.0 if s == 0 else -1.0
+		var sh := sk.get_bone_global_pose(int(bone["upperarm_" + side])).origin
+		var out := Vector3(x * (0.05 + 0.50 * sin(ang * PI)), 0.52 * cos(ang * 2.1), 0.10 + 0.14 * sin(ang * PI) + 0.10 * pull)
+		var tread := Vector3(x * (0.36 + 0.10 * sin(ph * TAU)), -0.22, 0.30 + 0.12 * cos(ph * TAU))
+		var home := sk.get_bone_global_pose(int(bone["hand_" + side])).origin
+		_ik("upperarm", "lowerarm", "hand", side, home.lerp(sh + tread.lerp(out, _laid), swim_w), Vector3(x, -0.5, -0.4))
+		var hip := sk.get_bone_global_pose(int(bone["thigh_" + side])).origin
+		var kick := smoothstep(0.40, 0.70, ph) - smoothstep(0.70, 0.86, ph)      # knees drawn up, then the whip of the legs
+		var laid := Vector3(x * (0.07 + 0.20 * kick), -0.84 + 0.36 * kick, -0.10 - 0.20 * kick)
+		var beat := sin(ph * TAU + (0.0 if s == 0 else PI))
+		var tr := Vector3(x * 0.16, -0.72 + 0.08 * beat, 0.06 + 0.22 * beat)
+		var foot := sk.get_bone_global_pose(int(bone["foot_" + side])).origin
+		_ik("thigh", "calf", "foot", side, foot.lerp(hip + tr.lerp(laid, _laid), swim_w), Vector3(x * 0.35, 0.0, 1.0))
+	# his face looks where he goes, not at the sea bed
+	var nk := int(bone["neck_01"])
+	_turn_global(nk, Quaternion(Vector3.RIGHT, -0.75 * _laid * swim_w))
 
 var loco_p := Vector3.ZERO
 
@@ -767,10 +844,59 @@ func _locomotion(delta: float, v: Vector3, real: float, turn: float) -> void:
 		loco_p.y = lerpf(loco_p.y, 0.93 if path() == V5 else loco_p.y, 0.45 * runs)
 	if absf(strafe) > 0.01:
 		_turn_hips(tmp, strafe)
+	if clips.has("KxSideC"):
+		_sidestep(delta, eff, 1.0 - still)
 	# The sword arm swings less than the empty one.
 	if still < 0.999:
 		_sample("Idle_Loop", _loop("Idle_Loop", time / 2.5), tmp2)
 		_mix(tmp, tmp2, lerpf(0.55, 0.2, runs) * (1.0 - still) * (1.0 - stow), arm_r)
+
+const SIDE := {"l": [["KxSideB", 1.03], ["KxSideC", 3.22]], "r": [["KxSideA", 1.16], ["KxSideD", 3.15]]}      # clip, the speed it was walked at
+var side_w := 0.0
+var back_w := 0.0
+var side_ph := 0.0
+var tmp4: Array[Quaternion] = []
+## Circling somebody he keeps his eyes on: feet that cross and gather, not a run with the hips turned. And giving ground
+## slowly is a walk of its own.
+func _sidestep(delta: float, eff: float, moving: float) -> void:
+	var watching: bool = g.combat != null and (g.combat.lock_target != null or bool(g.combat.guard))
+	var a := absf(strafe)
+	side_w = lerpf(side_w, smoothstep(0.75, 1.25, a) * (1.0 - smoothstep(5.6, 7.4, eff)) if watching and not backing else 0.0, 1.0 - exp(-delta * 10.0))
+	back_w = lerpf(back_w, (1.0 - smoothstep(0.5, 1.0, a)) * (1.0 - smoothstep(2.0, 3.2, eff)) if watching and backing else 0.0, 1.0 - exp(-delta * 8.0))
+	if tmp4.size() != nb:
+		tmp4.resize(nb)
+	if side_w > 0.01 and moving > 0.0:
+		var two: Array = SIDE["l" if strafe > 0.0 else "r"]
+		var k := smoothstep(1.4, 2.8, eff)
+		var s0 := float(two[0][1]) * float(clips[two[0][0]][3])
+		var s1 := float(two[1][1]) * float(clips[two[1][0]][3])
+		side_ph += delta * eff / lerpf(s0, s1, k)
+		var n: String = two[1][0] if k > 0.5 else two[0][0]
+		var p := _sample(n, _loop(n, side_ph), tmp4)
+		_mix(tmp, tmp4, side_w * moving)
+		loco_p = loco_p.lerp(p, side_w * moving)
+	if back_w > 0.01 and moving > 0.0:
+		side_ph += delta * eff / (1.08 * float(clips["KxBackWalk"][3]))
+		var p := _sample("KxBackWalk", _loop("KxBackWalk", side_ph), tmp4)
+		_mix(tmp, tmp4, back_w * moving)
+		loco_p = loco_p.lerp(p, back_w * moving)
+
+## Where a blow came from decides how it takes him. `fig_dir` is the way it pushes him, in his own frame (front is -Z).
+const TAKES := {"front": ["KxHitC", "Hit_Chest", "KxHitB"], "left": ["KxHitA", "Hit_Head"], "right": ["Hit_Head", "KxHitB"], "back": ["Hit_Chest", "KxHitA"]}
+func _takes() -> String:
+	var d: Vector3 = g.combat.fig_dir
+	var side := "front" if d.z > 0.6 else "back" if d.z < -0.6 else "left" if d.x > 0.0 else "right"
+	var l: Array = TAKES[side]
+	var n: String = l[flinch_n % l.size()]
+	return n if clips.has(n) else "Hit_Chest" if flinch_n % 2 == 0 else "Hit_Head"
+
+## The guard takes a blow: the blade is driven back at him, the knees give, and he pushes it out again.
+var ward := 0.0
+var ward_v := 0.0
+var ward_side := 0.0
+func guard_hit(from_side: float, heavy: bool) -> void:
+	ward_v += 13.0 if heavy else 7.5
+	ward_side = clampf(from_side, -1.0, 1.0)
 
 var tmp3: Array[Quaternion] = []
 
@@ -828,6 +954,13 @@ func _posture(delta: float) -> void:
 
 func _on_top(delta: float, at_ease: bool) -> void:
 	_posture(delta)
+	if absf(ward) > 0.002 or absf(ward_v) > 0.01:
+		ward_v += (-ward * 260.0 - ward_v * 21.0) * minf(delta, 0.03)
+		ward = clampf(ward + ward_v * minf(delta, 0.03), -0.12, 0.42)
+		_turn_global(int(bone["spine_01"]), Quaternion(Vector3.RIGHT, -ward * 0.75) * Quaternion(Vector3.UP, ward * 0.5 * ward_side))
+		_turn_global(int(bone["spine_03"]), Quaternion(Vector3.RIGHT, -ward * 0.45))
+		_turn_global(int(bone["upperarm_r"]), Quaternion(Vector3.RIGHT, -ward * 0.8))
+		_turn_global(int(bone["head"]), Quaternion(Vector3.RIGHT, ward * 0.9))
 	upright = move_toward(upright, clampf(speed / 4.0, 0.0, 1.0) if backing and speed > 0.4 else 0.0, delta * 5.0)
 	if upright > 0.0 and at_ease:      # the run played backwards leans the wrong way: he gives ground standing tall
 		_turn_global(int(bone["spine_01"]), Quaternion(Vector3.RIGHT, -0.34 * upright))

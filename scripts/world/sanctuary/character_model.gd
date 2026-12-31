@@ -128,6 +128,35 @@ static func play(model: Node, clip_name: String, restart: bool = false, blend: f
 	if restart:
 		ap.seek(0.0, true)
 
+## Motion-captured moves for ordinary people (local Mixamo files, never in the repo: tools/blender/people/mixamo.py, kind
+## "folk") and Kael's own jog as "Run". False when they are not there: then keep to the model's own clips.
+const FOLK := "res://assets/characters/mixamo/folk.glb"
+static func lend(model: Node3D, clips: Array, run := false) -> bool:
+	var ap := player_of(model) if model != null else null
+	if ap == null or OS.get_cmdline_user_args().has("--no-mixamo"):
+		return false
+	var L := preload("res://scripts/combat/lent_moves.gd")
+	if run:
+		L.lend(model, ap, L.KAEL, {"Run": "Jog_Fwd"}, true)
+		if not ap.has_animation("Run"):
+			L.lend(model, ap, L.KAEL, {"Run": "Jog_Fwd_Loop"}, true)
+		if ap.has_animation("Run"):
+			ap.get_animation("Run").loop_mode = Animation.LOOP_LINEAR
+	if not ResourceLoader.exists(FOLK):
+		return false
+	var ask := {}
+	for c in clips:
+		ask[c] = c
+	if not L.lend(model, ap, FOLK, ask, true).is_empty():
+		return false
+	for c in clips:
+		ap.get_animation(c).loop_mode = Animation.LOOP_LINEAR
+	return true
+
+static func has(model: Node, clip: String) -> bool:
+	var ap := player_of(model) if model != null else null
+	return ap != null and ap.has_animation(clip)
+
 static func current(model: Node) -> String:
 	var ap := player_of(model)
 	return String(ap.current_animation) if ap != null and ap.is_playing() else ""
