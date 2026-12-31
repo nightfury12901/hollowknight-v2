@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy; bpy.ops.wm.read_factory_settings(use_empty=True)
 from kael_outfit import *
 from kael_body import MACROS, FACE
-from hair import swept
+from hair import tied
 import kael_outfit, surfaces
 from skin import make_head, SKIN_KAEL
 TEX, OUT = int(sys.argv[-2]), os.path.abspath(sys.argv[-1]); os.makedirs(OUT, exist_ok=True); T0 = time.time()
@@ -29,7 +29,7 @@ allnames = names + CAPE
 
 # -- game mesh: every part thinned to what the camera can see ---------------------------------------------------
 KEEP = {"trousers": .30, "sleeve": .30, "coat": .20, "coat_lap": .26, "coat_trim": .4, "trim_": .4, "glove": .32, "mantle": .42, "skirt_trim": .5, "skirt_": .60, "bracer_l": .28, "bracer_r": .28, "bracer_trim": .35, "bracer_strap": .35, "vambrace_": .5, "vambrace_rim": .4, "cop": .7, "gaunt": .5, "gaunt_rim": .4,
-    "boot_l": .34, "boot_r": .34, "boot_foot": .6, "boot_strap": .4, "boot_cuff": .4, "greave": .4, "toecap": .5, "belt": .34, "belt_low": .7, "harness": .36, "harness_ring": 1, "pauldron_": .62, "pauldron_rim": .5, "knee": .62, "sole": .8, "boot_buckle": .6, "bracer_buckle": .4, "cuirass_": .24, "cuirass_rim": .36, "hood": .6, "tabard": .8, "fingers": .30}
+    "boot_l": .34, "boot_r": .34, "boot_foot": .6, "boot_strap": .4, "boot_cuff": .4, "greave": .4, "armwrap": .35, "toecap": .8, "belt": .34, "belt_low": .7, "harness": .36, "harness_ring": 1, "pauldron_": .62, "pauldron_rim": .5, "knee": .62, "sole": .8, "boot_buckle": .6, "bracer_buckle": .4, "cuirass_": .24, "cuirass_rim": .36, "hood": .6, "tabard": .8, "fingers": .30}
 mats = {k: surfaces.make(k) for k in surfaces.SURF}; obs = []; tri = 0; report = []
 for n, (s, m) in parts.items():
     if not s.faces: print("EMPTY", n); continue
@@ -72,7 +72,9 @@ EX = "expression/units/caucasian/"
 b0 = Body(h, 0); b1 = b      # the face keeps the base mesh's own edge flow; clothes were cut from the finer one
 def face(extra): d = dict(FACE); d.update(extra); return Body(Human(MACROS, d), 0).P
 keys = {"blink": face({EX + "eye-left-closure": 1, EX + "eye-right-closure": 1}), "effort": face({EX + "eyebrows-left-down": .8, EX + "eyebrows-right-down": .8, EX + "eye-left-slit": .45, EX + "eye-right-slit": .45, EX + "nose-compression": .35, EX + "mouth-retraction": .45, EX + "mouth-compression": .4}),
-    "pain": face({EX + "eye-left-closure": .7, EX + "eye-right-closure": .7, EX + "eyebrows-left-inner-up": .4, EX + "eyebrows-right-inner-up": .4, EX + "mouth-open": .35, EX + "mouth-retraction": .6, EX + "nose-left-elevation": .4, EX + "nose-right-elevation": .4}), "talk": face({EX + "mouth-open": .5})}
+    "pain": face({EX + "eye-left-closure": .7, EX + "eye-right-closure": .7, EX + "eyebrows-left-inner-up": .4, EX + "eyebrows-right-inner-up": .4, EX + "mouth-open": .35, EX + "mouth-retraction": .6, EX + "nose-left-elevation": .4, EX + "nose-right-elevation": .4}), "talk": face({EX + "mouth-open": .5}),
+    "grief": face({EX + "eyebrows-left-inner-up": .85, EX + "eyebrows-right-inner-up": .85, EX + "eye-left-closure": .28, EX + "eye-right-closure": .28, EX + "mouth-depression": .55, EX + "mouth-compression": .25}),
+    "stern": face({EX + "eyebrows-left-down": .65, EX + "eyebrows-right-down": .55, EX + "eye-left-slit": .35, EX + "eye-right-slit": .30, EX + "mouth-compression": .55, EX + "nose-compression": .15})}
 head, hu, cen = make_head(h, b0, b, SKIN_KAEL, keys, "KaelHead"); names = b.names; dst = head.data.uv_layers["UVMap"]
 
 # -- baking --------------------------------------------------------------------------------------------------------------
@@ -100,6 +102,21 @@ def final(tag, im_, sss=False):
     for w in im_: n = g.add("TexImage"); n.image = im_[w]; t[w] = n
     g.link(t["color"].outputs[0], bs.inputs["Base Color"]); s = g.add("SeparateColor"); g.link(t["orm"].outputs[0], s.inputs[0]); g.link(s.outputs[1], bs.inputs["Roughness"]); g.link(s.outputs[2], bs.inputs["Metallic"]); n = g.add("NormalMap"); g.link(t["normal"].outputs[0], n.inputs[1]); g.link(n.outputs[0], bs.inputs["Normal"]); return m
 for o in (outfit,): md = o.modifiers.new("tri", "TRIANGULATE"); md.keep_custom_normals = True; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier="tri")
+def rot(ob, tag, size):
+    """The fragment's road through him, in uv space: red = the vein, green = how far along it lies (0 left hand, .6 shoulder, 1 the eyes)."""
+    P_ = np.empty(len(ob.data.vertices) * 3, np.float32); ob.data.vertices.foreach_get("co", P_); P_ = P_.reshape(-1, 3); arm_ = {g.index for g in ob.vertex_groups if g.name.endswith("_l") and g.name.startswith(("upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky"))}; wa = np.array([sum(x.weight for x in v.groups if x.group in arm_) for v in ob.data.vertices])
+    sh, ti = np.array(b.sh["l"]), np.array(b.wr["l"]) * 1.0; ti = ti + (ti - np.array(b.el["l"])) * .55; ax = ti - sh; u_ = np.clip(((P_ - sh) @ ax) / (ax @ ax), 0, 1); ey = np.array([.02, sh[1] - .12, b.J("l-eye")[2]]); far = .60 + .40 * np.linalg.norm(P_ - sh, axis=1) / np.linalg.norm(ey - sh); o = np.where(wa > .5, .60 * (1 - u_), np.where(P_[:, 2] < sh[2] - .22, 2., far)); at = ob.data.attributes.new("rot", "FLOAT", "POINT"); at.data.foreach_set("value", np.clip(o / 1.2, 0, 1).astype(np.float32))
+    m = bpy.data.materials.new("rot"); m.use_nodes = True; g = surfaces.G(m); co = g.add("TexCoord").outputs["Object"]; ad = g.add("VectorMath", operation="ADD"); cx = g.add("CombineXYZ"); [g.link(g.math("MULTIPLY", g.noise(co, 26, 4, .65, v_), .05), cx.inputs[i]) for i, v_ in enumerate(((1, 1, 1), (1.3, .9, 1.1), (.8, 1.2, 1.3)))]; g.link(co, ad.inputs[0]); g.link(cx.outputs[0], ad.inputs[1]); tot = None
+    wide = 1.9 if "outfit" in tag else 1.
+    for sc_, w_, k_ in ((19, .055 * wide, 1.), (46, .085 * wide, .55)):
+        v = g.add("TexVoronoi", feature="DISTANCE_TO_EDGE"); v.inputs["Scale"].default_value = sc_; g.link(ad.outputs[0], v.inputs["Vector"]); f = g.math("MULTIPLY", g.math("SUBTRACT", 1.0, g.ramp(v.outputs[0], 0, w_)), k_); tot = f if tot is None else g.math("MAXIMUM", tot, f)
+    tot = g.math("MULTIPLY", tot, g.ramp(g.noise(co, 13, 3, .6), .34, .60)); c = g.add("CombineColor"); g.link(tot, c.inputs[0]); g.link(g.add("Attribute", attribute_name="rot").outputs["Fac"], c.inputs[1]); e = g.add("Emission"); g.link(c.outputs[0], e.inputs[0]); g.link(e.outputs[0], next(n for n in g.n if n.type == "OUTPUT_MATERIAL").inputs[0])
+    img = bpy.data.images.new(tag, size, size, alpha=False); img.colorspace_settings.name = "Non-Color"; n = m.node_tree.nodes.new("ShaderNodeTexImage"); n.image = img; m.node_tree.nodes.active = n; keep = [s.material for s in ob.material_slots]
+    for s in ob.material_slots: s.material = m
+    bpy.ops.object.select_all(action="DESELECT"); ob.select_set(True); bpy.context.view_layer.objects.active = ob; bpy.ops.object.bake(type="EMIT", margin=8, use_clear=True); img.filepath_raw = f"{OUT}/{tag}.png"; img.file_format = "PNG"; img.save()
+    for s, x in zip(ob.material_slots, keep): s.material = x
+    ob.data.attributes.remove(ob.data.attributes["rot"])
+rot(outfit, "kael_outfit_rot", max(1024, TEX // 2)); rot(head, "kael_skin_rot", max(1024, TEX // 2))
 oi = bake(outfit, "kael_outfit", TEX); hi_ = bake(head, "kael_skin", TEX)
 outfit.data.materials.clear(); outfit.data.materials.append(final("kael_outfit", oi)); outfit.data.polygons.foreach_set("material_index", [0] * len(outfit.data.polygons)); head.data.materials.clear(); head.data.materials.append(final("kael_skin", hi_)); head.data.uv_layers.remove(head.data.uv_layers["src"])
 for ob in (outfit, head):
@@ -116,14 +133,15 @@ for n, p, t, r in (("kael_eyes", "/eyes/high-poly/high-poly.mhclo", SYS + "/eyes
     c, vt, f, fu, tie = h.fit(SYS + p)
     if n == "kael_eyes":      # the clear cornea shell is left out: the gloss does its work
         im_ = bpy.data.images.load(os.path.abspath(t)); W_, H_ = im_.size; px = np.array(im_.pixels[:]).reshape(H_, W_, -1); ok = [i for i, q in enumerate(fu) if np.mean([px[int(np.clip(vt[a][1], 0, .999) * H_), int(np.clip(vt[a][0], 0, .999) * W_), 3] for a in q]) > .5]; print("eye faces", len(f), len(ok)); f = [f[i] for i in ok]; fu = [fu[i] for i in ok]
-        px[..., :3] *= np.array([.62, .64, .68]); ei = bpy.data.images.new("kael_eye_color", W_, H_, alpha=False); ei.pixels = px.reshape(-1).tolist(); t = OUT + "/kael_eye_color.png"; ei.filepath_raw = t; ei.file_format = "PNG"; ei.save()
+        px[..., :3] *= np.array([.40, .37, .36]); ei = bpy.data.images.new("kael_eye_color", W_, H_, alpha=False); ei.pixels = px.reshape(-1).tolist(); t = OUT + "/kael_eye_color.png"; ei.filepath_raw = t; ei.file_format = "PNG"; ei.save()
+        lum = px[..., :3].mean(2) / .38; iris = bpy.data.images.new("kael_iris", W_, H_, alpha=False); im2 = np.ones_like(px); im2[..., :3] = np.clip((.62 - lum) / .25, 0, 1)[..., None] * np.clip((lum - .10) / .10, 0, 1)[..., None]; iris.pixels = im2.reshape(-1).tolist(); iris.filepath_raw = OUT + "/kael_iris.png"; iris.file_format = "PNG"; iris.save()
     if n == "kael_brows":     # as dark as his hair
-        im_ = bpy.data.images.load(os.path.abspath(t)); px = np.array(im_.pixels[:]).reshape(-1, 4); px[:, :3] *= np.array([.55, .50, .48]); ei = bpy.data.images.new("kael_brow_color", *im_.size, alpha=True); ei.alpha_mode = "CHANNEL_PACKED"; ei.pixels = px.reshape(-1).tolist(); t = OUT + "/kael_brow_color.png"; ei.filepath_raw = t; ei.file_format = "PNG"; ei.save()
+        im_ = bpy.data.images.load(os.path.abspath(t)); px = np.array(im_.pixels[:]).reshape(-1, 4); px[:, :3] *= np.array([.36, .32, .30]); ei = bpy.data.images.new("kael_brow_color", *im_.size, alpha=True); ei.alpha_mode = "CHANNEL_PACKED"; ei.pixels = px.reshape(-1).tolist(); t = OUT + "/kael_brow_color.png"; ei.filepath_raw = t; ei.file_format = "PNG"; ei.save()
     ob, u = mesh(n, c, f, vt, fu, tex(n, t, r, n != "kael_eyes")); skin(ob, names, np.repeat(hw, len(u), 0)); small.append(ob)
     if n != "kael_eyes":
         ob.shape_key_add(name="Basis")
         for k in H2: sk = ob.shape_key_add(name=k); sk.data.foreach_set("co", H2[k].fit(SYS + p)[0][u].reshape(-1)); sk.value = 0
-hs = swept(b, seed=4, length=1.18, volume=1.12, loose=.20); hob, hu_ = mesh("kael_hair", hs.P, hs.faces, hs.uv, hs.faces, tex("kael_hair", os.path.join(HERE, "../../../assets/blender_sources/kael_v3/hair_strands.png"), .72, True)); hob.data.normals_split_custom_set_from_vertices([tuple(x) for x in hs.hn]); skin(hob, names, hs.W); small.append(hob)
+hs = tied(b, seed=4); hob, hu_ = mesh("kael_hair", hs.P, hs.faces, hs.uv, hs.faces, tex("kael_hair", os.path.join(HERE, "../../../assets/blender_sources/kael_v3/hair_strands.png"), .72, True)); at_ = hob.data.color_attributes.new("Color", "BYTE_COLOR", "POINT"); at_.data.foreach_set("color", np.stack([hs.streak, 0 * hs.streak, 0 * hs.streak, 1 + 0 * hs.streak], 1).astype(np.float32).reshape(-1)); hob.data.color_attributes.active_color = at_; hob.data.normals_split_custom_set_from_vertices([tuple(x) for x in hs.hn]); skin(hob, names, hs.W); small.append(hob)
 for ob in [outfit, head] + small: ob.parent = arm; md = ob.modifiers.new("Armature", "ARMATURE"); md.object = arm
 for ob in [outfit, head] + small: print("TRIS %-14s %6d" % (ob.name, sum(len(p.vertices) - 2 for p in ob.data.polygons)))
 print("BONES", len(arm.data.bones)); bpy.ops.wm.save_as_mainfile(filepath=OUT + "/kael_v3.blend"); print("BUILD DONE %.0fs" % (time.time() - T0))

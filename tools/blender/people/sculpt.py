@@ -161,6 +161,10 @@ def cut(kind, P, N, sc, seed):
     """How deep the surface is worked at each point, 0..1, and where its crevices are."""
     if kind == "ridge": q = P * [sc, sc, sc * .22]; q = q + .35 * np.stack([vnoise(P * sc * .4, seed + 5), vnoise(P * sc * .4, seed + 6), 0 * P[:, 0]], 1); a = 1 - np.abs(vnoise(q, seed)); b = 1 - np.abs(vnoise(q * 2.3, seed + 1)); h = .62 * a ** 1.5 + .28 * b + .1 * vnoise(P * sc * 5, seed + 2)
     elif kind == "stone": q = P + .05 * np.stack([vnoise(P * sc, seed + i) for i in (7, 8, 9)], 1); a = np.abs(vnoise(q * sc * .8, seed)); c = np.abs(vnoise(q * sc * .9, seed + 3)); h = .75 * ss(0, .055, a) * ss(0, .035, c) + .16 * vnoise(P * sc * 4, seed + 1) + .09 * vnoise(P * sc * 13, seed + 2)
+    elif kind == "scale":      # lapped scales: cells with raised, crisp rims
+        q = P * [sc, sc * .72, sc]; q = q + .25 * np.stack([vnoise(P * sc * .3, seed + i) for i in (7, 8, 9)], 1); b0 = np.floor(q); f1 = np.full(len(P), 9.); f2 = f1.copy()
+        for o in np.stack(np.meshgrid(*[(-1, 0, 1)] * 3, indexing="ij"), -1).reshape(-1, 3): c = b0 + o; n = np.sin(c @ np.array([[127.1, 269.5, 113.5], [311.7, 183.3, 271.9], [74.7, 246.1, 124.6]]) + seed) * 43758.5453; e = np.sqrt(((c + .5 + .32 * ((n - np.floor(n)) * 2 - 1) - q) ** 2).sum(1)); f2 = np.minimum(np.maximum(e, f1), f2); f1 = np.minimum(e, f1)
+        h = .25 + .75 * ss(0, .16, f2 - f1) - .22 * f1 + .05 * vnoise(P * sc * 4, seed)
     elif kind == "moss": h = .5 + .35 * vnoise(P * sc, seed) + .25 * vnoise(P * sc * 2.6, seed + 1)
     elif kind == "dent": h = .7 + .25 * vnoise(P * sc, seed) + .12 * vnoise(P * sc * 4, seed + 1)
     elif kind == "fur": h = .5 + .3 * vnoise(P * [sc, sc * .3, sc * .5], seed) + .2 * vnoise(P * sc * 2, seed + 1)

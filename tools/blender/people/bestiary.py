@@ -1,5 +1,6 @@
 """What each creature is made of. Skeleton space: +Y is forward, z up; .L bones are at negative x."""
 from sculpt import *
+import nightfolk as NF
 ALL = {}
 E_ = "assets/characters/enemies/"
 def add(name, **k): ALL[name] = k
@@ -48,6 +49,29 @@ def stalker(s):
     for q, sx in sides(s, "thigh"): s.wind(s.h("upper_arm" + q) + C(0, 0, .1), s.t("forearm" + q), [.115, .085, .062, .048], 1.6, .013, "root", ["chest", "upper_arm" + q, "forearm" + q, "forearm" + q], 24, sx); s.wind(s.h("thigh" + q), s.h("shin" + q), [.13, .10, .07], .9, .013, "root", ["thigh" + q, "shin" + q], 16, sx + 2)
     back = lambda p: C(p[0] * .8, -1, -.25)
     s.fur(lambda P, N: (P[:, 1] > .35) * (P[:, 1] < 1.04) * (P[:, 2] > .80) * 1.4 + (np.abs(P[:, 1] + .1) < .75) * (N[:, 2] > -.4) * (P[:, 2] > .66) * .8 + (P[:, 1] < -.7) * (P[:, 2] > .55) * 2. + (P[:, 2] > .45) * .5 * (P[:, 1] < 1.0), 2600, .125, .019, back, "#33291f", .34); s.fur(lambda P, N: (P[:, 1] > .98) * (P[:, 1] < 1.24) * (P[:, 2] > 1.12) * 1., 420, .045, .010, lambda p: C(p[0] * 2, -1, -.1), "#3a2f25", .20, "face")
+def stalker2(s):
+    """Hunger in a wolf's shape: a bare skull, a hump of thorn, ribs open to the sap."""
+    C = V3; stalker(s); s.paint["hide"].update(a="#2c2a22", b="#121009", wear="#4a4638"); s.paint["bone"].update(a="#b3a688", b="#5d5038"); s.paint["root"].update(a="#7c6a4e", b="#2f261a"); bo = "bone"; bare = lambda w: (lambda P, N: w(P, N) * ~((P[:, 1] > 1.03) & (P[:, 2] > 1.10)))
+    s.cards = [(bare(w), int(n * .7), L * 1.25, wd, c, "#1f1d16", l, nm) for (w, n, L, wd, c, col, l, nm) in s.cards]
+    s.ball(C(0, 1.10, 1.262), C(.092, .125, .080), bo, "head", .02); s.tube([C(0, 1.17, 1.262), C(0, 1.30, 1.215), C(0, 1.455, 1.180)], [.058, .044, .034], bo, "head", .02, (C(0, 0, 1), .8)); s.box(C(0, 1.38, 1.232), C(.010, .075, .02), "void", "head", rotm("X", -14), .004, .006, sub=True)
+    for sx in (-1, 1): s.ball(C(sx * .080, 1.175, 1.262), C(.030, .042, .026), "void", "head", .010, rotm("X", -18), sub=True); NF.bead(s, C(sx * .064, 1.180, 1.260), .0125, "eye", "head"); s.rod([C(sx * .085, 1.08, 1.225), C(sx * .098, 1.17, 1.205), C(sx * .070, 1.25, 1.190)], [.018, .016, .010], bo, "head", 7, 9)
+    s.ball(C(0, .50, 1.10), C(.150, .24, .135), "hide", "chest", .08)
+    for i in range(15): a = s.rng.uniform(-1.1, 1.1); y = s.rng.uniform(.28, .72); o = C(math.sin(a) * .13, y, 1.06 + math.cos(a) * .12); d = C(math.sin(a) * .8, -.75, math.cos(a)); L = s.rng.uniform(.14, .34); s.rod([o, o + d * L * .45, o + d * L * .8 + C(0, -.03, 0), o + d * L + C(0, -.08, 0)], [.022, .016, .009, .001], "root", "chest", 6, 9, rough=.12)
+    for q, sx in sides(s, "thigh"):
+        for f in ("hand", "foot"):
+            b = ("hand" if f + q in s.B else "forearm") + q if f == "hand" else f + q
+            if b in s.B: g = s.t(("forearm" if f == "hand" else "shin") + q); s.claws(C(g[0], g[1] + .135, .035), (0, 1, 0), 4, .042, .085, .0125, "claw", b, .45)
+def blightmaw2(s):
+    """The blight's own mouth: too wide, too many teeth, and the back of it has begun to fruit."""
+    C = V3; blightmaw(s); s.paint["hide"].update(a="#2b2622", b="#100d0b"); s.paint["darkbark"].update(a="#4d3b2b", b="#1a130d"); s.paint["flesh"].update(a="#5e2320", b="#2a0d0d"); s.cards = [(w, n, L * 1.2, wd, c, "#1d1814", l, nm) for (w, n, L, wd, c, col, l, nm) in s.cards]
+    for sx in (-1, 1):
+        NF.bead(s, C(sx * .168, 1.850, 2.165), .036, "eye", "head")
+        s.tube([C(sx * .21, 1.62, 2.02), C(sx * .33, 1.86, 1.90), C(sx * .29, 2.16, 1.86)], [.105, .080, .045], "darkbark", "jaw", .05); s.rod([C(sx * .28, 2.10, 1.88), C(sx * .36, 2.32, 1.94), C(sx * .30, 2.46, 2.10), C(sx * .20, 2.44, 2.22)], [.062, .052, .034, .003], "bone", "jaw", 9, 14); teeth(s, C(sx * .22, 1.80, 1.95), C(sx * .23, 2.14, 1.93), 7, .12, .020, 1, "jaw")
+        for (x, y, z, e) in ((.175, 1.93, 2.225, .020), (.205, 1.76, 2.235, .024), (.150, 2.02, 2.185, .015)): P_, N_ = s.on([C(sx * x, y, z)], 8); NF.bead(s, P_[0] - N_[0] * e * .25, C(e, e, e) * 1.40, "void", "head"); NF.bead(s, P_[0] + N_[0] * e * .62, e, "eye", "head")
+        s.rod([C(sx * .20, 1.62, 2.32), C(sx * .40, 1.48, 2.46), C(sx * .58, 1.46, 2.68), C(sx * .60, 1.60, 2.90)], [.085, .070, .048, .004], "darkbark", "head", 9, 14, rough=.10); s.rod([C(sx * .47, 1.46, 2.54), C(sx * .62, 1.36, 2.60), C(sx * .72, 1.36, 2.72)], [.042, .030, .003], "darkbark", "head", 7, 8, rough=.1)
+    for i in range(12): t = i / 11; y = 1.10 - 2.1 * t; sx = -1 if i % 2 else 1; b = "chest" if y > .5 else "spine" if y > -.7 else "hips"; z = float(np.interp(y, [-1.4, -.4, .2, .8, 1.3], [1.62, 1.80, 1.88, 2.15, 2.14])); L = .62 * (1 - .55 * t); s.rod([C(sx * .15, y, z), C(sx * .24, y - .10, z + L * .45), C(sx * .22, y - .28, z + L * .85), C(sx * .16, y - .42, z + L)], [.085, .062, .034, .003], "darkbark", b, 8, 11, rough=.14)
+    r = s.rng
+    for i in range(14): y = r.uniform(-1.2, .9); p, n = s.on([C(r.choice([-1, 1]) * .34, y, r.uniform(1.7, 2.1))]); b = s.info(p)[2][0]; h = r.uniform(.08, .24); w = r.uniform(.045, .10); q = p[0] + n[0] * h + C(0, 0, h * .4); s.rod([p[0] - n[0] * .03, p[0] + n[0] * h * .6, q], [.026, .018, .016], "skin", b, 7); NF.bead(s, q, C(w, w, w * .55), "darkbark", b); NF.bead(s, q - C(0, 0, w * .22), C(w * .82, w * .82, w * .36), "glow", b)
 add("rootbound_stalker", rig=E_ + "rootbound_stalker.glb", make=stalker, h=1.35, cell=.0075, tris=17000, face=(0, 1.22, 1.17, 1.1), veins=("#7dff5a", 7, -.05, lambda P, N: (P[:, 2] > .55) * (P[:, 1] < 1.0)), glow=3.)
 
 
@@ -98,9 +122,15 @@ def thornbound(s):
     s.ball(C(0, .64, 2.60), C(.20, .20, .25), "void", "chest", .05, sub=True); s.ball(C(0, .54, 2.60), C(.150, .12, .195), "glow", "chest", .01)
     for j in range(9): w = TAU * j / 9; s.rod([C(math.cos(w) * .34, .57, 2.60 + math.sin(w) * .36), C(math.cos(w) * .24, .70, 2.60 + math.sin(w) * .29), C(math.cos(w + .3) * .17, .68, 2.60 + math.sin(w + .3) * .21)], [.050, .034, .006], "root", "chest", 7, 7, rough=.12)
     # a broad, low head: a brow of stone over two deep lights, bark cheeks, a beard of roots
-    s.tube([C(0, .24, 2.98), C(0, .40, 3.18)], [.33, .29], bk, ["chest", "neck"], .10); s.ball(C(0, .46, 3.40), C(.27, .25, .29), bk, "head", .07); s.ball(C(0, .60, 3.20), C(.20, .15, .17), bk, "head", .06); s.tube([C(0, .665, 3.42), C(0, .735, 3.27)], [.038, .062], bk, "head", .035); s.box(C(0, .625, 3.515), C(.270, .115, .062), "stone", "head", rotm("X", -16), .035, .03, taper=.10); s.box(C(0, .56, 3.63), C(.17, .12, .06), "stone", "head", rotm("X", -34), .03, .03, taper=.2); s.box(C(0, .76, 3.150), C(.125, .10, .013), "void", "head", None, .01, .012, sub=True)
+    if s.v2:
+        s.tube([C(0, .24, 2.98), C(0, .42, 3.20)], [.33, .27], bk, ["chest", "neck"], .10); s.ball(C(0, .46, 3.42), C(.245, .245, .37), bk, "head", .06); s.ball(C(0, .735, 3.40), C(.125, .19, .215), "void", "head", .035, sub=True); s.rod([C(.0, .60, 3.80), C(.04, .55, 4.0), C(-.01, .50, 4.17)], [.09, .06, .004], bk, "head", 8, 9, rough=.12)
+        for sx in (-1, 1):
+            s.ball(C(sx * .165, .655, 3.38), C(.052, .075, .31), bk, "head", .025, rotm("Y", sx * 7) @ rotm("Z", sx * 26), p=2.5); NF.bead(s, C(sx * .058, .610, 3.450), C(.030, .020, .017), "eye", "head"); s.rod([C(sx * .20, .60, 3.70), C(sx * .10, .74, 3.62), C(sx * .02, .77, 3.55)], [.05, .055, .035], bk, "head", 8, 9, rough=.1)
+            for j in range(4): z = 3.30 - .055 * j; s.rod([C(sx * .135, .69, z), C(sx * .055, .745, z - .02), C(sx * -.02, .74, z - .05)], [.020, .015, .002], "root", "head", 6, 7)
+    else:
+        s.tube([C(0, .24, 2.98), C(0, .40, 3.18)], [.33, .29], bk, ["chest", "neck"], .10); s.ball(C(0, .46, 3.40), C(.27, .25, .29), bk, "head", .07); s.ball(C(0, .60, 3.20), C(.20, .15, .17), bk, "head", .06); s.tube([C(0, .665, 3.42), C(0, .735, 3.27)], [.038, .062], bk, "head", .035); s.box(C(0, .625, 3.515), C(.270, .115, .062), "stone", "head", rotm("X", -16), .035, .03, taper=.10); s.box(C(0, .56, 3.63), C(.17, .12, .06), "stone", "head", rotm("X", -34), .03, .03, taper=.2); s.box(C(0, .76, 3.150), C(.125, .10, .013), "void", "head", None, .01, .012, sub=True)
     for sx in (-1, 1):
-        s.ball(C(sx * .175, .60, 3.30), C(.075, .085, .15), bk, "head", .04, rotm("Y", sx * 12)); s.ball(C(sx * .108, .720, 3.415), C(.075, .085, .042), "void", "head", .015, rotm("Y", sx * 10), sub=True); s.ball(C(sx * .108, .672, 3.410), C(.050, .034, .026), "eye", "head", .003, rotm("Y", sx * 10))
+        if not s.v2: s.ball(C(sx * .175, .60, 3.30), C(.075, .085, .15), bk, "head", .04, rotm("Y", sx * 12)); s.ball(C(sx * .108, .720, 3.415), C(.075, .085, .042), "void", "head", .015, rotm("Y", sx * 10), sub=True); s.ball(C(sx * .108, .672, 3.410), C(.050, .034, .026), "eye", "head", .003, rotm("Y", sx * 10))
         A = [C(sx * .13, .40, 3.54), C(sx * .30, .34, 3.72), C(sx * .55, .24, 3.86), C(sx * .74, .26, 4.08), C(sx * .78, .34, 4.36)]; s.rod(A, [.085, .070, .056, .040, .005], "root", "head", 9, 16, rough=.10)
         for j, (i, d, l) in enumerate(((1, C(sx * .02, .16, .26), 1.), (2, C(sx * -.02, .02, .36), 1.), (2, C(sx * .24, -.05, .10), 1.), (3, C(sx * .22, .04, .20), .9), (3, C(-sx * .10, .16, .24), .8))): o = A[i]; s.rod([o, o + d * .55 * l + C(0, 0, -.02), o + d * l * 1.1], [.046, .030, .003], "root", "head", 7, 7, rough=.10)
         for j in range(7): x = sx * (.014 + .032 * j); L = .46 - .045 * j; s.rod([C(x, .74 - .022 * j, 3.12 + .012 * j), C(x * 1.15, .78 - .022 * j, 3.12 - L * .4), C(x * 1.05 + r.normal(0, .02), .74 - .02 * j, 3.12 - L * .75), C(x * .9 + r.normal(0, .03), .72, 3.12 - L)], [.028, .024, .016, .002], "root", "head", 6, 8, rough=.12)
@@ -141,6 +171,14 @@ def warden_golem(s):
         s.ball(C(sx * .072, .440, 3.605), C(.036, .02, .016), "eye", "head", .002)
         for j in range(3): d = C(sx * (.10 + .05 * j), -.16 - .06 * j, .26 - .07 * j); o = C(sx * .195, .24 - .03 * j, 3.68 - .05 * j); s.rod([o, o + d * .5, o + d], [.042, .040, .003], br, "head", 6, 6, .3)
     s.ball(C(0, .27, 3.685), C(.218, .258, .024), br, "head", .004, p=2.6)
+    if s.v2:
+        s.paint["stone"].update(a="#57544c", b="#2c2a26"); s.paint["darkstone"].update(a="#403e3a", b="#242220"); s.light = "#b25cff"
+        for j in range(11):
+            w = math.radians(-112 + 22.4 * j)
+            if j in (8, 9): continue
+            d = C(math.sin(w), 0, math.cos(w)); o = C(0, -.36, 3.02) + d * C(.98, 0, 1.02); s.box(o, C(.215, .15, .150 + .015 * (j % 3)), st if j % 2 else dk, "chest", rotm("Y", math.degrees(w)) @ rotm("X", 4 * (j % 3 - 1)), .03, K, taper=-.14); s.box(o - d * .165 + C(0, .02, 0), C(.17, .165, .018), br, "chest", rotm("Y", math.degrees(w)), .006, .004)
+        s.box(C(-.90, -.34, 2.55), C(.17, .15, .30), st, "chest", None, .03, K); s.shards(C(.62, -.30, 3.74), (.5, .1, 1), 9, .42, .050, "glow", "chest", .45); s.shards(C(.25, .52, 2.72), (.3, 1, .2), 6, .22, .028, "glow", "chest", .5)
+        for (a_, b_) in ((C(-.55, -.55, 3.3), C(.30, .18, 2.3)), (C(.70, -.60, 2.9), C(.10, .2, 2.2))): s.rod([a_, b_], .026, "wood", "chest", 7); d = (a_ - b_) / np.linalg.norm(a_ - b_); s.rod([a_ - d * .02, a_ + d * .06, a_ + d * .10], [.036, .034, .01], "iron", "chest", 6)
     for j in range(7): w = math.radians(62 - 25 * j); o = C(0, .27 + math.sin(w) * .235, 3.62 + math.cos(w) * .27); d = C(0, math.sin(w - .45), math.cos(w - .45)); s.rod([o - d * .05, o + d * .10, o + d * (.24 - .012 * j)], [.055, .050, .012], br, "head", 6, None, .32)
     r = s.rng; s.shards(s.h("upper_arm.L") + C(-.08, -.10, .30), (-.3, -.3, 1), 4, .30, .06, "darkstone", {"chest": .3, "upper_arm.L": .7}, .3); s.roots([C(r.uniform(-.5, .5), -.3, r.uniform(2.2, 3.0)) for _ in range(9)] + [C(r.uniform(-.3, .3), .4, 1.9) for _ in range(4)], [C(r.normal(), 0, -1) for _ in range(13)], 14, .11, r.uniform(.012, .026, 13), wob=.3)
     s.fur(lambda P, N: (N[:, 2] > .5) * (P[:, 2] > 2.9) * (P[:, 2] < 3.3) + (P[:, 2] > 1.75) * (P[:, 2] < 1.9) * .5, 260, .20, .04, C(0, -.1, -1), "#3c4720", .15, "moss")
@@ -151,6 +189,7 @@ ALL["oathbreaker_sentinel"]["blend"] = .012
 def gate_breaker(s):
     """The brute that broke the gate, wearing pieces of it."""
     s.light = "#ff6a28"; C = V3; sk = "skin"; s.paint["skin"].update(a="#7a675c", b="#523e3a", wear="#8f7b6d")
+    if s.v2: s.paint["skin"].update(a="#463e38", b="#211b1a", wear="#6b5c50", cut=("skin", .011, 13)); s.ball(C(0, -.12, 2.52), C(.50, .30, .27), sk, "chest", .16); s.ball(C(0, .40, 1.74), C(.36, .26, .30), sk, "spine", .14)
     s.ball(C(0, .16, 2.18), C(.52, .37, .40), sk, "chest", .14); s.ball(C(0, .22, 1.78), C(.47, .42, .36), sk, "spine", .16); s.ball(C(0, .06, 1.46), C(.42, .33, .25), sk, "hips", .12); s.ball(C(0, .02, 2.42), C(.50, .28, .20), sk, "chest", .16)
     for sx in (-1, 1): s.ball(C(sx * .21, .43, 2.24), C(.23, .13, .17), sk, "chest", .06); s.ball(C(sx * .24, -.12, 2.28), C(.24, .14, .28), sk, "chest", .08)
     for q, sx in sides(s, "thigh"):
@@ -170,20 +209,52 @@ def gate_breaker(s):
     s.box(C(.695, 2.41, .855), C(.195, .065, .205), "rust", "hand.R", None, .02, .006)
     for y in (1.10, 1.52, 1.96):
         for z in (-1, 1): s.rod([C(.695, y, .855 + z * .13), C(.695, y, .855 + z * .30), C(.695, y + .02, .855 + z * .42)], [.030, .028, .003], "iron", "hand.R", 6); s.rod([C(.695 + z * .12, y + .10, .855), C(.695 + z * .26, y + .10, .855), C(.695 + z * .34, y + .12, .855)], [.028, .024, .003], "iron", "hand.R", 6)
-    # armour hammered out of the gate
-    s.ball(C(0, .19, 2.22), C(.57, .43, .36), "rust", "chest", .01, rotm("X", 6), p=2.4); s.box(C(0, .30, 1.86), C(1, 1, .10), "void", "chest", None, .01, .02, sub=True) if False else None
-    for j, (z, w, d) in enumerate(((1.90, .50, .44), (1.74, .505, .455))): s.wind(C(0, .19, z), C(0, .19, z + .001), .0, 1, .001, "iron", "spine", 6) if False else s.ball(C(0, .20, z), C(w, d, .075), "iron" if j % 2 else "rust", "spine", .008, p=3)
-    s.wind(C(0, .08, 1.56), C(0, .08, 1.60), .47, 1.05, .035, "rope", "hips", 26); s.wind(C(0, .08, 1.52), C(0, .08, 1.55), .475, 1.05, .035, "rope", "hips", 26, 2)
-    for q, sx in sides(s, "thigh"):
-        a = s.h("upper_arm" + q); S_ = {"chest": .35, "upper_arm" + q: .65}
-        for j in range(3): s.ball(a + C(sx * (.03 + .035 * j), 0, .16 - .12 * j), C(.29 - .01 * j, .31 - .015 * j, .15), "rust" if j % 2 == 0 else "iron", S_, .008, rotm("Y", sx * (22 + 14 * j)), p=2.6)
-    a = s.h("upper_arm.L"); [s.rod([a + C(-.10 + .02 * j, -.26 + .13 * j, .18), a + C(-.13, -.27 + .13 * j, .50), a + C(-.16, -.28 + .13 * j, .62 + .05 * (j % 2))], [.026, .026, .004], "iron", {"chest": .5, "upper_arm.L": .5}, 6) for j in range(5)]; s.box(a + C(-.12, 0, .38), C(.022, .31, .022), "iron", {"chest": .5, "upper_arm.L": .5}, rotm("Y", -6), .006); s.shards(s.h("upper_arm.R") + C(.08, 0, .24), (.4, -.2, 1), 4, .34, .036, "iron", {"chest": .4, "upper_arm.R": .6}, .3)
-    # head: a bucket helm with bars, a thick jaw under it
-    s.tube([C(0, .18, 2.44), C(0, .34, 2.62)], [.20, .165], sk, ["chest", "neck"], .08); s.ball(C(0, .37, 2.76), C(.150, .175, .185), sk, "head", .05); s.ball(C(0, .44, 2.63), C(.135, .13, .085), sk, "head", .04); s.box(C(0, .56, 2.628), C(.075, .05, .008), "flesh", "head", None, .004, .006, sub=True)
-    for sx in (-1, 1): s.rod([C(sx * .060, .545, 2.60), C(sx * .072, .585, 2.65), C(sx * .070, .575, 2.71)], [.016, .013, .001], "bone", "head", 6, 6)
-    s.ball(C(0, .36, 2.84), C(.185, .215, .165), "rust", "head", .008, p=2.5); s.box(C(0, .53, 2.775), C(.140, .13, .052), "void", "head", None, .02, .008, sub=True); [s.rod([C(math.sin(w) * .196, .37 - math.cos(w) * .226 * (-1), z) for w in np.linspace(0, TAU, 25)], .021, "iron", "head", 7) for z in (2.715, 2.845)]
-    for i in range(5): x = (i - 2) * .058; s.rod([C(x, .598 - x * x * 2.2, 2.845), C(x, .604 - x * x * 2.2, 2.70)], .0125, "iron", "head", 6)
-    for sx in (-1, 1): s.ball(C(sx * .062, .500, 2.782), C(.020, .014, .013), "eye", "head", .002); s.rod([C(sx * .17, .36, 2.90), C(sx * .30, .36, 2.98), C(sx * .34, .42, 3.12)], [.048, .036, .003], "bone", "head", 8, 9)
+    if s.v2:
+        # he wears the gate: its portcullis for a breastplate, a leaf of its oak on the left shoulder
+        ax_ = lambda x, z: C(x, 1.1, z)
+        def wall(x, z): P = np.stack([np.full(60, x), np.linspace(1.05, .1, 60), np.full(60, z)], 1); D = s.d(P); i_ = np.where(D < .01)[0]; return P[i_[0]] if len(i_) else C(x, .35, z)
+        for j in range(7):
+            x = (j - 3) * .135; L = 1.62 - .10 * (j % 2) + .28 * (abs(j - 3) == 3); zz = np.linspace(2.50 - .14 * (abs(j - 3) == 3), L, 9); q = np.array([wall(x, z) + C(0, .030, 0) for z in zz]); q[1:-1] = .5 * q[1:-1] + .25 * (q[:-2] + q[2:]); q = np.concatenate([q, [q[-1] + C(0, .015, -.10), q[-1] + C(0, .005, -.19)]]); s.rod(q, [.030] * 8 + [.036, .040, .002], "iron", ["chest", "chest", "spine", "spine"], 6, None, .8)
+        for z in (2.40, 2.14, 1.88): q = np.array([wall(x, z) + C(0, .062, 0) for x in np.linspace(-.47, .47, 13)]); q[1:-1] = .5 * q[1:-1] + .25 * (q[:-2] + q[2:]); s.rod(q, .027, "rust", "chest" if z > 1.95 else "spine", 6, None, .7); [s.ball(q[2 * k_], .040, "iron", "chest" if z > 1.95 else "spine", .004) for k_ in range(7)]
+        S_ = {"chest": .4, "upper_arm.L": .6}; a = s.h("upper_arm.L"); Rg = rotm("Y", -24) @ rotm("X", 5)
+        for j in range(4): y = (j - 1.5) * .175; s.box(a + Rg @ C(-.02, y, .27 + .03 * (j % 2)), C(.050, .083, .40 - .05 * (j == 3) + .06 * (j == 1)), "wood", S_, Rg, .02, .006)
+        for z in (.04, .40): s.box(a + Rg @ C(-.05, 0, z + .08), C(.030, .36, .042), "iron", S_, Rg, .01, .005); [s.ball(a + Rg @ C(-.085, y, z + .08), .032, "iron", S_, .004) for y in (-.28, -.10, .10, .28)]
+        rings(s, a + Rg @ C(-.13, 0, .30), .105, .022, "iron", S_, Rg @ C(1, 0, 0), 24, 7); s.ball(a + Rg @ C(-.09, 0, .41), C(.05, .05, .05), "iron", S_, .01); s.ball(a + C(.02, 0, .02), C(.24, .27, .20), "hide", S_, .06)
+        def chain(P, bone, L=.075, rr=.013):
+            P = spline(P, 60); q = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); n = int(q[-1] / (L * .72)); B = bone if isinstance(bone, list) else [bone]
+            for i in range(n): t = (i + .5) / n * q[-1]; p = np.array([np.interp(t, q, P[:, c]) for c in range(3)]); e = np.array([np.interp(t + .01, q, P[:, c]) for c in range(3)]) - p; _, u, v = frame(e + 1e-6); e = e / max(np.linalg.norm(e), 1e-6); u = u if i % 2 else v; s.rod([p + e * math.cos(w) * L * .5 + u * math.sin(w) * L * .30 for w in np.linspace(0, TAU, 11)], rr, "iron", B[min(len(B) - 1, int(i / n * len(B)))], 5)
+        a, b, c = s.h("upper_arm.R"), s.h("forearm.R"), s.h("hand.R"); ax = (b - a) / np.linalg.norm(b - a); _, u, v = frame(ax); chain([a + ax * (.10 + .36 * t) + (u * math.cos(t * 17) + v * math.sin(t * 17)) * (.205 - .03 * t) for t in np.linspace(0, 1, 26)], "upper_arm.R", .085, .015)
+        chain([C(.30, .42, 2.52), C(.10, .62, 2.36), C(-.18, .62, 2.30), C(-.42, .40, 2.46)], "chest", .09, .016); chain([C(-.45, .06, 1.50), C(-.30, .42, 1.46), C(0, .56, 1.42), C(.30, .42, 1.46), C(.45, .06, 1.50), C(.30, -.24, 1.52), C(0, -.32, 1.52), C(-.30, -.24, 1.52), C(-.45, .04, 1.50)], "hips", .095, .018); chain([C(.24, .47, 1.44), C(.28, .52, 1.18), C(.22, .50, .92)], ["hips", "thigh.R"], .09, .016)
+        # head: carried low and forward. Boar's jaw, small lights, an iron cap riveted on where the skull was opened
+        s.tube([C(0, .10, 2.50), C(0, .36, 2.66)], [.27, .20], sk, ["chest", "neck"], .10); s.ball(C(0, .42, 2.76), C(.160, .185, .170), sk, "head", .06); s.ball(C(0, .56, 2.80), C(.150, .055, .045), sk, "head", .04); s.tube([C(0, .56, 2.74), C(0, .68, 2.695)], [.075, .062], sk, "head", .04); s.ball(C(0, .735, 2.69), C(.050, .022, .034), sk, "head", .025); s.ball(C(0, .555, 2.812), C(.150, .058, .030), sk, "head", .03, rotm("X", -18))
+        for sx in (-1, 1): s.ball(C(sx * .026, .765, 2.690), C(.014, .02, .017), "void", "head", .006, sub=True); s.ball(C(sx * .115, .53, 2.70), C(.055, .085, .055), sk, "head", .04); s.ball(C(sx * .080, .615, 2.768), C(.032, .045, .017), "void", "head", .012, rotm("Y", sx * 18), sub=True); NF.bead(s, C(sx * .080, .588, 2.766), C(.0150, .012, .0080), "eye", "head")
+        s.tube([C(-.150, .40, 2.62), C(-.120, .58, 2.555), C(0, .665, 2.545), C(.120, .58, 2.555), C(.150, .40, 2.62)], [.070, .078, .080, .078, .070], sk, "head", .05); s.box(C(0, .70, 2.628), C(.100, .13, .016), "void", "head", rotm("X", -4), .008, .008, sub=True)
+        for sx in (-1, 1):
+            s.rod([C(sx * .098, .640, 2.570), C(sx * .150, .735, 2.625), C(sx * .185, .760, 2.750), C(sx * .165, .715, 2.880)], [.042, .038, .027, .002], "bone", "head", 9, 14); s.rod([C(sx * .165, .50, 2.590), C(sx * .235, .56, 2.630), C(sx * .265, .555, 2.715)], [.028, .022, .002], "bone", "head", 8, 9)
+            for i in range(4): s.rod([C(sx * (.016 + .021 * i), .725 - .010 * i, 2.600), C(sx * (.016 + .021 * i), .732 - .010 * i, 2.648 + .008 * (i % 2))], [.011, .003], "bone", "head", 5)
+            s.rod([C(sx * .150, .36, 2.79), C(sx * .235, .31, 2.82), C(sx * (.30 if sx > 0 else .25), .27, 2.80 if sx > 0 else 2.84)], [.040, .034, .004 if sx > 0 else .020], sk, "head", 7, 8, .4)
+        s.ball(C(0, .385, 2.845), C(.178, .205, .130), "rust", "head", .006, p=2.4); s.rod([C(math.sin(w) * .183, .385 + math.cos(w) * .212, 2.800) for w in np.linspace(0, TAU, 29)], .020, "iron", "head", 7); s.rod([C(0, .598, 2.815), C(0, .665, 2.765), C(0, .700, 2.735)], [.024, .022, .012], "iron", "head", 6, 7, .6)
+        for i in range(9): w = TAU * i / 9; s.ball(C(math.sin(w) * .192, .385 + math.cos(w) * .220, 2.835), .015, "iron", "head", .002)
+        # a muzzle of gate-bar, riveted to the cap: somebody once thought it would hold
+        for x in (-.105, -.036, .036, .105): s.rod([C(x * 1.2, .585 - abs(x) * .5, 2.800), C(x * 1.05, .725 - abs(x) * .5, 2.765), C(x, .800 - abs(x) * .55, 2.690), C(x, .790 - abs(x) * .55, 2.590), C(x * .9, .700, 2.490)], [.0125, .0135, .0135, .0125, .010], "iron", "head", 6, 15, .8)
+        for z, y, w in ((2.735, .770, .165), (2.600, .800, .150)): q = s.rod([C(math.sin(t) * w * 1.15, y - .30 + math.cos(t) * .30, z) for t in np.linspace(-1.15, 1.15, 15)], .0145, "rust", "head", 6, None, .7); [s.ball(q[k_], .020, "iron", "head", .003) for k_ in (3, 6, 8, 11)]
+        for a_, b_ in ((C(-.13, .57, 2.80), C(-.05, .70, 2.70)), (C(.16, .47, 2.72), C(.12, .60, 2.62))): s.tube([a_, b_], .010, "flesh", "head", .012, sub=True)
+        for i in range(5): y = .54 - .105 * i; z = 2.965 - .020 * (i - 1.3) ** 2; s.rod([C(0, y, z - .05), C(0, y - .015, z + .06), C(0, y - .055, z + .17 - .012 * i)], [.030, .036, .002], "iron", "head", 6, 7, .5)
+    else:
+        # armour hammered out of the gate
+        s.ball(C(0, .19, 2.22), C(.57, .43, .36), "rust", "chest", .01, rotm("X", 6), p=2.4); s.box(C(0, .30, 1.86), C(1, 1, .10), "void", "chest", None, .01, .02, sub=True) if False else None
+        for j, (z, w, d) in enumerate(((1.90, .50, .44), (1.74, .505, .455))): s.wind(C(0, .19, z), C(0, .19, z + .001), .0, 1, .001, "iron", "spine", 6) if False else s.ball(C(0, .20, z), C(w, d, .075), "iron" if j % 2 else "rust", "spine", .008, p=3)
+        s.wind(C(0, .08, 1.56), C(0, .08, 1.60), .47, 1.05, .035, "rope", "hips", 26); s.wind(C(0, .08, 1.52), C(0, .08, 1.55), .475, 1.05, .035, "rope", "hips", 26, 2)
+        for q, sx in sides(s, "thigh"):
+            a = s.h("upper_arm" + q); S_ = {"chest": .35, "upper_arm" + q: .65}
+            for j in range(3): s.ball(a + C(sx * (.03 + .035 * j), 0, .16 - .12 * j), C(.29 - .01 * j, .31 - .015 * j, .15), "rust" if j % 2 == 0 else "iron", S_, .008, rotm("Y", sx * (22 + 14 * j)), p=2.6)
+        a = s.h("upper_arm.L"); [s.rod([a + C(-.10 + .02 * j, -.26 + .13 * j, .18), a + C(-.13, -.27 + .13 * j, .50), a + C(-.16, -.28 + .13 * j, .62 + .05 * (j % 2))], [.026, .026, .004], "iron", {"chest": .5, "upper_arm.L": .5}, 6) for j in range(5)]; s.box(a + C(-.12, 0, .38), C(.022, .31, .022), "iron", {"chest": .5, "upper_arm.L": .5}, rotm("Y", -6), .006); s.shards(s.h("upper_arm.R") + C(.08, 0, .24), (.4, -.2, 1), 4, .34, .036, "iron", {"chest": .4, "upper_arm.R": .6}, .3)
+        # head: a bucket helm with bars, a thick jaw under it
+        s.tube([C(0, .18, 2.44), C(0, .34, 2.62)], [.20, .165], sk, ["chest", "neck"], .08); s.ball(C(0, .37, 2.76), C(.150, .175, .185), sk, "head", .05); s.ball(C(0, .44, 2.63), C(.135, .13, .085), sk, "head", .04); s.box(C(0, .56, 2.628), C(.075, .05, .008), "flesh", "head", None, .004, .006, sub=True)
+        for sx in (-1, 1): s.rod([C(sx * .060, .545, 2.60), C(sx * .072, .585, 2.65), C(sx * .070, .575, 2.71)], [.016, .013, .001], "bone", "head", 6, 6)
+        s.ball(C(0, .36, 2.84), C(.185, .215, .165), "rust", "head", .008, p=2.5); s.box(C(0, .53, 2.775), C(.140, .13, .052), "void", "head", None, .02, .008, sub=True); [s.rod([C(math.sin(w) * .196, .37 - math.cos(w) * .226 * (-1), z) for w in np.linspace(0, TAU, 25)], .021, "iron", "head", 7) for z in (2.715, 2.845)]
+        for i in range(5): x = (i - 2) * .058; s.rod([C(x, .598 - x * x * 2.2, 2.845), C(x, .604 - x * x * 2.2, 2.70)], .0125, "iron", "head", 6)
+        for sx in (-1, 1): s.ball(C(sx * .062, .500, 2.782), C(.020, .014, .013), "eye", "head", .002); s.rod([C(sx * .17, .36, 2.90), C(sx * .30, .36, 2.98), C(sx * .34, .42, 3.12)], [.048, .036, .003], "bone", "head", 8, 9)
     # cloth and hide at the belt; broken gate timbers roped to the back
     for sg, w, m in ((1, .20, "cloth"), (-1, .26, "hide")):
         n, k = 9, 8; V, F, W = [], [], []
@@ -279,12 +350,29 @@ def sentinel(s):
     blk(aR + C(-.02, 0, .035), C(.115, .125, .065), ir, wR, rotm("Y", 22), 3.)
     # gorget and the closed helm: a gate for a face
     s.tube([C(0, -.01, 1.46), C(0, .0, 1.62)], [.085, .070], "void", ["chest", "neck"], .02); blk(C(0, .0, 1.530), C(.150, .125, .040), ir, "chest", rotm("X", 8), 2.8); blk(C(0, .004, 1.578), C(.115, .108, .032), ir, "neck", rotm("X", 8), 2.8); s.ball(C(0, .004, 1.606), C(.112, .106, .008), br, "neck", .002, p=2.8)
-    s.ball(C(0, .008, 1.742), C(.090, .110, .132), ir, "head", .01, p=2.35); s.tube([C(0, .070, 1.735), C(0, .108, 1.628)], [.070, .030], ir, "head", .016); s.box(C(0, .16, 1.700), C(.050, .075, .072), "void", "head", None, .012, .006, sub=True); s.box(C(0, .16, 1.748), C(.076, .075, .015), "void", "head", None, .006, .006, sub=True); s.ball(C(0, .070, 1.748), C(.064, .030, .007), "eye", "head", .001)
-    for i in range(5): x = (i - 2) * .0205; s.rod([C(x, .118 - abs(x) * .35, 1.768 if i % 2 == 0 else 1.735), C(x, .134 - abs(x) * .45, 1.700), C(x * .75, .124 - abs(x) * .3, 1.628)], [.0068, .0072, .0050], br if i % 2 == 0 else ir, "head", 6, 9)
-    s.rod([C(0, .122, 1.778), C(0, .100, 1.850), C(0, .015, 1.884), C(0, -.085, 1.848), C(0, -.115, 1.74)], [.009, .012, .013, .012, .008], br, "head", 7, 22)
-    for sx in (-1, 1):
-        s.rod([C(0, .124, 1.782), C(sx * .050, .108, 1.786), C(sx * .088, .045, 1.782), C(sx * .094, -.03, 1.772), C(sx * .060, -.10, 1.76), C(0, -.115, 1.755)], [.011, .0105, .010, .010, .009, .009], br, "head", 7, 26)
-        for j in range(4): a = math.radians(13 + 25 * j); L_ = .20 - .030 * j; d = C(sx * math.sin(a), -.22, math.cos(a)); o = C(sx * math.sin(a) * .082, -.03, 1.745 + math.cos(a) * .118); s.rod([o, o + d * L_ * .35, o + d * L_ * .8, o + d * L_], [.016, .0185, .012, .001], br if j % 2 == 0 else ir, "head", 6, 10, .38)
+    if s.v2:
+        # a tall gate-tower helm. Its right side still keeps the watch; the left was torn open, and that is where the light got in
+        s.paint["cloth"].update(a="#4a2024", b="#1d0d10"); s.ball(C(0, .005, 1.762), C(.094, .114, .158), ir, "head", .004, p=3.0); s.tube([C(0, .098, 1.850), C(0, .136, 1.735), C(0, .118, 1.625)], [.020, .034, .020], ir, "head", .030)
+        s.box(C(.047, .150, 1.762), C(.036, .06, .0085), "void", "head", rotm("Y", 13) @ rotm("Z", -24), .004, .004, sub=True); s.ball(C(.044, .098, 1.763), C(.020, .010, .0065), "eye", "head", .001)
+        for j in range(4): s.box(C(.028 + .018 * j, .148, 1.690 - .002 * j), C(.0042, .06, .040 - .005 * j), "void", "head", rotm("Z", -24), .002, .003, sub=True)
+        s.ball(C(-.060, .098, 1.725), C(.052, .080, .078), "void", "head", .006, rotm("Y", -12), sub=True); s.ball(C(-.030, .045, 1.725), C(.040, .035, .055), "glow", "head", .004); s.ball(C(-.036, .080, 1.758), C(.012, .010, .0075), "eye", "head", .001)
+        for j in range(9): w = TAU * j / 9; o = C(-.060 + .050 * math.cos(w), .092 - .030 * abs(math.cos(w)), 1.725 + .076 * math.sin(w)); d = C(-.35 - .5 * math.cos(w) * .4, .8, .5 * math.sin(w)); s.rod([o - d * .02, o + d * .022, o + d * (.040 + .02 * (j % 2))], [.012, .009, .0008], ir, "head", 5, None, .3)
+        s.shards(C(-.072, .070, 1.700), (-.8, .8, -.1), 7, .085, .0085, "glow", "head", .5)
+        for sx in (-1, 1): s.rod([C(0, .148, 1.800), C(sx * .045, .118, 1.822), C(sx * .086, .055, 1.835), C(sx * .094, -.03, 1.825), C(sx * .055, -.105, 1.81), C(0, -.112, 1.808)], [.013, .012, .011, .010, .009, .009], br, "head", 7, 26)
+        s.rod([C(0, .150, 1.803), C(0, .142, 1.735), C(0, .120, 1.625)], [.0085, .0095, .006], br, "head", 7, 12)
+        # the crown is a row of gate spikes, tall in the middle, two of them gone
+        for j in range(9):
+            x = (j - 4) / 4; L_ = (.250 - .115 * abs(x)) * (.35 if j in (1, 2) else 1); o = C(x * .078, .035 - .085 * abs(x), 1.900 - .030 * x * x); d = C(x * .42, -.10, 1); d /= np.linalg.norm(d); s.rod([o - d * .035, o + d * L_ * .25, o + d * L_ * .70, o + d * L_], [.0125, .0150, .0125, .0008 if j not in (1, 2) else .008], br if j % 2 == 0 else ir, "head", 6, 9, .45)
+        # a standing collar behind the head, and the breast built out over the ribs
+        for j in range(7): x = (j - 3) / 3; blk(C(x * .165, -.070 + .085 * abs(x) ** 2, 1.625 - .030 * abs(x)), C(.034, .013, .095 - .025 * abs(x)), ir if j % 2 == 0 else st, "chest", rotm("Z", x * 48) @ rotm("X", 16), 3.4); s.ball(C(x * .180, -.098 + .090 * abs(x) ** 2, 1.715 - .055 * abs(x)), .010, br, "chest", .002)
+        for sx in (-1, 1): blk(C(sx * .118, .150, 1.415), C(.106, .060, .098), ir, "chest", rotm("Z", -sx * 18) @ rotm("X", 16), 3.); s.rod([C(sx * .020, .218, 1.330), C(sx * .125, .215, 1.318), C(sx * .222, .125, 1.375), C(sx * .226, .095, 1.470)], .0072, br, "chest", 6, 16); s.rod([C(sx * .022, .213, 1.500), C(sx * .120, .195, 1.512), C(sx * .20, .125, 1.500)], .0062, br, "chest", 6, 12)
+    else:
+        s.ball(C(0, .008, 1.742), C(.090, .110, .132), ir, "head", .01, p=2.35); s.tube([C(0, .070, 1.735), C(0, .108, 1.628)], [.070, .030], ir, "head", .016); s.box(C(0, .16, 1.700), C(.050, .075, .072), "void", "head", None, .012, .006, sub=True); s.box(C(0, .16, 1.748), C(.076, .075, .015), "void", "head", None, .006, .006, sub=True); s.ball(C(0, .070, 1.748), C(.064, .030, .007), "eye", "head", .001)
+        for i in range(5): x = (i - 2) * .0205; s.rod([C(x, .118 - abs(x) * .35, 1.768 if i % 2 == 0 else 1.735), C(x, .134 - abs(x) * .45, 1.700), C(x * .75, .124 - abs(x) * .3, 1.628)], [.0068, .0072, .0050], br if i % 2 == 0 else ir, "head", 6, 9)
+        s.rod([C(0, .122, 1.778), C(0, .100, 1.850), C(0, .015, 1.884), C(0, -.085, 1.848), C(0, -.115, 1.74)], [.009, .012, .013, .012, .008], br, "head", 7, 22)
+        for sx in (-1, 1):
+            s.rod([C(0, .124, 1.782), C(sx * .050, .108, 1.786), C(sx * .088, .045, 1.782), C(sx * .094, -.03, 1.772), C(sx * .060, -.10, 1.76), C(0, -.115, 1.755)], [.011, .0105, .010, .010, .009, .009], br, "head", 7, 26)
+            for j in range(4): a = math.radians(13 + 25 * j); L_ = .20 - .030 * j; d = C(sx * math.sin(a), -.22, math.cos(a)); o = C(sx * math.sin(a) * .082, -.03, 1.745 + math.cos(a) * .118); s.rod([o, o + d * L_ * .35, o + d * L_ * .8, o + d * L_], [.016, .0185, .012, .001], br if j % 2 == 0 else ir, "head", 6, 10, .38)
     # cloth that was a gatekeeper's: front panel, sides, and what is left of a cloak
     tr = r.uniform(0, .16, 64)
     sheet(s, lambda u, v: C(u * (.088 + .02 * v), .150 + .035 * v + .010 * math.sin(u * 5) * v, .915 - v * (.52 - tr[int((u + 1) * 12)] * v)), 17, 12, "cloth", lambda u, v: {"hips": 1, "thigh.L": .5 * v * (u < 0), "thigh.R": .5 * v * (u > 0)}, .005)
@@ -363,3 +451,103 @@ def moth_wing(s):
     for j in range(6): a = math.radians(24 - 17 * j); s.rod([C(0, 0, .004), C(math.cos(a) * .14, math.sin(a) * .14, .010), C(math.cos(a) * .26, math.sin(a) * .24 * (1 if a < 0 else .5), .006)], [.0035, .0024, .0006], "root", "body", 4, 7)
 add("moth_body", bones=ONE, make=moth_body, h=.3, cell=.0045, tris=1400, face=(0, .1, 0, .2), glow=3., grain=.3, relief=.15, smooth=1, blend=.01)
 add("moth_wing", bones=ONE, make=moth_wing, h=.3, cell=.0025, tris=200, face=(.15, 0, 0, .25), glow=2., grain=.3, relief=0., smooth=0, blend=.01)
+
+
+# ================================================================================================ the sky dragon
+import dragon, dragon_moves
+import nightfolk as NF
+add("sky_dragon", skeleton=dragon.SKEL, make=dragon.make, extra=dragon.extra, animate=dragon_moves.animate, warp=dragon.heavier_head, h=8., far=2.3, cell=.024, tris=46000, face=(0, 5.6, 7.45, 6.), glow=2.4, grain=2., relief=1., smooth=1, blend=.05, seed=9, blotch=.18)
+
+K_ = "assets/characters/cast/"
+def night(name, f, h, **k): ALL[name + "_v2"] = {**dict(rig=K_ + name + ".glb", make=f, h=h, cell=.0062, tris=24000, face=(0, .05, h * .88, .95), glow=3., grain=.8, relief=.8, blend=.012), **k}
+night("shade", NF.shade, 1.95, glow=3.4); night("pale_wraith", NF.wraith, 2.1); night("root_husk", NF.husk, 1.95); night("blightcaller", NF.caller, 2.1); night("hollow_acolyte", NF.acolyte, 2.1)
+
+# the second pass over the beasts, the guardians and the bosses
+def short_muzzle(P, W, names): P = np.asarray(P, float).copy(); y = P[:, 1]; w = np.clip(W[:, names.index("head")] + W[:, names.index("jaw")], 0, 1) * (P[:, 2] < 1.36); P[:, 1] -= w * np.maximum(y - 1.21, 0) * .36; P[:, 0] *= 1 + .22 * w * np.clip((y - 1.10) / .15, 0, 1); return P
+def again(name, f=None, **k): ALL[name + "_v2"] = {**ALL[name], **({"make": f} if f else {}), **k}
+again("sentinel"); again("gate_breaker", cell=.012); again("oathbreaker_sentinel", veins=("#b25cff", 3.2, -.25, lambda P, N: (P[:, 2] > 1.4) * 1.), h=4.4); again("thornbound")
+again("rootbound_stalker", stalker2, warp=short_muzzle); again("blightmaw", blightmaw2)
+
+# ------------------------------------------------------------------------------------------------ the wild things, second pass
+def cervid2(s, u, briar):
+    """A red deer's build: deep brisket, tucked flank, hard hocks, a wedge of a head on a lifted neck."""
+    C = V3; hd = "hide"; k = u; B = lambda y, z, x=0.: C(x, y, z) * k; s.paint["glass"].update(a="#0d0806", b="#050302"); mt = "root" if briar else "bone"
+    s.ball(B(.50, 1.03), C(.150, .25, .235) * k, hd, "chest", .09 * k); s.ball(B(.68, 1.06), C(.105, .12, .165) * k, hd, "chest", .08 * k); s.ball(B(.17, 1.02), C(.158, .33, .200) * k, hd, {"body": .6, "chest": .4}, .10 * k); s.ball(B(-.20, 1.07), C(.140, .32, .160) * k, hd, "body", .10 * k); s.ball(B(-.10, 1.15), C(.078, .62, .100) * k, hd, "body", .10 * k); s.ball(B(-.55, 1.08), C(.130, .22, .185) * k, hd, "body", .09 * k); s.ball(B(.46, 1.24), C(.058, .20, .080) * k, hd, "chest", .08 * k)
+    for sx in (-1, 1): s.ball(B(.52, 1.05, sx * .098), C(.062, .115, .200) * k, hd, "chest", .035 * k, rotm("X", 22)); s.ball(B(-.44, 1.21, sx * .075), C(.045, .085, .045) * k, hd, "body", .05 * k)
+    nh, hh, ht = s.h("neck"), s.h("head"), s.t("head"); m_ = 1.22 if briar else 1.; s.tube([nh + C(0, -.10, -.05) * k, nh * .5 + hh * .5 + C(0, .0, -.05) * k, hh + C(0, -.005, -.02) * k], np.array([.178 * m_, .118 * m_, .080]) * k, hd, ["chest", "neck", {"neck": .5, "head": .5}], .08 * k, (C(1, 0, 0), .74), n=8); d = (ht - hh); d /= np.linalg.norm(d); L = .335 * k; e = lambda t, z, x=0.: hh + d * t * L + C(x, 0, z) * k
+    s.ball(e(.10, .008), C(.060, .092, .068) * k, hd, "head", .04 * k); s.ball(e(.22, .034), C(.050, .070, .030) * k, hd, "head", .03 * k); s.tube([e(.28, .004), e(.62, -.012), e(1.02, -.028)], np.array([.055, .037, .031]) * k, hd, "head", .03 * k, (C(1, 0, 0), .86)); s.tube([e(.10, -.052), e(.55, -.054), e(.98, -.062)], np.array([.042, .022, .017]) * k, hd, "head", .018 * k); s.ball(e(1.08, -.024), C(.026, .017, .021) * k, "claw", "head", .012 * k)
+    s.tube([e(1.10, -.052, -.024), e(1.02, -.050, -.030), e(.76, -.044, -.034)], .004 * k, "void", "head", .004 * k, sub=True); s.tube([e(1.10, -.052, .024), e(1.02, -.050, .030), e(.76, -.044, .034)], .004 * k, "void", "head", .004 * k, sub=True)
+    for sx in (-1, 1):
+        s.ball(e(1.115, -.020, sx * .016), C(.007, .014, .006) * k, "void", "head", .003 * k, sub=True); s.ball(e(.36, .010, sx * .058), C(.017, .026, .017) * k, "void", "head", .010 * k, sub=True); NF.bead(s, e(.36, .010, sx * .044), .0165 * k, "eye" if briar else "glass", "head"); s.rod([e(.24, .026, sx * .054), e(.35, .034, sx * .062), e(.47, .018, sx * .052)], np.array([.008, .011, .006]) * k, hd, "head", 7, 9); s.rod([e(.46, -.004, sx * .050), e(.60, -.018, sx * .043)], np.array([.004, .002]) * k, "void", "head", 5)
+        f = e(-.03, .046, sx * .050); q = np.array([f, f + C(sx * .060, -.020, .038) * k, f + C(sx * .120, -.028, .055) * k, f + C(sx * .175, -.030, .050) * k]); s.rod(q, np.array([.018, .038, .032, .002]) * k, hd, "head", 10, 12, 1., 0., .34); s.rod(q + C(sx * .004, .010, -.001) * k, np.array([.010, .025, .020, .001]) * k, "skin", "head", 8, 10, 1., 0., .30)
+    for q in ("fl", "fr", "bl", "br"):
+        a, c = s.h("leg_" + q), s.t("shin_" + q); sx = 1 if a[0] > 0 else -1; f = q[0] == "f"; U, F = "leg_" + q, "shin_" + q; BB = "chest" if f else "body"; x0 = -(abs(a[0]) / k - .118); cz = lambda y, z, x=0.: C(a[0] + sx * (x0 + x) * k, a[1] + y * k, z * k); J = {U: .5, F: .5}
+        if f: s.ball(cz(.01, .96), C(.052, .110, .17) * k, hd, {BB: .6, U: .4}, .06 * k); s.tube([cz(-.03, .88), cz(-.035, .70), cz(.005, .515)], np.array([.070, .044, .030]) * k, hd, [U, U, J], .035 * k, n=6); s.ball(cz(.010, .490), C(.031, .034, .042) * k, hd, J, .015 * k); s.tube([cz(.005, .47), cz(0, .28), cz(-.004, .145), cz(.022, .065)], np.array([.026, .0185, .020, .022]) * k, hd, F, .012 * k, n=8)
+        else: s.ball(cz(.02, .96), C(.060, .155, .21) * k, hd, {BB: .45, U: .55}, .10 * k, rotm("X", 14)); s.tube([cz(.09, .84), cz(.07, .70), cz(-.045, .555)], np.array([.092, .056, .029]) * k, hd, [U, U, J], .04 * k, n=6); s.ball(cz(-.070, .560), C(.021, .030, .045) * k, hd, J, .018 * k, rotm("X", -24)); s.tube([cz(-.052, .545), cz(-.034, .30), cz(-.012, .145), cz(.016, .065)], np.array([.030, .0200, .021, .023]) * k, hd, [J, F, F, F], .012 * k, n=8)
+        for z in (-1, 1): s.tube([cz(.022, .062, z * .011), cz(.040, .030, z * .013), cz(.062, .010, z * .015)], np.array([.015, .019, .016]) * k, "claw", F, .003 * k); s.ball(cz(-.030, .10, z * .012), C(.008, .010, .012) * k, "claw", F, .003 * k)
+    t0, t1 = s.h("tail"), s.t("tail"); s.tube([t0 + C(0, .10, -.01) * k, t0 * .4 + t1 * .6 + C(0, .08, -.02) * k], np.array([.038, .018]) * k, hd, ["body", "tail"], .04 * k); g = 1.45 if briar else 1.02; w_ = 1.75 if briar else 1.
+    for sx in (-1, 1):       # beam: back and out, then round and forward, the tines standing up off its front edge
+        o = e(-.02, .066, sx * .030); A = spline(np.array([o, o + C(sx * .06, -.10, .09) * k * g, o + C(sx * .19, -.20, .23) * k * g, o + C(sx * .30, -.19, .41) * k * g, o + C(sx * .32, -.09, .58) * k * g, o + C(sx * .24, .00, .72) * k * g]), 30); rr = np.interp(np.linspace(0, 1, 30), [0, .1, .5, .8, 1], [.026, .020, .0165, .012, .0015]) * k * g * w_ ** .5; s.rod(A, rr, mt, "head", 9, None, rough=.10); rings(s, A[1], rr[1] * 1.15, .006 * k * g, mt, "head", A[2] - A[0], 14, 5)
+        for t, dd, l in ((.07, C(sx * .02, .20, .05), 1.), (.17, C(sx * .05, .17, .11), .85), (.42, C(sx * .07, .16, .13), 1.), (.70, C(sx * .10, .02, .17), .95), (.80, C(sx * .02, .15, .14), .85)): j = int(t * 29); dd = dd * k * g * l; s.rod([A[j], A[j] + dd * .45 - C(0, 0, .035) * k * g, A[j] + dd * .8 - C(0, 0, .015) * k * g, A[j] + dd], np.array([rr[j] * .85, .0115 * k * g, .007 * k * g, .0010]), mt, "head", 7, 10)
+    return e
+def stag2(s):
+    """The wood wearing a stag: a crown too heavy for any deer, grown shut with briar, lichen hanging off it."""
+    C = V3; s.light = "#ffb040"; u = 1.33; e = cervid2(s, u, True); r = s.rng; s.paint["hide"].update(a="#41342a", b="#1c1611"); s.paint["root"].update(a="#6a543c", b="#2a1f15")
+    s.roots([C(r.uniform(-.15, .15), r.uniform(-.8, .85), 1.75) for _ in range(34)], [C(r.choice([-1, 1]), r.normal() * .8, -.5) for _ in range(34)], 15, .075, r.uniform(.010, .028, 34), wob=.28)
+    P, N = s.on([C(r.uniform(-.20, .20), r.uniform(-.80, .95), 1.80) for _ in range(44)])
+    for p, n in zip(P, N): d = n + C(0, -.8, .4); d /= np.linalg.norm(d); L = r.uniform(.12, .20) + .28 * max(0, 1 - abs(p[1] - .55) / .45); s.rod([p - n * .02, p + d * L * .5 + n * .03, p + d * L], [.019, .013, .001], "root", s.info(p[None])[2][0], 6, 6)
+    for sx in (-1, 1):       # briar strung between the beams
+        for i in range(4): a = e(-.02, .30 + .13 * i, sx * (.24 + .03 * i)) + C(0, -.22, 0); b = a * C(-1, 1, 1) + C(0, r.uniform(-.1, .1), r.uniform(-.05, .15)); m = (a + b) / 2 + C(0, r.uniform(-.06, .06), -.10); q = s.rod([a, m, b], .0085, "root", "head", 6, 18, rough=.1); [s.rod([q[j], q[j] + C(r.normal() * .02, r.normal() * .02, .045)], [.006, .0008], "root", "head", 4) for j in range(2, len(q) - 2, 3)]
+    s.ball(C(0, .97, 1.30), C(.075, .07, .13), "void", "chest", .03, sub=True); s.ball(C(0, .86, 1.30), C(.075, .06, .12), "glow", "chest", .02); s.shards(C(0, .90, 1.40), (0, .8, .4), 8, .20, .018, "root", "chest", .6)
+    s.fur(lambda P, N: (P[:, 1] > .55) * (P[:, 2] > 1.15) * (P[:, 1] < 1.18) * 2.2 + (P[:, 2] > .98) * (P[:, 1] < 1.18) * .8, 2300, .15, .014, lambda p: C(p[0] * .4, -.8, -.9), "#3a2e24", .20)
+    s.fur(lambda P, N: (N[:, 2] > .35) * (P[:, 2] > 1.45) * (P[:, 1] < .95) * 1., 520, .17, .018, lambda p: C(p[0] * 3, -.4, -.9), "#46532a", .18, "moss")
+def deer2(s):
+    cervid2(s, 1.0, False); C = V3; s.paint["hide"].update(a="#57412d", b="#4f3a28", wear="#5e4732", cut=("fur", .0022, 60)); s.paint["skin"].update(a="#b59a86", b="#8a7060", cut=None); s.paint["bone"].update(a="#a5906c", b="#5a452e")
+    s.tint = lambda P, N, c, i, m, z: c * (1 + (1.5 * ss(.10, -.55, N[:, 2]) * ss(.60, .80, P[:, 2]) * (P[:, 2] < 1.12) + 2.0 * ss(-.68, -.78, P[:, 1]) * (np.abs(P[:, 0]) < .11) * (P[:, 2] > .82) - .40 * ss(.45, 1, N[:, 2]) * (P[:, 1] < .8) + 1.0 * ss(1.38, 1.45, P[:, 1]) * ss(1.47, 1.42, P[:, 2]) - .5 * ss(.62, .30, P[:, 2]) - .45 * ss(1.36, 1.44, P[:, 1]) * (P[:, 2] > 1.47)))[:, None] * np.isin(i, [j for j, x in enumerate(m) if x == "hide"])[:, None] + c * (~np.isin(i, [j for j, x in enumerate(m) if x == "hide"]))[:, None]
+    s.fur(lambda P, N: (P[:, 2] > .74) * (P[:, 1] < 1.05) * .6 + (P[:, 1] < -.70) * 2 + (P[:, 1] > .62) * (P[:, 1] < 1.0) * (P[:, 2] > .95) * 1.4, 2600, .050, .008, lambda p: C(p[0] * .4, -.8, -.7), "#5e4630", .10)
+def moth_body2(s):
+    """Head, thorax and belly are three things; the thorax wears a ruff, the belly carries the spores."""
+    s.light = "#c8f080"; C = V3; B = "body"; s.paint["hide"].update(a="#7a6a48", b="#40361f", cut=None); s.ball(C(0, .050, .006), C(.040, .056, .036), "hide", B, .008); s.ball(C(0, .128, .000), C(.024, .022, .021), "hide", B, .004)
+    for j in range(8): t = j / 7; q = .036 * (1 + .35 * math.sin(t * 2.6)) * (1 - .72 * t ** 2.2); s.ball(C(0, -.006 - .026 * j, -.004 - .008 * j * t), C(q, .026, q * .88), "hide", B, .007); s.ball(C(0, -.012 - .026 * j, -.010 - .008 * j * t), C(q * .72, .0095, q * .86), "glow", B, .002)
+    for sx in (-1, 1):
+        NF.bead(s, C(sx * .0175, .136, .002), .0115, "glass", B); q = s.rod([C(sx * .009, .143, .014), C(sx * .035, .185, .045), C(sx * .085, .205, .062), C(sx * .125, .190, .058)], [.0032, .0026, .0018, .0006], "root", B, 5, 16)
+        for j in range(2, 15, 2): w = .034 * math.sin(math.pi * (j / 16) ** .8) + .004; d = q[min(j + 1, 15)] - q[j - 1]; d /= np.linalg.norm(d); n = np.cross(d, C(0, .4, 1)); n /= np.linalg.norm(n); [s.rod([q[j], q[j] + n * z * w + d * .010], [.0011, .0004], "root", B, 3) for z in (-1, 1)]
+        for j in range(3): a = C(sx * .020, .085 - .032 * j, -.022); s.rod([a, a + C(sx * .045, .025 - .03 * j, .004), a + C(sx * .065, .035 - .045 * j, -.050), a + C(sx * .080, .045 - .055 * j, -.075)], [.0055, .0042, .0026, .0008], "claw", B, 5, 9)
+    s.fur(lambda P, N: ((P[:, 1] < .115) * (P[:, 1] > .0) * (N[:, 2] > -.5)) * 1., 220, .036, .0062, lambda p: C(p[0] * 6, -.5, .6), "#b8a878", .75); s.fur(lambda P, N: ((P[:, 1] <= .0) * (N[:, 2] > -.1)) * 1., 110, .020, .006, C(0, -1, .0), "#75633f", .35, "belly")
+def moth_wing2(s):
+    """Two wings to a side: a long hooked fore wing with the eye on it, a round hind wing with a tail."""
+    C = V3; s.light = "#c8f080"; s.paint["hide"].update(a="#8a7648", b="#5a4a2c", cut=None); s.tube([C(0, 0, 0), C(.03, .012, 0)], [.006, .004], "hide", "body", .004)
+    def fore(u, v): x = (u + 1) / 2; lead = .030 + .150 * math.sin(x * 1.9) ** 1.1 * (1 - .25 * x ** 4); trail = -.030 - .055 * math.sin(math.pi * min(1, x * 1.15)) + .150 * x ** 2.4; return C(x * .335 * (1 - .05 * (v - .3) ** 2), lead * (1 - v) + trail * v + .004 * math.sin(x * 34) * v, .010 * math.sin(x * 4) + .005 * math.sin(v * 8 + x * 5) + .003)
+    def hind(u, v): a = -.35 - 1.25 * (u + 1) / 2; R = .205 * (1 - .10 * abs(u)) * (1 + .035 * math.sin((u + 1) * 15)) + .105 * math.exp(-((u - .42) / .13) ** 2); return C(.006 + math.cos(a) * R * v, -.005 + math.sin(a) * R * v, -.006 + .010 * math.sin(v * 5 + u * 3))
+    sheet(s, fore, 20, 8, "hide", lambda u, v: "body", .0015); sheet(s, hind, 18, 6, "hide", lambda u, v: "body", .0015)
+    def tint(P, N, c, i, m, z):
+        x, y = P[:, 0], P[:, 1]; an = np.arctan2(y + .01, x); rad = np.hypot(x, y); q = .82 + .25 * np.sin(an * 46) + .12 * np.sin(rad * 160 + 2 * np.sin(an * 9)); out = c * q[:, None]
+        for (cx, cy, r0) in ((.175, .072, .036), (.095, -.115, .030)):
+            dd = np.hypot(x - cx, (y - cy) * 1.15) / r0; out = out * (1 - .88 * ss(1.0, .92, dd))[:, None]; out = out + (ss(.86, .78, dd) * ss(.50, .58, dd))[:, None] * np.array(lin("#d8c07a")); out = out + ss(.30, .22, dd)[:, None] * np.array(lin("#b8d070")) * .9
+        edge = np.maximum(ss(.255, .30, x), ss(.150, .20, rad) * (y < -.05)); band = np.exp(-((rad - .235) / .008) ** 2); return out * (1 - .55 * edge)[:, None] + band[:, None] * np.array(lin("#cdb98a")) * .55
+    s.tint = tint
+    for j in range(7): x = .02 + .30 * (j / 6); u_ = x / .335 * 2 - 1; a, b = np.array(fore(max(-1, -1 + .06 * j), .25)), np.array(fore(min(.98, -.35 + .22 * j), .02 if j == 6 else .94)); s.rod([a + C(0, 0, .002), (a + b) / 2 + C(0, .012, .003), b + C(0, 0, .002)], [.0026, .0017, .0005], "root", "body", 4, 8)
+    s.rod([np.array(fore(t * 2 - 1, .0)) for t in np.linspace(0, .98, 14)], [.0042] * 5 + [.0030] * 5 + [.0018, .0014, .0010, .0005], "root", "body", 5)
+    for j in range(5): b = np.array(hind(-.85 + .42 * j, .95)); s.rod([C(.006, -.005, -.004), b * .55, b + C(0, 0, .002)], [.0022, .0015, .0005], "root", "body", 4, 8)
+again("briar_stag", stag2, cell=.0092, tris=22000, blotch=.08, relief=.6); again("deer", deer2, cell=.0072, tris=16000, blotch=.04, relief=.5); again("moth_body", moth_body2, cell=.0024, tris=2000); again("moth_wing", moth_wing2)
+
+def oath_halo(s):
+    """The ring off the great gate: wrought in two hoops with bars between, a third of it broken away and what is left still standing."""
+    s.light = "#a855ff"; C = V3; br, ir = "bronze", "iron"; s.paint["bronze"].update(a="#6d5128", b="#2f2413", wear="#b08a4a"); P = lambda a, R, y=0.: C(math.sin(a) * R, y, math.cos(a) * R); a0, a1 = -2.15, 2.62; s.ball(P(a0, .66), .012, ir, "body", .002)
+    for R, rr, m in ((.735, .020, br), (.600, .015, ir)): s.rod([P(a, R + .006 * math.sin(a * 13)) for a in np.linspace(a0 + (.10 if R < .7 else 0), a1 - (.16 if R > .7 else 0), 90)], [rr] * 88 + [rr * .7, rr * .2], m, "body", 9, None, .75, .04)
+    for i in range(23): a = a0 + .14 + (a1 - a0 - .30) * i / 22; s.rod([P(a, .600), P(a + (.055 if i % 2 else -.055), .668, .012), P(a, .735)], .0085, ir, "body", 6, 8); s.ball(P(a, .735), .024 if i % 4 == 0 else .013, br, "body", .003)
+    for i in range(6): a = a0 + .14 + (a1 - a0 - .30) * i * 4 / 22; d = P(a, 1.); L = (.17, .23, .30, .33, .26, .20)[i]; s.rod([d * .735, d * (.735 + L * .25), d * (.735 + L * .7), d * (.735 + L)], [.016, .026, .018, .0008], br, "body", 6, 9, .4); [s.rod([d * (.745 + L * .22), d * (.745 + L * .34) + C(z * math.cos(a), 0, -z * math.sin(a)) * .055, d * (.745 + L * .52) + C(z * math.cos(a), 0, -z * math.sin(a)) * .050], [.011, .010, .001], br, "body", 5, 7) for z in (-1, 1)]
+    for a, t in ((a0, -1), (a1 - .1, 1)): s.shards(P(a, .67), (t * math.cos(a), 0, -t * math.sin(a)), 7, .16, .016, "glow", "body", .5)
+def oath_blade(s):
+    """One of the ring's swords: a knight's blade, point down, the oath cut along it."""
+    s.light = "#a855ff"; C = V3; ir, br = "iron", "bronze"; s.paint["iron"].update(a="#7d828c", b="#3a3c42", wear="#c8ccd2", r=.32); s.ball(C(0, 0, .02), .016, ir, "body", .002); V, F = [], []; zs = np.linspace(0, -.90, 26)
+    for i, z in enumerate(zs): t = i / 25; w = .052 * (1 - .35 * t) * (1 if t < .86 else max(.02, (1 - t) / .14)) * (1 - .10 * (i in (9, 17))); h = .013 * (1 - .5 * t); V += [C(-w, 0, z), C(-w * .35, h, z), C(0, h * .55, z), C(w * .35, h, z), C(w, 0, z), C(w * .35, -h, z), C(0, -h * .55, z), C(-w * .35, -h, z)]
+    for i in range(25):
+        for j in range(8): a, b = i * 8 + j, i * 8 + (j + 1) % 8; F.append([a, b, b + 8, a + 8])
+    s.part(np.array(V), F, ir, s.ww("body")); s.rod([C(-.135, 0, -.030), C(-.07, 0, .008), C(0, 0, .014), C(.07, 0, .008), C(.135, 0, -.030)], [.010, .014, .020, .014, .010], br, "body", 7, 15, .8); s.rod([C(0, 0, .01), C(0, 0, .16)], .013, "rope", "body", 7); s.ball(C(0, 0, .178), C(.026, .014, .026), br, "body", .003)
+    for i in range(6): z = -.09 - .085 * i; [s.rod([C(0, y * .0085, z), C(.007 * (-1) ** i, y * .0092, z - .022), C(0, y * .0085, z - .045)], .0022, "glow", "body", 4) for y in (-1, 1)]
+add("oath_halo", bones=ONE, make=oath_halo, h=1.6, cell=.008, tris=400, face=(0, 0, .6, .8), glow=2., grain=.6, relief=.3, blend=.01)
+add("oath_blade", bones=ONE, make=oath_blade, h=.9, cell=.006, tris=400, face=(0, 0, -.1, .5), glow=1.6, grain=.5, relief=.3, blend=.01)
+
+import monarch_growth
+add("monarch_growth", rig="assets/characters/vareth/monarch_v3.glb", make=monarch_growth.make, animate=monarch_growth.quiet, h=4.6, cell=.013, tris=9000, face=(0, .35, 3.95, 2.4), glow=2.6, grain=1.6, relief=.9, blend=.012)

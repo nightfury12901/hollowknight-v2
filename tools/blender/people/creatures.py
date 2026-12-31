@@ -13,11 +13,22 @@ def say(*a): print("CR", *a, "%.0fs" % (time.time() - T0), flush=True)
 arm = None; bones = {}
 if SP.get("rig"):
     bpy.ops.import_scene.gltf(filepath=f"{ROOT}/{SP['rig']}"); arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+    grip = None
     for o in list(bpy.data.objects):
-        if o.type == "MESH": bpy.data.objects.remove(o)
+        if o.type != "MESH": continue
+        if "hand_r" in o.vertex_groups:      # where the old weapon ran, end to end
+            gi = o.vertex_groups["hand_r"].index; w0 = np.array(arm.matrix_world @ arm.data.bones["hand_r"].head_local); P = np.array([o.matrix_world @ v.co for v in o.data.vertices if any(g.group == gi and g.weight > .98 for g in v.groups)])
+            if len(P): D = P - P.mean(0); ax = np.linalg.svd(D, full_matrices=False)[2][0]; x = D @ ax; m = P.mean(0) - ax * x.mean(); grip = (P[x.argmin()], P[x.argmax()])
+        bpy.data.objects.remove(o)
     bones = {b.name: (np.array(arm.matrix_world @ b.head_local), np.array(arm.matrix_world @ b.tail_local)) for b in arm.data.bones}
+elif SP.get("skeleton"):      # a skeleton of its own: {name: (head, tail, parent)}
+    arm = bpy.data.objects.new("Armature", bpy.data.armatures.new("Armature")); bpy.context.collection.objects.link(arm); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode="EDIT"); bones = {n: (np.array(v[0]), np.array(v[1])) for n, v in SP["skeleton"].items()}
+    for n, (a, b, p) in SP["skeleton"].items():
+        e = arm.data.edit_bones.new(n); e.head, e.tail = a.tolist(), b.tolist()
+        if p: e.parent = arm.data.edit_bones[p]
+    bpy.ops.object.mode_set(mode="OBJECT")
 else: bones = SP["bones"]
-s = Sculpt(bones, SP.get("seed", 5)); s.blend = SP.get("blend", .035 * max(1, SP["h"] / 2)); SP["make"](s); H = SP["cell"]; V, Q = s.solid(H); say("SOLID", len(V), "ops", len(s.ops), "parts", len(s.parts))
+s = Sculpt(bones, SP.get("seed", 5)); s.grip = grip if SP.get("rig") else None; s.v2 = NAME.endswith("_v2"); s.blend = SP.get("blend", .035 * max(1, SP["h"] / 2)); SP["make"](s); H = SP["cell"]; V, Q = s.solid(H); say("SOLID", len(V), "ops", len(s.ops), "parts", len(s.parts))
 
 
 def me(name, V, F):
@@ -84,6 +95,9 @@ def material():
     f1 = g.noise(co, 90 / SP.get("grain", 1.), 4, .65); f2 = g.noise(co, 260 / SP.get("grain", 1.), 3, .6); f = g.math("ADD", g.math("MULTIPLY", f1, .6), g.math("MULTIPLY", f2, .4)); c = g.mix(1., c, g.mix(g.ramp(f, .30, .70), (.52, .52, .52), (1.45, 1.42, 1.38)), "MULTIPLY"); ao = g.add("AmbientOcclusion", samples=8); ao.inputs["Distance"].default_value = .12 * SP["h"] / 2; c = g.mix(g.math("MULTIPLY", g.math("SUBTRACT", 1., g.ramp(ao.outputs["AO"], .10, .85)), .65), c, (.010, .008, .006)); g.link(c, bs.inputs["Base Color"])
     rr = g.add("Clamp"); g.link(g.math("ADD", r.outputs[0], g.math("MULTIPLY", g.math("SUBTRACT", f, .5), .30)), rr.inputs[0]); rr.inputs[1].default_value = .08; g.link(rr.outputs[0], bs.inputs["Roughness"]); g.link(r.outputs[1], bs.inputs["Metallic"]); g.link(e, bs.inputs["Emission Color"]); bs.inputs["Emission Strength"].default_value = SP.get("glow", 3.) if LOOK else 1.; m["lit"] = 1
     bp = g.add("Bump"); bp.inputs["Distance"].default_value = .004 * SP.get("grain", 1.); bp.inputs["Strength"].default_value = .8; g.link(f, bp.inputs["Height"]); g.link(bp.outputs[0], bs.inputs["Normal"]); return m
+if "warp" in SP:       # a last change of proportion, after everything has been painted and weighed
+    if parts: setco(parts, SP["warp"](p_, pw, s.nm))
+    P0 = P; P = SP["warp"](P, s.info(P)[2], s.nm); setco(hi, P); N = normals(hi).astype(float)
 mat = material()
 for o in (hi, parts):
     if o: o.data.materials.append(mat)
@@ -102,16 +116,17 @@ for wh, n, L_, w_, comb, colr, lift, nme in s.cards:
             d = d + np.array([0, 0, -.22]) - no * .10; d /= np.linalg.norm(d); q = q + d * l / sg
     o = me(nme, np.array(fv), ff); uv = o.data.uv_layers.new(name="UVMap"); li = np.empty(len(o.data.loops), np.int32); o.data.loops.foreach_get("vertex_index", li); uv.data.foreach_set("uv", np.array(fu, np.float32)[li].reshape(-1)); o.data.normals_split_custom_set_from_vertices([tuple(x) for x in fn]); fm = bpy.data.materials.new(f"{NAME}_hair_{nme}"); fm.use_nodes = True; g = surfaces.G(fm); t = g.add("TexImage"); t.image = im2; bs = g.n["Principled BSDF"]; bs.inputs["Roughness"].default_value = .85; bs.inputs["Specular IOR Level"].default_value = .15; g.link(t.outputs[0], bs.inputs["Base Color"]); g.link(t.outputs[1], bs.inputs["Alpha"]); o.data.materials.append(fm); fur_obs.append((o, np.array(ws)))
 
+if "extra" in SP: fur_obs += SP["extra"](s, OUT, LOOK)
 if LOOK:
     sc = bpy.context.scene; sc.render.engine = "BLENDER_EEVEE"; w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.20, .21, .24, 1); sc.view_settings.view_transform = "AgX"; sc.view_settings.exposure = -.2; h = SP["h"]; lo_, hi_ = P.min(0), P.max(0); mid = (lo_ + hi_) / 2; R = np.linalg.norm(hi_ - lo_) * .5
     for p, e, z, c in (((2, 2.5, 3), 300, 1.5, (1, .93, .84)), ((-2.6, 1.5, 2), 120, 2, (.75, .85, 1)), ((-1.2, -2.6, 2.6), 220, 1, (.8, .9, 1)), ((1.8, -2.4, 2), 170, 1.5, (1, .9, .8))): l = bpy.data.lights.new("l", "AREA"); l.energy = e * R * R; l.size = z * R; l.color = c; o = bpy.data.objects.new("l", l); o.location = mid + np.array(p) * R * .8; o.rotation_euler = (Vector(mid) - o.location).to_track_quat("-Z", "Y").to_euler(); bpy.context.collection.objects.link(o)
     cam = bpy.data.objects.new("c", bpy.data.cameras.new("c")); bpy.context.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 70; hd = SP["face"]
-    for i, (d, t, k, r) in enumerate((((.0, 1, .12), mid, 3.6, (560, 700)), ((.8, .75, .2), mid, 3.6, (760, 700)), ((-.6, -.9, .3), mid, 3.6, (700, 700)), ((.45, 1, .12), hd[:3], hd[3] / R, (640, 700)))): d = np.array(d) / np.linalg.norm(d); cam.location = np.array(t) + d * R * k; cam.rotation_euler = (Vector(t) - cam.location).to_track_quat("-Z", "Y").to_euler(); sc.render.resolution_x, sc.render.resolution_y = r; sc.render.filepath = f"{OUT}/{NAME}_{i}.png"; bpy.ops.render.render(write_still=True)
+    for i, (d, t, k, r) in enumerate((((.0, 1, .12), mid, SP.get('far', 3.6), (560, 700)), ((.8, .75, .2), mid, SP.get('far', 3.6), (760, 700)), ((-.6, -.9, .3), mid, SP.get('far', 3.6), (700, 700)), ((.45, 1, .12), hd[:3], hd[3] / R, (640, 700)))): d = np.array(d) / np.linalg.norm(d); cam.location = np.array(t) + d * R * k; cam.rotation_euler = (Vector(t) - cam.location).to_track_quat("-Z", "Y").to_euler(); sc.render.resolution_x, sc.render.resolution_y = r; sc.render.filepath = f"{OUT}/{NAME}_{i}.png"; bpy.ops.render.render(write_still=True)
     say("LOOK DONE", "parts tris", sum(len(f) - 2 for f in pf)); sys.exit()
 
 # ------------------------------------------------------------------------------------------------ the game's body
 def only(*o): bpy.ops.object.select_all(action="DESELECT"); [x.select_set(True) for x in o]; bpy.context.view_layer.objects.active = o[-1]
-lo = bpy.data.objects.new("lo", lo_src); bpy.context.collection.objects.link(lo); setco(lo, P); only(lo); nt = sum(len(p.vertices) - 2 for p in lo.data.polygons); md = lo.modifiers.new("d", "DECIMATE"); md.ratio = min(1, SP["tris"] / nt); bpy.ops.object.modifier_apply(modifier="d"); LP = coords(lo); W = s.info(LP)[2]; e = edges_of(lo); cn = np.maximum(np.bincount(e.reshape(-1), minlength=len(LP)), 1)[:, None]
+lo = bpy.data.objects.new("lo", lo_src); bpy.context.collection.objects.link(lo); setco(lo, P0 if "warp" in SP else P); only(lo); nt = sum(len(p.vertices) - 2 for p in lo.data.polygons); md = lo.modifiers.new("d", "DECIMATE"); md.ratio = min(1, SP["tris"] / nt); bpy.ops.object.modifier_apply(modifier="d"); LP = coords(lo); W = s.info(LP)[2]; e = edges_of(lo); cn = np.maximum(np.bincount(e.reshape(-1), minlength=len(LP)), 1)[:, None]
 for _ in range(SP.get("soften", 2)): W = .5 * W + .5 * np.stack([np.bincount(e[:, 0], W[e[:, 1], x], len(LP)) + np.bincount(e[:, 1], W[e[:, 0], x], len(LP)) for x in range(W.shape[1])], 1) / cn
 def bind(o, W):
     W = W.copy(); k = np.argsort(-W, 1)[:, 4:]; np.put_along_axis(W, k, 0, 1); W[W < .02] = 0; W /= np.maximum(W.sum(1, keepdims=True), 1e-9)
@@ -121,6 +136,7 @@ def bind(o, W):
         g = o.vertex_groups.new(name=n); v = np.round(W[i, j], 2)
         for x in np.unique(v): g.add(i[v == x].tolist(), float(x), "REPLACE")
 if arm: bind(lo, W)
+if "warp" in SP: setco(lo, SP["warp"](LP, W, s.nm))
 srcs = [hi]
 if parts:
     lp = parts.copy(); lp.data = parts.data.copy(); bpy.context.collection.objects.link(lp)
@@ -140,6 +156,7 @@ if arm:
     inv = arm.matrix_world.inverted()
     for o in out: o.data.transform(inv); o.parent = arm; md = o.modifiers.new("Armature", "ARMATURE"); md.object = arm
     for tr in (arm.animation_data.nla_tracks if arm.animation_data else []): tr.mute = False
+if "animate" in SP: SP["animate"](arm)
 if "after" in SP: out = SP["after"](s, out, bones) or out
 bpy.ops.wm.save_as_mainfile(filepath=f"{OUT}/{NAME}.blend"); bpy.ops.object.select_all(action="DESELECT")
 for o in out + ([arm] if arm else []): o.select_set(True)

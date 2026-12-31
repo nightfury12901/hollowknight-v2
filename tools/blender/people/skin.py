@@ -5,7 +5,7 @@ from hair import region
 import hair as _hair, surfaces, os, math
 
 CC = MH + "/skins02_cc0/skins/"; SK = SYS + "/skins/"
-SKIN_KAEL = dict(base=SK + "young_caucasian_male/young_lightskinned_male_diffuse.png", over=None, spec=CC + "mindfront_aksel_skin/Aksel_Skin_SPEC.png", nrm=CC + "mindfront_aksel_skin/Aksel_Skin_NRM.png", tint=(.88, .76, .67), red=.12, blotch=.05, socket=.08, beard=1.0, beard_base=.62, even=.85, beard_drop=.002, mouth_drop=.036, beard_col=(.026, .019, .017), hair_col=(.014, .010, .009), scars=True, line=None)
+SKIN_KAEL = dict(base=SK + "young_caucasian_male/young_lightskinned_male_diffuse.png", over=SK + "middleage_caucasian_male/middleage_lightskinned_male_diffuse.png", spec=CC + "mindfront_aksel_skin/Aksel_Skin_SPEC.png", nrm=CC + "mindfront_aksel_skin/Aksel_Skin_NRM.png", tint=(.82, .69, .58), red=.12, blotch=.12, socket=.55, beard=1.0, beard_base=.88, even=.85, mixk=.6, age=.5, beard_drop=.002, mouth_drop=.036, beard_col=(.026, .019, .017), hair_col=(.014, .010, .009), scars=True, line=None)
 
 
 def make_head(h, b0, b1, L, keys=None, name="Head", neck_low=.02):

@@ -67,6 +67,7 @@ def spline(P, n=16):
 
 
 class Wardrobe:
+    v2 = False
     def __init__(s, h, levels=1, seed=3):
         s.h = h; b = s.b = Body(h, levels); s.out = {}; s.nm = b.names; s.I = {n: i for i, n in enumerate(b.names)}; s.rng = np.random.default_rng(seed); s.seed = seed; N0 = b.N.copy()
         s.top = b.P[:, 2].max(); s.k = s.top / 1.80; b.X = np.concatenate([N0, np.stack([b.along_arm("l"), b.along_arm("r"), b.arm["l"], b.arm["r"], b.leg["l"], b.leg["r"], b.head + b.neck], 1)], 1)
@@ -355,16 +356,20 @@ class Wardrobe:
         """sallet: long tail and slit; great: flat face with cross and breaths; barbute: open T; crown: antique mask with halo mount."""
         b, k = s.b, s.k; c = s.hc
         if kind == "mask": hw = b.head + b.neck * (b.P[:, 2] > s.nz + .035 * k); t = b.clip(np.where(hw > .5, b.P[:, 2] - (s.nz + .03 * k), -1)); t = t.smooth(30, .5); g = t.push((room + .012) * k).smooth(8)
-        else: g = s.headshell(room + .010, s.nz + .030 * k, 88, 52, None, .84 if kind == "great" else .92)
+        else: g = s.headshell(room + .010, s.nz + .030 * k, 88, 52, None, .84 if kind == "great" else .97 if kind == "tower" else .92)
         q = g.P - c; fr = np.clip(-q[:, 1] / (.09 * k), 0, 1); mid = np.exp(-(q[:, 0] / (.012 * k)) ** 2) * (kind != "mask"); g = g.push((.008 * mid * (q[:, 1] < .05)) * k); P2 = g.P.copy()
         if kind in ("sallet", "great"): P2[:, 1] -= .014 * k * fr * ss(.10, -.10, q[:, 2] / k) + .020 * k * fr * mid * np.exp(-((g.P[:, 2] - s.ez + .045 * k) / (.06 * k)) ** 2)
+        if kind == "hound":        # a long pointed visor under a skull drawn up and back
+            e_ = np.exp(-(q[:, 0] / (.050 * k)) ** 2 - ((g.P[:, 2] - s.ez + .048 * k) / (.052 * k)) ** 2) * (q[:, 1] < 0); P2[:, 1] -= .098 * k * e_ ** 1.25; P2[:, 2] -= .016 * k * e_; hi = ss(.02, .15, q[:, 2] / k); P2[:, 2] += .070 * k * hi ** 2; P2[:, 1] += .045 * k * hi ** 2
+        if kind == "tower":        # flat-topped, straight-sided, taller than a head needs
+            a_ = np.arctan2(q[:, 0], -q[:, 1]); lo_ = ss(-.10, .02, q[:, 2] / k); R_ = np.stack([np.sin(a_) * (s.hr[0] + .026 * k), -np.cos(a_) * (s.hr[1] + .030 * k)], 1); rr = np.linalg.norm(q[:, :2], axis=1); R0 = np.linalg.norm(R_, axis=1); top_ = ss(.09, .125, q[:, 2] / k); f_ = np.where(rr > R0 * .55, R0 / np.maximum(rr, 1e-6), 1.) * lo_ + (1 - lo_); f_ = f_ * (1 - top_) + top_; P2[:, :2] = c[:2] + q[:, :2] * f_[:, None]; P2[:, 1] -= .016 * k * fr * mid; P2[:, 2] += .040 * k * ss(.0, .11, q[:, 2] / k)
         if kind == "sallet": P2[:, 1] += .055 * k * np.clip(q[:, 1] / (.08 * k), 0, 1) * ss(.0, -.12, q[:, 2] / k)
         g = Shell(P2, g.W, g.faces, g.B, g.X).smooth(2); s.put("helm_in", flip(g.push(-.011 * k)) if kind != "mask" else s.headshell(-.020, s.ez - .085 * k, 28, 16), void, .6); X, Y, Z = g.P.T; front = Y < c[1] - .02 * k; ez = s.ez + .004 * k; slit = np.maximum(np.abs(Z - ez + .10 * np.abs(X) * 0) / (.0075 * k), (np.abs(X)) / (.068 * k))
         if kind == "barbute": T_ = np.minimum(slit * .62, np.maximum(np.abs(X) / (.016 * k + np.clip(ez - Z, 0, 1) * .10), (Z - ez) / (.004 * k) + 1)); f = np.where(front, T_ - 1, 1)
         elif kind == "mask": f = np.where(front, np.sqrt(((np.abs(X) - .031 * k) / (.017 * k)) ** 2 + ((Z - ez + .1 * (np.abs(X) - .031 * k)) / (.0055 * k)) ** 2) - 1, 1)
         else: f = np.where(front, slit - 1, 1)
         f = np.clip(f, -1, 1); g = g.clip(f); s.helmet = g; s.plate_part("helm", g, mat, rim, .34 if kind == "mask" else .9, .006, None, False)
-        if kind in ("sallet", "great"):
+        if kind in ("sallet", "great", "tower"):
             for i in range(5):
                 for sg in (-1, 1): p, n, w = s.near(g, np.array([sg * (.022 + .011 * (i % 3)) * k, c[1] - .3, ez - (.045 + .016 * i) * k])); s.put(f"breath{i}{sg}", dome(p + n * .0008, np.array([1., 0, 0]), np.cross(n, [1., 0, 0]), n, .0036 * k, .0004, w, 8, 1), void)
         if rim:

@@ -162,7 +162,7 @@ def merlons(s, f, z, d, h=.75, w=.62, T=.5, n=None):
         s.cube(tuple(f(u, z + h / 2, d - T / 2)), (w / 2 if abs(f.u[0]) > .5 else T / 2, T / 2 if abs(f.u[0]) > .5 else w / 2, h / 2), L, .06)
         p = f(u, z + h - .02, d - T / 2)
         q = math.sqrt(2)
-        s.turn(tuple(p), [(0, w * .58 * q), (.07, w * .58 * q), (.26, .04)], 4, flat=True, turn=.5, g=.35)
+        s.turn(tuple(p), [(0, .04), (0, w * .58 * q), (.07, w * .58 * q), (.26, .04)], 4, flat=True, turn=.5, g=.35)
 
 
 def corbels(s, f, z, d=.0, out=.28, step=.6):

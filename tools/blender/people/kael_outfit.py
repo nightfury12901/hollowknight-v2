@@ -151,7 +151,7 @@ def build():
     for nme, lo_, hi_, up_, dip in (("low", waist + .055, waist + .135, .0125, .030), ("mid", waist + .105, waist + .190, .0165, .034), ("breast", waist + .158, nz - .075, .0205, .050)):
         zl = lo_ - dip * np.exp(-(X(al) / .055) ** 2) + dip * .3; up_ = up_ * (1 - .45 * ss(.0, .05, Y(al))); g = al.push(up_ if nme != "breast" else up_ + .003 * np.exp(-(X(al) / .018) ** 2)); f_ = np.minimum(Z(al) - zl, hi_ - Z(al))
         if nme == "breast": f_ = np.minimum(f_, .150 - np.abs(X(al)) - .22 * np.maximum(0, Z(al) - (shz - .06)))
-        g = g.clip(f_); out["cuirass_" + nme] = (g.thick(.005), "leather_dark" if nme != "breast" else "leather_black"); e = g.clip(.0075 - g.rim_dist()); out["cuirass_rim_" + nme] = (e.push(.0025).thick(.003), "bronze")
+        g = g.clip(f_); out["cuirass_" + nme] = (g.thick(.005), "leather_dark" if nme != "breast" else "leather_black"); e = g.clip(.0075 - g.rim_dist()); out["cuirass_rim_" + nme] = (e.push(.0025).thick(.003), "leather_tan" if nme != "breast" else "wornsteel")
     # -- skirts: four panels hanging from the belt, split for the legs --------------------------------------
     bz0, bz1 = waist + .004, pz - .385
     tors = coat; ph = np.arctan2(tors.P[:, 0], -tors.P[:, 1])     # 0 = front, + = his left
@@ -241,17 +241,17 @@ def build():
     wl = [mix({"clavicle_l": .55, "upperarm_l": .45}), mix({"clavicle_l": .3, "upperarm_l": .7}), mix({"upperarm_l": .92, "clavicle_l": .08}), one("upperarm_l")]
     keel = lambda u: math.exp(-((u - .5) / .055) ** 2)
     cap = lambda v, u: (.30 + .84 * math.sin(min(1, v * 1.02) * math.pi / 2) ** .60) * (1 + .055 * keel(u) * v + .05 * max(0, v - .82) / .18)
-    for q, C_, k_ in (("l", L, 1.0), ("r", R, .95)):
-        wl = [mix({"clavicle_" + q: a, "upperarm_" + q: 1 - a}) for a in (.55, .32, .12, 0)]; w0_ = mix({"clavicle_" + q: .72, "upperarm_" + q: .28})
+    for q, C_, k_ in (("l", L, 1.12), ("r", R, .90)):
+        wl = [mix({"clavicle_" + q: a, "upperarm_" + q: 1 - a}) for a in (.55, .32, .12, 0, 0)]; w0_ = mix({"clavicle_" + q: .72, "upperarm_" + q: .28})
         gor = lame(q, C_ + np.array([0, 0, .012]), .088 * k_, .100 * k_, -.150, -.045, -1.35, 1.35, lambda v, u: .42 + .72 * math.sin(v * math.pi / 2) ** .7 + .10 * v ** 4, w0_, 26, 9)
         plates = [gor, lame(q, C_, .103 * k_, .112 * k_, -.120, .050, -1.75, 1.75, cap, wl[0], 41, 16)]
-        for k in range(3): plates.append(lame(q, C_, (.101 - .006 * k) * k_, (.109 - .007 * k) * k_, .030 + .040 * k, .088 + .040 * k, -1.5 + .12 * k, 1.5 - .12 * k, lambda v, u: (.97 + .13 * v) * (1 + .035 * keel(u)), wl[k + 1], 33, 9))
+        for k in range(4 if q == "l" else 1): plates.append(lame(q, C_, (.101 - .006 * k) * k_, (.109 - .007 * k) * k_, .030 + .040 * k, .088 + .040 * k, -1.5 + .12 * k, 1.5 - .12 * k, lambda v, u: (.97 + .13 * v) * (1 + .035 * keel(u)), wl[k + 1], 33, 9))
         for k, s in enumerate(plates):
             nu, nv = (26, 9) if k == 0 else (41, 16) if k == 1 else (33, 9); hang = np.repeat(np.linspace(0, 1, nv), nu) * (1 - np.abs(np.tile(np.linspace(-1, 1, nu), nv))) ** 1.4
             ax = b.el[q] - b.sh[q]; ax /= np.linalg.norm(ax); s = s.push((.020 if k else .0) * hang, np.repeat(ax[None], len(s.P), 0)); pl = s
-            s = s.push(.004 + (.006 if k == 0 else 0)); o = s.thick(.0045, back=True); out[f"pauldron_{q}{k}"] = (o, "blacksteel")
-            if k == 1: ORN[f"pauldron_{q}1"] = gridorn(o, "plate", nu, nv, .14, .86, .10, .92)
-            v = np.repeat(np.linspace(0, 1, nv), nu); r = s.clip(v - (.93 if k == 1 else .84)); out[f"pauldron_rim_{q}{k}"] = (r.push(.0026).thick(.004), "bronze")
+            s = s.push(.004 + (.006 if k == 0 else 0)); o = s.thick(.0045, back=True); out[f"pauldron_{q}{k}"] = (o, "blacksteel" if q == "l" else "leather_black")
+            if k == 1 and q == "l": ORN[f"pauldron_{q}1"] = gridorn(o, "plate", nu, nv, .14, .86, .10, .92)
+            v = np.repeat(np.linspace(0, 1, nv), nu); r = s.clip(v - (.93 if k == 1 else .84)); out[f"pauldron_rim_{q}{k}"] = (r.push(.0026).thick(.004), "bronze" if k == 1 and q == "l" else "wornsteel" if q == "l" else "leather_tan")
             if k > 1:
                 for u in (.10, .90):
                     i = int(u * (nu - 1)) + 4 * nu; n = s.N[i]; tt = np.cross(n, [0, 0, 1.]); tt /= np.linalg.norm(tt); out[f"rivet_{q}{k}{int(u*9)}"] = (dome(s.P[i] + n * .0002, tt, np.cross(n, tt), n, .0055, .0045, s.W[i], 10, 3), "bronze")
@@ -261,7 +261,7 @@ def build():
         i = 3 + (q == "r"); hand = b.clip(b.arm[q] - .5); hand = hand.clip(hand.X[:, i] - 1.86); ref = nrm(hand)
         g = hand.push(.0022); tpos = g.X[:, i]; c = g.P; g = g.push(.0006 * vnoise(c * 120, 40)); tip_ = 2.60 - .0 * g.P[:, 0]; fing = sum(g.W[:, I[f"{f}_{n_}_{q}"]] for f in ("index", "middle", "ring", "pinky") for n_ in ("02", "03")) + g.W[:, I[f"thumb_03_{q}"]]; out["glove_" + q] = (g.clip(.5 - fing).thick(.0018), "leather_dark"); out["fingers_" + q] = (g.push(-.0016).clip(fing - .38), "skinhand")
         fa = b.clip(b.arm[q] - .5); fa = fa.clip(fa.X[:, i] - 1.16); fa = fa.clip(2.02 - fa.X[:, i]); ref = nrm(fa); s = fa.smooth(10).keep_out(ref, .013); a = s.X[:, i]
-        s = s.push(.004 * ss(1.35, 1.16, a) + .003 * ss(1.94, 2.02, a)); out["bracer_" + q] = (s.thick(.007), "leather_brown")
+        s = s.push(.0028 * np.sin(a * 62 + 5 * vnoise(s.P * 22, 44)) * (q == "r")); s = s.push(.004 * ss(1.35, 1.16, a) + .003 * ss(1.94, 2.02, a)); out["bracer_" + q] = (s.thick(.007), "leather_brown")
         for k, c0 in enumerate((1.21, 1.97)): r = s.clip(.035 - np.abs(s.X[:, i] - c0)); out[f"bracer_trim_{q}{k}"] = (r.push(.004).thick(.005), "leather_tan")
         for k, c0 in enumerate((1.36, 1.60, 1.82)):
             r = s.clip(.024 - np.abs(s.X[:, i] - c0)); out[f"bracer_strap_{q}{k}"] = (r.push(.0035).thick(.005), "leather_dark")
@@ -270,22 +270,26 @@ def build():
         # one long keeled plate, a pointed elbow wing over it and a flared cuff under it
         for k, (lo_, hi_, half, up_, cell) in enumerate(((1.26, 1.90, 1.22, 0., "bracer"), (1.05, 1.34, 1.30, .007, None), (1.84, 2.06, 1.30, .004, None))):
             src = s2
+            if q == "r" and k != 2: continue      # the sword arm goes light: leather, a steel cuff and the red cloth of the Seven
             g = src.push(up_).clip(half - np.abs(AR(src))); a = g.X[:, i]; th = np.abs(AR(g)) / half; pt_ = (.085 * (1 - th) if k == 1 else 0)
             lo2 = lo_ if k != 1 else 1.17; g = g.clip(np.minimum(a - lo2 - 0 * th, hi_ + (.10 * np.maximum(0, 1 - th) ** 1.5 if k == 1 else .07 * np.maximum(0, 1 - th) if k == 0 else 0) - a)); rid = np.exp(-(AR(g) / .11) ** 2); a = g.X[:, i]
             g = g.push(.0050 * rid + (.010 * ss(1.95, 2.06, a) if k == 2 else 0) + (.016 * ss(1.34, 1.17, a) if k == 1 else 0)); o = g.thick(.004); out[f"vambrace_{q}{k}"] = (o, "blacksteel")
             if cell: x_, y_ = OUV(cell, .5 + AR(o) / 2.44, 1 - (o.X[:, i] - 1.22) / .80); ORN[f"vambrace_{q}{k}"] = np.stack([x_, y_], 1)
-            e = g.clip((.0055 if k != 1 else .010) - g.rim_dist()); out[f"vambrace_rim_{q}{k}"] = (e.push(.0022).thick(.003), "bronze")
+            e = g.clip((.0055 if k != 1 else .010) - g.rim_dist()); out[f"vambrace_rim_{q}{k}"] = (e.push(.0022).thick(.003), "bronze" if k == 0 else "wornsteel")
+        if q == "r":
+            t_ = s2.X[:, i]; an_ = AR(s2); tw = (t_ - 1.24) * 9 + an_ / (2 * math.pi) * 1.0; band = .5 - np.abs((tw % 1.0) - .5) * 2 - .10; wr_ = s2.push(.0030 + .0035 * vnoise(s2.P * [30, 30, 30], 46)).clip(np.minimum(band * .03 + .012, np.minimum(t_ - 1.26, 1.80 - t_) * .3))
+            out["armwrap"] = (wr_.thick(.0035), "crimson_dark")
         # elbow cop: a faceted cup that rides on the forearm
         ec = b.el[q]; ax = b.wr[q] - b.sh[q]; ax /= np.linalg.norm(ax); o_ = np.array([sg * .55, .80, .25]); o_ -= ax * (o_ @ ax); o_ /= np.linalg.norm(o_); f_ = np.cross(ax, o_); G = np.zeros((11, 15, 3))
         for r_ in range(11):
             for c_ in range(15):
                 v = r_ / 10 * 2 - 1; a = (c_ / 14 * 2 - 1) * 1.45 * (1 - .30 * v * v); rd = (.062 - .013 * v * v) * (1 + .16 * math.exp(-(a / .20) ** 2) * (1 - v * v)); G[r_, c_] = ec + (o_ * math.cos(a) + f_ * math.sin(a)) * rd + ax * v * .062
-        cp = grid(G, np.repeat(mix({"upperarm_" + q: .5, "lowerarm_" + q: .5})[None], 165, 0).reshape(11, 15, -1)); cp = cp if (cp.N * (cp.P - ec)).sum() > 0 else flip(cp); out["cop_" + q] = (cp.thick(.004, back=True), "blacksteel"); e = cp.clip(.007 - cp.rim_dist()); out["cop_rim_" + q] = (e.push(.0024).thick(.003), "bronze")
+        cp = grid(G, np.repeat(mix({"upperarm_" + q: .5, "lowerarm_" + q: .5})[None], 165, 0).reshape(11, 15, -1)); cp = cp if (cp.N * (cp.P - ec)).sum() > 0 else flip(cp); out["cop_" + q] = (cp.thick(.004, back=True), "blacksteel"); e = cp.clip(.007 - cp.rim_dist()); out["cop_rim_" + q] = (e.push(.0024).thick(.003), "wornsteel")
         # gauntlet: back-of-hand plate, wrist lames and knuckles, over fingerless leather
         gl = out["glove_" + q][0]; T_ = gl.X[:, i]; fz = gl.X[:, :3] @ (ref_d / np.linalg.norm(ref_d)); hs_ = gl.push(.0035).smooth(4)
         for k, (lo_, hi_, up_) in enumerate(((2.06, 2.20, .0034), (2.16, 2.30, .0020), (2.26, 2.46, .0006))):
             g = hs_.push(up_); g = g.clip(np.minimum(g.X[:, i] - lo_, hi_ - g.X[:, i])); g = g.clip(g.X[:, :3] @ (ref_d / np.linalg.norm(ref_d)) - .35 * np.linalg.norm(g.X[:, :3], axis=1)); 
-            if len(g.faces) > 6: out[f"gaunt_{q}{k}"] = (g.thick(.0028), "blacksteel"); e = g.clip(.0035 - g.rim_dist()); out[f"gaunt_rim_{q}{k}"] = (e.push(.0012).thick(.0018), "bronze")
+            if len(g.faces) > 6: out[f"gaunt_{q}{k}"] = (g.thick(.0028), "blacksteel"); e = g.clip(.0035 - g.rim_dist()); out[f"gaunt_rim_{q}{k}"] = (e.push(.0012).thick(.0018), "wornsteel")
         for f in ("index", "middle", "ring", "pinky"):
             H_, K_ = I[f"{f}_01_{q}"], one(f"{f}_01_{q}"); m_ = gl.W[:, H_] > .55
             if m_.sum() < 8: continue
@@ -310,7 +314,10 @@ def build():
             GF.append(row)
         GF = np.array(GF); vk = np.repeat(uu, 28) / LEN; WF = np.stack([one("ball_" + q) * k_ + one("foot_" + q) * (1 - k_) for k_ in ss(.60, .78, vk)]); foot = grid(GF, WF.reshape(26, 28, -1), True); foot.faces += [list(range(28)), list(range(25 * 28, 26 * 28))[::-1]]
         foot = foot if (foot.N * (foot.P - foot.P.mean(0))).sum() > 0 else flip(foot); out["boot_foot_" + q] = (foot, "leather_dark")
-        cap_ = foot.clip(vk - .80).push(.0025).clip(1.0 - 0 * vk[:1].repeat(1)) if False else foot.clip(vk - .79); cap_ = cap_.push(.003).thick(.004); out["toecap_" + q] = (cap_, "leather_brown")
+        cap_ = foot.clip(vk - .80).push(.0025).clip(1.0 - 0 * vk[:1].repeat(1)) if False else foot.clip(vk - .79); top_ = foot.N[:, 2] + .35
+        for k, (v0, v1, up_) in enumerate(((.80, 1.01, .0042), (.66, .83, .0062), (.50, .69, .0082))):      # three lames over the toes, the last under the greave
+            pl_ = foot.clip(np.minimum(np.minimum(vk - v0, v1 - vk), (foot.P[:, 2] - .034) * 6)).push(up_)
+            if len(pl_.faces) > 6: out[f"toecap_{q}{k}"] = (pl_.thick(.0035), "blacksteel"); e = pl_.clip(.0045 - pl_.rim_dist()); out[f"toecap_rim_{q}{k}"] = (e.push(.0018).thick(.0022), "wornsteel")
         t = b.clip(np.where(b.leg[q] > .5, np.minimum(kz - .085 - z, z - az - .005), -1.)); ref = nrm(t); low = ss(az + .03, az - .02, bz(t))
         s = t.taut(ref, .013, 5, 8); s = s.push(.006 * ss(kz - .17, kz - .09, bz(s)))
         zz = Z(s); c = s.P.copy(); ankle = np.exp(-((bz(s) - (az + .05)) / .055) ** 2); f = np.sin(bz(s) * 130 + 4 * vnoise(c * 12, 51)) * .5 + vnoise(c * 34, 52) * .6
@@ -332,14 +339,14 @@ def build():
         cf = boot.clip(.028 - np.abs(Z(boot) - (kz - .115))); out["boot_cuff_" + q] = (cf.push(.006).thick(.006), "leather_brown")
         # greave and knee
         g = boot.push(.0165).smooth(8); an = b.around(b.an[q], b.kn[q], g.P, np.array([sg * .12, -1., 0])); g = g.clip(np.minimum(1.05 - np.abs(an), np.minimum(Z(g) - (az + .085 + .03 * np.abs(an)), kz - .098 - Z(g)))); an = b.around(b.an[q], b.kn[q], g.P, np.array([sg * .12, -1., 0]))
-        g = g.push(.006 * np.exp(-(an / .12) ** 2)); o = g.thick(.004); out["greave_" + q] = (o, "blacksteel"); x_, y_ = OUV("greave", .5 + b.around(b.an[q], b.kn[q], o.P, np.array([sg * .12, -1., 0])) / 2.1, (Z(o) - (az + .085)) / (kz - .183 - az)); ORN["greave_" + q] = np.stack([x_, y_], 1); e = g.clip(np.maximum(np.abs(an) - .93, Z(g) - (kz - .124))); out["greave_rim_" + q] = (e.push(.0025).thick(.003), "bronze")
+        g = g.push(.006 * np.exp(-(an / .12) ** 2)); o = g.thick(.004); out["greave_" + q] = (o, "blacksteel"); x_, y_ = OUV("greave", .5 + b.around(b.an[q], b.kn[q], o.P, np.array([sg * .12, -1., 0])) / 2.1, (Z(o) - (az + .085)) / (kz - .183 - az)); ORN["greave_" + q] = np.stack([x_, y_], 1); e = g.clip(np.maximum(np.abs(an) - .93, Z(g) - (kz - .124))); out["greave_rim_" + q] = (e.push(.0025).thick(.003), "wornsteel")
         kn = np.array([b.kn[q][0], b.kn[q][1], kz])
         for k, (dz, hh, rr_, wk, half) in enumerate(((.012, .066, .086, {"thigh_" + q: .42, "calf_" + q: .58}, 1.15), (.078, .040, .088, {"thigh_" + q: .85, "calf_" + q: .15}, 1.0), (-.060, .044, .081, {"calf_" + q: 1.}, 1.05))):
             G = np.zeros((11, 21, 3))
             for r in range(11):
                 for c_ in range(21):
                     v = r / 10 * 2 - 1; a = (c_ / 20 * 2 - 1) * half * (1 - .26 * v * v); rd = rr_ - (.018 if k == 0 else .006) * v * v + (.013 if k == 0 else .006) * math.exp(-(a / .20) ** 2) * (1 - .6 * v * v); G[r, c_] = kn + np.array([math.sin(a) * rd * .92, -math.cos(a) * rd - .004, v * hh + dz + (.006 if k == 1 else -.016 if k == 2 else 0) * (1 - (a / half) ** 2)])
-            wk = mix(wk); kp = grid(G, np.repeat(wk[None], 231, 0).reshape(11, 21, -1)); kp = kp if (kp.N * (kp.P - kn)).sum() > 0 else flip(kp); out[f"knee_{q}{k}"] = (kp.thick(.0045, back=True), "blacksteel"); e = kp.clip(.0065 - kp.rim_dist()); out[f"knee_rim_{q}{k}"] = (e.push(.0022).thick(.003), "bronze")
+            wk = mix(wk); kp = grid(G, np.repeat(wk[None], 231, 0).reshape(11, 21, -1)); kp = kp if (kp.N * (kp.P - kn)).sum() > 0 else flip(kp); out[f"knee_{q}{k}"] = (kp.thick(.0045, back=True), "blacksteel"); e = kp.clip(.0065 - kp.rim_dist()); out[f"knee_rim_{q}{k}"] = (e.push(.0022).thick(.003), "wornsteel")
 
     # -- mantle: heavy crimson cloth wound round the neck and shoulders ----------------------------------------------------
     nc = np.array([0, b.J("neck")[1] + .012, nz + .004]); nu, nv = 84, 30; G = np.zeros((nv, nu, 3)); WW = np.zeros((nv, nu, len(nm))); 
@@ -386,4 +393,5 @@ def build():
             G[i, j] = (u * wd * (1 - .06 * math.sin(v * 3)), nc[1] - .012 + back + fold, zz)
             sg_ = np.clip(v * 5 - .5, 0, 4); k = int(min(3, math.floor(sg_))); fr2 = sg_ - k; cc = [max(0, 1 - abs(u - c0) / .8) for c0 in (.8, 0, -.8)]; tot = sum(cc) or 1
             for c_ in range(3): C[i, j, c_ * 5 + k] += cc[c_] / tot * (1 - fr2); C[i, j, c_ * 5 + k + 1] += cc[c_] / tot * fr2
+    t_ = out["trousers"][0]; z_ = t_.P[:, 2]; out["trousers"] = (t_.push(-.015 * ss(.56, .66, z_) * ss(1.02, .94, z_)), out["trousers"][1])      # drawn in under the skirts, so a bent leg stays beneath them
     return h, b, out, (G, C)

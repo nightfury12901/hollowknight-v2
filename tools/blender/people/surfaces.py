@@ -16,6 +16,7 @@ SURF = {
     "steel":         dict(a=(.31, .31, .33), b=(.12, .115, .12), r=.40, m=1, wear=(.78, .78, .80), w=.8),
     "blacksteel":    dict(a=(.105, .104, .110), b=(.036, .035, .038), r=.40, m=1, wear=(.40, .37, .34), w=.75),
     "skinhand":      dict(a=(.42, .235, .165), b=(.33, .16, .11), r=.55),
+    "wornsteel":     dict(a=(.175, .172, .170), b=(.070, .067, .066), r=.44, m=1, wear=(.58, .56, .53), w=.85),
     "bronze":        dict(a=(.47, .29, .115), b=(.15, .088, .040), r=.38, m=1, wear=(.86, .62, .30), w=.6),
     "sole":          dict(a=(.020, .016, .013), b=(.010, .009, .008), r=.85, grain=200, gd=.0006, wear=(.05, .04, .03), w=.2)}
 
@@ -78,8 +79,8 @@ def make(name):
         e1 = g.math("SUBTRACT", 1.0, g.ramp(ed, .0, .10)); e2 = g.ramp(pt, .515, .56); we = g.math("MULTIPLY", g.math("MAXIMUM", e1, e2), g.ramp(mid, .40, .60)); we = g.math("MULTIPLY", we, d["w"]); col = g.mix(we, col, d["wear"]); rough = g.math("SUBTRACT", rough, g.math("MULTIPLY", we, .08 if not metal else .12))
     # ornament: bronze let into steel and leather, thread on cloth; worn through in places
     iu, iv = (g.add("Attribute", attribute_name=x).outputs["Fac"] for x in ("ou", "ov")); cxy = g.add("CombineXYZ"); g.link(iu, cxy.inputs[0]); g.link(iv, cxy.inputs[1]); ti = g.add("TexImage"); ti.image = bpy.data.images.load(os.path.normpath(SHEET), check_existing=True); ti.image.colorspace_settings.name = "Non-Color"; g.link(cxy.outputs[0], ti.inputs[0])
-    raw = g.math("MULTIPLY", ti.outputs[0], g.math("GREATER_THAN", iu, .002)); om = g.math("MULTIPLY", raw, g.ramp(g.math("ADD", g.math("MULTIPLY", mid, .5), g.math("MULTIPLY", fine, .5)), .36, .50)); cloth = "weave" in d
-    col = g.mix(g.math("MULTIPLY", om, .92), col, g.mix(fine, (.20, .115, .045), (.62, .40, .17)) if not cloth else g.mix(fine, (.18, .10, .034), (.56, .36, .14))); rough = g.math("SUBTRACT", rough, g.math("MULTIPLY", om, .10 if metal else .28 if cloth else .16)); hgt.append((raw, .0011 if not cloth else .0007))
+    raw = g.math("MULTIPLY", ti.outputs[0], g.math("GREATER_THAN", iu, .002)); om = raw if d.get("cutdark") else g.math("MULTIPLY", raw, g.ramp(g.math("ADD", g.math("MULTIPLY", mid, .5), g.math("MULTIPLY", fine, .5)), .36, .50)); cloth = "weave" in d
+    col = g.mix(g.math("MULTIPLY", om, .92), col, g.mix(fine, (.010, .009, .010), (.030, .027, .026)) if d.get("cutdark") else g.mix(fine, (.20, .115, .045), (.62, .40, .17)) if not cloth else g.mix(fine, (.18, .10, .034), (.56, .36, .14))); rough = g.math("SUBTRACT", rough, g.math("MULTIPLY", om, .10 if metal else .28 if cloth else .16)); hgt.append((raw, -.0014 if d.get("cutdark") else .0011 if not cloth else .0007))
     cav = g.math("SUBTRACT", 1.0, g.ramp(pt, .43, .492)); col = g.mix(g.math("MULTIPLY", cav, .75), col, (.008, .007, .006))
     ao = g.add("AmbientOcclusion", samples=8); ao.inputs["Distance"].default_value = .06; dirt = g.math("SUBTRACT", 1.0, g.ramp(ao.outputs["AO"], .15, .80)); col = g.mix(g.math("MULTIPLY", dirt, .72), col, (.012, .010, .008)); rough = g.math("ADD", rough, g.math("MULTIPLY", dirt, .2))
     # road dust from the ground up

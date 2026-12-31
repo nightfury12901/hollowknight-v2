@@ -101,4 +101,49 @@ def swept(b, seed=5, n=2100, length=1.0, volume=1.0, loose=.10, line=None):
     s = Shell(np.array(V), np.repeat(hw[None], len(V), 0), F); s.uv = np.array(U); s.hn = np.array(N); return s
 
 
+def tied(b, seed=5, n=2000, length=1.0, volume=1.0, loose=16, tail=130, cut=.030):
+    """Long on top, drawn back off the brow and tied behind the crown; the sides fall short to the collar. A few strands have slipped the cord."""
+    rng = np.random.default_rng(seed); eye = b.J("l-eye")[2]; hd = b.head > .5; ys = b.P[hd & (b.P[:, 2] > eye)][:, 1]; c = np.array([0, (ys.min() + ys.max()) / 2, eye + .02])
+    fs = [f for f in b.faces if hd[f].all()]; bvh = BVHTree.FromPolygons([tuple(p) for p in b.P], fs); m = region(b.P, c, eye)
+    cen = np.array([b.P[f].mean(0) for f in fs]); ar = np.array([np.linalg.norm(np.cross(b.P[f[2]] - b.P[f[0]], b.P[f[-1]] - b.P[f[1]])) / 2 for f in fs]); fm = np.array([m[f].min() for f in fs]); nrm_ = np.array([b.N[f].mean(0) for f in fs]); nrm_ /= np.linalg.norm(nrm_, axis=1, keepdims=True)
+    ok = (fm > 0) & ~((np.abs(cen[:, 0]) > .064) & (cen[:, 2] < eye + .028) & (cen[:, 1] < c[1] + .045) & (cen[:, 1] > c[1] - .035))
+    K = np.array([.004, ys.max() + .006, eye + .062]); part = eye + cut + .020 * np.clip((cen[:, 1] - c[1]) / .08, -1, 1); up_ = cen[:, 2] > part
+    pr = ar * ok * (1 + 2.2 * (fm < .012) + .5 * up_ + 2.0 * (np.abs(cen[:, 2] - part) < .014)); pick = rng.choice(len(fs), n, p=pr / pr.sum()); hw = np.zeros(len(b.names)); hw[b.names.index("head")] = 1; lay = rng.random(n)
+    V, N, U, F, X = [], [], [], [], []; S_ = 70; seeds = cen[rng.choice(len(fs), S_, p=ar * ok / (ar * ok).sum())]; sb = rng.normal(0, 1, (S_, 3)); sl = rng.uniform(.75, 1.2, S_); lk = rng.uniform(0, 1, S_)
+    def card(pts, sd, w0, taper, cl, ph, fl, col):
+        base = len(V); seg = len(pts) - 1
+        for i, (p2, (s2_, no_)) in enumerate(zip(pts, sd)):
+            t = i / seg; ww = w0 * (1 - taper * t ** 1.8); s3 = s2_ * math.cos(ph) + no_ * math.sin(ph); o_ = p2 - c; o_ /= np.linalg.norm(o_)
+            for e in (-1, 1): V.append(p2 + s3 * e * ww * (1 if i else .6)); nv = no_ * .5 + o_ * .5 + s2_ * e * .45; N.append(nv / np.linalg.norm(nv)); u = (e * (-1 if fl else 1) + 1) / 2; U.append(((cl + .02 + .96 * u) / 4, .01 + .97 * t)); X.append(col)
+            if i: a = base + i * 2; F.append([a - 2, a - 1, a + 1, a])
+    def side_of(d, no): s2 = np.cross(d, no); return s2 / max(np.linalg.norm(s2), 1e-6)
+    order = np.argsort(np.where(up_[pick], 1, 0) + .4 * lay)
+    for k in order:
+        fi = pick[k]; p = cen[fi] + rng.normal(0, .0025, 3); q0 = int(np.argmin(((seeds - p) ** 2).sum(1))); q = p.copy(); pts, sd = [], []; seg = 9; streak = float(p[0] > .012 and p[0] < .058 and p[1] < c[1] - .02 and up_[fi]) * (lk[q0] > .30)
+        if up_[fi]:      # to the cord
+            D = np.linalg.norm(K - p); L = D * 1.10; lift = (.0040 + .0125 * lay[k] * (.6 + .4 * sl[q0])) * volume * min(1, D / .07); w0 = rng.uniform(.0065, .0105)
+            for i in range(seg + 1):
+                t = i / seg; co_, no_, _, _ = bvh.find_nearest(Vector(q)); no_, co_ = np.array(no_), np.array(co_); d = K - q; dn = np.linalg.norm(d); d = d / max(dn, 1e-6); d = d + sb[q0] * .10 * (1 - t); d -= no_ * (d @ no_) * (1 - ss(.75, 1, t)); d /= max(np.linalg.norm(d), 1e-6)
+                q2 = co_ + no_ * (lift * math.sin(min(1, t * 2.6 + .10) * math.pi / 2) * (1 - .55 * ss(.6, 1, t)) + .001); q2 = q2 * (1 - ss(.86, 1, t)) + (K + sb[q0] * .003) * ss(.86, 1, t); pts.append(q2); sd.append((side_of(d, no_), no_)); q = q2 + d * L / seg
+            card(pts, sd, w0, .45, rng.integers(0, 2), rng.uniform(-.25, .25), rng.random() < .5, streak)
+        else:            # short sides and nape
+            low = float(np.clip((part[fi] - p[2]) / .08, 0, 1)); L = (.036 + .022 * low * (p[1] > c[1]) - .012 * low * rng.random()) * (.55 + .6 * lay[k]) * length; d = np.array([.10 * math.copysign(1, p[0]) - 1.2 * p[0] * (p[1] > c[1]), .62, -.62 - .5 * low]) + sb[q0] * .12; d /= np.linalg.norm(d); lift = .0022 + .0055 * lay[k]; w0 = rng.uniform(.0062, .0092)
+            for i in range(seg + 1):
+                t = i / seg; co_, no_, _, _ = bvh.find_nearest(Vector(q)); no_, co_ = np.array(no_), np.array(co_); tg = d - no_ * (d @ no_); tg /= max(np.linalg.norm(tg), 1e-6); pts.append(co_ + no_ * (lift * math.sin(min(1, t * 2.2) * math.pi / 2) + .001)); sd.append((side_of(tg, no_), no_)); q = pts[-1] + tg * L / seg; d = d + np.array([0, 0, -.06]); d /= np.linalg.norm(d)
+            card(pts, sd, w0, .6, rng.integers(0, 3), rng.uniform(-.3, .3), rng.random() < .5, 0.)
+    # the tail: out of the cord, then down
+    for k in range(tail):
+        a = rng.uniform(0, 2 * math.pi); r = .009 * math.sqrt(rng.random()); q = K + np.array([math.cos(a) * r, 0, math.sin(a) * r]); d = np.array([math.cos(a) * .35 + rng.normal(0, .10), 1., .30 + math.sin(a) * .35]); L = rng.uniform(.085, .150) * length; pts, sd = [], []; seg = 8
+        for i in range(seg + 1): t = i / seg; dn = d / np.linalg.norm(d); no = q - (K + np.array([0, .030, -.05 * t])); no /= max(np.linalg.norm(no), 1e-6); pts.append(q.copy()); sd.append((side_of(dn, no), no)); q = q + dn * L / seg; d = dn + np.array([0, -.10 if t < .5 else -.05, -.40]) + rng.normal(0, .05, 3)
+        card(pts, sd, rng.uniform(.0060, .0095), .6, rng.integers(0, 4), rng.uniform(-.6, .6), rng.random() < .5, 0.)
+    # what slipped loose: over the left temple and brow, one or two on the right
+    fr = np.where((fm > 0) & (fm < .012) & (cen[:, 1] < c[1] - .055) & (np.abs(cen[:, 0]) > .018) & (np.abs(cen[:, 0]) < .056))[0]; anc = [fr[np.argmin(np.abs(cen[fr][:, 0] - x))] for x in (.036, .048, -.050)]
+    for k in range(loose):
+        j = (0, 0, 0, 1, 1, 2)[k % 6]; p = cen[anc[j]] + rng.normal(0, .0035, 3); no0 = nrm_[anc[j]]; s_ = math.copysign(1, p[0]); d = no0 * .55 + np.array([s_ * .10, -.10, .25]); q = p.copy(); pts, sd = [], []; seg = 12; L = rng.uniform(.095, .135) * length * (1.0 if j < 2 else .8); tw = rng.normal(0, .10)
+        for i in range(seg + 1):
+            t = i / seg; dn = d / np.linalg.norm(d); co_, no_, _, _ = bvh.find_nearest(Vector(q)); no_, co_ = np.array(no_), np.array(co_); o_ = (q - co_) @ no_; q = co_ + no_ * float(np.clip(o_, .003 if i else 0, .012 + .010 * t)); pts.append(q.copy()); sd.append((side_of(dn, no_), no_)); q = q + dn * L / seg; d = dn + np.array([s_ * (.05 + tw) * (1 - 1.4 * t), .03, -.55])
+        card(pts, sd, rng.uniform(.0030, .0052), .65, 3 if k % 2 else 2, rng.uniform(-.3, .3), rng.random() < .5, float(j < 2))
+    s = Shell(np.array(V), np.repeat(hw[None], len(V), 0), F); s.uv = np.array(U); s.hn = np.array(N); s.streak = np.array(X); s.knot = K; return s
+
+
 def fmz(x): return x < .034
