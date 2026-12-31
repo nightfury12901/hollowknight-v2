@@ -8,7 +8,7 @@ const Style := preload("res://scripts/ui/ui_style.gd")
 const Codex := preload("res://scripts/ui/codex.gd")
 const Settings := preload("res://scripts/ui/user_settings.gd")
 const TAB_NAMES := ["QUESTS", "CLUES", "PEOPLE", "PLACES", "CODEX", "RECORDS", "BELONGINGS", "THE LEDGER"]
-const REGIONS := {"zone.sanct": "The Last Sanctuary", "zone.vareth": "Vareth", "zone.aetherion": "Aetherion"}
+const REGIONS := {"zone.sanct": "The Last Sanctuary", "zone.vareth": "Vareth", "zone.aetherion": "Aetherion", "zone.ashen": "Ashen Reach", "zone.drowned": "The Drowned Kingdom"}
 
 var tab := 0
 var active := false

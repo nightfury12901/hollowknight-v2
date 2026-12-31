@@ -6,9 +6,12 @@ const BEACONS := {
 	"sanctuary": ["route.sanctuary.beacon", "the shutters of the Northern Watchtower", Vector2(-14, -62)],
 	"vareth": ["vareth.watch.lit", "the watch beacon on the Verdant Approach", Vector2(-222, 10)],
 	"aetherion": ["route.aetherion.beacon", "the instrument Orin Pell is mending in Orison", Vector2(356, -61)]}
-const NAMES := {"sanctuary": "The Last Sanctuary", "vareth": "Vareth", "aetherion": "Aetherion"}
+const NAMES := {"sanctuary": "The Last Sanctuary", "vareth": "Vareth", "aetherion": "Aetherion", "ashen": "Ashen Reach", "drowned": "The Drowned Kingdom"}
+const Far := preload("res://scripts/world/far/far_chart.gd")
 
 static func region_of(p: Vector3) -> String:
+	if p.z > 600.0:
+		return "ashen" if p.z < 1400.0 else "drowned"
 	if p.x < -131.0:
 		return "vareth"
 	if p.x > 131.0 or (p.x > 101.0 and p.y > 44.0):
@@ -19,7 +22,7 @@ static func lit(label: String) -> bool:
 	return GameState.has_flag("waystone." + label)
 
 static func open_road(region: String) -> bool:
-	return GameState.has_flag(BEACONS[region][0])
+	return not BEACONS.has(region) or GameState.has_flag(BEACONS[region][0])      # the far kingdoms' stones never went dark
 
 static func stones(tree: SceneTree) -> Array:
 	var out := []
@@ -27,6 +30,10 @@ static func stones(tree: SceneTree) -> Array:
 		var id := String(n.get("interact_id"))
 		if id.begins_with("waystone:"):
 			out.append({"label": id.substr(9), "node": n, "pos": (n as Node3D).global_position})
+	for id in Far.STONES:      # a region that is not built just now still has its stones on the map
+		for s in Far.stones(id):
+			if not out.any(func(o): return o["label"] == s["label"]):
+				out.append(s)
 	return out
 
 static func near(tree: SceneTree, p: Vector3) -> Dictionary:

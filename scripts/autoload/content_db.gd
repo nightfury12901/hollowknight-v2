@@ -30,7 +30,7 @@ func reload() -> void:
 			for key in d:
 				target[key] = d[key]
 
-const EXTRA_DIRS := ["res://data/vareth/", "res://data/aetherion/"]
+const EXTRA_DIRS := ["res://data/vareth/", "res://data/aetherion/", "res://data/ashen/", "res://data/drowned/"]
 
 func _load(file_name: String) -> Dictionary:
 	return _load_path(DATA_DIR + file_name)

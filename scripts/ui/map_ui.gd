@@ -8,8 +8,10 @@ const Style := preload("res://scripts/ui/ui_style.gd")
 const Route := preload("res://scripts/ui/route.gd")
 const VarethTerrain := preload("res://scripts/world/vareth/vareth_terrain.gd")
 const VIEWS := [["THE KNOWN WORLD", "", Rect2(-480, -210, 1095, 420)], ["THE LAST SANCTUARY", "sanctuary", Rect2(-135, -140, 270, 232)],
-	["VARETH", "vareth", Rect2(-480, -190, 352, 400)], ["AETHERION", "aetherion", Rect2(92, -190, 520, 342)]]
-const COLORS := {"sanctuary": Color("#75849c"), "vareth": Color("#7d9560"), "aetherion": Color("#c2a466")}
+	["VARETH", "vareth", Rect2(-480, -190, 352, 400)], ["AETHERION", "aetherion", Rect2(92, -190, 520, 342)],
+	["ASHEN REACH", "ashen", Rect2(-186, 694, 372, 524)], ["THE DROWNED KINGDOM", "drowned", Rect2(-186, 1494, 372, 524)]]
+const COLORS := {"sanctuary": Color("#75849c"), "vareth": Color("#7d9560"), "aetherion": Color("#c2a466"), "ashen": Color("#a5604a"), "drowned": Color("#5a949a")}
+const Far := preload("res://scripts/world/far/far_chart.gd")
 const AETHERION_ROADS := [[Vector2(98, -4), Vector2(180, -4), Vector2(282, -4), Vector2(327, -8), Vector2(381, -8), Vector2(409, -10), Vector2(474, -10), Vector2(544, -10)],
 	[Vector2(374, -8), Vector2(374, -60), Vector2(374, -132)], [Vector2(296, -4), Vector2(294, -46), Vector2(290, -96)], [Vector2(250, 84), Vector2(293, 86), Vector2(300, 40), Vector2(296, -4)],
 	[Vector2(236, -4), Vector2(247, -84), Vector2(232, -104)], [Vector2(370, 31), Vector2(370, 52), Vector2(374, 71)], [Vector2(458, 8), Vector2(464, 30), Vector2(480, 54)]]
@@ -46,7 +48,7 @@ func open_map() -> void:
 	_hover = -1
 	_msg = ""
 	var r: String = Route.region_of(game.player.global_position) if game != null and is_instance_valid(game.player) else ""
-	for i in range(1, 4):
+	for i in range(1, VIEWS.size()):
 		if VIEWS[i][1] == r:
 			view = i
 	queue_redraw()
@@ -57,11 +59,13 @@ func close() -> void:
 	closed.emit()
 
 func _seen(i: int) -> bool:
+	if i > 3:
+		return i < VIEWS.size() and GameState.has_flag(Far.FIRST[VIEWS[i][1]])
 	return i < 2 or (i == 2 and game.get("vareth") != null and GameState.has_flag("zone.vareth.gorge")) or (i == 3 and game.get("aetherion") != null and GameState.has_flag("zone.aetherion.approach"))
 
 func _turn(d: int) -> void:
-	for i in 4:
-		view = posmod(view + d, 4)
+	for i in VIEWS.size():
+		view = posmod(view + d, VIEWS.size())
 		if _seen(view):
 			break
 	_hover = -1
@@ -82,7 +86,7 @@ func handle_input(event: InputEvent) -> void:
 				_turn(1)
 			KEY_Q:
 				_turn(-1)
-			KEY_1, KEY_2, KEY_3, KEY_4:
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
 				if _seen(event.keycode - KEY_1):
 					view = event.keycode - KEY_1
 					_hover = -1
@@ -181,9 +185,9 @@ func _draw() -> void:
 	draw_rect(_chart.grow(9), Style.LINE, false, 1.0)
 	_text(Vector2(40, 48), VIEWS[view][0], 26, Style.IVORY)
 	var tx := vs.x - 40 - side
-	for i in 4:
+	for i in VIEWS.size():
 		if _seen(i):
-			_text(Vector2(420 + i * 165, 46), "%d  %s" % [i + 1, ["World", "Sanctuary", "Vareth", "Aetherion"][i]], 16, Style.GOLD if i == view else Style.MUTED)
+			_text(Vector2(420 + i * 132, 46), "%d  %s" % [i + 1, ["World", "Sanctuary", "Vareth", "Aetherion", "Ashen Reach", "Drowned"][i]], 16, Style.GOLD if i == view else Style.MUTED)
 	var known: Array = []
 	var later: Array = []
 	for e in [["sanctuary", game.get("region")], ["vareth", game.get("vareth")], ["aetherion", game.get("aetherion")]]:
@@ -214,6 +218,25 @@ func _draw() -> void:
 		if view == 0 and not names.is_empty():
 			var u: Rect2 = VIEWS[["sanctuary", "vareth", "aetherion"].find(e[0]) + 1][2]
 			_text(_to_chart(Vector2(u.position.x, u.position.y + (30 if e[0] != "aetherion" else 6))), Route.NAMES[e[0]], 17, (COLORS[e[0]] as Color).lightened(0.35), HORIZONTAL_ALIGNMENT_CENTER, u.size.x * s)
+	if view > 3:
+		var fid: String = VIEWS[view][1]
+		var off := Vector2(0, Far.z0(fid))
+		for z in Far.ZONES[fid]:
+			if not GameState.has_flag("visited." + String(z[0])):
+				continue
+			var q := Rect2((z[1] as Rect2).position + off, (z[1] as Rect2).size)
+			var r := Rect2(_to_chart(q.position), q.size * s)
+			_land(r, COLORS[fid], z.size() > 2)
+			known.append(q)
+			later.append([r.get_center() - Vector2(0, r.size.y * 0.28), z[0], 14, Color("#e2d6bd")])
+		for road in Far.ROADS[fid]:
+			_poly(road.map(func(p): return p + off), Color("#c8b48a"), 2.0, known)
+		for m in Far.MARKS[fid]:
+			if GameState.has_flag(m[3]):
+				var mc := _to_chart(m[1] + off)
+				_taken.append(Rect2(mc - Vector2(8, 8), Vector2(16, 16)))
+				_mark(m[0], mc, "")
+				_name(mc, m[2], 14, Color("#e8d6ac"))
 	if view in [0, 1]:
 		for road in SANCTUARY_ROADS:
 			_poly(road, Color("#c8b48a"), 2.0, known)
