@@ -15,6 +15,7 @@ const MODEL_DIR := "res://assets/characters/enemies/"
 const ModelSwap := preload("res://scripts/combat/model_swap.gd")
 const LOOPING := ["Idle", "Walk", "Run", "Stagger", "Block", "Cast", "Charge", "Hidden"]
 
+const Moves := preload("res://scripts/combat/foe_moves.gd")
 const Data := preload("res://scripts/combat/enemy_data.gd")
 const TYPES := Data.TYPES
 
@@ -84,13 +85,15 @@ var spin := 0.0               # the figure wrenched round by a side cut
 var spin_v := 0.0
 var jit := Vector3.ZERO       # the shudder of a blow, felt through the hit-stop
 var jit_end := 0
+var caught := false           # it has the motion-captured moves (foe_moves.gd)
+var face_down := false        # which way it fell, and so how it gets up
 var over_back := false        # a killing blow that lifts it off its feet
 
 func setup(game, director, id: String, pos: Vector3, yaw: float, opts: Dictionary = {}) -> void:
 	g = game
 	d = director
 	type_id = id
-	T = TYPES[id]
+	T = Moves.data(id, TYPES[id])
 	rng.seed = hash(str(pos))
 	max_hp = float(T["hp"]) * float(opts.get("hp_mul", 1.0))
 	hp = max_hp
@@ -146,6 +149,7 @@ func _build_model() -> void:
 				for clip_name in anim.get_animation_list():
 					var a := anim.get_animation(clip_name)
 					a.loop_mode = Animation.LOOP_LINEAR if String(clip_name) in LOOPING else Animation.LOOP_NONE
+				caught = Moves.give(type_id, model, anim)
 			# Emissive eyes/cores get a dedicated material so they can flare on a tell.
 			for mi in model.find_children("*", "MeshInstance3D", true, false):
 				var m3 := mi as MeshInstance3D
@@ -320,7 +324,8 @@ func hit(info: Dictionary) -> void:
 	last_hit_t = 0.0
 	poise -= pd
 	g._add_floater(body.global_position + Vector3.UP * (height() + 0.2), str(roundi(dmg)), Color("#ffe9a8") if dmg < 40.0 else Color("#ffc870"), 19 if dmg >= 40.0 else 15)
-	g.floaters[g.floaters.size() - 1]["life"] = 0.6
+	if not g.floaters.is_empty():      # numbers may be switched off
+		g.floaters[g.floaters.size() - 1]["life"] = 0.6
 	# Knockback by mass; small foes are thrown, giants barely move.
 	var mass := float(T["mass"])
 	knock += dir * float(info.get("knock", 2.0)) / maxf(mass, 0.6)
@@ -346,7 +351,7 @@ func hit(info: Dictionary) -> void:
 		var to: Vector3 = _flat((info["pull"] as Vector3) - body.global_position)
 		knock = to.normalized() * sqrt(maxf(0.0, 2.0 * 26.0 * to.length()))
 		_break_off("hurt")
-		_play("Hurt", true)
+		_flinch_clip(true, dir)
 		return
 	if state in ["launched", "down"]:
 		if state == "launched":
@@ -356,7 +361,7 @@ func hit(info: Dictionary) -> void:
 	if info.has("launch") and mass < 1.2 and state != "executed":
 		vy = float(info["launch"]) / maxf(mass, 0.8)
 		_break_off("launched")
-		_play("Hurt", true)
+		_fall_clip(dir)
 		return
 	if poise <= 0.0:
 		_stagger(2.4 if mass >= 2.0 else 1.8)
@@ -364,7 +369,7 @@ func hit(info: Dictionary) -> void:
 	if bool(info.get("down", false)) and mass < 1.2 and state != "executed" and not T.has("float"):
 		vy = 3.4
 		_break_off("launched")
-		_play("Hurt", true)
+		_fall_clip(dir)
 		return
 	# Hurt reaction: light foes flinch on every hit (interrupting a tell); medium on heavy hits or
 	# in recovery; heavy foes keep going (hyper armour) until their poise breaks.
@@ -390,7 +395,7 @@ func hit(info: Dictionary) -> void:
 		state = "hurt"
 		st = 0.0
 		_set_tell(false)
-		_play("Hurt", true)
+		_flinch_clip(heavy, dir)
 	elif state in ["dormant", "idle", "hidden"]:
 		_alert()
 
@@ -442,7 +447,12 @@ func _stagger(t: float, exec_ok: bool = true) -> void:
 	g.combat.fx.star(body.global_position + Vector3.UP * height() * 0.8, Color(1.0, 0.9, 0.6, 0.9), 1.0, 0.3, body)
 	set_meta("stagger_len", t)
 	poise = float(T["poise"])
-	_play("Stagger", true)
+	if caught and not exec_ok:
+		_fit("mx/Lean" if anim.has_animation("mx/Lean") else "mx/Gut", t)      # its blow turned aside: thrown open
+	elif caught and rng.randf() < 0.6:
+		_fit("mx/Reel", t)
+	else:
+		_play("Stagger", true)
 	g.combat.sfx("hit_" + ("stone" if material() == "stone" else "metal" if material() == "metal" else "wood"), body.global_position + Vector3.UP, -2.0, 0.6)
 
 func _die() -> void:
@@ -450,11 +460,14 @@ func _die() -> void:
 	st = 0.0
 	hp = 0.0
 	_set_tell(false)
-	if over_back:
+	if over_back and caught and not T.has("float") and _can_fall():
+		_fall_clip(knock.normalized())
+		tell_node.visible = false
+	elif over_back:
 		_play("Hurt", true, 0.7)   # it does not fold: it is thrown
 		tell_node.visible = false
 	else:
-		_play("Death", true)
+		_death_clip()
 	if d != null and d.last_of_them(self):
 		g.combat.last_blow(body.global_position + Vector3.UP)
 	body.collision_layer = 0
@@ -463,6 +476,50 @@ func _die() -> void:
 	g.combat.fx.burst(material(), body.global_position + Vector3.UP, Vector3.UP, 1.4)
 	if d != null:
 		d.on_foe_died(self)
+
+func _can_fall() -> bool:
+	return caught and anim.has_animation("mx/Fly")
+
+## Plays a clip so that it lasts `t` seconds.
+func _fit(clip: String, t: float) -> void:
+	_play(clip, true, clampf(anim.get_animation(clip).length / maxf(t, 0.1), 0.5, 2.2), 0.06)
+
+## A blow it feels: folded over or rocked back, by where it was struck and how hard.
+func _flinch_clip(heavy: bool, dir: Vector3) -> void:
+	if not caught:
+		_play("Hurt", true)
+		return
+	var behind := dir.dot(face) > 0.35
+	var pick: Array = ["mx/Gut", "mx/Lean"] if heavy and not behind else ["mx/Bow", "mx/Gut"] if behind else ["mx/Back", "mx/Bow", "Hurt"]
+	var c := String(pick[rng.randi() % pick.size()])
+	_fit(c if anim.has_animation(c) else "mx/Gut" if anim.has_animation("mx/Gut") else "Hurt", 0.75 if heavy else 0.6)
+
+## Taken off its feet: onto its back if struck from the front, onto its face if from behind.
+func _fall_clip(dir: Vector3) -> void:
+	if not _can_fall():
+		_play("Hurt", true)
+		return
+	face_down = dir.dot(face) > 0.2
+	if dir.length() > 0.1:
+		face = _flat(dir).normalized() * (1.0 if face_down else -1.0)
+	_play("mx/Trip" if face_down else "mx/Fly", true, 1.5 if face_down else 1.15, 0.05)
+
+func _rise_len() -> float:
+	return 1.0
+
+func _rise_clip() -> void:
+	_fit("mx/RiseFace" if face_down else "mx/Kip" if String(T["arch"]) == "ranged" else "mx/Rise", _rise_len())
+
+func _death_clip() -> void:
+	if not caught or T.has("float") or rng.randf() < 0.15:
+		_play("Death", true)
+		return
+	var from := _flat(knock)
+	var pick: Array = ["mx/DieFace", "mx/DieKnees"] if from.dot(face) > 0.2 or executed else ["mx/DieBack", "mx/DieFold", "mx/Drop", "mx/DieKnees"]
+	var c := String(pick[rng.randi() % pick.size()])
+	if not anim.has_animation(c):
+		c = "mx/Die" if anim.has_animation("mx/Die") else "Death"
+	_fit(c, 1.95)
 
 func free_all() -> void:
 	if is_instance_valid(body):
@@ -504,6 +561,9 @@ func _play_attack(a: Dictionary) -> void:
 	var first := float(a["tell"])
 	if a.has("hits"):
 		first = float((a["hits"] as Array)[0][0])
+	if a.has("at"):
+		_play(clip, true, clampf(float(a["at"]) / maxf(first, 0.05), 0.3, 3.0), 0.08)
+		return
 	var speed := clampf((length * ModelSwap.strike(type_id, clip, STRIKE_FRAC)) / maxf(first, 0.05), 0.3, 3.0)
 	_play(clip, true, speed, 0.08)
 
@@ -532,6 +592,14 @@ func _flat(v: Vector3) -> Vector3:
 
 func to_kael() -> Vector3:
 	return _flat(kael() - body.global_position)
+
+## Every distance here is measured flat, so a drop has to be asked about separately: a watch at the
+## foot of a ravine does not fight the man on the bridge above it.
+const LEVEL := 7.0
+var _apart_t := 0.0
+
+func on_level() -> bool:
+	return absf(kael().y - body.global_position.y) < LEVEL
 
 func update(delta: float) -> void:
 	if not is_instance_valid(body):
@@ -649,10 +717,14 @@ func update(delta: float) -> void:
 			if st > 0.15 and body.is_on_floor():
 				state = "down"
 				st = 0.0
-				down_len = 1.0 + 0.5 * float(T["mass"])
+				down_len = 1.0 + 0.5 * float(T["mass"]) + (0.1 if _can_fall() else 0.0)
+				set_meta("rising", false)
 				g.combat.fx.burst("dust", body.global_position, Vector3.UP, 1.3)
 				g.combat.sfx("hit_stone", body.global_position, -6.0, 0.7)
 		"down":
+			if _can_fall() and st > down_len - _rise_len() and not bool(get_meta("rising", false)):
+				set_meta("rising", true)
+				_rise_clip()
 			if st > down_len:
 				state = "engage"
 				st = 0.0
@@ -680,7 +752,7 @@ func _update_dead(delta: float) -> void:
 
 func _update_hidden() -> void:
 	var dist := to_kael().length()
-	if dist < float(get_meta("ambush_range", 7.0)) and not g.player_dead:
+	if dist < float(get_meta("ambush_range", 7.0)) and on_level() and not g.player_dead:
 		hidden = false
 		visual.visible = true
 		body.collision_layer = 4
@@ -711,7 +783,7 @@ func _update_dormant() -> void:
 			_face_to(to, get_process_step(), 3.0)
 			_play("Walk", false, 0.7)
 			vel = _steer(to.normalized()) * float(T["speed"]) * 0.55
-	if dist < float(T["aggro"]) and not g.player_dead and _sees_kael_soon():
+	if dist < float(T["aggro"]) and on_level() and not g.player_dead and _sees_kael_soon():
 		_alert()
 		d.alert_all(self)
 
@@ -777,7 +849,9 @@ func _update_engage(delta: float) -> void:
 	var rel := to_kael()
 	var dist := rel.length()
 	var dir := rel.normalized() if dist > 0.05 else face
-	if _flat(body.global_position - home).length() > leash and dist > 8.0:
+	_apart_t = 0.0 if on_level() else _apart_t + delta
+	if _flat(body.global_position - home).length() > leash and dist > 8.0 or _apart_t > 2.5:
+		_apart_t = 0.0
 		state = "return"
 		st = 0.0
 		has_token = false
@@ -937,7 +1011,7 @@ func _update_return(delta: float) -> void:
 	_face_to(rel, delta)
 	_play("Walk")
 	vel = _steer(rel.normalized()) * float(T["speed"]) * 1.4
-	if to_kael().length() < float(T["aggro"]) * 0.6:
+	if to_kael().length() < float(T["aggro"]) * 0.6 and on_level():
 		state = "engage"
 		st = 0.0
 
@@ -1396,18 +1470,51 @@ func _mind_the_drop() -> void:
 	elif body.is_on_floor():
 		safe_at = p
 
+## The two giants lean so far into a blow that their old clips lifted both feet off the floor. The lower foot is
+## held to the ground; only the picture moves, never the body that fights.
+const HEAVY_FEET := ["oathbreaker_sentinel", "thornbound"]
+var _soles: Array = []            # [bone, point on the sole in the bone's own space]
+var _sole_skel: Skeleton3D
+var _model_y := 0.0
+func _plant(delta: float) -> void:
+	if not is_instance_valid(model):
+		return
+	if _sole_skel == null:
+		var f := model.find_children("*", "Skeleton3D", true, false)
+		if f.is_empty():
+			return
+		_sole_skel = f[0]
+		_model_y = model.position.y
+		for b in _sole_skel.get_bone_count():
+			if _sole_skel.get_bone_name(b).to_lower().begins_with("foot"):
+				var rest := _sole_skel.get_bone_global_rest(b)
+				for ahead in [-0.12, 0.34]:
+					_soles.append([b, rest.affine_inverse() * Vector3(rest.origin.x, 0.0, rest.origin.z + ahead)])
+	if _soles.is_empty():
+		return
+	var low := INF
+	for q in _soles:
+		low = minf(low, visual.to_local(_sole_skel.global_transform * (_sole_skel.get_bone_global_pose(q[0]) * (q[1] as Vector3))).y - (model.position.y - _model_y))
+	var want := -clampf(low, -0.15, 1.2) if tip < 0.02 and not state in ["dead", "launched", "down"] else 0.0
+	model.position.y = lerpf(model.position.y, _model_y + want, 1.0 - exp(-delta * 25.0))
+
 func _animate_visual(_delta: float) -> void:
 	if not is_instance_valid(visual):
 		return
 	visual.rotation.y = atan2(-face.x, -face.z) + clampf(spin, -0.8, 0.8)
 	var over := 1.5 if state == "dead" and over_back else 1.35 if state == "launched" else 1.5 if state == "down" and st < down_len - 0.45 else 0.0
+	if _can_fall():
+		over = 0.0      # it falls by itself
 	tip = lerpf(tip, over, 1.0 - exp(-_delta * (9.0 if over > 0.0 else 7.0)))
 	visual.rotation.x = clampf(-flinch.x * 0.5, -0.5, 0.5) + tip
 	visual.rotation.z = clampf(flinch.y * 0.5, -0.5, 0.5)
 	if tip > 0.02:
 		visual.position.y = 0.16 * clampf(tip, 0.0, 1.0) * minf(height() / 2.0, 1.3)
 	elif not T.has("float"):
-		visual.position.y = 0.0
+		# Lying on its face, its brow would dip into the ground.
+		visual.position.y = move_toward(visual.position.y, 0.12 if caught and face_down and (state == "down" and st < down_len - 0.5 or state == "dead" and dead_t < 2.2) else 0.0, _delta * 0.6)
+	if type_id in HEAVY_FEET and not (state in ["tell", "active", "recover"] and String(atk.get("clip", "")) == "mx/Leap"):
+		_plant(_delta)
 	if Time.get_ticks_msec() < jit_end:
 		var s := 1.0 if (Time.get_ticks_msec() / 16) % 2 == 0 else -1.0
 		visual.position.x = jit.x * s

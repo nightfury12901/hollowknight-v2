@@ -100,7 +100,7 @@ func _build_swarm(visual: Node3D) -> void:
 
 ## A spore moth: furred body with a lit belly, and two eyed wings that hinge at the shoulder.
 func _moth(m: Node3D) -> void:
-	var b := (load("res://assets/characters/cast/moth_body.glb") as PackedScene).instantiate() as Node3D
+	var b := (load(preload("res://scripts/character/cast_look.gd").newest("res://assets/characters/cast/moth_body.glb")) as PackedScene).instantiate() as Node3D
 	b.scale = Vector3.ONE * randf_range(0.95, 1.35)
 	m.add_child(b)
 	# The belly light is the warning before a burst, so every body shares the one glow material.
@@ -116,7 +116,7 @@ func _moth(m: Node3D) -> void:
 		hinge.scale = b.scale * 1.15
 		hinge.set_meta("side", side)
 		m.add_child(hinge)
-		var w := (load("res://assets/characters/cast/moth_wing.glb") as PackedScene).instantiate() as Node3D
+		var w := (load(preload("res://scripts/character/cast_look.gd").newest("res://assets/characters/cast/moth_wing.glb")) as PackedScene).instantiate() as Node3D
 		w.scale.x = side
 		hinge.add_child(w)
 
