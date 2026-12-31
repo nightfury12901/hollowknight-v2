@@ -46,6 +46,13 @@ void fragment() {
 	c = mix(c, cool, smoothstep(0.58, 0.8, mid) * 0.42);
 	c *= 0.84 + stroke * 0.34;
 	float g = dot(texture(grain_alb, uv / grain_tile).rgb, vec3(0.33));
+	if (plain > 0.5) {
+		// Mountainsides: far off a much larger, turned copy takes over, so the tile never shows as wallpaper.
+		vec2 bu = mat2(vec2(0.88, 0.47), vec2(-0.47, 0.88)) * uv / (grain_tile * 3.3) + 0.31;
+		float fb = max(0.85 * smoothstep(30.0, 95.0, distance(wp, CAMERA_POSITION_WORLD)), smoothstep(0.42, 0.6, fbm(uv * 0.05 + 9.0)));
+		g = mix(g, dot(texture(grain_alb, bu).rgb, vec3(0.33)), fb);
+		c *= 0.72 + 0.56 * fbm(uv * vec2(0.035, 0.06) + 13.0);
+	}
 	float gs = dot(textureLod(grain_alb, uv / grain_tile, 6.0).rgb, vec3(0.33));
 	c *= clamp(mix(1.0, g / max(gs, 0.02), grain_mix), 0.62 - 0.3 * max(grain_mix - 0.32, 0.0), 1.3 + max(grain_mix - 0.32, 0.0));
 	// Rain streaks on upright faces.

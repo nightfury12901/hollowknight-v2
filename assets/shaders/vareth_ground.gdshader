@@ -17,6 +17,7 @@ uniform sampler2D cliff_albedo : source_color, filter_linear_mipmap_anisotropic,
 uniform sampler2D cliff_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 // Scanned litter, wet leaf mud and mossy setts (Poly Haven, CC0). scans = 0: the look before them.
 uniform float scans = 0.0;
+uniform float cliff_big = 0.0;   // 1 = cliff_albedo is a photographed face: laid large, drawn beds off
 uniform sampler2D litter_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D mud_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D mud_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -153,7 +154,8 @@ void fragment() {
 		// Rock faces up close: coarse fracture and fine pitting, and moss projected onto the face
 		// (it used to be projected from above, which smeared it into long green streaks).
 		float face_w = 1.0 - smoothstep(0.70, 0.88, up);
-		float rg = mix(tri_grain(cliff_albedo, wpos, w, 6.0), tri_grain(cliff_albedo, wpos + 3.7, w, 2.1), 0.4);
+		float ct = mix(6.0, 9.5, cliff_big);
+		float rg = mix(tri_grain(cliff_albedo, wpos, w, ct), tri_grain(cliff_albedo, wpos + 3.7, w, 2.1), 0.4);
 		float mg = tri_grain(moss_albedo, wpos, w, 1.8);
 		float gl = clamp(dot(texture(ground_albedo, wpos.xz / ground_tile).rgb, vec3(0.33)) / max(dot(textureLod(ground_albedo, wpos.xz / ground_tile, 7.0).rgb, vec3(0.33)), 0.02), 0.45, 1.6);
 		float rl = clamp(dot(tri_col(rock_albedo, wpos, w, rock_tile), vec3(0.33)) * 9.0, 0.5, 1.5);
@@ -182,16 +184,17 @@ void fragment() {
 		bed_f = fract(yy);
 		float row = floor(yy);
 		float jx = al.x * 0.3 + hash(vec2(row, 5.0)) * 7.0;
-		rock *= 0.72 + 0.5 * hash(vec2(row, floor(jx)));
-		rock = mix(rock, vec3(0.05, 0.052, 0.042), clamp(smoothstep(0.12, 0.0, bed_f) * smoothstep(0.35, 0.6, fbm(al * 0.35 + 7.0)) * 1.3 + 0.6 * smoothstep(0.47, 0.5, abs(fract(jx) - 0.5)), 0.0, 1.0) * 0.65);
+		rock *= mix(0.72 + 0.5 * hash(vec2(row, floor(jx))), 1.12, cliff_big);
+		rock = mix(rock, vec3(0.05, 0.052, 0.042), clamp(smoothstep(0.12, 0.0, bed_f) * smoothstep(0.35, 0.6, fbm(al * 0.35 + 7.0)) * 1.3 + 0.6 * smoothstep(0.47, 0.5, abs(fract(jx) - 0.5)), 0.0, 1.0) * 0.65 * (1.0 - cliff_big));
+		bed_f = mix(bed_f, 0.5, cliff_big);
 		// Relief is shaded into the colour too: most cliffs stand in shade, where bumps alone vanish.
-		vec3 rel = tri_nrm(cliff_normal, wpos, n, w, 6.0, 2.0) + (tri_nrm(cliff_normal, wpos + 3.7, n, w, 2.1, 1.8) - n) * 0.8 - n;
+		vec3 rel = tri_nrm(cliff_normal, wpos, n, w, ct, 2.0) + (tri_nrm(cliff_normal, wpos + 3.7, n, w, 2.1, 1.8) - n) * 0.8 - n;
 		float lit = clamp(1.0 + rel.y * 1.1 + (rel.x + rel.z) * 0.35, 0.35, 1.6);
 		rock *= mix(1.0, rg, 0.85) * mix(1.0, lit, 0.8);
 		float drape = smoothstep(0.46, 0.60, fbm(vec2((wpos.x + wpos.z) * 0.32, wpos.y * 0.16) + 4.0) * 0.8 + (mg - 1.0) * 0.14 + 0.2 * vnoise(al * 1.7 + wpos.y * 1.3) + (up - 0.3) * 0.5);
 		rock = mix(rock, mix(vec3(0.055, 0.115, 0.032), vec3(0.150, 0.215, 0.055), b2) * clamp(mg * mg, 0.25, 1.5) * mix(1.0, lit, 0.5), drape * 0.85);
 		alb = mix(rock, flat_c, slope);
-		vec3 rough_n = tri_nrm(cliff_normal, wpos, n, w, 6.0, 2.0);
+		vec3 rough_n = tri_nrm(cliff_normal, wpos, n, w, ct, 2.0);
 		rough_n = normalize(rough_n + (tri_nrm(cliff_normal, wpos + 3.7, n, w, 2.1, 1.2) - n) * 0.7);
 		rough_n = normalize(mix(rough_n, tri_nrm(moss_normal, wpos, n, w, 1.8, 1.6), drape * 0.8));
 		nrm = normalize(mix(mix(n, nrm, 0.55), rough_n, face_w) + vec3(0.0, (bed_f - 0.5) * 0.45, 0.0) * (1.0 - slope) * (1.0 - drape));

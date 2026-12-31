@@ -167,6 +167,10 @@ static func apply(kit_mats: Dictionary, env_root: Node) -> Dictionary:
 	for key in ENV:
 		made[key] = make(ENV[key], key + "_Scan")
 	made["MAT_Terrain_Ground"].set_shader_parameter("melt_cover", 1.0)
+	if GoldenLook.on() and not OS.get_cmdline_user_args().has("--old-cliffs") and _tex("aeth_rock_a", "Normal") != null:
+		made["MAT_Terrain_Ground"].set_shader_parameter("cliff_alb", _tex("aeth_rock_a", "BaseColor"))
+		made["MAT_Terrain_Ground"].set_shader_parameter("cliff_nrm", _tex("aeth_rock_a", "Normal"))
+		made["MAT_Terrain_Ground"].set_shader_parameter("cliff_scan", 1.0)
 	if GoldenLook.on():
 		# Pale warm limestone cliffs with grass on their ledges, not blue slate.
 		(made["MAT_Cliff_Rock"] as ShaderMaterial).set_shader_parameter("albedo_mul", _gain("black_slate", Color("#a99c8a")))

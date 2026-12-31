@@ -53,6 +53,10 @@ var k                      # the shared Kit (boxes, colliders, lights)
 var r                      # the region (interactables, records, zones)
 var pieces := 0
 
+## Another land's name for one of these materials (far_art.gd).
+func named(id: String) -> String:
+	return id
+
 func _init(region, kit) -> void:
 	r = region
 	k = kit
@@ -93,6 +97,9 @@ static func scan(id: String, map: String) -> Texture2D:
 
 static func mat(id: String) -> Material:
 	if _mats.has(id):
+		return _mats[id]
+	if id.begins_with("as_") or id.begins_with("dk_"):      # the far regions' own (scripts/world/far/far_mats.gd)
+		_mats[id] = load("res://scripts/world/far/far_mats.gd").make(id)
 		return _mats[id]
 	var m: Material
 	match id:
@@ -209,7 +216,7 @@ func piece(parent: Node, kind0: String, pos: Vector3, yaw := 0.0, o := {}) -> No
 			var sm := mi.mesh.surface_get_material(i)
 			if sm != null:
 				var id := sm.resource_name
-				mi.set_surface_override_material(i, mat(swap.get(id, id)))
+				mi.set_surface_override_material(i, mat(named(swap.get(id, id))))
 		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		var vis := float(o.get("vis", 0.0))
 		if vis == 0.0:          # small things need not be drawn across the whole escarpment
@@ -378,7 +385,7 @@ func slab(parent: Node, pos: Vector3, size: Vector3, m := "ae_pave", yaw := 0.0,
 	bm.size = size
 	var mi := MeshInstance3D.new()
 	mi.mesh = bm
-	mi.material_override = mat(m)
+	mi.material_override = mat(named(m))
 	mi.position = pos - Vector3(0, size.y * 0.5, 0)
 	mi.rotation_degrees.y = yaw
 	mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
@@ -506,7 +513,7 @@ func chain(parent: Node3D, a: Vector3, b: Vector3, sag := 1.0, s := 1.0) -> Mult
 		mm.set_instance_transform(i, Transform3D(Basis(x, d, x.cross(d)) * Basis(Vector3.UP, PI * 0.5 * (i % 2)) * Basis.from_scale(Vector3.ONE * s), p))
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
-	mi.material_override = mat("ae_bronze")
+	mi.material_override = mat(named("ae_bronze"))
 	mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	parent.add_child(mi)
 	return mi

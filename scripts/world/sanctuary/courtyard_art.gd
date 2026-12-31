@@ -36,6 +36,21 @@ static func _stone(p: Dictionary) -> ShaderMaterial:
 		m.set_shader_parameter(key, p[key])
 	return m
 
+## Living rock wears a photographed cliff (Megascans, tools/aetherion/make_rock_tiles.py) instead of wall grain and drawn beds.
+## `--old-cliffs` goes back.
+static func _rock(m: ShaderMaterial, tile: float, strata: float) -> ShaderMaterial:
+	var p := SURF + "aeth_rock_a/aeth_rock_a"
+	if OS.get_cmdline_user_args().has("--old-cliffs") or not ResourceLoader.exists(p + "_Normal.jpg"):
+		return m
+	m.set_shader_parameter("grain_alb", load(p + "_BaseColor.jpg"))
+	m.set_shader_parameter("grain_nrm", load(p + "_Normal.jpg"))
+	m.set_shader_parameter("grain_tile", tile)
+	m.set_shader_parameter("grain_mix", 1.0)
+	m.set_shader_parameter("grain", 1.7)
+	if strata > 0.0:
+		m.set_shader_parameter("strata", strata * 0.35)
+	return m
+
 const SCANS := "res://assets/textures/cc0/"
 ## A material's own scan (Poly Haven / ambientCG, CC0) in place of the stone grain: bark on bark, boards on wood.
 ## `--no-scans` goes back to stone grain everywhere.
@@ -94,7 +109,7 @@ static func mat(id: String) -> Material:
 		"hc_dark", "hc_slate": m = _stone({"base": Color("#6e6253"), "warm": Color("#806c50"), "cool": Color("#55504c"), "moss": 0.2})
 		"hc_far": m = _stone({"moss": -0.6, "grain": 0.0, "base": Color("#d9c7a2"), "warm": Color("#ead2a0"), "cool": Color("#b3a796")})
 		"hc_roof": m = _stone({"moss": -0.6, "grain": 0.0, "base": Color("#54708c"), "warm": Color("#6b87a0"), "cool": Color("#445a74"), "edge_col": Color("#9db4c4")})
-		"hc_rock": m = _stone({"base": Color("#a99a80"), "warm": Color("#bfa983"), "cool": Color("#858078"), "moss": 0.62, "grain": 0.8, "grain_tile": 2.4})
+		"hc_rock": m = _rock(_stone({"base": Color("#a99a80"), "warm": Color("#bfa983"), "cool": Color("#858078"), "moss": 0.62, "grain": 0.8, "grain_tile": 2.4}), 4.2, 0.0)
 		"hc_bark": m = _stone({"base": Color("#6d5240"), "warm": Color("#856047"), "cool": Color("#4e4240"), "edge_col": Color("#a98463"), "deep_col": Color("#3a2a26"), "moss": 0.42, "grain": 0.7})
 		"hc_gold": m = _metal("#e0a548", 0.36, 0.72)
 		"hc_bronze": m = _metal("#a87b3e", 0.42, 0.7)
@@ -106,7 +121,7 @@ static func mat(id: String) -> Material:
 			g.emission_energy_multiplier = 1.7
 			m = g
 		"hc_leaf": m = _leaf("#4a0f12", "#b32a1a", "#f08a35", "#c03412", 0.07)
-		"hc_cliff": m = _stone({"base": Color("#a39880"), "warm": Color("#b9a682"), "cool": Color("#777872"), "moss": 0.5, "grain": 1.1, "grain_tile": 3.6, "plain": 1.0, "strata": 1.0, "snow_z": -58.0})
+		"hc_cliff": m = _rock(_stone({"base": Color("#a39880"), "warm": Color("#b9a682"), "cool": Color("#777872"), "moss": 0.5, "grain": 1.1, "grain_tile": 3.6, "plain": 1.0, "strata": 1.0, "snow_z": -58.0}), 8.5, 0.62)
 		"hc_bloom": m = _leaf("#5a2440", "#d0648c", "#f6bccb", "#c05078", 0.03)
 		"hc_leaf_green": m = _leaf("#24401a", "#5a8a30", "#bcc658", "#80a02c", 0.07)
 		"hc_leaf_pale": m = _leaf("#26382c", "#55704e", "#a3b48a", "#6f8a58", 0.07)
@@ -454,6 +469,7 @@ static func fall(parent: Node, path: PackedVector3Array, width: float) -> MeshIn
 	var m := ShaderMaterial.new()
 	m.shader = load("res://assets/shaders/painted_fall.gdshader")
 	m.set_shader_parameter("len", length)
+	m.set_shader_parameter("wide", width)
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED

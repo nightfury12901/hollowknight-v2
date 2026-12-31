@@ -20,6 +20,7 @@ const Land := preload("res://scripts/world/region_landmarks.gd")
 const P0 := Vector3(0.0, FS, 0.0)          # centre of the pillar ring and the floor seal
 const COLOSSUS := Vector3(0.0, FS, -15.2)
 
+var _locked := false
 var r: RegionScript
 var k: KitScript
 var g
@@ -224,7 +225,9 @@ func tick(delta: float) -> void:
 	var p: Vector3 = g.player.global_position
 	var inside := p.y < FS + 6.0 and p.y > FS - 3.0 and absf(p.x) < 15.5 and p.z > -21.0 and p.z < 19.0
 	var trial: bool = GameState.has_flag("trial.started") and not GameState.has_flag("npc.ilyra.trial_passed") and g.current_encounter.is_empty()
-	g.combat_locked = inside and trial
+	if (inside and trial) != _locked:      # only what this room locked does it unlock
+		_locked = inside and trial
+		g.combat_locked = _locked
 	wisp_t += delta
 	for i in range(wisps.size()):
 		var w: MeshInstance3D = wisps[i]

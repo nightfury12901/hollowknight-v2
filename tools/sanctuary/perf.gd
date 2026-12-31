@@ -40,6 +40,12 @@ const AETHERION_SPOTS := [
 	["a_mine", Vector3(476, 72.3, 60), 250.0],
 ]
 
+## --ashen / --drowned: the two far regions (they are built on the way in).
+const ASHEN_SPOTS := [["h_gate", Vector3(0, 0, 760), 180.0], ["h_town", Vector3(-24, 20.6, 896), 0.0], ["h_town_s", Vector3(0, 21, 860), 180.0], ["h_anvil", Vector3(131, 0, 975), 180.0],
+	["h_fallen", Vector3(-118, 0, 915), 90.0], ["h_citadel", Vector3(0, 37.5, 1150), 180.0], ["h_hall", Vector3(0, 37.5, 1178), 0.0]]
+const DROWNED_SPOTS := [["t_gate", Vector3(0, 0, 1545), 180.0], ["t_mile", Vector3(0, 12.6, 1622), 180.0], ["t_mile_n", Vector3(0, 12.6, 1690), 0.0], ["t_garden", Vector3(100, 11.0, 1724), 90.0],
+	["t_nave", Vector3(-120, 9.0, 1724), 180.0], ["t_aqueduct", Vector3(0, 0, 1804), 180.0], ["t_palace", Vector3(0, 15.4, 1852), 180.0], ["t_court", Vector3(0, 14.6, 1932), 180.0]]
+
 func _ready() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
@@ -54,6 +60,10 @@ func _ready() -> void:
 	var spots: Array = VARETH_SPOTS if OS.get_cmdline_user_args().has("--vareth") else SPOTS
 	if OS.get_cmdline_user_args().has("--aetherion"):
 		spots = AETHERION_SPOTS
+	for far in ["ashen", "drowned"]:
+		if OS.get_cmdline_user_args().has("--" + far):
+			spots = ASHEN_SPOTS if far == "ashen" else DROWNED_SPOTS
+			game.open_far_at(spots[0][1])
 	for s in spots:
 		var p: Vector3 = s[1]
 		if p.y == 0.0:

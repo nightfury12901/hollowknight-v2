@@ -220,8 +220,11 @@ func ground_material() -> ShaderMaterial:
 	g.set_shader_parameter("rock_albedo", tex.call(rock_id, "BaseColor"))
 	g.set_shader_parameter("rock_normal", tex.call(rock_id, "Normal"))
 	# The slate scan is close to a plain black sheet; the painted cliffs take their relief from bedded stone.
-	g.set_shader_parameter("cliff_albedo", tex.call("old_stone_wall", "BaseColor"))
-	g.set_shader_parameter("cliff_normal", tex.call("old_stone_wall", "Normal"))
+	# Rock, not masonry, where the photographed cliff is there (`--old-cliffs` goes back).
+	var bed := "aeth_rock_b" if tex.call("aeth_rock_b", "Normal") != null and not OS.get_cmdline_user_args().has("--old-cliffs") else "old_stone_wall"
+	g.set_shader_parameter("cliff_albedo", tex.call(bed, "BaseColor"))
+	g.set_shader_parameter("cliff_normal", tex.call(bed, "Normal"))
+	g.set_shader_parameter("cliff_big", 1.0 if bed == "aeth_rock_b" else 0.0)
 	if rock_id == "black_slate":
 		g.set_shader_parameter("rock_tile", 7.5)
 	g.set_shader_parameter("moss_albedo", tex.call("nordic_moss", "BaseColor"))

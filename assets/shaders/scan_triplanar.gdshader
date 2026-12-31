@@ -47,6 +47,11 @@ uniform vec3 grass_b : source_color = vec3(0.43, 0.50, 0.18);
 uniform vec3 grass_dry : source_color = vec3(0.60, 0.53, 0.27);
 uniform vec3 soil : source_color = vec3(0.42, 0.33, 0.22);
 
+// Photographed cliff for steep ground (Megascans, tools/aetherion/make_rock_tiles.py). 0 = drawn beds.
+uniform float cliff_scan = 0.0;
+uniform sampler2D cliff_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D cliff_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+
 varying vec3 wpos;
 varying vec3 wnrm;
 varying vec4 vcol;
@@ -148,7 +153,22 @@ void fragment() {
 		float seam = smoothstep(0.10, 0.0, bed_f) * smoothstep(0.32, 0.6, fbm(al * 0.3 + 7.0)) * 1.2 + 0.7 * smoothstep(0.47, 0.5, edge_x) * step(0.4, tone);
 		rk = mix(rk, vec3(0.20, 0.17, 0.145), clamp(seam, 0.0, 1.0) * 0.7);
 		rk = mix(rk, ivory_col * 1.12, smoothstep(0.8, 0.97, bed_f) * 0.45);
-		alb = mix(alb, rk, cliff * 0.85);
+		if (cliff_scan > 0.0) {
+			// Two sizes of the same face, so neither the tile nor a smooth patch shows.
+			// Far off, a much larger and turned copy takes over in patches.
+			float cd = smoothstep(30.0, 95.0, distance(wpos, CAMERA_POSITION_WORLD));
+			vec3 bp = vec3(wpos.x * 0.86 + wpos.y * 0.5, wpos.y * 0.86 - (wpos.x + wpos.z) * 0.35, wpos.z * 0.86 + wpos.y * 0.5) + 17.0;
+			float bm = max(cd, smoothstep(0.42, 0.6, fbm(al * 0.045 + wpos.y * 0.03 + 9.0)));
+			vec3 ph = mix(TRI(cliff_alb, wpos, w, 11.0).rgb, TRI(cliff_alb, bp, w, 47.0).rgb, bm);
+			float ph_m = max(dot(textureLod(cliff_alb, wpos.xy / 11.0, 8.0).rgb, vec3(0.33)), 0.02);
+			float fine = dot(TRI(cliff_alb, wpos + 4.3, w, 3.7).rgb, vec3(0.33)) / ph_m;
+			vec3 pr = ph / ph_m * mix(ivory_col * 0.62, vec3(0.40, 0.39, 0.38), smoothstep(0.35, 0.7, fbm(al * 0.06 + 3.0)));
+			pr *= 0.72 + 0.56 * fbm(vec2(al.x * 0.035, wpos.y * 0.06) + 13.0);
+			pr *= mix(1.0, clamp(fine, 0.4, 1.6), 0.45 * (1.0 - 0.7 * cd)) * (0.9 + 0.2 * tone);
+			rk = mix(rk, pr, cliff_scan);
+			bed_f = mix(bed_f, 0.5, cliff_scan);
+		}
+		alb = mix(alb, rk, cliff * mix(0.85, 1.0, cliff_scan));
 	}
 	float macro = fbm(wpos.xz * 0.07 + wpos.y * 0.05);
 	alb *= mix(1.0 - macro_variation, 1.0 + macro_variation * 0.6, macro);
@@ -172,6 +192,14 @@ void fragment() {
 		ao *= mix(1.0, 0.45, joint);
 	}
 	vec3 wn = tri_n(normal_tex, wpos, n, w, tile_m, normal_strength * mix(1.0, 0.4, out_mix));
+	if (cliff > 0.0 && cliff_scan > 0.0) {
+		vec3 cn = tri_n(cliff_nrm, wpos, n, w, 11.0, 1.7);
+		float cdn = smoothstep(30.0, 95.0, distance(wpos, CAMERA_POSITION_WORLD));
+		vec3 bq = vec3(wpos.x * 0.86 + wpos.y * 0.5, wpos.y * 0.86 - (wpos.x + wpos.z) * 0.35, wpos.z * 0.86 + wpos.y * 0.5) + 17.0;
+		cn = normalize(mix(cn, tri_n(cliff_nrm, bq, n, w, 47.0, 1.5), max(cdn, 0.35)));
+		cn = normalize(cn + (tri_n(cliff_nrm, wpos + 4.3, n, w, 3.7, 1.0) - n) * 0.6 * (1.0 - cdn));
+		wn = normalize(mix(wn, cn, cliff * cliff_scan));
+	}
 	float streak = fbm(vec2((wpos.x + wpos.z) * 1.7, wpos.y * 0.09));
 	alb *= 1.0 - grime * smoothstep(0.42, 0.85, streak) * (1.0 - abs(n.y));
 

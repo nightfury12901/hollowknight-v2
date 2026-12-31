@@ -74,14 +74,19 @@ void fragment() {
 	vec3 col = refr * absorb + mix(shallow.rgb * 0.25, deep.rgb, d) * (1.0 - absorb);
 	// Fresnel reflection of the sky.
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0) * 0.85 + 0.04;
-	col = mix(col, sky.rgb, fres);
+	// The sky is a reflection, not paint: it must not be lit again by the sun (that made the river chalk),
+	// and the banks and trees break it up along the current.
+	float bank = smoothstep(0.35, 0.65, fbm(vec2(q.x * 0.10 - t * 0.05, q.y * 0.45) + g * 5.0));
+	vec3 mirror = sky.rgb * mix(vec3(0.16, 0.24, 0.20), vec3(0.62, 0.66, 0.66), bank) * clamp(1.0 + (g.x + g.y) * 7.0, 0.55, 1.6);
+	col *= 1.0 - fres;
 	// Foam: a broken band at the bank, and current streaks.
 	float edge = 1.0 - smoothstep(0.0, 0.28, water_depth + (fbm(q * 3.0 - t * 2.0) - 0.5) * 0.25);
 	float streak = smoothstep(0.66, 0.82, fbm(vec2(q.x * 0.9 - t * 2.4, q.y * 6.0))) * foam_amount * clamp(flow_speed, 0.0, 1.5);
 	float foam = clamp(edge * 0.75 + streak * 0.8, 0.0, 1.0);
 	col = mix(col, vec3(0.82, 0.88, 0.84), foam * 0.8);
 	ALBEDO = col;
-	ROUGHNESS = mix(0.04, 0.6, foam);
+	EMISSION = mirror * fres * (1.0 - foam * 0.8);
+	ROUGHNESS = mix(0.12, 0.6, foam);
 	METALLIC = 0.0;
 	SPECULAR = 0.5;
 	ALPHA = 1.0;

@@ -26,10 +26,15 @@ func build() -> void:
 	r.record(self, p + Vector3(3.0, 0.3, 2.6), "v_river_road", "stone", 90.0, "Read")
 	r.interact(self, p + Vector3(2.2, 0.0, 0.0), "Listen at", "the River Road gate", func(gm):
 		gm.show_toast("Water, very slow, and something far off like a bell under it. The road west to the Drowned Kingdom is not open yet.", Color("#a8c8e0"), 6.0), {
-		"id": "route:drowned", "radius": 2.6, "color": Color("#a8c8e0")})
+		"id": "route:drowned", "radius": 2.6, "color": Color("#a8c8e0"), "condition": func(): return not _river_open()})
+	r.interact(self, p + Vector3(2.2, 0.0, 0.0), "Take", "the River Road to the Drowned Kingdom", func(gm): gm.go_far("drowned"), {"id": "route:drowned_go", "radius": 2.8, "color": Color("#a8c8e0"), "condition": _river_open})
 	k.light(self, p + Vector3(3.0, 3.0, 0.0), Color("#a8c8e0"), 0.6, 10.0)
 	v.forest(Vector2(-470, 176), Vector2(-350, 200), 12.0, {"broadleaf_mid_a": 3, "broadleaf_young": 2})
 	v.cover(Vector2(-440, 150), Vector2(-350, 196), 5.0, {"lichen_rock": 3, "lady_fern": 4})
+
+## Sorn's letter has the word that opens it.
+func _river_open() -> bool:
+	return GameState.has_flag("boss.tyrant.defeated") and r.game.far_wanted("drowned")
 
 func refresh() -> void:
 	pass
