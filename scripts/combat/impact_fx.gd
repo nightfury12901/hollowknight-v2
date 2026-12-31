@@ -7,7 +7,7 @@ extends Node3D
 ## Sword trails are drawn by SwordTrail below (one ImmediateMesh ribbon).
 
 const POOL_PER_KIND := 6
-const PUFFS := ["spirit", "dust", "shade"]   # drawn by fx_smoke.gdshader
+const PUFFS := ["spirit", "dust", "haze", "shade"]   # drawn by fx_smoke.gdshader
 
 const KINDS := {
 	# color_a (core), color_b (tail), amount, speed min/max, gravity, size min/max, life, spread, unshaded glow
@@ -15,14 +15,22 @@ const KINDS := {
 	"stone": [Color("#8d877b"), Color("#57534b"), 18, 2.5, 7.0, -16.0, 0.03, 0.085, 0.7, 60.0, false],
 	"wood": [Color("#7a5a3a"), Color("#3e5a2c"), 20, 2.0, 6.0, -13.0, 0.04, 0.11, 0.65, 65.0, false],
 	"flesh": [Color("#5a0d0d"), Color("#2a0606"), 14, 1.6, 5.0, -15.0, 0.03, 0.07, 0.5, 50.0, false],
+	"blood": [Color("#b80c0c"), Color("#5a0505"), 72, 1.2, 6.8, -12.0, 0.010, 0.036, 0.8, 34.0, false],
+	"ink": [Color("#060608"), Color("#101014"), 30, 3.0, 12.0, -7.0, 0.025, 0.085, 0.55, 58.0, false],
+	"chalk": [Color("#f2f1ec"), Color("#d8d8d4"), 16, 3.0, 11.0, -6.0, 0.018, 0.06, 0.42, 62.0, false],
 	"spirit": [Color("#d8f4ff"), Color("#6aa8c8"), 22, 0.8, 3.2, 2.5, 0.05, 0.12, 0.8, 120.0, true],
 	"void": [Color("#e0b0ff"), Color("#3a0a5a"), 26, 3.0, 9.0, -4.0, 0.04, 0.10, 0.55, 90.0, true],
+	"ichor": [Color("#1d4a9c"), Color("#0a1638"), 80, 1.6, 7.4, -12.0, 0.014, 0.048, 0.9, 38.0, false],
+	"sap": [Color("#b06a14"), Color("#4a2606"), 80, 1.4, 6.6, -12.0, 0.014, 0.046, 0.9, 38.0, false],
+	"ichor_light": [Color("#cfe2ff"), Color("#5a86ff"), 16, 0.8, 2.6, 1.2, 0.02, 0.05, 1.3, 80.0, true],
 	"frost": [Color("#e8fbff"), Color("#7ac8f0"), 20, 2.0, 6.0, -6.0, 0.03, 0.08, 0.6, 80.0, true],
 	"amber": [Color("#ffd27a"), Color("#c8601a"), 20, 2.0, 6.5, -9.0, 0.03, 0.08, 0.6, 70.0, true],
+	"plate": [Color("#3a3d46"), Color("#15161a"), 12, 2.4, 7.5, -17.0, 0.03, 0.10, 0.9, 58.0, false],      # flakes of dark iron
 	"dust": [Color("#8d7f6a", 0.8), Color("#6e6353"), 13, 1.0, 3.4, -0.5, 0.45, 1.15, 0.85, 82.0, false],
+	"haze": [Color("#453f37", 0.7), Color("#332e28"), 11, 0.5, 2.2, 0.10, 2.0, 4.2, 1.7, 85.0, false],      # what hangs over broken stone
 	# Second layers, thrown by burst() itself: embers that hang in the air, shadow that rolls off a void blow.
 	"ember": [Color("#ffc060"), Color("#ff3a08"), 9, 0.6, 3.4, 1.1, 0.018, 0.04, 1.25, 110.0, true],
-	"shade": [Color(0.05, 0.015, 0.085, 0.9), Color(0.015, 0.0, 0.03), 12, 0.8, 3.6, 0.7, 0.8, 2.0, 0.8, 110.0, false],
+	"shade": [Color(0.022, 0.016, 0.024, 0.9), Color(0.008, 0.004, 0.008), 12, 0.8, 3.6, 0.7, 0.8, 2.0, 0.8, 110.0, false],
 }
 
 var _pools: Dictionary = {}
@@ -53,27 +61,38 @@ func _mat_for(kind: String) -> Material:
 	if kind in PUFFS:
 		var sm := ShaderMaterial.new()
 		sm.shader = preload("res://assets/shaders/fx_smoke.gdshader")
-		sm.set_shader_parameter("density", {"dust": 0.55, "spirit": 0.55, "shade": 1.0}[kind])
-		if kind == "dust":
+		sm.set_shader_parameter("density", {"dust": 0.55, "haze": 0.36, "spirit": 0.55, "shade": 1.0}[kind])
+		if kind in ["dust", "haze"]:
 			sm.set_shader_parameter("clear", Vector2(2.3, 4.6))   # thin between the lens and Kael's back
 		if kind == "shade":
 			sm.set_shader_parameter("torn", 1.0)
-		if kind != "dust":
-			sm.set_shader_parameter("rim_tint", Color("#a060ff") if kind == "shade" else Color("#d8f4ff"))
+		if kind not in ["dust", "haze"]:
+			sm.set_shader_parameter("rim_tint", (Color("#a060ff") if not inky() else Color("#ff3040")) if kind == "shade" else Color("#d8f4ff"))
 			sm.set_shader_parameter("rim_power", 0.3 if kind == "shade" else 1.6)
 		return sm
 	var k: Array = KINDS[kind]
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.albedo_color = Color.WHITE
-	if bool(k[10]):
+	if kind in ["ink", "chalk"]:
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.disable_fog = true
+	elif bool(k[10]):
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.albedo_color = Color(2.4, 1.35, 0.6) if kind in ["metal", "ember"] else Color(1.2, 0.55, 2.6) if kind == "void" else Color(2.2, 2.2, 2.2)   # hot enough to bloom
 	else:
-		m.roughness = 0.9
+		m.vertex_color_is_srgb = true      # or bark and stone fly off as white paper
+		m.roughness = 0.2 if kind in ["blood", "ichor", "sap"] else 0.9
 	return m
+
+const Wounds := preload("res://scripts/combat/wounds.gd")
+var wounds: Node
+const Gore := preload("res://scripts/combat/gore.gd")
+var gore: Node3D
+var game
 
 func _make_emitter(kind: String) -> CPUParticles3D:
 	var k: Array = KINDS[kind]
@@ -94,12 +113,29 @@ func _make_emitter(kind: String) -> CPUParticles3D:
 		b.size = Vector3(0.13, 5.5, 0.13) if kind == "metal" else Vector3(0.6, 0.9, 0.6) if kind == "ember" else Vector3(0.11, 2.4, 0.11)   # streak: stretched along its velocity
 		mesh = b
 		p.particle_flag_align_y = true
+	elif kind in ["blood", "ichor", "sap"]:
+		var drop := SphereMesh.new()
+		drop.radius = 0.5
+		drop.height = 2.2
+		drop.radial_segments = 6
+		drop.rings = 3
+		mesh = drop
+		p.particle_flag_align_y = true
+	elif kind in ["ink", "chalk"]:       # a fleck off a brush: long, flat, pointed at both ends
+		var fl := PrismMesh.new()
+		fl.left_to_right = 0.7
+		fl.size = Vector3(0.45, 3.4, 0.08)
+		mesh = fl
+		p.particle_flag_align_y = true
 	else:
 		var b2 := PrismMesh.new()       # a splinter, not a die
 		b2.left_to_right = 0.2
 		b2.size = Vector3(1.3, 1.0, 0.6)
 		mesh = b2
 	(mesh as PrimitiveMesh).material = _mat_for(kind)
+	if inky() and kind == "void":      # the power in him burns red in the ink
+		k = [Color("#ffd0c8"), Color("#7a0410")] + k.slice(2)
+		((mesh as PrimitiveMesh).material as StandardMaterial3D).albedo_color = Color(2.6, 0.42, 0.40)
 	p.mesh = mesh
 	p.direction = Vector3.UP
 	p.spread = float(k[9])
@@ -120,7 +156,7 @@ func _make_emitter(kind: String) -> CPUParticles3D:
 	grad.set_color(1, Color(k[1], 0.0))
 	p.color_ramp = grad
 	var curve := Curve.new()
-	curve.add_point(Vector2(0.0, 1.0 if kind not in PUFFS else 0.35))      # dust opens out, chips burn down
+	curve.add_point(Vector2(0.0, 1.0 if kind not in PUFFS else 0.6 if kind == "haze" else 0.35))      # dust opens out, chips burn down
 	curve.add_point(Vector2(1.0, 0.2 if kind not in PUFFS else 1.0))
 	p.scale_amount_curve = curve
 	add_child(p)
@@ -129,6 +165,31 @@ func _make_emitter(kind: String) -> CPUParticles3D:
 func burst(kind: String, pos: Vector3, dir: Vector3, strength: float = 1.0) -> void:
 	if not KINDS.has(kind):
 		kind = "flesh"
+	if kind in ["flesh", "ichor", "sap"]:
+		if Gore.on() and game != null:
+			if gore == null:
+				gore = Gore.new()
+				gore.g = game
+				add_child(gore)
+			if wounds == null:
+				wounds = Wounds.new()
+				wounds.g = game
+				wounds.fx = self
+				add_child(wounds)
+			wounds.cut(pos, dir, strength, kind)
+			gore.spill(pos, dir, strength, Gore.RED if kind == "flesh" else Gore.SAP if kind == "sap" else Gore.SKY)
+			kind = "blood" if kind == "flesh" else kind
+		else:
+			kind = "dust"
+			strength *= 0.6
+	_throw(kind, pos, dir, strength)
+
+## A beat of it out of a wound already made.
+func spurt(kind: String, pos: Vector3, dir: Vector3, k: float) -> void: _throw(kind, pos, dir, k)
+
+func _throw(kind: String, pos: Vector3, dir: Vector3, strength: float) -> void:
+	if kind == "dust" and game != null and game.current_encounter == "gatebreaker" and preload("res://scripts/combat/feel.gd").on(game):
+		kind = "haze"
 	if not _pools.has(kind):
 		var arr: Array = []
 		for i in range(POOL_PER_KIND):
@@ -145,7 +206,7 @@ func burst(kind: String, pos: Vector3, dir: Vector3, strength: float = 1.0) -> v
 	var k: Array = KINDS[kind]
 	p.initial_velocity_min = float(k[3]) * (0.7 + 0.3 * strength)
 	p.initial_velocity_max = float(k[4]) * (0.7 + 0.5 * strength)
-	p.amount = maxi(4, int(float(k[2]) * clampf(strength, 0.6, 2.0) * quality))
+	p.amount = maxi(4, int(float(k[2]) * clampf(strength, 0.4, 2.0) * (0.6 if kind == "metal" else 1.0) * quality))
 	p.restart()
 	p.emitting = true
 	if kind == "metal" and strength >= 1.0:
@@ -359,19 +420,25 @@ func _place_quad(q: Dictionary) -> void:
 	((q["n"] as MeshInstance3D).material_override as StandardMaterial3D).albedo_color = Color(c.r * HOT, c.g * HOT, c.b * HOT, c.a * (1.0 - k * k))
 
 ## The line of light a blade throws where it bites: one long streak along the cut, thinner ones off it.
+static func inky() -> bool: return not OS.get_cmdline_user_args().has("--no-ink")
+var ink = null            # ink.gd draws the cuts when it is on
 func slash_flare(pos: Vector3, deg: float, strength: float, col: Color = Color(1.0, 0.86, 0.6)) -> void:
+	if ink != null:
+		ink.line(pos, deg, strength, col)
+		return
 	var n := 3 if strength < 1.3 else 5
 	for i in range(n if quality > 0.6 else 1):
 		var a := deg_to_rad(deg + (randf_range(-7.0, 7.0) if i == 0 else randf_range(-38.0, 38.0)))
-		var l := (2.6 if i == 0 else randf_range(0.9, 1.9)) * strength
+		var l := (1.9 if i == 0 else randf_range(0.6, 1.2)) * strength
 		var off := Vector3(randf_range(-0.12, 0.12), randf_range(-0.12, 0.12), randf_range(-0.12, 0.12)) * i
 		_show_quad(_quad("line"), pos + off, a, Vector2(l * 0.35, 0.16 * strength if i == 0 else 0.07), Vector2(l, 0.03), Color(col, 0.95 if i == 0 else 0.7), 0.16 + 0.03 * i, false)
-	_show_quad(_quad("star"), pos, randf() * 0.4, Vector2(0.5, 0.5) * strength, Vector2(1.5, 1.1) * strength, Color(1.0, 0.95, 0.85, 0.75), 0.1, false)
+	_show_quad(_quad("star"), pos, randf() * 0.4, Vector2(0.25, 0.25) * strength, Vector2(0.62, 0.5) * strength, Color(1.0, 0.92, 0.8, 0.5), 0.07, false)
 
 ## The warning: gold = turn it aside, red = get out. Sits on the attacker and drags a line across the view.
 func star(pos: Vector3, col: Color, size: float, dur: float, follow: Node3D = null) -> void:
+	size = minf(size, 1.5)      # a glint on the attacker, not a sun in front of it
 	_show_quad(_quad("star"), pos, 0.0, Vector2(size * 0.4, size * 0.4), Vector2(size * 1.25, size), col, dur, true, follow)
-	_show_quad(_quad("line"), pos, 0.0, Vector2(size * 0.6, 0.16), Vector2(size * 2.6, 0.05), Color(col, 0.85), dur, true, follow)
+	_show_quad(_quad("line"), pos, 0.0, Vector2(size * 0.5, 0.09), Vector2(size * 1.7, 0.03), Color(col, 0.7), dur, true, follow)
 
 ## Torn air round a body: two open rings that widen and thin.
 func ribbons(pos: Vector3, col: Color, radius: float, dur: float) -> void:
@@ -521,6 +588,8 @@ class SwordTrail extends MeshInstance3D:
 	var active := false
 	var color := Color(0.95, 0.93, 0.86, 0.55)
 	var weight := 0.0         # 0 a quick cut, 1 a heavy one: how much of the sweep is seen
+	var ribbon := false       # the whole blade leaves it, from the guard to the point, and it starts at the blade itself
+	var _u := 0.0
 	var dark := 0.0           # 1 when the fragment is in the blade: a black cut with a burning edge
 	var _im := ImmediateMesh.new()
 	var _mat := ShaderMaterial.new()
@@ -529,11 +598,18 @@ class SwordTrail extends MeshInstance3D:
 	func _init() -> void:
 		mesh = _im
 		_mat.shader = preload("res://assets/shaders/fx_trail.gdshader")
+		_mat.set_shader_parameter("inked", 0.0 if OS.get_cmdline_user_args().has("--no-ink") else 1.0)
 		material_override = _mat
 		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		top_level = true
 
 	func push(hilt: Vector3, tip: Vector3) -> void:
+		if ribbon:      # the body is posed once a picture, not once a tick: the same place twice is a kink
+			if not points.is_empty() and tip.distance_to(points[0][1]) < 0.004 and hilt.distance_to(points[0][0]) < 0.004:
+				return
+			if not active and points.is_empty():
+				return
+			_u = move_toward(_u, 1.0 if active else 0.0, 0.34)
 		if active:
 			if not points.is_empty():
 				_travel += tip.distance_to(points[0][1])
@@ -548,6 +624,7 @@ class SwordTrail extends MeshInstance3D:
 		if points.size() < 2:
 			return
 		_mat.set_shader_parameter("weight", weight)
+		_mat.set_shader_parameter("ribbon", 1.0 if ribbon else 0.0)
 		_mat.set_shader_parameter("dark", dark)
 		# The tip's path as a curve (the blade turns between frames, it does not slide), drawn as a hot
 		# thin edge with a faint wash of air behind it.
@@ -558,10 +635,16 @@ class SwordTrail extends MeshInstance3D:
 			var p1: Array = points[i]
 			var p2: Array = points[i + 1]
 			var p3: Array = points[mini(i + 2, n - 1)]
-			for s in range(4):
-				var u := float(s) / 4.0
+			var many := 10 if ribbon else 4
+			for s in range(many):
+				var u := float(s) / float(many)
 				var h := (p1[0] as Vector3).cubic_interpolate(p2[0], p0[0], p3[0], u)
 				var t := (p1[1] as Vector3).cubic_interpolate(p2[1], p0[1], p3[1], u)
+				if ribbon:      # the point swings round the hand: it never cuts the corner
+					var reach := lerpf((p1[0] as Vector3).distance_to(p1[1]), (p2[0] as Vector3).distance_to(p2[1]), u)
+					var a1 := ((p1[1] as Vector3) - (p1[0] as Vector3)).normalized()
+					var a2 := ((p2[1] as Vector3) - (p2[0] as Vector3)).normalized()
+					t = h + ((t - h).normalized().slerp(a1.slerp(a2, u) if a1.dot(a2) > -0.95 else a1, 0.5)) * reach
 				rows.append([h, t, lerpf(float(p1[2]), float(p2[2]), u), lerpf(float(p1[3]), float(p2[3]), u)])
 		rows.append(points[n - 1])
 		_im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -577,5 +660,5 @@ class SwordTrail extends MeshInstance3D:
 				_im.surface_set_color(c)
 				_im.surface_set_uv(Vector2(v[2], v[1]))
 				_im.surface_set_uv2(Vector2(float(v[0][3]), 0.0))
-				_im.surface_add_vertex((v[0][0] as Vector3).lerp(v[0][1], 0.35 + 0.67 * float(v[1])))
+				_im.surface_add_vertex((v[0][0] as Vector3).lerp(v[0][1], 0.10 + 0.90 * float(v[1]) if ribbon else 0.62 + 0.40 * float(v[1])))
 		_im.surface_end()

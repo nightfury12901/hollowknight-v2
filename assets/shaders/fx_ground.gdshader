@@ -75,22 +75,21 @@ void fragment() {
 		float along = 1.0 - UV.y;
 		float ex = 1.0 - abs(p.x);
 		float ey = min(along, 1.0 - along);
-		float border = max(1.0 - step(edge_x, ex), 1.0 - step(edge_y, ey));
-		float filled = 1.0 - step(sweep, along);
-		float chev = abs(p.x) * 0.85 + along * rect_aspect - TIME * hatch_scroll;
-		float stripes = step(0.48, fract(chev * hatch * 0.38));
-		float body = filled * fill_amount(stripes, along, sweep);
-		// Faint un-filled zone outline + subtle hazard guide so the full danger footprint reads immediately.
-		float pre_guide = (1.0 - filled) * stripes * 0.16;
-		float lead = (1.0 - smoothstep(0.0, 0.065, abs(along - sweep))) * step(0.01, sweep);
-		a = max(max(border * 0.98, max(body, pre_guide)), lead);
-		core = max(border * 0.55, lead * 0.95);
+		// Scorched ground, not a painted sign: a thin burning edge round exactly the ground that will be hit, a
+		// low glow inside it that runs out from the attacker, and the front of that glow, which arrives with the blow.
+		vec2 fw = fwidth(vec2(ex, ey)) + 0.0001;
+		float edge = max(1.0 - smoothstep(edge_x * 0.25, edge_x * 0.25 + max(fw.x * 2.0, edge_x * 0.3), ex), 1.0 - smoothstep(edge_y * 0.25, edge_y * 0.25 + max(fw.y * 2.0, edge_y * 0.3), ey));
+		float inner = max(exp(-ex * 9.0), exp(-ey * 14.0)) * 0.4;
+		float filled = 1.0 - smoothstep(sweep - 0.02, sweep + 0.005, along);
+		float lead = exp(-abs(along - sweep) * 26.0) * step(0.01, sweep) * step(along, sweep + 0.04);
+		a = max(max(edge * 0.85, inner), max(filled * (0.1 + 0.2 * along / max(sweep, 0.01)), lead * 0.75));
+		core = max(edge * 0.35, lead * 0.6);
 		float pre_flash = smoothstep(0.72, 1.0, sweep);
-		a *= mix(0.78 + 0.22 * sin(TIME * pulse), 0.72 + 0.38 * step(0.0, sin(TIME * pulse * 1.4)), pre_flash);
+		a *= 0.85 + 0.3 * pre_flash;
 	}
 	a = clamp(a * alpha, 0.0, 1.0);
 	float thr = mix(0.5, bayer4(floor(FRAGCOORD.xy / 2.0)), dither_amt);
-	float q = floor(a * steps + thr) / steps;
+	float q = shape == 1 ? a : floor(a * steps + thr) / steps;
 	ALBEDO = mix(tint, core_tint, clamp(core, 0.0, 1.0)) * energy;
 	ALPHA = clamp(q, 0.0, 1.0);
 }

@@ -15,7 +15,7 @@ const ARTS := {
 const START := 60.0
 const REGEN := 2.2
 const TAINT_CAP := 95.0
-const GRASP_RANGE := 13.0
+const GRASP_RANGE := 18.0
 
 var c            # kael_combat.gd
 var g
@@ -37,6 +37,8 @@ func power() -> float:
 	return (1.0 + 0.12 * tier()) * (1.35 if c.sev_t > 0.0 else 1.0)
 
 func color() -> Color:
+	if c != null and c.ink != null and not c.Ink.off():      # in the ink the power is red; it pales as it takes him
+		return [Color("#ff1c30"), Color("#f01028"), Color("#ffb0a8"), Color("#fff0ec")][tier()]
 	return [Color("#a35cff"), Color("#8a3cf0"), Color("#d9ccf2"), Color("#f4eeff")][tier()]
 
 func taint(amount: float) -> void:
@@ -59,6 +61,8 @@ func cast(id: String) -> String:
 		return "busy"
 	if float(c.cds[id]) > 0.0:
 		return "cooldown"
+	if g.get("story") != null:
+		g.story.first_power()
 	var need := cost(id)
 	if umbra < need:
 		if tier() < 1 or g.player_health < 20.0:
@@ -93,13 +97,13 @@ func release(id: String) -> void:
 
 func _wave() -> void:
 	var f: Vector3 = c._fwd()
-	var t = c._pick_target(18.0)
+	var t = c.aim_foe(28.0)
 	var aim := f
 	if t != null:
-		aim = (t.node().global_position + Vector3.UP * minf(1.1, float(t.height()) * 0.5) - (c._kpos() + Vector3.UP * 0.3)).normalized()
+		aim = (c.aim_point(t) - (c._kpos() + Vector3.UP * 0.3)).normalized()
 	var many: bool = c.sev_t > 0.0 and c.has_tech("release2")
 	for deg in ([-16.0, 0.0, 16.0] if many else [0.0]):
-		c.spawn_wave(aim.rotated(Vector3.UP, deg_to_rad(deg)), 36.0 * power(), color(), 1.0 + 0.18 * tier())
+		c.spawn_wave(aim.rotated(Vector3.UP, deg_to_rad(deg)), 36.0 * power(), color(), 1.0 + 0.18 * tier(), t)
 
 func _burst() -> void:
 	var p: Vector3 = c._kpos()
@@ -114,7 +118,8 @@ func _burst() -> void:
 	c.fx.burst("ember", foot + Vector3.UP * 0.3, Vector3.UP, 1.6)
 	c.fx.crack(foot, r * 0.55, color())
 	c.fx.flash(p + Vector3.UP * 0.4, color(), 6.0, 8.0)
-	c.focus(p, Color(0.16, 0.05, 0.3), 0.75, 0.35)
+	if not c.Feel.on(g):
+		c.focus(p, Color(0.16, 0.05, 0.3), 0.75, 0.35)
 	c.sfx("slam", p, 0.0, 0.7)
 	for tg in c.targets():
 		var rel: Vector3 = c._flat(tg.node().global_position - p)
@@ -122,12 +127,16 @@ func _burst() -> void:
 			var d := rel.normalized() if rel.length() > 0.05 else c._fwd() as Vector3
 			tg.hit({"dmg": 30.0 * power(), "poise": 40.0, "dir": d, "str": "heavy", "msg": "SHADOW BURST", "pos": tg.node().global_position + Vector3.UP, "knock": 11.0, "down": true, "break": true})
 			c.fx.burst("void", tg.node().global_position + Vector3.UP, d, 1.0)
-	c.hitstop(0.08)
+	if c.Feel.on(g):
+		c.weigh("last")
+		c.sfx("hit_stone", p, 3.0, 0.7)
+	else:
+		c.hitstop(0.08)
 	if c.has_tech("burst2"):
 		_fields.append({"pos": foot, "r": r * 0.8, "t": 6.0, "tick": 0.0, "disc": c.fx.void_field(foot, r * 0.8, 6.0)})
 
 func _grasp() -> void:
-	var t = c._pick_target(GRASP_RANGE)
+	var t = c.aim_foe(GRASP_RANGE)
 	var hand: Vector3 = c.off_hand()
 	if t == null:
 		c.fx.burst("void", hand + c._fwd() * 1.5, c._fwd(), 0.8)

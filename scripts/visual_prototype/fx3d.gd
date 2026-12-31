@@ -25,6 +25,7 @@ const KIND_PAL := {
 }
 
 var camera: Camera3D
+var painter = null               # combat/ranged_art.gd draws the thrown powers in its place
 var space_provider: Callable
 var exclude_provider: Callable
 var _shaders: Dictionary = {}
@@ -579,6 +580,8 @@ func spawn_rig(inst: Dictionary) -> void:
 		if kind in ["storm", "gravity", "void", "combo"]:
 			rng = 9.0
 		rig["light"] = _light(root, pal["a"] as Color, 0.0, rng)
+	if painter != null and painter.build(inst, rig):
+		return
 	match kind:
 		"slash": _b_slash(inst, rig)
 		"combo": _b_combo(inst, rig)
@@ -603,7 +606,7 @@ func update_rig(inst: Dictionary, frame: int, dt: float) -> void:
 	if not is_instance_valid(root):
 		return
 	rig["has_lp"] = false
-	match str(inst["kind"]):
+	match "" if painter != null and painter.update(inst, rig, dt) else str(inst["kind"]):
 		"slash": _u_slash(inst, rig, dt)
 		"combo": _u_combo(inst, rig, dt)
 		"whirl": _u_whirl(inst, rig, dt)
@@ -634,6 +637,8 @@ func update_rig(inst: Dictionary, frame: int, dt: float) -> void:
 		l.global_position = rig["lp"] if bool(rig["has_lp"]) else root.global_position + Vector3(0.0, 1.0, 0.0)
 
 func free_rig(inst: Dictionary) -> void:
+	if painter != null:
+		painter.freed(inst)
 	if inst.has("rig"):
 		var rig: Dictionary = inst["rig"]
 		var root: Node3D = rig["root"]
@@ -1933,10 +1938,10 @@ func set_telegraph(node: Node3D, active: bool, ramp: float) -> void:
 	var pre_pulse := 1.0 + 0.25 * warn * absf(sin(Time.get_ticks_msec() * 0.025))
 	_sp(zone.material_override, "sweep", r)
 	_sp(zone.material_override, "pulse", 8.0 + 26.0 * r)
-	_sp(zone.material_override, "alpha", 0.7 + 0.3 * r)
+	_sp(zone.material_override, "alpha", 0.42 + 0.33 * r)
 	if node.has_meta("under"):
 		var um := (node.get_meta("under") as MeshInstance3D).material_override as StandardMaterial3D
-		um.albedo_color.a = 0.38 + 0.3 * r
+		um.albedo_color.a = 0.05 + 0.09 * r
 	_sp(zone.material_override, "energy", (1.0 + 0.45 * r) * pre_pulse)
 	var h := 0.07 + 0.1 * r   # a low rim on the ground marking; tall walls read as a debug volume
 	var curtains: Array = node.get_meta("curtains")
@@ -1945,17 +1950,17 @@ func set_telegraph(node: Node3D, active: bool, ramp: float) -> void:
 		var sx: float = cm.get_meta("sx")
 		cm.scale = Vector3(1.0, h, 1.0)
 		cm.position = Vector3(sx * w * 0.5, GROUND_Y + h * 0.5, 0.0)
-		_sp(cm.material_override, "alpha", 0.3 + 0.35 * r)
+		_sp(cm.material_override, "alpha", 0.12 + 0.14 * r)
 		_sp(cm.material_override, "scroll", r * 14.0)
 	var fw: MeshInstance3D = node.get_meta("front_wall")
 	fw.scale = Vector3(1.0, h * 0.85, 1.0)
 	fw.position = Vector3(0.0, GROUND_Y + h * 0.425, -l * 0.5)
-	_sp(fw.material_override, "alpha", 0.32 + 0.38 * r)
+	_sp(fw.material_override, "alpha", 0.12 + 0.14 * r)
 	var sb: MeshInstance3D = node.get_meta("sweep_bar")
 	var sb_h := 0.08 + 0.14 * r
 	sb.scale = Vector3(1.0, sb_h, 1.0)
 	sb.position = Vector3(0.0, GROUND_Y + sb_h * 0.5, lerpf(l * 0.5, -l * 0.5, r))
-	_sp(sb.material_override, "alpha", 0.38 + 0.34 * r)
+	_sp(sb.material_override, "alpha", 0.14 + 0.16 * r)
 	var pylons: Array = node.get_meta("pylons")
 	var py_h := 0.08 + 0.1 * r
 	for py in pylons:
@@ -1964,6 +1969,6 @@ func set_telegraph(node: Node3D, active: bool, ramp: float) -> void:
 		var sz: float = pm.get_meta("sz")
 		pm.scale = Vector3(0.08, py_h * pre_pulse, 0.08)
 		pm.position = Vector3(sx * w * 0.5, GROUND_Y, sz * l * 0.5)
-		_sp(pm.material_override, "alpha", 0.45 + 0.4 * r)
+		_sp(pm.material_override, "alpha", 0.0)
 	var lt: OmniLight3D = node.get_meta("light")
-	lt.light_energy = (0.6 + 2.4 * r) * pre_pulse
+	lt.light_energy = 0.15 + 0.35 * r
