@@ -68,7 +68,7 @@ var tele_area: Node3D
 var invulnerable := false
 var said := {}
 # Chains, halo and orbiting blades.
-var chains: Array = []                 # [{anchor: Vector3, bone: String, links: Array[Node3D]}]
+var chains: Array = []                 # [{anchor: Vector3, bone: String, c: iron_chain.gd, ring: Node3D, whole: bool}]
 var chained := false
 var halo: Node3D
 var halo_blades: Array = []            # {node, state: "halo"/"orbit"/"aim"/"fly"/"spent", t, from, to, tele}
@@ -680,40 +680,49 @@ func _box(size: Vector3, pos: Vector3, mat: Material, rot: Vector3 = Vector3.ZER
 	sword.add_child(mi)
 
 # --- Chains ------------------------------------------------------------------------------------
-## Four chains from iron rings in the floor to its wrists and its collar.
+const IronChain := preload("res://scripts/combat/iron_chain.gd")
+var stumps: Array = []        # what still hangs from it once they have broken: [{c, bone}]
+var cuffs: Array = []
+var links_t := 0.0            # when the next one tears
+var tearing := false
+
+func _floor(x: float, z: float) -> float:
+	return g.kit.gy(x, z) if g.kit != null else (g._feet(g.enemy) as Vector3).y
+
+## Four chains from staples in the floor to its wrists and its collar.
 func _build_chains() -> void:
 	_free_chains()
 	var e: Node3D = g.enemy
 	var feet: Vector3 = g._feet(e)
-	var iron := StandardMaterial3D.new()
-	iron.albedo_color = Color("#3a3c42")
-	iron.metallic = 0.8
-	iron.roughness = 0.55
-	var link_mesh := TorusMesh.new()
-	link_mesh.inner_radius = 0.07
-	link_mesh.outer_radius = 0.13
-	link_mesh.rings = 8
-	link_mesh.ring_segments = 6
-	var spec := [[Vector3(-3.0, 0, -1.4), "hand.L"], [Vector3(3.0, 0, -1.4), "hand.R"], [Vector3(-2.2, 0, 2.6), "spine"], [Vector3(2.2, 0, 2.6), "spine"]]
+	var stone: Material = preload("res://scripts/world/sanctuary/courtyard_art.gd").mat("hc_plain_dark")
+	var spec := [[Vector3(-3.3, 0, -1.5), "hand.L", 1.2], [Vector3(3.3, 0, -1.5), "hand.R", 1.2], [Vector3(-2.7, 0, 2.8), "spine", 1.35], [Vector3(2.7, 0, 2.8), "spine", 1.35]]
 	for c in spec:
 		var anchor: Vector3 = feet + e.global_transform.basis * (c[0] as Vector3)
-		anchor.y = g.kit.gy(anchor.x, anchor.z) + 0.05 if g.kit != null else feet.y
-		var ring := MeshInstance3D.new()
-		var rm := TorusMesh.new()
-		rm.inner_radius = 0.22
-		rm.outer_radius = 0.34
-		ring.mesh = rm
-		ring.material_override = iron
+		anchor.y = _floor(anchor.x, anchor.z)
+		var ring: Node3D = IronChain.staple(1.05, stone)
 		g.world_root.add_child(ring)
 		ring.global_position = anchor
-		var links: Array = []
-		for k in range(14):
-			var l := MeshInstance3D.new()
-			l.mesh = link_mesh
-			l.material_override = iron
-			g.world_root.add_child(l)
-			links.append(l)
-		chains.append({"anchor": anchor, "bone": c[1], "links": links, "ring": ring})
+		ring.rotation.y = e.rotation.y + float(anchor.x) * 0.7
+		var from := anchor + Vector3.UP * 0.42
+		var to := _bone_world(String(c[1]))
+		var n := maxi(6, int(ceil(from.distance_to(to) * 1.16 / (IronChain.PITCH * float(c[2])))))
+		var ch = IronChain.make(g.world_root, n, float(c[2]), _floor)
+		ch.pin_a = from
+		ch.pin_b = to
+		ch.lay(from, to)
+		chains.append({"anchor": from, "bone": c[1], "c": ch, "ring": ring, "whole": true})
+	for b in ["hand.L", "hand.R"]:
+		var at := BoneAttachment3D.new()
+		at.bone_idx = int(bones.get(b, -1))
+		if at.bone_idx < 0:
+			at.free()
+			continue
+		skel.add_child(at)
+		var k: float = 1.0 / maxf(0.0001, skel.global_transform.basis.get_scale().x)
+		var cuff: Node3D = IronChain.shackle(0.17 * k, 0.085 * k)
+		cuff.position = Vector3.DOWN * 0.10 * k
+		at.add_child(cuff)
+		cuffs.append(at)
 	chained = true
 
 func _bone_world(nm: String) -> Vector3:
@@ -723,60 +732,100 @@ func _bone_world(nm: String) -> Vector3:
 	return skel.global_transform * skel.get_bone_global_pose(i).origin
 
 func _update_chains(strain: float) -> void:
-	if not chained:
+	if not chained or tearing:
 		return
+	var d: float = g.get_physics_process_delta_time()
 	for c in chains:
-		var a: Vector3 = c["anchor"]
+		var ch = c["c"]
 		var b := _bone_world(String(c["bone"]))
-		var links: Array = c["links"]
-		var n := links.size()
-		var sag := lerpf(0.9, 0.05, strain)
-		for k in range(n):
-			var t := (float(k) + 0.5) / float(n)
-			var p := a.lerp(b, t)
-			p.y -= sin(t * PI) * sag
-			if strain > 0.6:
-				p += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.03 * strain
-			var l: Node3D = links[k]
-			var dir := (b - a).normalized()
-			l.global_position = p
-			var up := Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT
-			l.global_basis = Basis.looking_at(dir, up) * Basis(Vector3.RIGHT, PI * 0.5 * float(k % 2)) * Basis(Vector3.RIGHT, PI * 0.5)
+		# He takes the slack out of them hand over hand, then leans on them until they shake.
+		var a: Vector3 = c["anchor"]
+		ch.pin_b = b
+		if strain > 0.55 and randf() < strain * 0.5:
+			ch.kick((b - a).cross(Vector3.UP).normalized() * randf_range(-1.0, 1.0) * 1.6 * strain)
+			if ch.tight > 0.6 and randf() < 0.2:
+				g.combat.fx.burst("metal", a, Vector3.UP, 0.35)
+	_step_chains(d)
 
-## The chains snap: links fly outward and fall, then vanish.
+func _step_chains(d: float) -> void:
+	for c in chains:
+		if is_instance_valid(c["c"]):
+			(c["c"] as Node3D).step(d)
+
+## They go one after another, each at its own weak link. What was on it stays on it; what was in the floor falls down.
 func _break_chains() -> void:
 	if not chained:
 		return
 	chained = false
+	tearing = true
+	links_t = 0.0
 	var feet: Vector3 = g._feet(g.enemy)
-	for c in chains:
-		for l in c["links"]:
-			var n: Node3D = l
-			var out := (n.global_position - feet)
-			out.y = 0.0
-			out = out.normalized() * randf_range(2.0, 5.0) + Vector3(0, randf_range(1.5, 3.5), 0)
-			var land := n.global_position + out
-			land.y = (g.kit.gy(land.x, land.z) + 0.08) if g.kit != null else feet.y
-			var tw := n.create_tween()
-			tw.set_parallel(true)
-			tw.tween_property(n, "global_position", land, randf_range(0.5, 0.9)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			tw.tween_property(n, "rotation", Vector3(randf_range(-6, 6), randf_range(-6, 6), randf_range(-6, 6)), 0.9)
-			tw.chain().tween_interval(6.0)
-			tw.chain().tween_callback(n.queue_free)
-	g.cam_shake = maxf(g.cam_shake, 0.9)
-	g.combat.fx.ring(feet, 6.0, Color(0.8, 0.6, 1.0, 0.7), 0.5)
+	g.cam_shake = maxf(g.cam_shake, 0.5)
 	if g.has_method("play_rumble"):
 		g.play_rumble()
+	g.combat.fx.burst("dust", feet, Vector3.UP, 1.6)
+
+func _tear(c: Dictionary) -> void:
+	c["whole"] = false
+	var ch = c["c"]
+	var n: int = ch.p.size()
+	var up := {"hand.L": 6, "hand.R": 5}.get(String(c["bone"]), 4) as int
+	var k := clampi(n - 1 - up, 2, n - 3)
+	var at: Vector3 = ch.p[k]
+	var out: Vector3 = (at - g._feet(g.enemy)) * Vector3(1, 0, 1)
+	out = out.normalized()
+	var rest = ch.snap(k)
+	ch.kick(out * randf_range(3.0, 5.0) + Vector3.UP * randf_range(2.0, 4.0), 0.1)
+	ch.life = 40.0
+	rest.pin_a = null
+	# its own half is turned round: joint 0 is where it is held
+	rest.p.reverse()
+	rest.q.reverse()
+	rest.pin_a = _bone_world(String(c["bone"]))
+	rest.pin_b = null
+	rest.kick(-out * 2.0 + Vector3.UP * 5.0, 0.2)
+	stumps.append({"c": rest, "bone": c["bone"]})
+	g.combat.fx.burst("metal", at, Vector3.UP + out * 0.4, 2.0)
+	g.combat.fx.burst("stone", c["anchor"], Vector3.UP, 0.7)
+	g.combat.sfx("chain_snap", at, 0.0, randf_range(0.85, 1.15))
+	g.cam_shake = maxf(g.cam_shake, 0.35)
+
+func _chains_live(delta: float) -> void:
+	if tearing:
+		links_t -= delta
+		if links_t <= 0.0:
+			links_t = randf_range(0.09, 0.17)
+			var left := chains.filter(func(c): return c["whole"])
+			if left.is_empty():
+				tearing = false
+			else:
+				_tear(left[0])
+		for c in chains:
+			if c["whole"]:
+				c["c"].pin_b = _bone_world(String(c["bone"]))
+	if not chained:
+		_step_chains(delta)
+	for s in stumps:
+		if is_instance_valid(s["c"]) and (s["c"] as Node3D).visible:
+			s["c"].pin_a = _bone_world(String(s["bone"]))
+			s["c"].step(delta)
 
 func _free_chains() -> void:
 	for c in chains:
-		for l in c["links"]:
-			if is_instance_valid(l):
-				(l as Node).queue_free()
-		if is_instance_valid(c.get("ring")):
-			(c["ring"] as Node).queue_free()
+		for n in [c["c"], c["ring"]]:
+			if is_instance_valid(n):
+				(n as Node).queue_free()
+	for s in stumps:
+		if is_instance_valid(s["c"]):
+			(s["c"] as Node).queue_free()
+	for n in cuffs:
+		if is_instance_valid(n):
+			(n as Node).queue_free()
 	chains.clear()
+	stumps.clear()
+	cuffs.clear()
 	chained = false
+	tearing = false
 
 # --- Halo and blades -----------------------------------------------------------------------
 func _build_halo() -> void:
@@ -1300,68 +1349,73 @@ func _tele_for(a: String) -> Node3D:
 var tele_reel: Node3D
 var tele_lash: Node3D
 var ring_c := Vector3.ZERO
-var lash_links: Array = []
+var lash = null               # the chain itself (iron_chain.gd)
+var lash_dust := 0.0
 var opening: Array = []        # the last order begins with these two
 var lash_u := 9.0              # seconds since the chain was let go
 
 func _build_lash() -> void:
-	if not lash_links.is_empty():
+	if lash != null:
 		return
-	var iron := StandardMaterial3D.new()
-	iron.albedo_color = Color("#4a4650")
-	iron.metallic = 0.8
-	iron.roughness = 0.5
-	iron.emission_enabled = true
-	iron.emission = Color("#7a30d0")
-	iron.emission_energy_multiplier = 0.05 if feel else 0.5
-	var lm := TorusMesh.new()
-	lm.inner_radius = 0.10
-	lm.outer_radius = 0.19
-	lm.rings = 8
-	lm.ring_segments = 6
-	for k in 34:
-		var l := MeshInstance3D.new()
-		l.mesh = lm
-		l.material_override = iron
-		g.world_root.add_child(l)
-		lash_links.append(l)
+	for x in stumps:      # the length on its left wrist was only ever the end of this
+		if x["bone"] == "hand.L" and is_instance_valid(x["c"]):
+			(x["c"] as Node3D).visible = false
+	lash = IronChain.make(g.world_root, 34, 1.32, _floor)
+	var hand := _bone_world("hand.L")
+	lash.pin_a = hand
+	lash.guide = _lash_at
+	lash.lay(hand, hand + (g.enemy as Node3D).global_transform.basis.z * 5.0 + Vector3.DOWN)
 
-## It hangs from the left hand and drags behind; thrown, it runs straight out or right round.
+## Where the thrown chain is, `m` metres along it. It does not grow out of his hand: it unrolls. The part that has got there
+## lies straight, the rest is still coming over the top of it, and the end cracks last.
+func _lash_at(m: float, whole: float) -> Variant:
+	var hand := _bone_world("hand.L")
+	var y0: float = _floor(hand.x, hand.z)
+	if attack == "reel":
+		var u := m / whole
+		var turn := TAU * clampf(lash_u / 0.42, 0.0, 1.0) - u * 0.85 * (1.0 - smoothstep(0.36, 0.6, lash_u))
+		var d := strike_dir.rotated(Vector3.UP, turn)
+		var o: Vector3 = g._feet(g.enemy)
+		var r := minf(m, 7.6)
+		var y := lerpf(hand.y, y0 + 0.55, smoothstep(0.0, 3.0, m)) + sin(m * 1.3 - lash_u * 22.0) * 0.10
+		return Vector3(o.x, y, o.z) + d * r
+	var front := whole * smoothstep(-0.05, 0.115, lash_u)
+	var side := strike_dir.cross(Vector3.UP)
+	var low := y0 + 0.5
+	if m <= front:
+		var w := sin(m * 1.5 - lash_u * 34.0) * 0.13 * (1.0 - smoothstep(0.1, 0.3, lash_u))
+		return Vector3(hand.x, lerpf(hand.y, low, smoothstep(0.0, whole * 0.7, m)) + w, hand.z) + strike_dir * m + side * w * 0.5
+	var back := 2.0 * front - m
+	var loop := smoothstep(0.0, 1.4, m - front)
+	return Vector3(hand.x, lerpf(low, hand.y + 1.3, loop), hand.z) + strike_dir * back + side * 0.35 * loop
+
+## It hangs from the left hand and drags behind on the stone; thrown, it goes straight out or right round.
 func _update_lash(delta: float) -> void:
-	if lash_links.is_empty():
+	_chains_live(delta)
+	if lash == null or not is_instance_valid(lash):
 		return
 	lash_u += delta
-	var hand := _bone_world("hand.L")
-	var feet: Vector3 = g._feet(g.enemy)
-	var back: Vector3 = (g.enemy as Node3D).global_transform.basis.z
-	var throw := 1.0 - smoothstep(0.32, 0.8, lash_u) if lash_u < 0.8 else 0.0
-	var dir := strike_dir
-	var reach := 10.6 * smoothstep(0.0, 0.1, lash_u)
-	if attack == "reel":
-		dir = strike_dir.rotated(Vector3.UP, TAU * clampf(lash_u / 0.42, 0.0, 1.0))
-		reach = 7.2
-	var n := lash_links.size()
-	var prev := hand
-	for k in n:
-		var u := (float(k) + 1.0) / float(n)
-		var drag := hand.lerp(feet + back * (0.8 + 3.4 * u) + back.cross(Vector3.UP) * (0.5 + sin(u * 7.0) * 0.35), smoothstep(0.0, 0.45, u))
-		drag.y = maxf(lerpf(hand.y, feet.y + 0.1, smoothstep(0.0, 0.4, u)), feet.y + 0.1)
-		var out := hand.lerp(feet + dir * reach, u)
-		out.y = lerpf(hand.y, feet.y + 0.45, smoothstep(0.0, 0.35, u)) + sin(u * 9.0 - lash_u * 30.0) * 0.16 * (1.0 - u)
-		var p := drag.lerp(out, throw)
-		var l: Node3D = lash_links[k]
-		var d := p - prev
-		l.global_position = p
-		if d.length() > 0.02:
-			d = d.normalized()
-			l.global_basis = Basis.looking_at(d, Vector3.UP if absf(d.y) < 0.95 else Vector3.RIGHT) * Basis(Vector3.BACK, PI * 0.5 * float(k % 2)) * Basis(Vector3.BACK, 0.0).scaled(Vector3(1, 1, 1.35))
-		prev = p
+	lash.pin_a = _bone_world("hand.L")
+	var throw := smoothstep(0.0, 0.03, lash_u) * (1.0 - smoothstep(0.3, 0.52, lash_u)) if lash_u < 0.52 else 0.0
+	lash.guide_w = throw * 0.82
+	# He has it round him: the end is where he is until the pull is over.
+	var kael: Vector3 = (g.player as Node3D).global_position
+	hook_t = maxf(0.0, hook_t - delta)
+	lash.pin_b = kael + Vector3.UP * 0.15 if hook_t > 0.0 else null
+	lash.step(delta)
+	lash_dust -= delta
+	if lash.speed > 3.0 and lash_dust <= 0.0:
+		var end: Vector3 = lash.p[lash.p.size() - 1]
+		if end.y < _floor(end.x, end.z) + 0.2:
+			lash_dust = 0.07 if lash.speed > 9.0 else 0.16
+			g.combat.fx.burst("metal" if lash.speed > 9.0 else "dust", end, Vector3.UP, 0.3 if lash.speed > 9.0 else 0.45)
+
+var hook_t := 0.0
 
 func _free_lash() -> void:
-	for l in lash_links:
-		if is_instance_valid(l):
-			(l as Node).queue_free()
-	lash_links.clear()
+	if lash != null and is_instance_valid(lash):
+		(lash as Node).queue_free()
+	lash = null
 	for tn in [tele_reel, tele_lash]:
 		if is_instance_valid(tn):
 			(tn as Node).queue_free()
@@ -1922,6 +1976,7 @@ func update(delta: float) -> bool:
 						if attack == "grab":
 							_seize()
 						elif attack == "lash":      # it has him by the chain: he is dragged in, and the halberd is already up
+							hook_t = 0.55
 							g.combat.clash.hurl(-strike_dir, maxf(1.0, dist - 3.4), 3.4)
 							_say("hook", "THE CHAIN HAS HIM. ROLL OUT OF ITS PULL.")
 							seq = ["overhead"]
@@ -1990,7 +2045,7 @@ func update(delta: float) -> bool:
 				g.combat.sfx("sentinel_roar", _bone_world("head"), 5.0, 0.95)
 				if music != null:
 					music.phase(phase)
-			if phase == 3 and lash_links.is_empty() and t > 0.7:
+			if phase == 3 and lash == null and t > 0.7:
 				_build_lash()
 				lash_u = 9.0
 				var ft: Vector3 = g._feet(e)
