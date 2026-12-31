@@ -76,6 +76,48 @@ func t_stills() -> void:
 		(await snap()).save_png(out + "/" + String(v[0]) + ".png")
 		print("SHEET ", v[0])
 
+## The four stages of the fragment, body and face.
+func t_rot() -> void:
+	await begin()
+	for c in [0.0, 27.0, 55.0, 95.0]:
+		GameState.corruption = c
+		game.kael_model.rot = c / 100.0
+		await _wait(0.4)
+		for v in [[0.9, 1.7, 0.1, 0.25], [0.45, 0.85, 0.02, 0.74]]:
+			ang = v[0]
+			dist = v[1]
+			high = v[2]
+			aim = v[3]
+			await _frames(5)
+			cells.append(await snap())
+	GameState.corruption = 0.0
+	sheet("rot", 4)
+
+## Putting Varynth away and drawing it, then how it hangs.
+func t_sheath() -> void:
+	ang = 0.35
+	dist = 3.2
+	await begin()
+	await _wait(0.6)
+	game.kael_model.ease_t = 99.0
+	await film(12, 5)
+	game.kael_model.ready_w = 0.3
+	game.kael_model.ease_t = 0.0
+	await film(8, 5)
+	game.kael_model.ease_t = 99.0
+	await _wait(1.3)
+	for a in [0.0, 0.9, 1.57, PI]:
+		ang = a
+		game.kael_model.ease_t = 99.0
+		await _frames(4)
+		cells.append(await snap())
+	key(KEY_W, true)
+	ang = 1.3
+	await _wait(0.5)
+	await film(4, 8)
+	key(KEY_W, false)
+	sheet("sheath", 7)
+
 func t_move() -> void:
 	ang = -1.25
 	for m in [[KEY_W], [KEY_W, KEY_SHIFT]]:

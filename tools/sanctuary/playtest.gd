@@ -108,7 +108,8 @@ func kill_current(label: String) -> void:
 	var guard := 0
 	while not game.current_encounter.is_empty() and guard < 600:   # the colossus has an intro, a halo tear and a finisher
 		guard += 1
-		game._damage_enemy(30.0, "TEST")
+		# A great foe on its knees waits for the finishing blow; an ordinary one does not end it.
+		game._damage_enemy(30.0, "FINISHING BLOW" if game.boss_ctl != null and game.boss_ctl.get("ending") == true else "TEST")
 		await _frames(2)
 	check(label + " defeated", game.current_encounter.is_empty())
 
@@ -119,6 +120,12 @@ func _run() -> void:
 	await tp(Vector3(0.0, 0.0, -14.0), 0.0, false)
 	await tp(Vector3(-20.0, 0.0, 20.0), 0.0, true)
 	await _wait(0.6)
+	var held := 0
+	while game.motion_lock and held < 600:      # the Sentinel wakes as he passes: his entrance is watched to its end
+		held += 1
+		await get_tree().physics_frame
+	check("the Sentinel's entrance lets him go", not game.motion_lock, "%d frames" % held)
+	await _wait(0.3)
 	var y0: float = game.player.global_position.y
 	check("grounded before jump", game.player.is_on_floor(), str(y0))
 	game.jump_buffer_t = 0.15
@@ -270,8 +277,16 @@ func _run() -> void:
 	check("Aqueduct quest complete", Quests.status("side.frozen_aqueduct") == "complete")
 	# --- Sunken Archive ------------------------------------------------------------------------------
 	await tp(Vector3(0.0, 0.0, 97.5), PI, true)
+	for z in [98.0, 98.8, 99.4]:      # whatever he stands nearest to, the prompt is the thing that can be done
+		await tp(Vector3(0.0, 0.0, z), PI, true)
+		await _wait(0.2)
+		check("shut door offers the Sigil at %.1f" % z, game.focused_interactable == it("archive:door"), "" if game.focused_interactable == null else game.focused_interactable.prompt_text())
 	await use("archive:door")
 	check("Archive door opens", GameState.has_flag("door.archive_main.open"))
+	for z in [98.0, 98.8, 99.4]:
+		await tp(Vector3(0.0, 0.0, z), PI, true)
+		await _wait(0.2)
+		check("open door offers the way down at %.1f" % z, game.focused_interactable == it("archive:enter"), "" if game.focused_interactable == null else game.focused_interactable.prompt_text())
 	await _wait(0.3)
 	await use("archive:enter")
 	await _wait(1.4)
@@ -317,7 +332,7 @@ func _run() -> void:
 	check("arena door opens after the record", GameState.has_flag("door.archive_arena_west.open"), "frames=" + str(door_wait))
 	check("main stage -> shadow", Quests.stage_index("main.unfinished_vigil") == 5, str(Quests.stage_index("main.unfinished_vigil")))
 	# Oath-Broken climax.
-	await tp(Vector3(-17.0, -21.0, 22.0), 0.0)
+	await tp(Vector3(-38.0, -21.0, 8.0), 0.0)
 	await _wait(0.4)
 	check("Oath-Broken encounter starts", game.current_encounter == "oathbroken", game.current_encounter)
 	await kill_current("Oath-Broken")

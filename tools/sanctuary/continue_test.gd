@@ -16,5 +16,9 @@ func _ready() -> void:
 	print("CT ", "PASS" if GameState.has_flag("region.sanctuary.complete") else "FAIL", " region flag after continue")
 	print("CT ", "PASS" if game.region.location("West").statues[0].rotation_degrees.y == -45.0 * 0 else "FAIL", " solved statue restored (Arden faces north)")
 	print("CT ", "PASS" if GameState.has_flag("door.west_gate.open") else "FAIL", " door flags")
+	var shut := []
+	for d in get_tree().get_nodes_in_group("world_doors"):
+		if GameState.has_flag(d.flag_id()) and not d.is_open: shut.append(d.door_id)
+	print("CT ", "PASS" if shut.is_empty() else "FAIL", " opened doors still stand open ", shut)
 	GameState.use_save_slot("main")
 	get_tree().quit()

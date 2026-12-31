@@ -282,17 +282,25 @@ func m6_combat() -> void:
 		return
 	# Phase 1: a sweep tell shows, then the stagger window doubles damage.
 	var saw_tell := false
+	var new_fight: bool = m.get("takes") != null      # monarch_fight.gd: warnings are on the hand and in the ground, and a stagger is won by breaking his stance
 	var t0 := Time.get_ticks_msec()
 	m.cooldown = 0.0
-	while Time.get_ticks_msec() - t0 < 6000:
+	while Time.get_ticks_msec() - t0 < 24000:
 		await get_tree().physics_frame
 		game._place_player(game.enemy.global_position + Vector3(0, -0.25, 4.0), PI)
-		if m.state == "sweep_tell" and is_instance_valid(m.tele_wide) and m.tele_wide.visible:
+		if String(m.state).ends_with("_tell") and (new_fight or is_instance_valid(m.tele_wide) and m.tele_wide.visible):
 			saw_tell = true
+			if new_fight and m.t > 0.3:
+				break
 		if m.state == "stagger":
 			break
 	check("Monarch sweep is telegraphed", saw_tell)
-	check("Monarch overextends after the sweep", m.state == "stagger", m.state)
+	if new_fight:
+		m._cancel_attack()
+		m.state = "stagger"
+		m.t = 0.0
+	else:
+		check("Monarch overextends after the sweep", m.state == "stagger", m.state)
 	var hp0: float = game.enemy_health
 	game._damage_enemy(20.0, "TEST")
 	check("stagger takes double damage", hp0 - float(game.enemy_health) >= 39.0, str(hp0 - float(game.enemy_health)))
@@ -301,24 +309,26 @@ func m6_combat() -> void:
 	game._place_player(Vector3(ep.x, ep.y - 0.25, ep.z + 6.0), 0.0)
 	await _frames(3)
 	var t_walk := Time.get_ticks_msec()
+	var near := [99.0]
 	var into := await walk(0.0, 3.0, func():
 		m.state = "stagger"
 		m.t = 0.0
+		near[0] = minf(near[0], Vector2(pos().x - game.enemy.global_position.x, pos().z - game.enemy.global_position.z).length())
 		return Time.get_ticks_msec() - t_walk > 2500)
-	var gap := Vector2(pos().x - game.enemy.global_position.x, pos().z - game.enemy.global_position.z).length()
+	var gap: float = near[0]      # the nearest he came: he slides round a round body
 	check("Kael can stand within sword reach of the Monarch", gap < 2.55, "gap %.2f" % gap)
 	while m.phase == 1 and game.enemy_health > 0.0:
 		m.state = "stagger"
 		game._damage_enemy(60.0, "TEST")
 		await _frames(1)
-	check("phase 2 at 60%: the Monarch climbs", m.phase == 2)
+	check("stage 2 at 70%: the Monarch gives itself to the roots", m.phase == 2 and game.enemy_health > game.enemy_max_health * 0.6, "%.2f" % (game.enemy_health / game.enemy_max_health))
+	await monarch_nodes(m)
 	# It roars first (the Phase clip, when the model has one), then climbs: wait for it to cling.
 	var t_cl := Time.get_ticks_msec()
 	while m.state != "clinging" and Time.get_ticks_msec() - t_cl < 8000:
 		await get_tree().process_frame
 	await _wait(0.6)
-	check("growth node is the target on the trunk", game.enemy.global_position.distance_to(m.NODE + Vector3(0, 1.15, 0)) < 0.5, str(game.enemy.global_position))
-	check("phase 2 eruptions telegraphed", m.hazards.size() > 0)
+	check("growth node is the target on the trunk", game.enemy.global_position.distance_to((m.GROW if m.get("takes") != null else m.NODE) + Vector3(0, 1.15, 0)) < 0.5, str(game.enemy.global_position))
 	# The root network reaches the node: walk-free check of the deck under the node.
 	var deck_gap := Vector2(m.NODE.x + 1.6 - game.enemy.global_position.x, m.NODE.z + 0.4 - game.enemy.global_position.z).length()
 	check("growth node in sword reach from the root deck", deck_gap < 2.4, "gap %.2f" % deck_gap)
@@ -326,14 +336,13 @@ func m6_combat() -> void:
 	while m.phase == 2 and game.enemy_health > 0.0:
 		game._damage_enemy(60.0, "TEST")
 		await _frames(1)
-	check("phase 3 at 25%: it falls", m.phase == 3)
-	await _wait(2.0)
-	while not m.defeated:
-		m.state = "stagger"
-		game._damage_enemy(60.0, "TEST")
-		await _frames(1)
+	check("stage 3 at 40%: it falls", m.phase == 3 and game.enemy_health > game.enemy_max_health * 0.3, "%.2f" % (game.enemy_health / game.enemy_max_health))
+	await monarch_last(m)
 	check("the Monarch yields instead of dying", m.defeated and game.enemy_health > 0.0)
-	await _wait(2.5)
+	var ty := Time.get_ticks_msec()
+	while str(game.talking_npc) != "monarch_choice" and Time.get_ticks_msec() - ty < 14000:
+		await get_tree().process_frame
+	await _wait(0.5)
 	check("yield ends the fight and sets the flag", game.current_encounter == "" and GameState.has_flag("boss.monarch.defeated"))
 	check("choice dialogue opened", str(game.talking_npc) == "monarch_choice", str(game.talking_npc))
 	# Choose through the real dialogue: advance the lines, then pick 1 (offer the core back).
@@ -350,7 +359,7 @@ func m6_combat() -> void:
 	key(KEY_1, false)
 	await _wait(1.0)
 	await close_ui()
-	await _frames(3)
+	await _wait(10.0)      # the light comes back into the ground over a few seconds
 	check("offer choice sets the offered flag", GameState.has_flag("boss.monarch.offered") and GameState.has_flag("boss.monarch.choice_made"))
 	var heal: Vector4 = game.vareth.terrain.ground_material.get_shader_parameter("heal_a")
 	check("basin corruption recedes after the offer", heal.w > 0.99, str(heal))
@@ -358,6 +367,75 @@ func m6_combat() -> void:
 	game.player_health = 50.0
 	await _wait(2.0)
 	check("Growth Relic heals out of combat", float(game.player_health) > 50.5, str(game.player_health))
+
+## Out of its fist, if he is in it.
+func break_hold() -> void:
+	var tb := Time.get_ticks_msec()
+	while game.combat.clash.on and Time.get_ticks_msec() - tb < 8000:
+		game.combat.clash.press()
+		await _frames(3)
+
+## Stage 2 on the floor: it cannot be hurt but through the three growths, and then it climbs.
+func monarch_nodes(m) -> void:
+	var t0 := Time.get_ticks_msec()
+	while m.state != "rooted" and Time.get_ticks_msec() - t0 < 15000:
+		await get_tree().process_frame
+	check("stage 2: it roots itself and three growths open", m.state == "rooted" and m.grove.alive_nodes().size() == 3, m.state)
+	var marks := false
+	var burst := 0
+	t0 = Time.get_ticks_msec()
+	while m.state == "rooted" and Time.get_ticks_msec() - t0 < 60000:
+		if m.node == null:
+			await _frames(1)
+			continue
+		var n: Dictionary = m.node
+		game._place_player((n["at"] as Vector3) + Vector3(1.4, 0.4, 0.0), 0.0)
+		await _frames(2)
+		marks = marks or m.hazards.size() > 0 or not m.grove.tides.is_empty()
+		if marks and not n["shut"] and m.node == n:
+			game._damage_enemy(20.0, "TEST")
+			if not n["alive"]:
+				burst += 1
+		await _frames(2)
+	check("stage 2: roots answer him, each marked first", marks)
+	check("stage 2: all three growths can be destroyed", burst >= 3 or m.grove.alive_nodes().is_empty(), str(m.grove.alive_nodes().size()))
+	check("stage 2: its health held above 40% until the climb", game.enemy_health > game.enemy_max_health * 0.4)
+
+## Stage 3 to the end: the threshold, the last root lived through, the knee, and the cut.
+func monarch_last(m) -> void:
+	var t0 := Time.get_ticks_msec()
+	while m.state in ["falling", "phase_shift"] and Time.get_ticks_msec() - t0 < 9000:
+		await get_tree().process_frame
+	while m.phase == 3 and Time.get_ticks_msec() - t0 < 40000:
+		m.state = "stagger"
+		game._damage_enemy(40.0, "TEST")
+		await _frames(1)
+	check("stage 4 at 15%: the last root", m.phase == 4 and m.state == "last_root", "%d %s" % [m.phase, m.state])
+	check("stage 4: it cannot be finished before the roots are spent", not m.use_key())
+	var hp0: float = game.enemy_health
+	game._damage_enemy(30.0, "TEST")
+	check("stage 4: no damage while they rise", float(game.enemy_health) == hp0)
+	t0 = Time.get_ticks_msec()
+	while m.state != "doomed" and Time.get_ticks_msec() - t0 < 60000:
+		var e: Vector3 = game.enemy.global_position
+		game._place_player(Vector3(e.x, -23.0, e.z + 7.0), 0.0)
+		if m.state == "stagger":
+			game._damage_enemy(40.0, "TEST")
+		await _frames(2)
+	check("stage 4: it goes down on one knee", m.state == "doomed", m.state)
+	t0 = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 15000 and not m.severing and not m.defeated:
+		var e: Vector3 = game.enemy.global_position
+		if m.state == "doomed":
+			game._place_player(Vector3(e.x, -23.0, e.z + 3.0), 0.0)
+			m.use_key()
+		await _frames(3)
+	check("stage 4: [F] beside it starts the cut", m.severing or m.defeated, m.state)
+	t0 = Time.get_ticks_msec()
+	while not m.defeated and Time.get_ticks_msec() - t0 < 20000:
+		if game.combat.clash.on:
+			game.combat.clash.press()
+		await _frames(4)
 
 # ----------------------------------------------------------------------------------- M9 ----------
 ## The Monarch's animation-driven combat, both endings' second branch, and a reload after victory.
@@ -388,6 +466,7 @@ func m9_monarch() -> void:
 		for behind in [false, true]:
 			if an == "erupt" and behind:
 				continue
+			await break_hold()
 			m._cancel_attack()
 			m.free_hazards_only()
 			m.state = "chase"
@@ -400,7 +479,7 @@ func m9_monarch() -> void:
 			fwd = fwd.normalized()
 			# Bash, slam and grab track Kael through the first half of the wind-up: for those,
 			# Kael stands in front until the Monarch commits, then steps behind it.
-			var tracks: bool = an in ["bash", "slam", "grab"]
+			var tracks: bool = an in m.LIMBS      # they all follow him now, until 0.72 of the wind-up
 			# Stand where the attack lands: on its line, mid-way through the range it reaches.
 			var rg: Vector2 = m.hit_range(an)
 			var hit_d: float = (rg.x + rg.y) * 0.5 if an != "erupt" else float(dist[an])
@@ -429,7 +508,7 @@ func m9_monarch() -> void:
 				await get_tree().process_frame
 				game.player_iframes = 0.0
 				game.dodge_time = 0.0
-				if behind and tracks and m.state.ends_with("_tell") and m._tell_progress() < 0.55:
+				if behind and tracks and m.state.ends_with("_tell") and m._tell_progress() < 0.74:
 					game._place_player(front_spot, 0.0)
 				else:
 					game._place_player(spot, 0.0)
@@ -437,14 +516,14 @@ func m9_monarch() -> void:
 					tele_seen = true
 				if m.state.ends_with("_tell") and float(game.player_health) < hp0:
 					hurt_in_tell = true
-				if impact_ms < 0 and m.state == an:
+				if impact_ms < 0 and (m.state == an or m.state == "hold"):
 					impact_ms = Time.get_ticks_msec() - t0
 				if float(game.player_health) < last_hp:
 					hits += 1
 					last_hp = game.player_health
 				if impact_ms >= 0 and closed_ms < 0 and not m.hit_open:
 					closed_ms = Time.get_ticks_msec() - t0
-				if m.state in ["chase", "stagger"] and impact_ms >= 0:
+				if m.state in ["chase", "stagger", "hold"] and impact_ms >= 0:
 					break
 			var a: Dictionary = m.ATTACKS[an]
 			var tell: float = float(a["tell"])
@@ -466,23 +545,26 @@ func m9_monarch() -> void:
 			else:
 				check(tag + ": hits Kael exactly once", hits == 1, str(hits))
 			if an == "grab" and not behind:
-				var traps := 0
-				for h in m.hazards:
-					if String(h["kind"]) == "trap":
-						traps += 1
-				check("grab: a caught Kael is ringed by closing roots", traps >= 6, str(traps))
+				check("grab: the Monarch has hold of him", game.combat.clash.on and game.combat.clash.held)
+				var tg := Time.get_ticks_msec()
+				while game.combat.clash.on and Time.get_ticks_msec() - tg < 8000:
+					game.combat.clash.press()
+					await _frames(3)
+				check("grab: he can break free, and it is open for it", not game.combat.clash.on and m.state == "stagger", m.state)
+				await _wait(1.0)
 	# Warning == damage, sampled: for each limb attack Kael stands still at scattered spots round
 	# the Monarch. Where the drawn area (shrunk 0.3 m) covers Kael at the impact, the swing must hit;
 	# where the area grown by 0.3 m does not, it must miss. The 0.3 m band is the strip edge.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	for an in ["sweep", "bash", "slam", "grab"]:
+	for an in ["sweep", "bash", "slam", "grab", "cross", "backhand"]:
 		if not m.paths.has(an):
 			continue
 		var bad: Array = []
 		var n_in := 0
 		var n_out := 0
 		for k in range(10):
+			await break_hold()
 			m._cancel_attack()
 			m.free_hazards_only()
 			m.state = "chase"
@@ -503,6 +585,7 @@ func m9_monarch() -> void:
 			game._place_player(spot, 0.0)
 			await _frames(2)
 			var hp0: float = game.player_health
+			var out0: int = m.outside_hits
 			m._begin_attack(an, fwd)
 			var t0 := Time.get_ticks_msec()
 			var cls := ""
@@ -510,11 +593,15 @@ func m9_monarch() -> void:
 				await get_tree().process_frame
 				game.player_iframes = 0.0
 				game.dodge_time = 0.0
+				game.push_vel = Vector3.ZERO      # not still flying from the last one
 				game._place_player(spot, 0.0)
-				if cls == "" and m.state == an:
-					var pp: Vector3 = game.player.global_position
-					cls = "in" if m.danger_at(pp, -0.3) else ("out" if not m.danger_at(pp, 0.3) else "edge")
-				if m.state in ["chase", "stagger"] and cls != "":
+				if cls == "" and (m.state == an or m.state == "hold"):
+					var pp: Vector3 = spot      # where he stood; a grab has already moved him
+					if m.state == "hold":      # the grab has cleared its mark by now; the fight itself checked the hit against it
+						cls = "in" if m.outside_hits == out0 else "out"
+					else:
+						cls = "in" if m.danger_at(pp, -0.3) else ("out" if not m.danger_at(pp, 0.3) else "edge")
+				if m.state in ["chase", "stagger", "hold"] and cls != "":
 					break
 			var hit := float(game.player_health) < hp0
 			if cls == "in":
@@ -530,7 +617,7 @@ func m9_monarch() -> void:
 	for an in ["sweep", "bash", "slam", "grab"]:
 		if m.paths.has(an):
 			print("VT limb reach %s: %.2f..%.2f m, aim %.0f deg" % [an, m.hit_range(an).x, m.hit_range(an).y, rad_to_deg(float(m.paths[an]["aim"]))])
-	# Interruption: the 60% threshold mid wind-up cancels the attack cleanly.
+	# Interruption: the 70% threshold mid wind-up cancels the attack cleanly.
 	m.free_hazards_only()
 	m.state = "chase"
 	game.player_health = game.player_max_health
@@ -543,7 +630,7 @@ func m9_monarch() -> void:
 	await _wait(0.4)
 	var hp_i: float = game.player_health
 	game.enemy_health = game.enemy_max_health * 0.59
-	await _frames(3)
+	await _frames(4)
 	check("threshold mid-attack: hitbox closed and pending roots dropped", not m.hit_open and m.atk == "" and m.hazards.filter(func(h): return h.get("wait", false)).is_empty())
 	var t_i := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t_i < 1500:
@@ -566,6 +653,7 @@ func m9_monarch() -> void:
 				if String(ev[0]) == "roar" and String(ev[1]) == "anim":
 					roar = true
 		check("roar event fired by the Phase clip", roar)
+	await monarch_nodes(m)
 	var t_c := Time.get_ticks_msec()
 	while m.state != "clinging" and Time.get_ticks_msec() - t_c < 8000:
 		await get_tree().process_frame
@@ -591,6 +679,11 @@ func m9_monarch() -> void:
 	m.state = "chase"
 	m.cooldown = 99.0
 	m.hurt_cd = 0.0
+	m.core_hits = 0      # (every seventh cut to its heart staggers it instead)
+	game.combat.duel.worn = 0.0      # a full stance: this is an ordinary cut, not the one that breaks it
+	game.combat.duel.broken_t = 0.0
+	await _frames(2)
+	m.state = "chase"
 	var hp_b: float = game.enemy_health
 	game._damage_enemy(10.0, "TEST")
 	await _frames(2)
@@ -598,11 +691,11 @@ func m9_monarch() -> void:
 	if m.has_clip("Hurt"):
 		check("hit reaction plays out of an attack", String(m.ap.current_animation) == "Hurt", String(m.ap.current_animation))
 	# Defeat, and this time sever the bindings (m6 takes the offer).
-	while not m.defeated:
-		m.state = "stagger"
-		game._damage_enemy(60.0, "TEST")
-		await _frames(1)
-	await _wait(2.5)
+	await monarch_last(m)
+	var ty := Time.get_ticks_msec()
+	while str(game.talking_npc) != "monarch_choice" and Time.get_ticks_msec() - ty < 14000:
+		await get_tree().process_frame
+	await _wait(0.5)
 	check("yield ends the fight and sets the flag", game.current_encounter == "" and GameState.has_flag("boss.monarch.defeated"))
 	var guard := 0
 	while game.dialogue_ui.active and game.dialogue_ui.choices.size() == 0 and guard < 30:

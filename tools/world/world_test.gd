@@ -286,6 +286,7 @@ func t_light() -> void:
 	check("The root-warden's box", on("cache.v_borrowed_light.opened"))
 
 func t_seventh() -> void:
+	GameState.set_flag("lore.courtyard_inscription")      # the notice beside it has been read, so it gives way
 	await put(game.region.kit.seat(Vector3(0, 0, 5.4)))
 	await act("seventh:down", 1, true)
 	check("The empty place keeps its counsel", not on("zone.seventh.entered"))
@@ -306,6 +307,8 @@ func t_seventh() -> void:
 	check("The Sanctuary's lamp is unbarred", on("route.sanctuary.beacon"))
 
 func t_travel() -> void:
+	GameState.set_flag("boss.sentinel.defeated")      # or he is waiting in the courtyard
+	GameState.set_flag("route.sanctuary.beacon", false)
 	var st := {}
 	for s in Route.stones(get_tree()):
 		st[s["label"]] = s
@@ -330,7 +333,7 @@ func t_travel() -> void:
 		check("The road to %s is open" % to, Route.why_not(here, st[to]) == "", Route.why_not(here, st[to]))
 		game.travel_to(st[to])
 		await _wait(3.0)
-		check("Arrived at %s, on the ground" % to, pos().distance_to(st[to]["pos"]) < 4.0 and game.player.is_on_floor() and not game.motion_lock, str(pos()))
+		check("Arrived at %s, on the ground" % to, pos().distance_to(st[to]["pos"]) < 4.0 and game.player.is_on_floor() and not game.motion_lock, "%s stone %s floor %s lock %s scene %s %s" % [pos(), st[to]["pos"], game.player.is_on_floor(), game.motion_lock, game.story.c.active if game.story != null else false, game.story.c.id if game.story != null and "id" in game.story.c else ""])
 	await put(Vector3(0, 1, -30))
 	check("No travel away from a stone", Route.why_not(Route.near(get_tree(), pos()), st["Orison"]) != "")
 

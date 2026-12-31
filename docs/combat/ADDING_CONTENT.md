@@ -92,3 +92,10 @@ another blow of the same chain follows. Never lower Kael's health directly: that
 godot --headless --path . res://tools/combat/combat_suite.tscn -- --only=roster
 ```
 Sections: moves, defence, reactions, arts, camera, gate, gatelab, monarch, aether, roster, swap, skills, marker, talk, orbs.
+
+## Motion-captured moves (Mixamo)
+- Source files: `../megascans_inbox/mixamo/`. Converter: `tools/blender/people/mixamo.py` (`human` for the shared skeleton, `giant` for a giant's own). Add a clip to `HUMAN` or `GIANT`, run it, import.
+- In the game they are the animation library `mx` (`scripts/combat/foe_moves.gd`), which also holds each enemy's extra attacks. `at` is the second of the clip at which each blow lands; the rest follows from it.
+- `foe.gd` picks falls, get-ups, flinches and deaths by direction and weight (`_fall_clip`, `_flinch_clip`, `_death_clip`).
+- `--no-mixamo` (or missing files) puts every enemy back to its old moves.
+- Look at them: `res://tools/combat/moves_look.tscn -- --types=hollowed_knight --out=<folder>`. Test them: `combat_suite.tscn -- --only=mobs --part=0..5` (each move), `--part=10..13` (real fights).

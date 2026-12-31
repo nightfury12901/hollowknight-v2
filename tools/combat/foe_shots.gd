@@ -9,7 +9,13 @@ func _snap(id: String) -> void:
 
 func t_foeshots() -> void:
 	var F = game.combat_dir.Foe
+	var want := ""
+	for x in OS.get_cmdline_user_args():
+		if x.begins_with("--foes="):
+			want = x.substr(7)
 	for ty in F.TYPES:
+		if want != "" and not ty in want.split(","):
+			continue
 		await fresh()
 		var f = game.combat_dir.spawn_single(ty, Vector2(kpos().x + 1.0, kpos().z - 6.5), 180.0, {"leash": 60.0})
 		f.wake()
@@ -23,6 +29,24 @@ func t_foeshots() -> void:
 				break
 		await _wait(0.45)
 		await _snap(ty)
+		if want != "":       # and near, from the front quarter, still in the fight's light
+			var b: Node3D = f.body
+			var to: Vector3 = (game.player.global_position - b.global_position)
+			to.y = 0.0
+			to = to.normalized().rotated(Vector3.UP, 0.55)
+			var tall: float = {"thornbound": 3.6, "oathbreaker_sentinel": 4.0, "blightmaw": 2.4, "rootbound_stalker": 1.3}.get(ty, 2.0)
+			var r := tall * 1.75 if ty != "rootbound_stalker" else 3.2
+			var was := get_viewport().get_camera_3d()
+			var cam := Camera3D.new()
+			game.player.get_parent().add_child(cam)
+			cam.fov = 48.0
+			cam.look_at_from_position(b.global_position + to * r + Vector3.UP * tall * 0.85, b.global_position + Vector3.UP * tall * 0.52)
+			cam.make_current()
+			await _wait(0.05)
+			await _snap(ty + "_near")
+			if was != null:
+				was.make_current()
+			cam.free()
 
 ## The fights that belong to one place.
 func t_places() -> void:
@@ -181,3 +205,100 @@ func t_grid() -> void:
 					x += v[4]
 				print(row)
 				z += v[4]
+
+
+# ---- the sky dragon: one sighting from first glimpse to last, then its rounds over the Crown
+func _weather() -> Node:
+	return game.aetherion.find_children("*", "Node3D", true, false).filter(func(n): return n.get_script() != null and "SEEN" in n.get_script().get_script_constant_map())[0]
+
+func _ground(p: Vector3) -> Vector3:
+	var h: Dictionary = game.player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 8.0, p + Vector3.DOWN * 30.0))
+	return h["position"] if not h.is_empty() else p
+
+func _face_dragon(d: Node3D) -> void:
+	var to: Vector3 = d.global_position - game.player.global_position
+	game.camera_yaw = atan2(-to.x, -to.z)
+
+func _near(d: Node3D, id: String, off := Vector3(15, 5, -17), aim := 4.5) -> void:
+	var was := get_viewport().get_camera_3d()
+	var cam := Camera3D.new()
+	game.player.get_parent().add_child(cam)
+	cam.fov = 55.0
+	cam.look_at_from_position(d.global_transform * off, d.global_position + Vector3.UP * aim)
+	cam.make_current()
+	await _wait(0.1)
+	await _snap(id)
+	if was != null:
+		was.make_current()
+	cam.free()
+
+func t_dragon() -> void:
+	var w := _weather()
+	for i in w.SEEN.size():
+		for j in 3:
+			GameState.set_flag("warden.seen.%d" % (j + 1), j != i)
+		game._place_player(_ground(w.SEEN[i][0]) + Vector3.UP, 0.0)
+		var t := now()
+		while w._scene == "" and now() - t < 20.0:
+			game.camera_yaw += 0.04
+			await get_tree().physics_frame
+		print("FS dragon %d came after %.1f s, scene %s" % [i + 1, now() - t, w._scene])
+		if w._scene == "":
+			continue
+		var d: Node3D = w.dragon
+		t = now()
+		var shot := false
+		while w._scene == "come" and now() - t < 15.0:
+			_face_dragon(d)
+			if not shot and d.path_t > d.path_len * 0.72:
+				shot = true
+				await _snap("dragon%d_1air" % (i + 1))
+			await get_tree().physics_frame
+		await _wait(1.4)
+		await _near(d, "dragon%d_2land" % (i + 1))
+		await _wait(5.0)
+		_face_dragon(d)
+		await _wait(0.4)
+		await _snap("dragon%d_3sit" % (i + 1))
+		await _near(d, "dragon%d_4near" % (i + 1), Vector3(9, 6, -20))
+		print("FS dragon %d at %s, %.0f m from Kael, head turned %.2f" % [i + 1, d.global_position, d.global_position.distance_to(game.player.global_position), d.look.x])
+		w._leave()
+		await _wait(4.2)
+		await _near(d, "dragon%d_5off" % (i + 1), Vector3(20, 2, -14), 2.0)
+		t = now()
+		while w._scene != "" and now() - t < 25.0:
+			await get_tree().physics_frame
+		print("FS dragon %d gone %s, scene '%s'" % [i + 1, not d.visible, w._scene])
+		if i == 0:
+			break
+
+func t_crown() -> void:
+	var w := _weather()
+	for j in 3:
+		GameState.set_flag("warden.seen.%d" % (j + 1))
+	GameState.set_flag("dragon.crown_met", false)
+	game._place_player(_ground(w.CROWN + Vector3(0, 0, 34)) + Vector3.UP, 0.0)
+	await _wait(4.0)
+	print("FS crown scene ", w._scene)
+	var d: Node3D = w.dragon
+	if d == null:
+		return
+	_face_dragon(d)
+	game.camera_pitch = 0.35 if "camera_pitch" in game else 0.0
+	await _wait(0.4)
+	await _snap("crown_1circle")
+	await _near(d, "crown_2fly", Vector3(14, 6, -22), 1.0)
+	game._place_player(_ground(w.CROWN + Vector3(0, 0, 14)) + Vector3.UP, 0.0)
+	var t := now()
+	while d.clip != "Roar" and now() - t < 20.0:
+		_face_dragon(d)
+		await get_tree().physics_frame
+	print("FS crown roar after %.1f s at %s" % [now() - t, d.global_position])
+	await _wait(1.6)
+	await _snap("crown_3roar")
+	await _near(d, "crown_4roar", Vector3(10, 3, -20))
+	await _wait(6.0)
+	_face_dragon(d)
+	await _wait(0.5)
+	await _snap("crown_5look")
+	await _near(d, "crown_6face", Vector3(3.2, 9.6, -14.5), 9.0)

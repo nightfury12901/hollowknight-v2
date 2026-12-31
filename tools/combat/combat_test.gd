@@ -93,7 +93,19 @@ func _ready() -> void:
 # ------------------------------------------------------------------------------- harness ---------
 ## Real time, or film time while Godot writes a movie with --fixed-fps 60 (which may render slower than it plays).
 func _ms() -> int:
-	return Time.get_ticks_msec() if Engine.get_write_movie_path() == "" else int(Engine.get_process_frames() * 1000.0 / 60.0)
+	return Time.get_ticks_msec() if Engine.get_write_movie_path() == "" else int(Engine.get_physics_frames() * 1000.0 / Engine.physics_ticks_per_second)
+
+## Whoever plays these tests answers a blade lock the way a player does: LMB, about eight times a second.
+var _mash := 0
+func _physics_process(_d: float) -> void:
+	if game == null or game.get("combat") == null or game.combat == null or not game.combat.clash.on:
+		_mash = 0
+		return
+	_mash += 1
+	if _mash > 20 and _mash % 8 == 0:
+		mouse(MOUSE_BUTTON_LEFT, true)
+	elif _mash % 8 == 4:
+		mouse(MOUSE_BUTTON_LEFT, false)
 
 func _wait(s: float) -> void:
 	var t := _ms()
@@ -124,7 +136,7 @@ func shot(label: String) -> void:
 	img.save_png(shots_dir.path_join("%02d_%s.png" % [shot_n, label]))
 
 func key(k: Key, down: bool) -> void:
-	if bool(held.get(k, false)) == down:
+	if bool(held.get(k, false)) == down and (not down or Input.is_physical_key_pressed(k)):      # another window in front makes Godot drop every key
 		return
 	held[k] = down
 	var ev := InputEventKey.new()

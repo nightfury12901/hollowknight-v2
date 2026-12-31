@@ -91,6 +91,15 @@ func act(id: String, times := 1, refused := false) -> bool:
 			await close_ui()
 			return true
 		if hits[0] == 0:
+			var q := PhysicsShapeQueryParameters3D.new()
+			var ball := SphereShape3D.new()
+			ball.radius = 1.3
+			q.shape = ball
+			q.transform = Transform3D(Basis.IDENTITY, pos())
+			for h in game.player.get_world_3d().direct_space_state.intersect_shape(q, 12):
+				var cs = h["collider"].get_child(0) if h["collider"].get_child_count() > 0 else null
+				print("VT   beside him: ", str(h["collider"].get_path()).right(60), " at ", h["collider"].global_position, " size ", cs.shape.get("size") if cs is CollisionShape3D else "?", " turned ", h["collider"].global_rotation_degrees)
+			print("VT   paused ", get_tree().paused, " vel ", game.player.velocity, " floor ", game.player.is_on_floor(), " touching ", game.player.get_slide_collision_count())
 			check("F works on " + id, false, "from %s to %s focus=%s" % [pos(), p, game.focused_interactable.interact_id if game.focused_interactable != null else "none"])
 			return false
 		await close_ui()
@@ -129,8 +138,11 @@ func on(flag: String) -> bool:
 func t_road() -> void:
 	await put(Vector3(64, 3.7, -12))
 	await go("From the frozen aqueduct to the Silverspine lift", [Vector2(78, -12), Vector2(86, -12), Vector2(92, -4.4), Vector2(93.4, -5.4)])
+	while GameState.has_item("key.a_counterweight"):      # an earlier test may have left him the core
+		GameState.remove_item("key.a_counterweight")
+	GameState.set_flag("route.aetherion_lift.counterweight", false)
 	await act("route:aetherion")
-	check("The empty cradle does not take nothing", not on("route.aetherion_lift.counterweight"))
+	check("The empty cradle takes nothing", not on("route.aetherion_lift.counterweight"))
 	GameState.add_item("key.a_counterweight", 1)
 	await act("route:aetherion")
 	check("The core fits the cradle", on("route.aetherion_lift.counterweight") and not GameState.has_item("key.a_counterweight"))
@@ -171,6 +183,7 @@ func t_heights() -> void:
 	await go("Isle to the east shelf", [Vector2(285, 82), Vector2(294, 75.5), Vector2(300, 58), Vector2(298, 42), Vector2(296, 20)])
 	await put(Vector3(317, 66.3, 25))
 	await go("Behind the fall into the cistern", [Vector2(317.6, 20), Vector2(323, 20), Vector2(329, 20)])
+	check("Stands in the cistern", pos().y > 62.0 and game.player.is_on_floor(), str(pos()))
 	await put(Vector3(394, 93.2, -52))
 	await go("Out along the roofs", [Vector2(398.6, -47), Vector2(398.6, -38), Vector2(393, -37.4), Vector2(384, -37.4)])
 	var l := it_near("Climb", pos(), 12.0)

@@ -14,6 +14,11 @@ var only := ""
 var save_dir := ""
 var results: Array = []
 
+## --peace: with the boss-fight fading off (clear_view.gd), as when no fight is on.
+class Peace:
+	extends "res://scripts/combat/clear_view.gd"
+	func update(_g, _e: String) -> Array[RID]: return rids
+
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
@@ -27,6 +32,8 @@ func _ready() -> void:
 		GameState.set_flag(f)
 	game = (load(GAME_SCENE) as PackedScene).instantiate() as Control
 	add_child(game)
+	if "--peace" in OS.get_cmdline_user_args():
+		game.clear_view = Peace.new()
 	for i in range(4):
 		await get_tree().process_frame
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -60,7 +67,7 @@ func _cases() -> Array:
 		"sw_courtyard": [Vector3(0, 0, -24), Vector3(-6, 0, -30), Vector3(0, 0, 3), Vector3(-30, 0, 30)],
 		"sw_bastion": [Vector3(-33, 0, 26), Vector3(-44, 0, 26), Vector3(-51, 0.6, 32), Vector3(-58, 0, 38), Vector3(-62, 0, 32)],
 		"sw_gorge": [Vector3(-106, 0, -10), Vector3(-110, 0, -11), Vector3(-112, 0, -10.6), Vector3(-115, 0, -12), Vector3(-118, 0, -12)],
-		"sw_sanctum": [Vector3(0, -23, 14), Vector3(0, -23, 0), Vector3(0, -23, -7), Vector3(-12, -23, 4), Vector3(12, -23, 4), Vector3(-10, -23, 15), Vector3(10, -23, 14), Vector3(-12, -23, -16)],
+		"sw_sanctum": [Vector3(0, -23, 14), Vector3(0, -23, 0), Vector3(0, -23, -7), Vector3(-12, -23, 4), Vector3(12, -23, 4), Vector3(-7.5, -23, 15), Vector3(10, -23, 14), Vector3(-12, -23, -16)],
 		"sw_bells": [Vector3(-34, -21, 33), Vector3(-34, -21, 24), Vector3(-42, -21, 29), Vector3(-26, -21, 29)],
 		"sw_archive": [Vector3(0, -17, 74), Vector3(-16, -21, 20)],
 		"sw_crypt": [Vector3(-47.5, -9.8, 32)],
@@ -134,10 +141,13 @@ func _run(c: Dictionary) -> void:
 		# a ray from the body can graze the pivot's own wall; only count real occlusion
 		if body.distance_to(hit["position"]) < body.distance_to(cam) - 0.05:
 			flags += "THROUGH "
+			var c_: CollisionObject3D = hit["collider"]
+			print("DBG layer ", c_.collision_layer, " path ", String(c_.get_path()).right(90), " sweep ", game._cam_sweep(space, focus, cam, ex), " focus ", focus, " ovl ", game._cam_overlaps(space, focus, ex), " enc ", game.current_encounter, " cine ", game.cinematic.active, " rids ", game.clear_view.rids.size(), " boss shot ", game.combat.giant.playing())
 	inside.append("hit=" + through)
 	var r := {"name": c["name"], "flags": flags.strip_edges(), "cam": cam, "len": cam.distance_to(focus), "mean": mean, "sd": sd, "inside": inside}
 	results.append(r)
 	if flags != "":
+		flags += "[fight:%s] " % game.current_encounter if String(game.current_encounter) != "" else ""
 		print("CAM BAD %-28s %-16s len=%.2f mean=%.3f sd=%.3f cam=%s inside=%s" % [c["name"], flags, r["len"], mean, sd, str(cam), str(inside)])
 		if save_dir != "":
 			game.render_viewport.get_texture().get_image().save_png(save_dir.path_join(String(c["name"]) + ".png"))
