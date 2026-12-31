@@ -14,6 +14,7 @@ const UserSettings := preload("res://scripts/ui/user_settings.gd")
 const GOLD := Color(1.0, 0.74, 0.20)
 const RED := Color(1.0, 0.10, 0.14)
 const POOL := 40
+const LIGHT := 0.62      # how broad the brush is on a light blow: the sword and the man struck are to be seen through it
 
 ## id -> strokes: [roll, from, to, radius, width, heat, white, delay, squash, lift]
 ## roll 0 = flat round him, 90 = upright; the stroke starts on the side the blade starts. Angles in degrees, 90 = dead ahead.
@@ -152,12 +153,12 @@ func swing(id: String) -> void:
 			b = PI - b
 			roll = -roll
 		var strength := float(q[5])
-		stroke(_frame(p, f, roll), {"a0": a, "a1": b, "radius": float(q[3]) * randf_range(0.95, 1.06), "width": q[4], "heat": strength, "white": q[6], "delay": q[7],
-			"squash": q[8], "lift": q[9], "hot": col, "draw": draw * (1.0 if strength > 0.0 else 1.5), "dur": 0.50 if great else 0.34, "cool": 0.5})
+		stroke(_frame(p, f, roll), {"a0": a, "a1": b, "radius": float(q[3]) * randf_range(0.95, 1.06), "width": float(q[4]) * (1.0 if great else LIGHT), "heat": strength, "white": q[6], "delay": q[7],
+			"squash": q[8], "lift": q[9], "hot": col, "draw": draw * (1.0 if strength > 0.0 else 1.5), "dur": 0.50 if great else 0.27, "cool": 0.5})
 	if great:
 		ask({"drain": 0.75, "corner": 0.35})
 	else:
-		ask({"drain": minf(0.62, 0.30 + 0.08 * float(c.chain))})
+		ask({"drain": minf(0.40, 0.14 + 0.07 * float(c.chain))})
 	if shadow != null and id in KING_ONES and (id != "l4" or bool(c.flow) or c.sev_t > 0.0 or c.arts.tier() > 0):
 		shadow.strike_with(c, id, col)
 
@@ -181,7 +182,7 @@ func bite(pos: Vector3, dir: Vector3, deg: float, heavy: bool, last: bool, col: 
 	if heavy or last:
 		ask({"drain": 0.95 if last else 0.8, "corner": 0.75 if last else 0.5, "split": 5.0 if last else 3.0, "rush": 0.6 if last else 0.25}, pos)
 	else:
-		ask({"drain": 0.42, "split": 1.0}, pos)
+		ask({"drain": 0.24, "split": 1.0}, pos)
 
 ## One cut of light with nothing behind it: what everything else in the fights uses (impact_fx.gd slash_flare).
 func line(pos: Vector3, deg: float, k: float, col: Color) -> void:

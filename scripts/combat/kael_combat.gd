@@ -98,6 +98,7 @@ var _legacy: LegacyTarget
 var _sev_told := false
 var arts: Arts
 const Ink := preload("res://scripts/combat/ink.gd")
+var powers = preload("res://scripts/combat/powers.gd").new()      # what the kingdoms gave him: Ember Edge, Undertow
 var ink: Ink                    # his strikes as brush strokes, and the shadow that strikes with him
 var duel: Duel
 var clash = preload("res://scripts/combat/clash.gd").new()
@@ -196,6 +197,7 @@ func setup(game) -> void:
 	_legacy = LegacyTarget.new(game)
 	arts = Arts.new()
 	arts.setup(self)
+	powers.setup(self)
 	ink = Ink.new()
 	g.world_root.add_child(ink)
 	ink.setup(self)
@@ -232,10 +234,14 @@ func weigh(kind: String, dir := Vector3.ZERO) -> void:
 	_fov_kick = minf(_fov_kick, float(Feel.PUSH_IN.get(kind, 0.0)))
 	cam_kick += dir * 0.05 * (1.0 if kind == "light" else 2.0)
 
-func hitstop(seconds: float) -> void:
+var _drag := 0.0      # seconds the edge goes on dragging after the hold
+var _drag_full := 0.0
+func hitstop(seconds: float, drag := 0.0) -> void:
 	if seconds <= 0.0 or OS.get_cmdline_user_args().has("--no-hitstop"):
 		return
 	_hitstop_end = maxf(_hitstop_end, _real + seconds)
+	_drag = drag
+	_drag_full = drag
 	Engine.time_scale = 0.06
 
 func slow_motion(seconds: float, scale: float) -> void:
@@ -253,11 +259,15 @@ func _update_time_scale() -> void:
 		Engine.time_scale = 0.06
 	elif now < _slow_end:
 		Engine.time_scale = _slow_scale
+	elif _drag > 0.0:
+		_drag -= 1.0 / Engine.physics_ticks_per_second
+		Engine.time_scale = lerpf(1.0, 0.3, clampf(_drag / maxf(_drag_full, 0.001), 0.0, 1.0))
 	elif Engine.time_scale != 1.0:
 		Engine.time_scale = 1.0
 
 func release_time() -> void:
 	_hitstop_end = 0.0
+	_drag = 0.0
 	_slow_end = 0.0
 	Engine.time_scale = 1.0
 
@@ -550,6 +560,7 @@ func guarding() -> bool:
 
 func on_dodge() -> void:
 	since_dodge = 0.0
+	held_t = 0.0
 	stats["steps"] += 1
 	chain = 0
 	chain_t = 0.0
@@ -666,6 +677,8 @@ func switch_target(dirn: int) -> void:
 	var cur_x := cam.unproject_position(lock_target.node().global_position).x
 	var best = null
 	var best_dx := 1.0e9
+	var far_one = null
+	var far_dx := 1.0e9
 	for t in targets():
 		if t == lock_target:
 			continue
@@ -676,6 +689,11 @@ func switch_target(dirn: int) -> void:
 		if dx > 0.0 and dx < best_dx:
 			best_dx = dx
 			best = t
+		elif dx <= 0.0 and dx < far_dx:      # nobody further that way: round to the other end
+			far_dx = dx
+			far_one = t
+	if best == null:
+		best = far_one
 	if best != null:
 		lock_target = best
 
@@ -839,7 +857,7 @@ func _start(id: String) -> void:
 		aura(arts.color(), dur + 0.25, 1.1)
 		fx.burst("shade", off_hand() if id == "grasp" else _tip(), Vector3.UP, 0.5)
 	if not Ink.off():
-		trail.color = Color(ink.hue(id), 0.75)
+		trail.color = Color(ink.hue(id) if not powers.lit() else powers.HOT, 0.75)
 	elif id in ["hc", "rheavy", "exec", "exec_big"]:
 		trail.color = Color(1.0, 0.85, 0.6, 0.65) if sev_t <= 0.0 else trail.color
 
@@ -854,6 +872,7 @@ func _end_attack() -> void:
 func physics_update(delta: float) -> void:
 	_update_time_scale()
 	since_dodge += delta
+	held_t = 0.0 if held_t > 0.0 and (held_by == null or not is_instance_valid(held_by.body) or held_by.state in ["dead", "stagger", "launched", "down"]) else maxf(0.0, held_t - delta)
 	since_press += delta
 	clock += delta
 	_tick_posture(delta)
@@ -883,6 +902,7 @@ func physics_update(delta: float) -> void:
 	down_cd = maxf(0.0, down_cd - delta)
 	_rally_t = maxf(0.0, _rally_t - delta)
 	arts.tick(delta)
+	powers.tick(delta)
 	_tick_action(delta)
 	_tick_legs(delta)
 	_tick_zip(delta)
@@ -1002,7 +1022,10 @@ func physics_update(delta: float) -> void:
 		var vol := -4.0 if String(atk_def["str"]) == "light" else 0.0
 		sfx(String(atk_def["sfx"]), _kpos() + Vector3.UP, vol, 1.0 + randf_range(-0.05, 0.05))
 		if atk_def.has("special") and not atk.begins_with("exec"):
-			arts.release(String(atk_def["special"]))
+			if atk in ["ember", "undertow"]:
+				powers.release(atk)
+			else:
+				arts.release(String(atk_def["special"]))
 		if atk_def.has("ribbon"):
 			fx.ribbons(_kpos() + Vector3.UP * 0.1, Color(0.95, 0.95, 0.9, 0.7) if sev_t <= 0.0 else Color(arts.color(), 0.6), 1.9 if not Feel.on(g) else 1.0, 0.42 if not Feel.on(g) else 0.25)
 		if String(atk_def["str"]) == "heavy" or lunge > 4.0:
@@ -1334,7 +1357,16 @@ func _cut_down(t) -> void:
 	hitstop(0.1)
 	_fov_kick = -4.0
 
+## Somebody has hold of him. A step tears loose; a blow that lands on them does too.
+var held_t := 0.0
+var held_by
+func hold_on(f, t: float) -> void:
+	held_t = maxf(held_t, t)
+	held_by = f
+
 func move_scale() -> float:
+	if held_t > 0.0:
+		return 0.2
 	if stunned():
 		return 0.0
 	if charging:
@@ -1543,6 +1575,7 @@ func _apply_hit(tg, dir: Vector3) -> void:
 	if atk == "l4":
 		info["down"] = true
 	var turned: bool = tg.turns(dir, strength)     # plate or a raised shield takes it
+	info = powers.strike(tg, info)
 	tg.hit(info)
 	stats["hits"] += 1
 	arts.gain(6.0 if strength == "heavy" else 4.0)
@@ -1590,8 +1623,14 @@ func _apply_hit(tg, dir: Vector3) -> void:
 		weigh("last" if Feel.LAST_BLOW.has(atk) else "heavy" if heavy else "light", dir)
 		if Feel.LAST_BLOW.has(atk):
 			arts.gain(Feel.COMBO_UMBRA)
-	else:
+	elif Feel.old_weight():
 		hitstop(float(atk_def["stop"]) * (1.2 if tg.boss() else 1.0))
+	else:      # what the edge meets decides how it holds
+		var w: Array = Feel.MEETS.get("turned" if turned else mat, Feel.MEETS["flesh"])
+		var ends: bool = tg.has_method("alive") and not tg.alive()
+		hitstop(float(atk_def["stop"]) * float(w[0]) * (1.2 if tg.boss() else 1.0) + (0.02 if ends else 0.0), float(w[1]))
+		g.cam_shake = maxf(g.cam_shake, float(w[2]) * (2.4 if heavy else 1.0))
+		_fov_kick = minf(_fov_kick, -1.2 if not heavy else -6.0 if ends else -5.0)
 	cam_roll += (0.028 if heavy else 0.011) * (1.0 if float(sw[1]) > float(sw[0]) else -1.0 if float(sw[1]) < float(sw[0]) else 0.0)
 	cam_kick += dir * float(atk_def["kick"]) + Vector3.DOWN * float(atk_def["kick"]) * (0.6 if heavy else 0.2)
 	severance = minf(100.0, severance + (6.0 if heavy else 3.0)) if sev_t <= 0.0 else severance
@@ -1802,6 +1841,8 @@ func receive_attack(source_pos: Vector3, dmg: float, info: Dictionary = {}) -> S
 		g.player_health = maxf(1.0, g.player_health - dmg * (0.16 if big else 0.08))
 		cam_kick += dir_from_src * (0.09 if big else 0.04)
 		hitstop(0.05 if big else 0.03)
+		if g.get("kael_model") != null and g.kael_model.has_method("guard_hit"):
+			g.kael_model.guard_hit(_fwd().cross(to_src.normalized()).y, big)
 		if big:
 			fx.burst("dust", feet(), -dir_from_src, 1.0)
 		if posture >= 100.0:
@@ -1982,8 +2023,16 @@ func shoulder(base: float) -> float:
 static func calm() -> float:
 	return 0.25 if bool(UserSettings.get_("reduced_shake")) else 1.0
 
+var _kick_p := Vector3.ZERO
+var _kick_v := Vector3.ZERO
 func camera_offset(delta: float) -> Vector3:
 	var o := cam_kick * calm()
+	if g.get("rig") != null and delta < 0.5:      # a blow pushes the lens and it swings back once, instead of fading where it stands
+		_kick_v += cam_kick * 34.0
+		cam_kick = Vector3.ZERO
+		_kick_v += (-_kick_p * 480.0 - _kick_v * 24.0) * minf(delta, 0.03)
+		_kick_p = (_kick_p + _kick_v * minf(delta, 0.03)).limit_length(0.34)
+		o = _kick_p * calm()
 	_fov_kick = lerpf(_fov_kick, 0.0, 1.0 - exp(-delta * 9.0))
 	cam_kick = cam_kick.lerp(Vector3.ZERO, 1.0 - exp(-delta * 14.0))
 	_exec_view = move_toward(_exec_view, 1.0 if atk.begins_with("exec") else 0.0, delta * 3.0)
@@ -2035,6 +2084,10 @@ class LegacyTarget:
 		return 3.6 if _kind() in ["monarch", "gatebreaker", "warden"] else 2.3
 	func material() -> String:
 		match _kind():
+			"tyrant":      # iron while the plate holds, a man after
+				return "metal" if g.boss_ctl != null and int(g.boss_ctl.phase) < 3 else "flesh"
+			"sovereign":
+				return "metal" if g.boss_ctl != null and int(g.boss_ctl.phase) < 3 else "spirit"
 			"gatebreaker", "oathbroken":      # men, whatever has been done to them
 				return "flesh"
 			"sentinel", "ilyra":

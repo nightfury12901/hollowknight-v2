@@ -2,7 +2,7 @@ extends RefCounted
 ## How the boss fights feel: every number of it, in one place. Tune here.
 ## ROLLED lists the fights that use it. A fight not in the list plays as it did before. `--old-feel` turns it off.
 
-const ROLLED := ["sentinel", "gatebreaker", "oathbroken", "ilyra", "warden", "monarch"]
+const ROLLED := ["sentinel", "gatebreaker", "oathbroken", "ilyra", "warden", "monarch", "tyrant", "sovereign"]
 
 # --- weight -----------------------------------------------------------------------------------------
 const STOP := {"light": 0.05, "heavy": 0.10, "last": 0.13, "parry": 0.13, "finisher": 0.20}      # seconds the blow holds
@@ -10,6 +10,10 @@ const SHAKE := {"light": 0.06, "heavy": 0.34, "last": 0.46, "parry": 0.26, "stag
 const PUSH_IN := {"light": 0.0, "heavy": -5.0, "last": -8.0, "parry": -6.0, "stagger": -7.0, "finisher": -4.0}      # degrees off the lens
 const JOLT := {"light": 0.9, "heavy": 2.2}      # how hard his body is thrown by it
 const SHOVE := {"light": 0.05, "heavy": 0.32}   # metres
+## Everything that is not one of those fights: what the edge meets -> how much of the attack's own hold, how long it
+## drags on its way out (seconds), how much the lens shakes.
+const MEETS := {"flesh": [1.25, 0.07, 0.03], "wood": [1.45, 0.08, 0.05], "metal": [1.55, 0.03, 0.08], "stone": [1.7, 0.0, 0.11], "spirit": [0.6, 0.10, 0.0], "turned": [1.1, 0.0, 0.10]}
+static func old_weight() -> bool: return OS.get_cmdline_user_args().has("--old-weight")
 const REEL_AGAIN := 1.6                          # seconds before another heavy blow can stop him in his tracks
 
 # --- contact ----------------------------------------------------------------------------------------
@@ -45,7 +49,7 @@ const KAEL_THICK := 0.34                         # his body, from its middle
 const COCK := [0.42, 0.62, 0.86]                 # by this share of the wind-up the weapon is back; how far through the move that is; held until this
 
 # --- camera -----------------------------------------------------------------------------------------
-const KEEP_OUT := {"sentinel": 1.35, "gatebreaker": 1.4, "oathbroken": 1.05, "ilyra": 1.05, "monarch": 1.9}             # no lens nearer than this to the line from his feet to his helm
+const KEEP_OUT := {"sentinel": 1.35, "gatebreaker": 1.4, "oathbroken": 1.05, "ilyra": 1.05, "monarch": 1.9, "tyrant": 1.1, "sovereign": 1.1}             # no lens nearer than this to the line from his feet to his helm
 const LEAST_SHARE := 0.25                        # never so far that he is less of the picture than this
 
 # --- trails, light, screen --------------------------------------------------------------------------
