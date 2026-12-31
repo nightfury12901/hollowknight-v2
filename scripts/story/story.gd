@@ -12,7 +12,7 @@ extends Node
 const Subtitle := preload("res://scripts/ui/subtitle.gd")
 const Actor := preload("res://scripts/story/actor.gd")
 const VOICE := "VOICE"
-const CHAPTERS := ["res://scripts/story/chapter1.gd", "res://scripts/story/chapter2.gd", "res://scripts/story/chapter3.gd"]
+const CHAPTERS := ["res://scripts/story/chapter1.gd", "res://scripts/story/chapter2.gd", "res://scripts/story/chapter3.gd", "res://scripts/story/chapter4.gd", "res://scripts/story/chapter5.gd"]
 
 var g
 var c                       # cinematic.gd
@@ -193,7 +193,9 @@ const TURN := {
 	"gatebreaker2": [["THE GATE-BREAKER", "That cape."]], "gatebreaker3": [["THE GATE-BREAKER", "Stay... down... this time."]],
 	"oathbroken2": [["THE OATH-BROKEN", "I said please."]], "oathbroken3": [["THE OATH-BROKEN", "Quiet. She's sleeping."]],
 	"ilyra2": [["ILYRA", "You never could keep that left side closed."]], "ilyra3": [["ILYRA", "Turn round. Just once. Turn round and go home."]],
-	"monarch2": [], "warden2": [["VAELTHAR", "This, too, I have seen."]], "warden3": [["VAELTHAR", "And this. You are tired here."]]}
+	"monarch2": [], "tyrant2": [["SORN", "Then it goes from the outside in."]], "tyrant3": [["SORN", "No. No more iron."]],
+	"sovereign2": [["MARIS", "Don't stop dancing. It's only the tide."]], "sovereign3": [["MARIS", "You've woken them. Do you know how long it took me?"]],
+	"warden2": [["VAELTHAR", "This, too, I have seen."]], "warden3": [["VAELTHAR", "And this. You are tired here."]]}
 
 func turn(b, phase: int) -> void:
 	var enc := String(g.current_encounter)

@@ -64,8 +64,18 @@ func ink(rim: Color, size := 1.0) -> void:
 	_alpha_to = 1.0
 
 func fade(to: float, secs := 0.8) -> void:
+	if mats.is_empty():      # a person, not a shadow: they go out like a lamp
+		if to > 0.5: visible = true
+		var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		var from := alpha
+		tw.tween_method(func(k: float):
+			for x in _bodies(): x.transparency = 1.0 - lerpf(from, to, k), 0.0, 1.0, secs)
+		tw.tween_callback(func(): visible = to > 0.02)
+		alpha = to
 	_alpha_to = to
 	_alpha_v = 1.0 / maxf(0.02, secs)
+
+func _bodies() -> Array: return find_children("*", "GeometryInstance3D", true, false)
 
 func has(c: String) -> bool: return ap != null and _name(c) != ""
 func _name(c: String) -> String:
@@ -111,6 +121,24 @@ func walk(to: Vector3, secs: float, gait := "Walk_Loop") -> void:
 	play(gait, 0.25, clampf(global_position.distance_to(to) / secs / (1.25 if gait == "Walk_Loop" else 3.6), 0.4, 1.7))
 	_walk = [to, secs]
 
+## Down on both knees and no longer getting up: the last moment before a man falls, held.
+func kneel() -> void:
+	if CharacterModel.lend(model, ["FxKneel"]):      # on both knees, breathing
+		play("FxKneel", 0.4)
+		return
+	if ap != null and not ap.has_animation("Knees") and ResourceLoader.exists("res://assets/characters/mixamo/people.glb"):
+		Lent.lend(model, ap, "res://assets/characters/mixamo/people.glb", {"Knees": "MxDieKnees"})
+	if ap != null and ap.has_animation("Knees"):
+		hold("Knees", 0.52)
+	else:
+		hold("Fixing_Kneeling", 0.12)
+
+## At work on the floor on one knee, for as long as it takes (the clip itself stands up again at its end).
+var _work := -1.0
+func work() -> void:
+	hold("Fixing_Kneeling", 0.3)
+	_work = 0.0
+
 ## Looks at the floor, `k` of the way (0 = looks up again). Over whatever it is doing.
 var _bow := 0.0
 var look := 0.0
@@ -138,6 +166,12 @@ func bone_at(n: String) -> Vector3:
 
 func _process(delta: float) -> void:
 	_bow = move_toward(_bow, _bow_to, delta * 0.9)
+	if _work >= 0.0:
+		if clip != "Fixing_Kneeling":
+			_work = -1.0
+		else:
+			_work += delta
+			ap.seek((0.40 + 0.10 * sin(_work * 4.4)) * ap.current_animation_length, true)
 	if not _walk.is_empty():
 		var left := float(_walk[1])
 		if left <= delta:
