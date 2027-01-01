@@ -1,0 +1,17 @@
+{
+ "mat.deep_iron": {
+  "name": "Deep Iron",
+  "category": "material",
+  "description": "Iron from under the last mine there is. It is heavier in the left hand than in the right."
+ },
+ "mat.old_gold": {
+  "name": "Old Gold",
+  "category": "material",
+  "description": "A bit of somebody's crown, from before there was only the one."
+ },
+ "quest.z_boots": {
+  "name": "A Mended Pair of Boots",
+  "category": "key",
+  "description": "Resoled, and stitched twice round. They are your size. Of course they are."
+ }
+}

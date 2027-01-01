@@ -1,0 +1,107 @@
+{
+ "d_stair": {
+  "title": "On the Inside of the Door",
+  "place": "The Sealed Stair",
+  "text": "SEALED BY THE SEVENTH, WHO HAS THE KEY.\n\nIt was cut very carefully by somebody who was crying, and who went back afterward and made the letters neater."
+ },
+ "d_nursery": {
+  "title": "A Card at the Door",
+  "place": "The Nursery",
+  "text": "Let him wake up by himself. It takes longer. It's better for him.\n\nDon't tell him anything for the first hour. Tell him it's cold."
+ },
+ "d_cups": {
+  "title": "The Tray",
+  "place": "The Nursery",
+  "text": "Two cups. One has been dry for years and has been washed anyway.\n\nThe other is still wet.\n\nSomebody has been drinking tea with a man who was not awake yet. Every time."
+ },
+ "d_marks": {
+  "title": "The Marks on the Wall",
+  "place": "The Nursery",
+  "text": "A door post, copied out of somebody's head. K. A. K. A. The dates are right.\n\nThere is another copy next to it, and another. In the second, the girl is taller. In the fourth there are three children. In the last one nobody has grown at all."
+ },
+ "d_boots": {
+  "title": "Forty Pairs of Boots",
+  "place": "The Miners' Level",
+  "text": "They are set out by the shaft, in rows, toes to the wall. Nine pairs have dust in them.\n\nThe other thirty-one are warm."
+ },
+ "d_forty": {
+  "title": "The Shift Board",
+  "place": "The Miners' Level",
+  "text": "FIRST DAY. Forty down. Thirty-one up.\nSECOND DAY. Forty down. Forty up.\nTHIRD DAY. Forty down. Forty up.\n\nIt goes on for eleven years in the same even hand. There is never a day off, and nobody is ever ill."
+ },
+ "d_tally": {
+  "title": "The Foreman's Book",
+  "place": "The Miners' Level",
+  "text": "The gate will open to the count. That is the rule, so that nobody gets left.\n\nIt opened that first night, when I turned it to what I saw. Then he came up out of the shaft and he was so kind about it. He said I had made a mistake in the adding.\n\nI have put forty every day since. It has not opened."
+ },
+ "d_quay": {
+  "title": "The Mooring Stone",
+  "place": "The Buried Kingdom",
+  "text": "THE LAST LANDING. ALL GOODS TO THE CROWN.\n\nThere is a sea under all the seas, and once there was a city on it. It had a king. He was not a bad one. People got old, and he couldn't stand it."
+ },
+ "d_street": {
+  "title": "A House List",
+  "place": "The Buried Kingdom",
+  "text": "Fourth door: nobody old\nFifth door: nobody old\nSixth door: nobody old\n\nThe clerk has gone up one side of the street and down the other, and has not once written anybody young."
+ },
+ "d_plaza": {
+  "title": "The Round Stone",
+  "place": "The Buried Kingdom",
+  "text": "HERE THE FIRST KING ASKED THAT NOBODY SHOULD LEAVE.\n\nAnd nobody did."
+ },
+ "d_king": {
+  "title": "The Court of the First King",
+  "place": "The Buried Kingdom",
+  "text": "He made it for his wife, who was ill. He made it out of seven things that he had borrowed, and meant to give them back.\n\nShe thanked him. She was always very polite, afterward."
+ },
+ "d_hidden": {
+  "title": "A Stone Turned to the Wall",
+  "place": "The Buried Kingdom",
+  "text": "THE CROWN IS NOT A THING FOR WEARING. IT IS A KNOT.\n\nIt ties. That is all it does. We told him so, and he had us bricked in, and he was so sorry about it that he sends down bread."
+ },
+ "d_seven": {
+  "title": "The Order of the Seven",
+  "place": "The Veiled Archive",
+  "text": "ARDEN, who kept the gate.\nTAMSIN, who kept the sick.\nHESK, ORREL, CORVANE, who kept the walls.\nLISS, who kept count.\nAnd the seventh, who kept the light, and was the youngest, and whom we have wronged.\n\nIF YOU WOULD GO THROUGH, LET THE SEVEN DO WHAT THEY COULD NOT. LET THEM LOOK AT HER."
+ },
+ "d_crown": {
+  "title": "Of the First Crown",
+  "place": "The Veiled Archive",
+  "text": "It has been broken once and worn twice. The first man who wore it is under your feet. The second did not take it. It was left to him, by everybody who was too tired to hold it.\n\nHe had been a watchman. He was asked to mind it for one night."
+ },
+ "d_watch": {
+  "title": "The Watch Rota",
+  "place": "The Veiled Archive",
+  "text": "First bell: Hob\nSecond bell: Osric\nThird bell: Osric (Hob's wife is ill)\nFourth bell: Osric\nMorning: Osric\n\nThere are nine hundred years of it on the shelf behind, and it is all in the one hand, and after the first page nobody else is ever down for a turn."
+ },
+ "d_name": {
+  "title": "A Page He Has Been At",
+  "place": "The Veiled Archive",
+  "text": "It is the front page of the rota. Someone has scratched out one word all the way down, not in anger, but the way you would worry at a loose tooth.\n\nHe missed one. It is where the binding hides it.\n\nOSRIC.\n\nIt is just a man's name."
+ },
+ "d_weather": {
+  "title": "What Was Asked For",
+  "place": "The Veiled Archive",
+  "text": "Vareth asked that nothing should die. Aetherion asked for clear skies. The Reach asked for iron. The river people asked for one more evening. The north asked to remember.\n\nNobody asked for anything wicked. It is all here. I have checked it."
+ },
+ "d_root": {
+  "title": "The Root",
+  "place": "The Root of the Crown",
+  "text": "This is where it was tied on.\n\nThe light doesn't come from anywhere. It is only what the world looks like from behind."
+ },
+ "d_wheels": {
+  "title": "On the Kerb of the Well",
+  "place": "The Root of the Crown",
+  "text": "THREE WHEELS TO TURN THE RINGS.\nOne is only guarded.\nOne has lost its stair, and would like to be reminded.\nOne is above you, and the cage is above you too: find what is holding it up."
+ },
+ "d_hall": {
+  "title": "Over the Lamps",
+  "place": "The Last Hall",
+  "text": "He hung them low, so that you wouldn't have to reach."
+ },
+ "d_chain": {
+  "title": "A Snapped Chain",
+  "place": "The Buried Kingdom",
+  "text": "It has been cut from the top. There are seven rings above you, one over the other, a long way up.\n\nThere is a smell of beans."
+ }
+}

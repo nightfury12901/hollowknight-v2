@@ -1,0 +1,253 @@
+{
+ "main.z_down": {
+  "title": "Under All of It",
+  "type": "main",
+  "start_when": {
+   "flag": "zone.depths.stair"
+  },
+  "summary": "He has been sleeping on top of it. The stair goes down for a long time.",
+  "stages": [
+   {
+    "id": "nursery",
+    "text": "Go down.",
+    "complete_when": {
+     "flag": "zone.depths.nursery"
+    },
+    "map": [
+     26,
+     3142
+    ],
+    "goal": [
+     26,
+     41,
+     3142,
+     "A light"
+    ],
+    "journal": "She sealed it in her own name. So this is as far as she can come."
+   },
+   {
+    "id": "mine",
+    "text": "Go on past the snow and down to the old workings.",
+    "complete_when": {
+     "flag": "zone.depths.mine"
+    },
+    "map": [
+     80,
+     3216
+    ],
+    "goal": [
+     80,
+     15,
+     3216,
+     "The Miners' Level"
+    ],
+    "journal": "Eleven hollows, and one more. Two cups."
+   },
+   {
+    "id": "tally",
+    "text": "Set the tally by the gate to the number who really came up.",
+    "complete_when": {
+     "flag": "mine.open"
+    },
+    "map": [
+     83,
+     3236
+    ],
+    "goal": [
+     83,
+     15,
+     3235.6,
+     "The tally"
+    ],
+    "journal": "Forty down. The board has said forty up for three hundred years."
+   },
+   {
+    "id": "cross",
+    "text": "Cross the city, by the bridges over the drop.",
+    "complete_when": {
+     "any": [
+      {
+       "flag": "zone.depths.archive"
+      },
+      {
+       "flag": "archive.open"
+      }
+     ]
+    },
+    "map": [
+     -80,
+     3390
+    ],
+    "goal": [
+     -80,
+     29,
+     3390,
+     "The Veiled Archive"
+    ]
+   },
+   {
+    "id": "seven",
+    "text": "Turn the seven stone figures to look at the empty place.",
+    "complete_when": {
+     "flag": "archive.open"
+    },
+    "map": [
+     -59,
+     3414
+    ],
+    "goal": [
+     -59,
+     29,
+     3414,
+     "The seven"
+    ],
+    "journal": "Let them do what they could not. Let them look at her."
+   },
+   {
+    "id": "rings",
+    "text": "Turn the three wheels at the Root.",
+    "complete_when": {
+     "flag": "root.open"
+    },
+    "map": [
+     0,
+     3436
+    ],
+    "goal": [
+     0,
+     21,
+     3436,
+     "The Root of the Crown"
+    ],
+    "journal": "One is guarded. One wants reminding. One is overhead, and so is the cage."
+   }
+  ],
+  "rewards": {
+   "xp": 700
+  }
+ },
+ "main.z_walk": {
+  "title": "This Way",
+  "type": "main",
+  "start_when": {
+   "flag": "root.open"
+  },
+  "summary": "There is a man sitting on a rock at the far side of the bridge.",
+  "stages": [
+   {
+    "id": "meet",
+    "text": "Go over the bridge.",
+    "complete_when": {
+     "flag": "walk.met"
+    },
+    "map": [
+     41,
+     3430
+    ],
+    "goal": [
+     41,
+     25,
+     3430,
+     "The Broken Kingdoms"
+    ]
+   },
+   {
+    "id": "walk",
+    "text": "Walk with him. He'll stop if you stop.",
+    "complete_when": {
+     "flag": "depths.walked"
+    },
+    "map": [
+     66,
+     3420
+    ],
+    "goal": [
+     66,
+     25,
+     3430,
+     "The Broken Kingdoms"
+    ],
+    "journal": "He has never yet told him a lie down here."
+   },
+   {
+    "id": "lamps",
+    "text": "Go up to the last hall.",
+    "complete_when": {
+     "flag": "powers.back"
+    },
+    "map": [
+     0,
+     3500
+    ],
+    "goal": [
+     0,
+     33,
+     3500,
+     "The Last Hall"
+    ],
+    "journal": "He said he'd like to look like something."
+   }
+  ],
+  "rewards": {
+   "xp": 600
+  }
+ },
+ "main.z_end": {
+  "title": "The Empty Seat",
+  "type": "main",
+  "start_when": {
+   "flag": "powers.back"
+  },
+  "summary": "There is a plain stone chair, and nobody has ever sat in it.",
+  "stages": [
+   {
+    "id": "king",
+    "text": "Go in.",
+    "complete_when": {
+     "flag": "boss.hollow_king.defeated"
+    },
+    "map": [
+     0,
+     3540
+    ],
+    "goal": [
+     0,
+     33,
+     3540,
+     "The last door"
+    ]
+   },
+   {
+    "id": "choose",
+    "text": "The chair. The Crown. The thing in his hand.",
+    "complete_when": {
+     "any": [
+      {
+       "flag": "ending.new_guardian"
+      },
+      {
+       "flag": "ending.broken_crown"
+      },
+      {
+       "flag": "ending.hollow_crown"
+      }
+     ]
+    },
+    "map": [
+     0,
+     3580
+    ],
+    "goal": [
+     0,
+     34.4,
+     3580,
+     "The empty seat"
+    ],
+    "journal": "Nobody is going to say anything now."
+   }
+  ],
+  "rewards": {
+   "xp": 0
+  }
+ }
+}

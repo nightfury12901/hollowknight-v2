@@ -1,0 +1,390 @@
+{
+ "osric": {
+  "speaker": "The Hollow King",
+  "entries": [
+   {
+    "if": {
+     "flag": "walk.answered"
+    },
+    "node": "done"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "ask"
+   }
+  ],
+  "nodes": {
+   "ask": {
+    "lines": [
+     [
+      "The Hollow King",
+      "Nobody would ever lose anyone. That's all it is. That's the whole of my terrible plan."
+     ],
+     [
+      "The Hollow King",
+      "If it had been offered to you that night, with her on the other side of that door, would you have said no?"
+     ],
+     [
+      "The Hollow King",
+      "And now. You can have the world free, and she dies in it, one ordinary day, like anybody. Would you let her?"
+     ]
+    ],
+    "choices": [
+     {
+      "id": "yes",
+      "text": "Yes.",
+      "next": "yes",
+      "actions": [
+       {
+        "set_flag": "walk.answered"
+       },
+       {
+        "set_flag": "walk.said_yes"
+       }
+      ]
+     },
+     {
+      "id": "no",
+      "text": "No.",
+      "next": "no",
+      "actions": [
+       {
+        "set_flag": "walk.answered"
+       },
+       {
+        "set_flag": "walk.said_no"
+       }
+      ]
+     },
+     {
+      "id": "asked",
+      "text": "I'd have asked her.",
+      "next": "asked",
+      "actions": [
+       {
+        "set_flag": "walk.answered"
+       },
+       {
+        "set_flag": "walk.said_asked"
+       }
+      ],
+      "if": {
+       "any": [
+        {
+         "flag": "ione.told"
+        },
+        {
+         "flag": "ione.spared"
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "yes": {
+    "lines": [
+     [
+      "The Hollow King",
+      "Yes. You say it very quickly."
+     ],
+     [
+      "The Hollow King",
+      "I said it quickly, too. It was the first night that I found out."
+     ]
+    ],
+    "next": "door"
+   },
+   "no": {
+    "lines": [
+     [
+      "The Hollow King",
+      "No."
+     ],
+     [
+      "The Hollow King",
+      "There. You see? I'm not a monster, Kael. I'm only the one who was asked."
+     ]
+    ],
+    "next": "door"
+   },
+   "asked": {
+    "lines": [
+     [
+      "",
+      "He doesn't answer. He looks at the door for a long time."
+     ],
+     [
+      "The Hollow King",
+      "I never thought of that."
+     ],
+     [
+      "",
+      "He says it to himself."
+     ]
+    ],
+    "next": "door"
+   },
+   "door": {
+    "lines": [
+     [
+      "The Hollow King",
+      "It's only stairs from here. They're steep. Mind the fourth."
+     ],
+     [
+      "The Hollow King",
+      "I'll go on ahead and get ready. I'd like to look like something."
+     ]
+    ]
+   },
+   "done": {
+    "lines": [
+     [
+      "The Hollow King",
+      "Mind the fourth."
+     ]
+    ]
+   }
+  }
+ },
+ "first_kael": {
+  "speaker": "The First Kael",
+  "entries": [
+   {
+    "if": {
+     "flag": "island.boots"
+    },
+    "node": "after"
+   },
+   {
+    "if": {
+     "flag": "island.won"
+    },
+    "node": "knows"
+   },
+   {
+    "if": {
+     "flag": "npc.first_kael.met"
+    },
+    "node": "again"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "meet"
+   }
+  ],
+  "nodes": {
+   "meet": {
+    "lines": [
+     [
+      "The First Kael",
+      "She told me you would come. You took your time."
+     ],
+     [
+      "The First Kael",
+      "Beans?"
+     ],
+     [
+      "",
+      "One of his hands is only half there, like breath on glass. He is sewing very neatly with the other."
+     ],
+     [
+      "Kael",
+      "You've been here the whole time?"
+     ],
+     [
+      "The First Kael",
+      "Somebody had to be the one who didn't."
+     ],
+     [
+      "",
+      "He bites off the thread."
+     ],
+     [
+      "The First Kael",
+      "She used to come. She'd shout things up. Then she'd come and not know why she'd come. Then she stopped."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "who",
+      "text": "You're the first one.",
+      "next": "who",
+      "actions": [
+       {
+        "set_flag": "npc.first_kael.met"
+       }
+      ]
+     },
+     {
+      "id": "why",
+      "text": "Why didn't you go down?",
+      "next": "why",
+      "actions": [
+       {
+        "set_flag": "npc.first_kael.met"
+       }
+      ]
+     }
+    ]
+   },
+   "who": {
+    "lines": [
+     [
+      "The First Kael",
+      "First one she got right. I woke up knowing everything. He hadn't worked out yet that that was a mistake."
+     ],
+     [
+      "The First Kael",
+      "I'd tell you the rest. But I haven't had a decent bout in ten years."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bout",
+      "text": "All right.",
+      "next": "bout"
+     },
+     {
+      "id": "bye",
+      "text": "Not now.",
+      "next": "end"
+     }
+    ]
+   },
+   "why": {
+    "lines": [
+     [
+      "The First Kael",
+      "Because if I went down, he'd have gone down in me. That's what he's for. So I came up here, and I cut the chain."
+     ],
+     [
+      "The First Kael",
+      "There's more. Humour me first. I haven't had a decent bout in ten years."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bout",
+      "text": "All right.",
+      "next": "bout"
+     },
+     {
+      "id": "bye",
+      "text": "Not now.",
+      "next": "end"
+     }
+    ]
+   },
+   "again": {
+    "lines": [
+     [
+      "The First Kael",
+      "Still here. So's the pot."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bout",
+      "text": "Let's have that bout.",
+      "next": "bout"
+     },
+     {
+      "id": "bye",
+      "text": "Not yet.",
+      "next": "end"
+     }
+    ]
+   },
+   "bout": {
+    "lines": [
+     [
+      "",
+      "He puts the boot down, and stands up, and it takes him two goes."
+     ],
+     [
+      "The First Kael",
+      "Don't be polite."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "...",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "island.bout"
+       }
+      ]
+     }
+    ]
+   },
+   "knows": {
+    "lines": [
+     [
+      "The First Kael",
+      "There he is."
+     ],
+     [
+      "",
+      "He lies on his back for a while and looks at the sky, and wheezes. He is very happy."
+     ],
+     [
+      "The First Kael",
+      "The King doesn't want you to wear it. He wants to wear *you.* You sit down in that chair, and it's him that stands up. That's all it's ever been."
+     ],
+     [
+      "The First Kael",
+      "And there's a thing I never got to tell her. She thinks I was frightened, at the end. She was so sure of it that it's in you, isn't it?"
+     ],
+     [
+      "The First Kael",
+      "You've got a memory of being frightened. That's not mine. That's hers."
+     ],
+     [
+      "",
+      "He ties off the boot, and holds the pair of them out."
+     ],
+     [
+      "The First Kael",
+      "I wasn't scared. Tell her that. She always thought I was scared."
+     ],
+     [
+      "The First Kael",
+      "And don't let her spend another lifetime trying to bring you back."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "Take the boots.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "island.boots"
+       },
+       {
+        "give_item": [
+         "quest.z_boots",
+         1
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "after": {
+    "lines": [
+     [
+      "The First Kael",
+      "Go on, then. They won't wear themselves in."
+     ]
+    ]
+   }
+  }
+ }
+}
