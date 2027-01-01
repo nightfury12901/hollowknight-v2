@@ -404,6 +404,9 @@ func _water() -> void:
 	w.mesh = cm
 	var wm := ShaderMaterial.new()
 	wm.shader = load("res://assets/shaders/vareth_water.gdshader")
+	if not OS.get_cmdline_user_args().has("--old-water"):
+		wm.set_shader_parameter("waves", load("res://assets/textures/water/waves.png"))
+		wm.set_shader_parameter("waved", 1.0)
 	wm.set_shader_parameter("shallow", Color("#6fe0d2"))
 	wm.set_shader_parameter("deep", Color("#1f8f98"))
 	wm.set_shader_parameter("sky", Color("#8fcfd6"))
@@ -487,6 +490,9 @@ static func pool(parent: Node, pos: Vector3, r: float, shallow: String = "#6fe0d
 	w.mesh = cm
 	var wm := ShaderMaterial.new()
 	wm.shader = load("res://assets/shaders/vareth_water.gdshader")
+	if not OS.get_cmdline_user_args().has("--old-water"):
+		wm.set_shader_parameter("waves", load("res://assets/textures/water/waves.png"))
+		wm.set_shader_parameter("waved", 1.0)
 	wm.set_shader_parameter("shallow", Color(shallow))
 	wm.set_shader_parameter("deep", Color(deep))
 	wm.set_shader_parameter("sky", Color("#8fcfd6"))

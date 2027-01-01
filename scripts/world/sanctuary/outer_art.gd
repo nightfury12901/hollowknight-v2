@@ -277,6 +277,7 @@ static func _limbs_for_camera(parent: Node, variant: String, list: Array) -> voi
 			cs.transform = Transform3D(Basis(side, up, side.cross(up)), (p + q) * 0.5)
 			body.add_child(cs)
 
+const NEAR_LEAVES := 45.0      # metres to the middle of a 28 m square of trees
 ## Tree-for-tree stand-ins for the old firs below the snow line ("variant|leaf material" -> transforms).
 static func valley_trees(parent: Node, groups: Dictionary) -> void:
 	var total := 0
@@ -299,6 +300,11 @@ static func valley_trees(parent: Node, groups: Dictionary) -> void:
 					leafy = true
 					id = key.get_slice("|", 1)
 				mesh.surface_set_material(i, Court.mat(id))
+			var far: Mesh = null
+			var fp: String = Court.DIR + "hc_redtree_%s_far.res" % key.get_slice("|", 0)
+			if leafy and mesh.get_surface_count() == 1 and ResourceLoader.exists(fp) and not OS.get_cmdline_user_args().has("--old-leaves"):
+				far = (load(fp) as Mesh).duplicate()
+				far.surface_set_material(0, mesh.surface_get_material(0))
 			for ck in chunks:
 				var mm := MultiMesh.new()
 				mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -310,6 +316,23 @@ static func valley_trees(parent: Node, groups: Dictionary) -> void:
 				mi.multimesh = mm
 				mi.visibility_range_end = 170.0
 				mi.visibility_range_end_margin = 12.0
+				if far != null:      # every leaf near by; beyond that one in four, grown to fill the same crown
+					var fm := MultiMesh.new()
+					fm.transform_format = MultiMesh.TRANSFORM_3D
+					fm.mesh = far
+					fm.instance_count = mm.instance_count
+					for i in range(mm.instance_count):
+						fm.set_instance_transform(i, (chunks[ck][i] as Transform3D) * m.transform)
+					var fi := MultiMeshInstance3D.new()
+					fi.multimesh = fm
+					fi.visibility_range_begin = NEAR_LEAVES
+					fi.visibility_range_begin_margin = 0.0
+					fi.visibility_range_end = 170.0
+					fi.visibility_range_end_margin = 12.0
+					fi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+					parent.add_child(fi)
+					mi.visibility_range_end = NEAR_LEAVES
+					mi.visibility_range_end_margin = 0.0
 				if leafy:
 					mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 				parent.add_child(mi)

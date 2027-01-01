@@ -12,6 +12,7 @@ const FILES := {
 	"founder_kneel": "founder_kneel.glb",
 	"pedestal": "founder_pedestal.glb",
 	"colossus": "guardian_colossus.glb",
+	"queen": "guardian_queen.glb",      # tools/blender/refit/queen.py; the user's sculpture for the statue over Ilyra's hall
 	"bell": "order_bell.glb",
 	"arch": "gothic_arch.glb",
 	"column": "order_column.glb",
@@ -479,7 +480,7 @@ static func _add_colliders(inst: Node3D, kind: String, _s: float) -> void:
 			_cyl(b, 1.8, 6.0, Vector3(0, 3.0, 0))
 		"pedestal":
 			_cyl(b, 1.95, 1.95, Vector3(0, 0.975, 0))
-		"colossus":
+		"colossus", "queen":
 			_cyl(b, 3.3, 19.0, Vector3(0, 9.5, 0))
 		"bell":
 			_cyl(b, 0.5, 1.0, Vector3(0, 0.5, 0))
