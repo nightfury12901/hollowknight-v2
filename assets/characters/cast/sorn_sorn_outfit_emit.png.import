@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ldibpl7iatfn"
-path="res://.godot/imported/sorn_sorn_outfit_emit.png-59339848fa766ffd387e2eebe5de7289.ctex"
+path.s3tc="res://.godot/imported/sorn_sorn_outfit_emit.png-59339848fa766ffd387e2eebe5de7289.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "67c5a2ac9ec747ccefa994ac45d4d5a3"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/sorn_sorn_outfit_emit.png"
-dest_files=["res://.godot/imported/sorn_sorn_outfit_emit.png-59339848fa766ffd387e2eebe5de7289.ctex"]
+dest_files=["res://.godot/imported/sorn_sorn_outfit_emit.png-59339848fa766ffd387e2eebe5de7289.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

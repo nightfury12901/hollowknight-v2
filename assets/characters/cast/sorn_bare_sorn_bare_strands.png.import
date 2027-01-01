@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://86sppldcv48v"
-path="res://.godot/imported/sorn_bare_sorn_bare_strands.png-96a267333fd0af64a3d191b1ba09fb9c.ctex"
+path.s3tc="res://.godot/imported/sorn_bare_sorn_bare_strands.png-96a267333fd0af64a3d191b1ba09fb9c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a398af9f461c64e460fc83ce969ee0a8"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/sorn_bare_sorn_bare_strands.png"
-dest_files=["res://.godot/imported/sorn_bare_sorn_bare_strands.png-96a267333fd0af64a3d191b1ba09fb9c.ctex"]
+dest_files=["res://.godot/imported/sorn_bare_sorn_bare_strands.png-96a267333fd0af64a3d191b1ba09fb9c.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
