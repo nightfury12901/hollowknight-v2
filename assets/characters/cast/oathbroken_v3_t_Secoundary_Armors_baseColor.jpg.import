@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b43g2hwffb1fw"
-path="res://.godot/imported/oathbroken_v3_t_Secoundary_Armors_baseColor.jpg-67d4d7b26e020b093b75cd78350d9afb.ctex"
+path.s3tc="res://.godot/imported/oathbroken_v3_t_Secoundary_Armors_baseColor.jpg-67d4d7b26e020b093b75cd78350d9afb.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7c6057c2d56e601e539416954d6b4628"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/oathbroken_v3_t_Secoundary_Armors_baseColor.jpg"
-dest_files=["res://.godot/imported/oathbroken_v3_t_Secoundary_Armors_baseColor.jpg-67d4d7b26e020b093b75cd78350d9afb.ctex"]
+dest_files=["res://.godot/imported/oathbroken_v3_t_Secoundary_Armors_baseColor.jpg-67d4d7b26e020b093b75cd78350d9afb.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

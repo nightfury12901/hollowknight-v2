@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cx43actu0cpv"
-path="res://.godot/imported/maris_maris_outfit_orm.png-79bd9efbba25dbf4df0dbe5e0d373a45.ctex"
+path.s3tc="res://.godot/imported/maris_maris_outfit_orm.png-79bd9efbba25dbf4df0dbe5e0d373a45.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "af054666207a1a653b3d0f12f3ef399f"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/maris_maris_outfit_orm.png"
-dest_files=["res://.godot/imported/maris_maris_outfit_orm.png-79bd9efbba25dbf4df0dbe5e0d373a45.ctex"]
+dest_files=["res://.godot/imported/maris_maris_outfit_orm.png-79bd9efbba25dbf4df0dbe5e0d373a45.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

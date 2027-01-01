@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c8nxhefrs7ly4"
-path="res://.godot/imported/oathbroken_v3_t_EyE_Blind_baseColor.jpg-6a2d315c207d85746b09debca9b7b9ce.ctex"
+path.s3tc="res://.godot/imported/oathbroken_v3_t_EyE_Blind_baseColor.jpg-6a2d315c207d85746b09debca9b7b9ce.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5a5475bcbf22d2524fc241c7e97963b5"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/oathbroken_v3_t_EyE_Blind_baseColor.jpg"
-dest_files=["res://.godot/imported/oathbroken_v3_t_EyE_Blind_baseColor.jpg-6a2d315c207d85746b09debca9b7b9ce.ctex"]
+dest_files=["res://.godot/imported/oathbroken_v3_t_EyE_Blind_baseColor.jpg-6a2d315c207d85746b09debca9b7b9ce.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

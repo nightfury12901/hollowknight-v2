@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://clnxwc3wfygip"
-path="res://.godot/imported/oathbroken_v3_oathbroken_v2_outfit_orm.jpg-7d2054db1fa1ca4a85090ba99f3bc6f5.ctex"
+path.s3tc="res://.godot/imported/oathbroken_v3_oathbroken_v2_outfit_orm.jpg-7d2054db1fa1ca4a85090ba99f3bc6f5.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "832d538cdc1e3898f6403721146d3ddc"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/oathbroken_v3_oathbroken_v2_outfit_orm.jpg"
-dest_files=["res://.godot/imported/oathbroken_v3_oathbroken_v2_outfit_orm.jpg-7d2054db1fa1ca4a85090ba99f3bc6f5.ctex"]
+dest_files=["res://.godot/imported/oathbroken_v3_oathbroken_v2_outfit_orm.jpg-7d2054db1fa1ca4a85090ba99f3bc6f5.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

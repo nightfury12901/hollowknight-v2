@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bmhdlnrie3rsg"
-path="res://.godot/imported/oathbroken_v3_t_Head_baseColor.jpg-bf9e0d8868e9b1c39b81bf972b0daae9.ctex"
+path.s3tc="res://.godot/imported/oathbroken_v3_t_Head_baseColor.jpg-bf9e0d8868e9b1c39b81bf972b0daae9.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "349e40f37380731d7c4cbbc8ff035bc7"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/oathbroken_v3_t_Head_baseColor.jpg"
-dest_files=["res://.godot/imported/oathbroken_v3_t_Head_baseColor.jpg-bf9e0d8868e9b1c39b81bf972b0daae9.ctex"]
+dest_files=["res://.godot/imported/oathbroken_v3_t_Head_baseColor.jpg-bf9e0d8868e9b1c39b81bf972b0daae9.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

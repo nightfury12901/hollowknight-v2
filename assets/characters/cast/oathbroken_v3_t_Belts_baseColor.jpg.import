@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://de8vepa3wgg2l"
-path="res://.godot/imported/oathbroken_v3_t_Belts_baseColor.jpg-251475c52cd3710e7f796ab01a08238c.ctex"
+path.s3tc="res://.godot/imported/oathbroken_v3_t_Belts_baseColor.jpg-251475c52cd3710e7f796ab01a08238c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "68b1248331080d9dfdbc145de4f2ffb1"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/oathbroken_v3_t_Belts_baseColor.jpg"
-dest_files=["res://.godot/imported/oathbroken_v3_t_Belts_baseColor.jpg-251475c52cd3710e7f796ab01a08238c.ctex"]
+dest_files=["res://.godot/imported/oathbroken_v3_t_Belts_baseColor.jpg-251475c52cd3710e7f796ab01a08238c.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

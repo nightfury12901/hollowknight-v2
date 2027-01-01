@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dutvqjn1lu2ws"
-path="res://.godot/imported/oathbroken_v3_t_Hair_Card_normal.jpg-5c13c497b390a5b67d624440b652b699.ctex"
+path.s3tc="res://.godot/imported/oathbroken_v3_t_Hair_Card_normal.jpg-5c13c497b390a5b67d624440b652b699.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "647bacf53e23dc4448ef03263f528911"
@@ -14,18 +15,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/oathbroken_v3_t_Hair_Card_normal.jpg"
-dest_files=["res://.godot/imported/oathbroken_v3_t_Hair_Card_normal.jpg-5c13c497b390a5b67d624440b652b699.ctex"]
+dest_files=["res://.godot/imported/oathbroken_v3_t_Hair_Card_normal.jpg-5c13c497b390a5b67d624440b652b699.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

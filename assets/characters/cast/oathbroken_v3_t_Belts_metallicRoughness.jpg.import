@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d0evufiaiqu7m"
-path="res://.godot/imported/oathbroken_v3_t_Belts_metallicRoughness.jpg-f07f9f3b71d2e2e453b84a711631e4b6.ctex"
+path.s3tc="res://.godot/imported/oathbroken_v3_t_Belts_metallicRoughness.jpg-f07f9f3b71d2e2e453b84a711631e4b6.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1ac1e28ac1af84e2f3ee9244222b4c63"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/oathbroken_v3_t_Belts_metallicRoughness.jpg"
-dest_files=["res://.godot/imported/oathbroken_v3_t_Belts_metallicRoughness.jpg-f07f9f3b71d2e2e453b84a711631e4b6.ctex"]
+dest_files=["res://.godot/imported/oathbroken_v3_t_Belts_metallicRoughness.jpg-f07f9f3b71d2e2e453b84a711631e4b6.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

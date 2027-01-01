@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b4jbsxqomtk81"
-path="res://.godot/imported/oathbroken_v3_oathbroken_v2_outfit_normal.jpg-67ea502d4e7b09d0ce2060d46a25af9a.ctex"
+path.s3tc="res://.godot/imported/oathbroken_v3_oathbroken_v2_outfit_normal.jpg-67ea502d4e7b09d0ce2060d46a25af9a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d5e29fe315b91f44ce0264eab9a12d75"
@@ -14,18 +15,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/oathbroken_v3_oathbroken_v2_outfit_normal.jpg"
-dest_files=["res://.godot/imported/oathbroken_v3_oathbroken_v2_outfit_normal.jpg-67ea502d4e7b09d0ce2060d46a25af9a.ctex"]
+dest_files=["res://.godot/imported/oathbroken_v3_oathbroken_v2_outfit_normal.jpg-67ea502d4e7b09d0ce2060d46a25af9a.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
