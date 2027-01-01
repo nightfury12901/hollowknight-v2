@@ -4,7 +4,7 @@ extends RefCounted
 ## missing, or with `--no-mixamo`, nothing is added and every enemy moves as it did before.
 const Lent := preload("res://scripts/combat/lent_moves.gd")
 const DIR := "res://assets/characters/mixamo/"
-const PEOPLE := ["hollowed_knight", "frostbound_archer", "pale_wraith", "blightcaller", "hollow_acolyte", "oathbound_captain", "ash_soldier", "ash_bellows", "drowned_guard", "sea_dancer", "hollow_diver", "royal_guardian"]
+const PEOPLE := ["hollowed_knight", "frostbound_archer", "pale_wraith", "blightcaller", "hollow_acolyte", "oathbound_captain", "ash_soldier", "ash_bellows", "drowned_guard", "sea_dancer", "hollow_diver", "royal_guardian", "forgotten_knight", "frost_sentinel", "the_even", "the_undone"]
 const GIANTS := ["thornbound", "oathbreaker_sentinel"]
 const SEA := ["drowned_guard", "sea_dancer"]
 static var _libs := {}        # type -> AnimationLibrary, shared by everyone of that type

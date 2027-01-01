@@ -36,7 +36,7 @@ func hazards() -> Array: return graves
 
 static var _met := false       # the long entrance is for the first meeting only
 
-func model_path() -> String: return "res://assets/characters/cast/oathbroken.glb"
+func model_path() -> String: return preload("res://scripts/character/cast_look.gd").fourth("res://assets/characters/cast/oathbroken.glb")      # `--cast3`: the one before
 func model_scale() -> float: return 1.0
 func radius() -> float: return 0.62
 func voice() -> String: return "oath"
@@ -223,7 +223,7 @@ func _make_echo() -> void:
 	echo_mat.set_shader_parameter("core", Color(0.26, 0.10, 0.52))
 	echo_mat.set_shader_parameter("rim", Color(0.5, 0.28, 0.72))
 	echo_mat.set_shader_parameter("alpha", 0.0)
-	echo = (load(ModelSwap.path_for("oathbroken", preload("res://scripts/character/cast_look.gd").newest(model_path()))) as PackedScene).instantiate() as Node3D
+	echo = (load(ModelSwap.path_for("oathbroken", preload("res://scripts/character/cast_look.gd").newest("res://assets/characters/cast/oathbroken.glb"))) as PackedScene).instantiate() as Node3D
 	g.world_root.add_child(echo)
 	echo.visible = false
 	for m in echo.find_children("*", "MeshInstance3D", true, false):
@@ -245,10 +245,51 @@ func _make_echo() -> void:
 			(m as MeshInstance3D).material_overlay = taint
 		for s in (m as MeshInstance3D).get_surface_override_material_count():
 			var mt := (m as MeshInstance3D).get_active_material(s) as BaseMaterial3D
+			if duelist and mt != null and not mt.emission_enabled:      # the new body came with no light of its own; the warning needs one
+				mt = mt.duplicate()
+				mt.emission_enabled = true
+				mt.emission = HUE
+				mt.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+				var sword := String(m.name).to_lower().contains("weapon")
+				mt.emission_texture = _cracks(26.0 if sword else 18.0)
+				mt.emission_energy_multiplier = 9.0 if sword else 1.6
 			if duelist and mt != null and mt.emission_enabled:
 				mt = mt.duplicate()
 				(m as MeshInstance3D).set_surface_override_material(s, mt)
 				embers.append([mt, mt.emission_energy_multiplier])
+
+## Fine broken lines, for his violet to show through.
+static var _crack_tex := {}
+static func _cracks(n: float) -> Texture2D:
+	if _crack_tex.has(n):
+		return _crack_tex[n]
+	var f := FastNoiseLite.new()
+	f.noise_type = FastNoiseLite.TYPE_CELLULAR
+	f.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+	f.cellular_jitter = 1.0
+	f.frequency = n / 512.0
+	f.domain_warp_enabled = true
+	f.domain_warp_amplitude = 14.0
+	f.domain_warp_frequency = 0.02
+	f.seed = 7
+	var im := f.get_image(1024, 1024, false, false, false)
+	im.convert(Image.FORMAT_RGB8)
+	var by := im.get_data()
+	var often := PackedInt32Array()
+	often.resize(256)
+	for v in by:
+		often[v] += 1
+	var line := 1      # only the narrowest twentieth of it is a crack
+	var sum := often[0]
+	while line < 255 and sum + often[line] < by.size() / 20:
+		sum += often[line]
+		line += 1
+	for i in by.size():
+		by[i] = int(255.0 * clampf(1.0 - float(by[i]) / float(line), 0.0, 1.0))
+	im = Image.create_from_data(1024, 1024, false, Image.FORMAT_RGB8, by)
+	im.generate_mipmaps()
+	_crack_tex[n] = ImageTexture.create_from_image(im)
+	return _crack_tex[n]
 
 ## What is wrong with him shows on him: a violet light in the cracks, faint from the second phase, and full while he
 ## throws a blow that will come twice. Violet is only ever used for that. An honest blow leaves a line of steel.

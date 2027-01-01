@@ -38,6 +38,8 @@ func _cut_sword() -> void:
 		var mats := [[], []]
 		for q in m.mesh.get_surface_count():
 			var ar: Array = m.mesh.surface_get_arrays(q)
+			for x in [Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM1, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3]:
+				ar[x] = null      # nothing draws with them, and a mesh made anew with them in it is refused: the weapon stayed in the hand
 			var v: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
 			var ix: PackedInt32Array = ar[Mesh.ARRAY_INDEX]
 			var bs: PackedInt32Array = ar[Mesh.ARRAY_BONES]

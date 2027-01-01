@@ -30,6 +30,11 @@ func setup(combat) -> void:
 	g = combat.g
 
 func begin(def: Dictionary, kind: String) -> void:
+	if not def.has("secs"):      # a scene that could not be made must not hold the fight for ever
+		push_error("paired: no scene")
+		on = false
+		g.motion_lock = false
+		return
 	d = def
 	t = 0.0
 	_n = 0

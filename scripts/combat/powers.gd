@@ -8,11 +8,18 @@ extends RefCounted
 ## UNDERTOW (Q + X, after the Drowned Sovereign). The last three seconds are pulled back out to sea. Everyone near is
 ##   dragged to where they stood then (or toward Kael, if they have not moved) and loses their footing; shots go home;
 ##   half of what Kael lost in those seconds comes back. In the world: "undertow_things" are pulled back too.
+## ECHO (Q + Z, Frostbound). For a while the last thing Kael did is done again behind him, by something with the light of a memory
+##   and none of the Hollow in it. In the world: "echo_things" (far/memory.gd) show what they were.
+
+## SEVER (Q + V, the seventh, in the last hall). For a moment the lines that join everything to everything can be seen, and one can be cut:
+##   whatever a foe has called up is taken from it, and its footing with it. In the world: "sever_things". It is what Varynth was made for.
 
 const Flame := preload("res://scripts/world/far/flame.gd")
 const DEFS := {
 	"ember": {"name": "Ember Edge", "keys": "Q + R", "cost": 30.0, "cd": 16.0, "flag": "ability.ember_edge", "secs": 10.0},
 	"undertow": {"name": "Undertow", "keys": "Q + X", "cost": 35.0, "cd": 9.0, "flag": "ability.undertow", "reach": 13.0},
+	"echo": {"name": "Echo", "keys": "Q + Z", "cost": 15.0, "cd": 5.0, "flag": "ability.echo", "secs": 7.0},
+	"sever": {"name": "Sever", "keys": "Q + V", "cost": 25.0, "cd": 20.0, "flag": "ability.sever", "reach": 11.0},
 }
 const HOT := Color("#ff7a26")
 const TIDE := Color("#7fe0d8")
@@ -21,7 +28,10 @@ const BACK := 3.0
 var c                       # kael_combat.gd
 var g
 var ember_t := 0.0
-var cds := {"ember": 0.0, "undertow": 0.0}
+const MEMORY := Color("#7fc8ff")
+var cds := {"ember": 0.0, "undertow": 0.0, "echo": 0.0, "sever": 0.0}
+var echo_t := 0.0
+var _again: Array = []      # blows to be struck a second time: [seconds, target, blow]
 var used := {}
 var told := 0.0
 var _edge: MeshInstance3D
@@ -38,13 +48,22 @@ func setup(combat) -> void:
 	g = combat.g
 
 func has(id: String) -> bool:
-	return GameState.has_flag(DEFS[id]["flag"])
+	if id == "echo":      # hers, not his: he has it again as soon as she has caught him up
+		return GameState.has_flag("ability.echo") and (not GameState.has_flag("powers.taken") or GameState.has_flag("echo.hers"))
+	return GameState.has_flag(DEFS[id]["flag"]) and not gone()
+
+## Between the lake and the last hall the voice has everything back that it lent (Chapters 6 and 7).
+static func gone() -> bool: return GameState.has_flag("powers.taken") and not GameState.has_flag("powers.back")
 
 func lit() -> bool:
 	return ember_t > 0.0
 
 func secs() -> float:
 	return float(DEFS["ember"]["secs"]) + (5.0 if GameState.has_flag("ember.tempered") else 0.0)
+
+## Calling back a place costs nothing: nobody should be stuck at a gap for want of a fight.
+func cost(id: String) -> float:
+	return 0.0 if id == "echo" and near_memory() != null or id == "sever" and near_line() != null else float(DEFS[id]["cost"])
 
 ## "" when it was thrown, otherwise why not.
 func cast(id: String) -> String:
@@ -55,20 +74,209 @@ func cast(id: String) -> String:
 		return "busy"
 	if float(cds[id]) > 0.0 or id == "ember" and lit():
 		return "cooldown"
-	if c.arts.umbra < float(d["cost"]):
+	if c.arts.umbra < cost(id):
 		g._show_message("Not enough Umbra. Strike, parry, endure.")
 		return "umbra"
-	c.arts.umbra -= float(d["cost"])
+	c.arts.umbra -= cost(id)
 	cds[id] = float(d["cd"])
 	used[id] = int(used.get(id, 0)) + 1
-	c._start(id)
+	_cast = id
+	c._start("undertow" if id in ["echo", "sever"] else id)      # the same reach of the hand
 	return ""
 
+var _cast := ""
 func release(id: String) -> void:
+	if id == "undertow" and _cast in ["echo", "sever"]:
+		id = _cast
 	if id == "ember":
 		_light_up()
 	elif id == "undertow":
 		_undertow()
+	elif id == "echo":
+		_echo()
+	elif id == "sever":
+		_sever()
+
+# ------------------------------------------------------------------------------------------- Sever
+const CAPE := Color("#e8483c")
+func near_line() -> Node3D:
+	for n in g.get_tree().get_nodes_in_group("sever_things"):
+		if (n as Node3D).global_position.distance_to(c._kpos()) < float(n.get_meta("reach", 12.0)) and n.can():
+			return n
+	return null
+
+func _sever() -> void:
+	var p: Vector3 = c._kpos()
+	c.sfx("sword_draw", p, 2.0, 1.5)
+	c.sfx("silence", p, 2.0, 0.7)
+	c.slow_motion(0.35, 0.3)
+	c._fov_kick = -5.0
+	c.fx.flash(p + Vector3.UP * 0.6, CAPE, 5.0, 9.0)
+	var l := near_line()
+	if l != null:
+		l.cut()
+		return
+	for t in c.targets():
+		var n: Node3D = t.node()
+		var rel: Vector3 = c._flat(n.global_position - p)
+		if rel.length() > float(DEFS["sever"]["reach"]) + float(t.radius()): continue
+		thread(p + Vector3.UP * 0.2, n.global_position + Vector3.UP * 0.5, 0.35)
+		c.fx.burst("spark", n.global_position + Vector3.UP * 0.8, rel.normalized(), 2.0)
+		t.hit({"dmg": 22.0, "poise": 70.0, "dir": rel.normalized(), "str": "heavy", "msg": "SEVER", "pos": n.global_position + Vector3.UP, "knock": 2.0, "break": true, "sever": true})
+
+## A fine bright line between two places, for `secs` (0 = until it is freed).
+func thread(a: Vector3, b: Vector3, secs := 0.0, col := Color("#ffe9c8"), wide := 0.012) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var m := CylinderMesh.new()
+	m.top_radius = wide
+	m.bottom_radius = wide
+	m.height = 1.0
+	m.radial_segments = 5
+	m.rings = 1
+	mi.mesh = m
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mt.albedo_color = col
+	mi.material_override = mt
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("no_grain", true)
+	g.world_root.add_child(mi)
+	string(mi, a, b)
+	if secs > 0.0:
+		var tw := mi.create_tween()
+		tw.tween_property(mt, "albedo_color:a", 0.0, secs)
+		tw.tween_callback(mi.queue_free)
+	return mi
+
+static func string(mi: Node3D, a: Vector3, b: Vector3) -> void:
+	var d := b - a
+	if d.length() < 0.01: return
+	var y := d.normalized()
+	var x := y.cross(Vector3.UP if absf(y.y) < 0.98 else Vector3.RIGHT).normalized()
+	mi.global_transform = Transform3D(Basis(x, d, x.cross(y)), (a + b) * 0.5)
+
+# ------------------------------------------------------------------------------------------- Echo
+func near_memory() -> Node3D:
+	var best: Node3D = null
+	var d := INF
+	for n in g.get_tree().get_nodes_in_group("echo_things"):
+		var l: float = (n as Node3D).global_position.distance_to(c._kpos())
+		if l < float(n.get_meta("reach", 9.0)) and l < d and n.can():
+			d = l
+			best = n
+	return best
+
+func _echo() -> void:
+	var p: Vector3 = c._kpos()
+	var foot: Vector3 = c.feet()
+	c.sfx("spirit", p, 0.0, 1.5)
+	c.sfx("parry", p, -8.0, 1.7)
+	c.fx.ring(foot + Vector3.UP * 0.08, 9.0, Color(MEMORY, 0.7), 0.9)
+	c.fx.burst("frost", p, Vector3.UP, 1.2)
+	c._fov_kick = -3.0
+	var world := false
+	for n in g.get_tree().get_nodes_in_group("echo_things"):
+		if (n as Node3D).global_position.distance_to(p) < float(n.get_meta("reach", 9.0)) and n.has_meta("recall"):
+			if bool((n.get_meta("recall") as Callable).call()):
+				world = true
+				c.fx.burst("frost", (n as Node3D).global_position + Vector3.UP, Vector3.UP, 1.6)
+	if world:
+		cds["echo"] = 1.2
+	echo_t = float(DEFS["echo"]["secs"])
+
+## Kael as he was a moment ago: the same bones, drawn again out of the last half second.
+const LATE := 0.42
+var _late: Node3D
+var _late_sk: Skeleton3D
+var _late_blade: Node3D
+var _late_m: ShaderMaterial
+var _poses: Array = []      # [time, body, blade, [bone poses]]
+var _late_k := 0.0
+
+func _make_late() -> void:
+	var sk: Skeleton3D = g.kael_model.sk
+	_late = Node3D.new()
+	_late.name = "EchoOfKael"
+	_late.top_level = true
+	g.world_root.add_child(_late)
+	_late_m = ShaderMaterial.new()
+	_late_m.shader = load("res://assets/shaders/recall_shape.gdshader")
+	_late_m.set_shader_parameter("col", MEMORY)
+	_late_sk = Skeleton3D.new()
+	_late.add_child(_late_sk)
+	for i in sk.get_bone_count():
+		_late_sk.add_bone(sk.get_bone_name(i))
+	for i in sk.get_bone_count():
+		_late_sk.set_bone_parent(i, sk.get_bone_parent(i))
+		_late_sk.set_bone_rest(i, sk.get_bone_rest(i))
+	for n in sk.get_children():
+		var mi := n as MeshInstance3D
+		if mi != null and mi.skin != null and mi.visible:
+			var q := MeshInstance3D.new()
+			q.mesh = mi.mesh
+			q.skin = mi.skin
+			q.material_override = _late_m
+			q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_late_sk.add_child(q)
+			q.skeleton = NodePath("..")
+	_late_blade = Node3D.new()
+	_late.add_child(_late_blade)
+	for n in (g.sword_grip as Node3D).find_children("*", "MeshInstance3D", true, false):
+		if n == _edge or not (n as MeshInstance3D).visible:
+			continue
+		var q := MeshInstance3D.new()
+		q.mesh = n.mesh
+		q.material_override = _late_m
+		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_late_blade.add_child(q)
+		q.transform = (g.sword_grip as Node3D).global_transform.affine_inverse() * (n as Node3D).global_transform
+
+func _follow_late(delta: float) -> void:
+	_late_k = move_toward(_late_k, 1.0 if echo_t > 0.0 else 0.0, delta * 2.0)
+	if _late_k <= 0.0:
+		if _late != null:
+			_late.visible = false
+			_poses.clear()
+		return
+	if g.kael_model == null or g.kael_model.get("sk") == null or g.sword_grip == null or not is_instance_valid(g.sword_grip):
+		return
+	if _late == null or not is_instance_valid(_late):
+		_make_late()
+	var sk: Skeleton3D = g.kael_model.sk
+	var now := Time.get_ticks_msec() * 0.001
+	var b := []
+	for i in sk.get_bone_count():
+		b.append(sk.get_bone_pose(i))
+	_poses.append([now, sk.global_transform, (g.sword_grip as Node3D).global_transform, b])
+	while _poses.size() > 1 and now - float(_poses[1][0]) > LATE:
+		_poses.pop_front()
+	var e: Array = _poses[0]
+	_late.visible = (e[1] as Transform3D).origin.distance_to(sk.global_position) > 0.12 or c.atk != ""
+	_late_m.set_shader_parameter("k", _late_k * 1.5)
+	_late_sk.global_transform = e[1]
+	_late_blade.global_transform = e[2]
+	for i in b.size():
+		_late_sk.set_bone_pose(i, e[3][i])
+
+func _tick_echo(delta: float) -> void:
+	if has("echo"):
+		_follow_late(delta)
+	echo_t = maxf(0.0, echo_t - delta)
+	for i in range(_again.size() - 1, -1, -1):
+		var e: Array = _again[i]
+		e[0] -= delta
+		if e[0] > 0.0:
+			continue
+		_again.remove_at(i)
+		var t = e[1]
+		if not t.alive() or not is_instance_valid(t.node()):
+			continue
+		var at: Vector3 = t.node().global_position + Vector3.UP
+		c.fx.burst("frost", at, e[2]["dir"], 0.9)
+		c.sfx("hit_flesh", at, -6.0, 1.5)
+		t.hit(e[2])
 
 # ------------------------------------------------------------------------------------------- Ember Edge
 func _light_up() -> void:
@@ -94,6 +302,13 @@ func sear(t) -> void:
 
 ## Called by every blow Kael lands while the edge is lit. Returns the changed blow.
 func strike(t, info: Dictionary) -> Dictionary:
+	if echo_t > 0.0 and not info.has("echo"):
+		var b := info.duplicate()
+		b["dmg"] = float(info["dmg"]) * 0.45
+		b["poise"] = float(info["poise"]) * 0.6
+		b["msg"] = "ECHO"
+		b["echo"] = true
+		_again.append([0.42, t, b])
 	if not lit():
 		return info
 	info["dmg"] = float(info["dmg"]) * 1.18
@@ -269,6 +484,7 @@ func tick(delta: float) -> void:
 		elif c.atk != "" and String(c.atk_def.get("str", "")) != "special":
 			touch_world()
 	_blade(delta)
+	_tick_echo(delta)
 	for t in _burn.keys():
 		if not t.alive():
 			_burn.erase(t)
@@ -300,5 +516,7 @@ func tick(delta: float) -> void:
 
 func clear() -> void:
 	ember_t = 0.0
+	echo_t = 0.0
+	_again.clear()
 	_burn.clear()
 	_was.clear()

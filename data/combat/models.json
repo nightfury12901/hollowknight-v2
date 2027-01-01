@@ -1,142 +1,251 @@
 {
-	"hollowed_knight": {
-		"path": "res://assets/characters/cast/hollowed_knight.glb",
-		"strike": {
-			"Attack1": 0.3429,
-			"Attack2": 0.5,
-			"Special": 0.4583
-		}
-	},
-	"frostbound_archer": {
-		"path": "res://assets/characters/cast/frostbound_archer.glb",
-		"strike": {
-			"Attack1": 0.6071,
-			"Attack2": 0.75,
-			"Special": 0.5833,
-			"Attack3": 0.5
-		}
-	},
-	"pale_wraith": {
-		"path": "res://assets/characters/cast/pale_wraith.glb",
-		"strike": {
-			"Attack1": 0.3231,
-			"Attack2": 0.5833,
-			"Special": 0.3846
-		}
-	},
-	"blightcaller": {
-		"path": "res://assets/characters/cast/blightcaller.glb",
-		"strike": {
-			"Attack1": 0.5714,
-			"Special": 0.625,
-			"Cast": 0.7273
-		}
-	},
-	"hollow_acolyte": {
-		"path": "res://assets/characters/cast/hollow_acolyte.glb",
-		"strike": {
-			"Attack1": 0.3529,
-			"Attack2": 0.5714,
-			"Special": 0.5937,
-			"Cast": 0.4167
-		}
-	},
-	"oathbound_captain": {
-		"path": "res://assets/characters/cast/oathbound_captain.glb",
-		"strike": {
-			"Attack1": 0.2583,
-			"Attack2": 0.4722,
-			"Special": 0.34,
-			"Leap": 0.4773,
-			"Cast": 0.7
-		}
-	},
-	"rootbound_stalker": {
-		"path": "res://assets/characters/cast/rootbound_stalker.glb"
-	},
-	"thornbound": {
-		"path": "res://assets/characters/cast/thornbound.glb"
-	},
-	"oathbreaker_sentinel": {
-		"path": "res://assets/characters/cast/oathbreaker_sentinel.glb"
-	},
-	"blightmaw": {
-		"path": "res://assets/characters/cast/blightmaw.glb"
-	},
-	"gate_breaker": {
-		"path": "res://assets/characters/cast/gate_breaker.glb"
-	},
-	"ash_soldier": {
-		"path": "res://assets/characters/cast/ash_soldier.glb",
-		"strike": {
-			"Attack1": 0.3429,
-			"Attack2": 0.5,
-			"Special": 0.4583
-		}
-	},
-	"ash_bellows": {
-		"path": "res://assets/characters/cast/ash_bellows.glb",
-		"strike": {
-			"Attack1": 0.5,
-			"Attack2": 0.5625,
-			"Special": 0.5,
-			"Cast": 0.5
-		}
-	},
-	"slag_hound": {
-		"path": "res://assets/characters/cast/slag_hound.glb"
-	},
-	"smiling_a": {
-		"path": "res://assets/characters/cast/smiling_a.glb",
-		"strike": {
-			"Attack1": 0.4375,
-			"Attack2": 0.5,
-			"Special": 0.45
-		}
-	},
-	"smiling_b": {
-		"path": "res://assets/characters/cast/smiling_b.glb",
-		"strike": {
-			"Attack1": 0.4375,
-			"Attack2": 0.5,
-			"Special": 0.45
-		}
-	},
-	"drowned_guard": {
-		"path": "res://assets/characters/cast/drowned_guard.glb",
-		"strike": {
-			"Attack1": 0.3647,
-			"Attack2": 0.5,
-			"Special": 0.5
-		}
-	},
-	"sea_dancer": {
-		"path": "res://assets/characters/cast/sea_dancer.glb",
-		"strike": {
-			"Attack1": 0.3333,
-			"Attack2": 0.5385,
-			"Special": 0.4737
-		}
-	},
-	"hollow_diver": {
-		"path": "res://assets/characters/cast/hollow_diver.glb",
-		"strike": {
-			"Attack1": 0.4318,
-			"Attack2": 0.45,
-			"Special": 0.5
-		}
-	},
-	"royal_guardian": {
-		"path": "res://assets/characters/cast/royal_guardian.glb",
-		"strike": {
-			"Attack1": 0.2583,
-			"Attack2": 0.4722,
-			"Special": 0.34,
-			"Leap": 0.4773,
-			"Cast": 0.7
-		}
-	},
-	"abyssal_stalker": {
-		"path": "res://assets/characters/cast/abyssal_stalker.glb"
-	}
+ "hollowed_knight": {
+  "path": "res://assets/characters/cast/hollowed_knight.glb",
+  "strike": {
+   "Attack1": 0.3429,
+   "Attack2": 0.5,
+   "Special": 0.4583
+  }
+ },
+ "frostbound_archer": {
+  "path": "res://assets/characters/cast/frostbound_archer.glb",
+  "strike": {
+   "Attack1": 0.6071,
+   "Attack2": 0.75,
+   "Special": 0.5833,
+   "Attack3": 0.5
+  }
+ },
+ "pale_wraith": {
+  "path": "res://assets/characters/cast/pale_wraith.glb",
+  "strike": {
+   "Attack1": 0.3231,
+   "Attack2": 0.5833,
+   "Special": 0.3846
+  }
+ },
+ "blightcaller": {
+  "path": "res://assets/characters/cast/blightcaller.glb",
+  "strike": {
+   "Attack1": 0.5714,
+   "Special": 0.625,
+   "Cast": 0.7273
+  }
+ },
+ "hollow_acolyte": {
+  "path": "res://assets/characters/cast/hollow_acolyte.glb",
+  "strike": {
+   "Attack1": 0.3529,
+   "Attack2": 0.5714,
+   "Special": 0.5937,
+   "Cast": 0.4167
+  }
+ },
+ "oathbound_captain": {
+  "path": "res://assets/characters/cast/oathbound_captain.glb",
+  "strike": {
+   "Attack1": 0.2583,
+   "Attack2": 0.4722,
+   "Special": 0.34,
+   "Leap": 0.4773,
+   "Cast": 0.7
+  }
+ },
+ "rootbound_stalker": {
+  "path": "res://assets/characters/cast/rootbound_stalker.glb"
+ },
+ "thornbound": {
+  "path": "res://assets/characters/cast/thornbound.glb"
+ },
+ "oathbreaker_sentinel": {
+  "path": "res://assets/characters/cast/oathbreaker_sentinel.glb"
+ },
+ "blightmaw": {
+  "path": "res://assets/characters/cast/blightmaw.glb"
+ },
+ "gate_breaker": {
+  "path": "res://assets/characters/cast/gate_breaker.glb"
+ },
+ "ash_soldier": {
+  "path": "res://assets/characters/cast/ash_soldier.glb",
+  "strike": {
+   "Attack1": 0.3429,
+   "Attack2": 0.5,
+   "Special": 0.4583
+  }
+ },
+ "ash_bellows": {
+  "path": "res://assets/characters/cast/ash_bellows.glb",
+  "strike": {
+   "Attack1": 0.5,
+   "Attack2": 0.5625,
+   "Special": 0.5,
+   "Cast": 0.5
+  }
+ },
+ "slag_hound": {
+  "path": "res://assets/characters/cast/slag_hound.glb"
+ },
+ "smiling_a": {
+  "path": "res://assets/characters/cast/smiling_a.glb",
+  "strike": {
+   "Attack1": 0.4375,
+   "Attack2": 0.5,
+   "Special": 0.45
+  }
+ },
+ "smiling_b": {
+  "path": "res://assets/characters/cast/smiling_b.glb",
+  "strike": {
+   "Attack1": 0.4375,
+   "Attack2": 0.5,
+   "Special": 0.45
+  }
+ },
+ "drowned_guard": {
+  "path": "res://assets/characters/cast/drowned_guard.glb",
+  "strike": {
+   "Attack1": 0.3647,
+   "Attack2": 0.5,
+   "Special": 0.5
+  }
+ },
+ "sea_dancer": {
+  "path": "res://assets/characters/cast/sea_dancer.glb",
+  "strike": {
+   "Attack1": 0.3333,
+   "Attack2": 0.5385,
+   "Special": 0.4737
+  }
+ },
+ "hollow_diver": {
+  "path": "res://assets/characters/cast/hollow_diver.glb",
+  "strike": {
+   "Attack1": 0.4318,
+   "Attack2": 0.45,
+   "Special": 0.5
+  }
+ },
+ "royal_guardian": {
+  "path": "res://assets/characters/cast/royal_guardian.glb",
+  "strike": {
+   "Attack1": 0.2583,
+   "Attack2": 0.4722,
+   "Special": 0.34,
+   "Leap": 0.4773,
+   "Cast": 0.7
+  }
+ },
+ "abyssal_stalker": {
+  "path": "res://assets/characters/cast/abyssal_stalker.glb"
+ },
+ "frost_sentinel": {
+  "path": "res://assets/characters/cast/frost_sentinel.glb",
+  "strike": {
+   "Attack1": 0.4105,
+   "Attack2": 0.5588,
+   "Special": 0.48
+  }
+ },
+ "memory_shade": {
+  "path": "res://assets/characters/cast/memory_shade.glb",
+  "strike": {
+   "Attack1": 0.3571,
+   "Attack2": 0.5333,
+   "Special": 0.4737
+  }
+ },
+ "crystalbound": {
+  "path": "res://assets/characters/cast/crystalbound.glb",
+  "strike": {
+   "Attack1": 0.4545,
+   "Attack2": 0.4524,
+   "Special": 0.5
+  }
+ },
+ "forgotten_knight": {
+  "path": "res://assets/characters/cast/forgotten_knight.glb",
+  "strike": {
+   "Attack1": 0.2583,
+   "Attack2": 0.4722,
+   "Special": 0.34,
+   "Leap": 0.4773,
+   "Cast": 0.7
+  }
+ },
+ "frost_wraith": {
+  "path": "res://assets/characters/cast/frost_wraith.glb",
+  "strike": {
+   "Attack1": 0.3692,
+   "Attack2": 0.5714,
+   "Special": 0.5
+  }
+ },
+ "memory_warden": {
+  "path": "res://assets/characters/cast/memory_warden.glb",
+  "strike": {
+   "Attack1": 0.2583,
+   "Attack2": 0.4722,
+   "Special": 0.34,
+   "Leap": 0.4773,
+   "Cast": 0.7
+  }
+ },
+ "memory_warden_bare": {
+  "path": "res://assets/characters/cast/memory_warden_bare.glb",
+  "strike": {
+   "Attack1": 0.2583,
+   "Attack2": 0.4722,
+   "Special": 0.34,
+   "Leap": 0.4773,
+   "Cast": 0.7
+  }
+ },
+ "hollow_king": {
+  "path": "res://assets/characters/cast/hollow_king.glb",
+  "strike": {
+   "Attack1": 0.2583,
+   "Attack2": 0.4722,
+   "Special": 0.34,
+   "Leap": 0.4773,
+   "Cast": 0.7
+  }
+ },
+ "hollow_man": {
+  "path": "res://assets/characters/cast/hollow_man.glb",
+  "strike": {
+   "Attack1": 0.2583,
+   "Attack2": 0.4722,
+   "Special": 0.34,
+   "Leap": 0.4773,
+   "Cast": 0.7
+  }
+ },
+ "the_even": {
+  "path": "res://assets/characters/cast/the_even.glb",
+  "strike": {
+   "Attack1": 0.4722,
+   "Attack2": 0.4211,
+   "Special": 0.5
+  }
+ },
+ "the_undone": {
+  "path": "res://assets/characters/cast/the_undone.glb",
+  "others": ["res://assets/characters/cast/the_undone_b_v4.glb"],
+  "strike": {
+   "Attack1": 0.4,
+   "Attack2": 0.5625,
+   "Special": 0.4706
+  }
+ },
+ "aera_armed": {
+  "path": "res://assets/characters/cast/aera_armed.glb",
+  "strike": {
+   "Attack1": 0.2583,
+   "Attack2": 0.4722,
+   "Special": 0.34,
+   "Leap": 0.4773,
+   "Cast": 0.7
+  }
+ }
 }

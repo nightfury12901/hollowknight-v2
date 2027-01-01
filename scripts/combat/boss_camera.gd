@@ -16,6 +16,8 @@ const PROFILES := {
 	"ilyra":       {"near": 3.0, "far": 5.4, "eye": 1.6, "fov": 64.0, "side": 0.95, "turn": 18.0, "crown": 0.5, "foot": 0.04},
 	"tyrant":      {"near": 3.0, "far": 5.4, "eye": 1.55, "fov": 64.0, "side": 1.0, "turn": 18.0, "crown": 0.45, "foot": 0.04},
 	"sovereign":   {"near": 3.0, "far": 5.8, "eye": 1.55, "fov": 64.0, "side": 1.0, "turn": 18.0, "crown": 0.55, "foot": 0.04},
+	"hollow_king": {"near": 3.3, "far": 6.6, "eye": 1.45, "fov": 65.0, "side": 1.1, "turn": 16.0, "crown": 0.6, "foot": 0.05},
+	"memory_warden": {"near": 3.4, "far": 6.6, "eye": 1.45, "fov": 65.0, "side": 1.1, "turn": 16.0, "crown": 0.6, "foot": 0.05},
 	"monarch":     {"near": 4.0, "far": 8.4, "eye": 1.35, "fov": 67.0, "side": 1.2, "turn": 13.0, "crown": 1.3, "foot": 0.05},
 	"warden":      {"near": 5.0, "far": 11.5, "eye": 1.5, "fov": 70.0, "side": 1.5, "turn": 15.0, "crown": 1.4, "foot": 0.06},
 }
@@ -60,7 +62,7 @@ func profile() -> Dictionary:
 func top_of(b: Node3D) -> Vector3:
 	var ctl = g.combat.duel.controller()
 	if ctl != null and ctl.has_method("head_point"):
-		return ctl.head_point() + Vector3.UP * float(prof["crown"])
+		return ctl.head_point() + Vector3.UP * float(prof.get("crown", 0.25))
 	if not is_instance_valid(_sk) or not b.is_ancestor_of(_sk):
 		_sk = null
 		for s in b.find_children("*", "Skeleton3D", true, false):
@@ -73,7 +75,7 @@ func top_of(b: Node3D) -> Vector3:
 				break
 	if _sk == null:
 		return b.global_position + Vector3.UP * 1.2
-	return _sk.global_transform * _sk.get_bone_global_pose(_hb).origin + Vector3.UP * float(prof["crown"])
+	return _sk.global_transform * _sk.get_bone_global_pose(_hb).origin + Vector3.UP * float(prof.get("crown", 0.25))
 
 func frame(delta: float) -> void:
 	var h: Vector3 = top_of(g.enemy)
@@ -113,7 +115,7 @@ func frame(delta: float) -> void:
 	pitch = lerpf(pitch, -u, 1.0 - exp(-delta * 3.6))
 
 ## Off his feet, and not only shaken.
-func lying() -> bool: return feels() and (g.combat.clash.flight > 0.0 or g.combat.stun_t > 0.3 and String(g.combat.act_name) in ["fallen", "down"])
+func lying() -> bool: return feels() and (g.combat.clash.flight > 0.0 or g.combat.stun_t > 0.3 and String(g.combat.act_name) in ["fallen", "down", "wall"])
 func downed() -> bool: return feels() and (g.combat.clash.flight > 0.0 or g.combat.stun_t > 0.3)
 
 func feels() -> bool:
@@ -124,7 +126,8 @@ func feels() -> bool:
 func find_room(delta: float, line: float) -> void:
 	_swing_t -= delta
 	if _swing_t <= 0.0:
-		_swing_t = 0.12
+		var cramped: bool = feels() and float(g.get("cam_len")) < 1.9      # the lens is on top of him: any way round that has room will do
+		_swing_t = 0.05 if cramped else 0.12
 		var sp: PhysicsDirectSpaceState3D = g._get_direct_space_state()
 		if sp == null:
 			return
@@ -136,12 +139,12 @@ func find_room(delta: float, line: float) -> void:
 		var foe: Vector3 = g.enemy.global_position
 		var best := -9.0
 		var pick := _swing_to
-		for deg in [0.0, 22.0, -22.0, 44.0, -44.0, 66.0, -66.0, 85.0, -85.0]:
+		for deg in [0.0, 22.0, -22.0, 44.0, -44.0, 66.0, -66.0, 85.0, -85.0] + ([105.0, -105.0, 125.0, -125.0] if cramped else []):
 			var a := deg_to_rad(deg)
 			var to: Vector3 = k + Basis(Vector3.UP, line + a) * Vector3(g.cam_shoulder, eye - 0.9, dist)
 			var room: float = g._cam_sweep(sp, from, to, out) / maxf(0.1, from.distance_to(to))
 			var lens := from.lerp(to, room)
-			var w := clampf(room, 0.0, 0.9) * 1.6 - absf(deg) * 0.0042 - absf(a - _swing_to) * 0.16
+			var w := clampf(room, 0.0, 0.9) * 1.6 - absf(deg) * (0.0016 if cramped else 0.0042) - absf(a - _swing_to) * 0.16
 			w -= 0.8 * clampf((2.2 - Vector2(lens.x - foe.x, lens.z - foe.z).length()) / 1.2, 0.0, 1.0)      # nor in among his legs
 			if feels():
 				w -= 1.1 * clampf(lens.distance_to(clear_of(lens)) / 0.8, 0.0, 1.0)      # nor inside him
@@ -149,7 +152,64 @@ func find_room(delta: float, line: float) -> void:
 				best = w
 				pick = a
 		_swing_to = pick
-	swing = lerpf(swing, _swing_to, 1.0 - exp(-delta * (7.0 if lying() else 3.4)))
+	swing = lerpf(swing, _swing_to, 1.0 - exp(-delta * (10.0 if feels() and float(g.get("cam_len")) < 1.9 else 7.0 if lying() else 3.4)))
+
+## No room at all behind him (his back is to a wall): the lens stands on open floor to one side and has the two of them in the picture,
+## and goes home when there is room again. `--old-wall` leaves it out.
+var beside := 0.0
+var _by := Vector3.INF         # where it stands, from Kael
+var _by_now := Vector3.ZERO
+var _by_t := 0.0
+func wall_view(delta: float, x: Transform3D, skip: Array[RID]) -> Transform3D:
+	var need: bool = feels() and is_instance_valid(g.enemy) and not g.enemy_dead and float(g.cam_len) < (1.5 if _by == Vector3.INF else 2.3) and not OS.get_cmdline_user_args().has("--old-wall")
+	var k: Vector3 = g.player.global_position
+	_by_t -= delta
+	if need and _by_t <= 0.0:
+		_by_t = 0.15
+		var sp: PhysicsDirectSpaceState3D = g._get_direct_space_state()
+		var foe: Vector3 = (g.enemy.global_position - k) * Vector3(1, 0, 1)
+		var ahead := foe.normalized()
+		var from := k + Vector3.UP * 0.8
+		for d: float in [0.0, 0.4, 0.8, 1.2]:
+			from = k + Vector3.UP * 0.8 + ahead * d
+			if not g._cam_overlaps(sp, from, skip):
+				break
+		var best := 1.3
+		var pick := Vector3.INF
+		for deg in [55.0, -55.0, 80.0, -80.0, 105.0, -105.0, 130.0, -130.0]:
+			var d := ahead.rotated(Vector3.UP, deg_to_rad(deg))
+			var to := k + d * 3.1 + Vector3.UP * 1.0
+			var got: float = g._cam_sweep(sp, from, to, skip)
+			var at := from.lerp(to, got / maxf(0.1, from.distance_to(to)))
+			var room := ((at - k) * Vector3(1, 0, 1)).length()
+			room -= 1.5 * clampf(1.7 - ((at - g.enemy.global_position) * Vector3(1, 0, 1)).length(), 0.0, 1.0)
+			room -= 0.25 * ((at - x.origin) * Vector3(1, 0, 1)).length() if _by == Vector3.INF else 0.35 * (at - k - _by).length()
+			room -= 0.3 * clampf((absf(deg) - 100.0) / 30.0, 0.0, 1.0)
+			var q := PhysicsRayQueryParameters3D.create(at, g.enemy.global_position.lerp(top_of(g.enemy), 0.6), 1 | 2 | 8, skip)
+			if sp != null and not sp.intersect_ray(q).is_empty():
+				room -= 0.9
+			if room > best:
+				best = room
+				pick = at - k
+		if pick != Vector3.INF or _by == Vector3.INF:
+			_by = pick
+	elif not need:
+		_by = Vector3.INF
+	var on := _by != Vector3.INF
+	if on:
+		_by_now = _by if beside < 0.02 else _by_now.lerp(_by, 1.0 - exp(-delta * 6.0))
+	beside = move_toward(beside, 1.0 if on else 0.0, delta * (5.0 if on else 2.6))
+	if beside <= 0.0:
+		return x
+	var w := smoothstep(0.0, 1.0, beside)
+	var eye_at := k + _by_now
+	var him := k + Vector3.DOWN * (0.45 if downed() else 0.0)
+	var foe_at: Vector3 = g.enemy.global_position.lerp(top_of(g.enemy), 0.6)
+	var a := (him - eye_at).normalized()
+	var b := (foe_at - eye_at).normalized()
+	var turn := a.angle_to(b)
+	var look := a.slerp(b, clampf(0.5, 0.0, deg_to_rad(33.0) / maxf(0.01, turn))) if turn > 0.02 and turn < 3.0 else a
+	return Transform3D(Basis(x.basis.get_rotation_quaternion().slerp(Basis.looking_at(look, Vector3.UP).get_rotation_quaternion(), w)), x.origin.lerp(eye_at, w))
 
 ## The last word on where it looks: his helm under the bar at the top, Kael's body in the picture, neither off the side.
 func hold_both(delta: float, basis: Basis, lens: Vector3) -> Basis:
@@ -162,6 +222,8 @@ func hold_both(delta: float, basis: Basis, lens: Vector3) -> Basis:
 	var ak := atan2(kb.x, -kb.z)
 	var ab := atan2(bb.x, -bb.z)
 	var want := 0.0
+	if downed():      # right under the lens there is no telling which side of it he is on
+		ak = lerpf(ab, ak, smoothstep(0.5, 1.3, Vector2(kb.x, kb.z).length()))
 	if maxf(absf(ak), absf(ab)) > hh and absf(ab) < 2.2:
 		want = clampf((ak + ab) * 0.5, ak - hh, ak + hh)
 	pan = lerpf(pan, want, 1.0 - exp(-delta * 7.0))
@@ -175,6 +237,11 @@ func hold_both(delta: float, basis: Basis, lens: Vector3) -> Basis:
 		var over := atan2(hb.y, Vector2(hb.x, hb.z).length()) - vh * (1.0 - TOP * 2.0)
 		var spare := atan2(cb.y, Vector2(cb.x, minf(cb.z, 0.0)).length()) + vh * 0.94
 		up = clampf(over, 0.0, maxf(0.0, spare)) if spare > 0.0 else maxf(spare, -0.95 if lying() else -0.55 if feels() else -0.2)
+	if downed():      # it looks down to him on the floor, but never so far that what threw him is gone over the top of the picture
+		var mid: Vector3 = (g.enemy.global_position.lerp(top_of(g.enemy), 0.55) - lens) * b
+		if mid.z < -0.4:
+			var keep := maxf(up, minf(0.0, atan2(mid.y, Vector2(mid.x, mid.z).length()) - vh * 0.80))
+			up = lerpf(up, keep, smoothstep(0.9, 1.7, Vector2(kb.x, kb.z).length()))      # unless he is right under the lens: then he comes first
 	tilt = lerpf(tilt, up, 1.0 - exp(-delta * (9.0 if downed() else 6.0)))
 	return b * Basis(Vector3.RIGHT, tilt)
 

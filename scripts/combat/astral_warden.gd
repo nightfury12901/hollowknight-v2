@@ -144,6 +144,7 @@ func setup(game, visual: Node3D) -> bool:
 			jaw = i
 	rig = Rig.new()
 	sk.add_child(rig)
+	settling = preload("res://scripts/combat/pose_settle.gd").give(sk, fb)
 	rig.setup(sk, ap)
 	arena = g.get_tree().get_first_node_in_group("astral_crown")
 	if feel:
@@ -1186,7 +1187,7 @@ func on_phase(n: int) -> void:
 		var hub := C + Vector3(49, 17, 0)
 		if gait != null:
 			hub = Vector3.INF
-		var back := ((_feet() - hub) * Vector3(1, 0, 1)).normalized()      # from the far side of it, wherever it is: it, and what it has woken
+		var back := ((_feet() - (hub if hub != Vector3.INF else C)) * Vector3(1, 0, 1)).normalized()      # from the far side of it, wherever it is: it, and what it has woken
 		var beside := back.cross(Vector3.UP) * (1.0 if (_feet() - C).dot(back.cross(Vector3.UP)) < 0.0 else -1.0)
 		var stood := _feet()
 		if hub != Vector3.INF:

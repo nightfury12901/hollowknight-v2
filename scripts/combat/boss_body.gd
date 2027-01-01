@@ -219,7 +219,20 @@ static func on_floor(game, p: Vector3) -> Vector3:
 	var enc: Dictionary = game.encounters.get(String(game.current_encounter), {})
 	if bool(enc.get("underground", false)):      # the ground up there is not the floor down here
 		return Vector3(p.x, (enc["spawn"] as Vector3).y, p.z)
-	return Vector3(p.x, game.kit.gy(p.x, p.z) if game.kit != null else p.y, p.z)
+	var y: float = game.kit.gy(p.x, p.z) if game.kit != null else p.y
+	if absf(y - p.y) > 1.6:      # a gallery under the ground, a terrace over it: what is really there
+		var sp: PhysicsDirectSpaceState3D = game._get_direct_space_state()
+		if sp != null:
+			var skip: Array[RID] = []
+			for b in [game.player, game.enemy]:
+				if b is CollisionObject3D and is_instance_valid(b):
+					skip.append(b.get_rid())
+			var h := sp.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.8, p + Vector3.DOWN * 9.0, 1, skip))
+			if not h.is_empty():
+				y = h["position"].y
+			elif y > p.y + 1.6:
+				y = p.y - 9.0
+	return Vector3(p.x, y, p.z)
 
 static func stand(p: Vector3, way: Vector3, front: Vector3) -> Transform3D:
 	way = way * Vector3(1, 0, 1)

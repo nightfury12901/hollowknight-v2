@@ -749,6 +749,8 @@ func try_execute() -> bool:
 	return true
 
 func has_tech(id: String) -> bool:
+	if powers.gone() and (id == "severance" or Arts.ARTS.has(id)):      # it has taken back what it lent
+		return false
 	return id == "severance" or Skills.owned(id)   # the Release is the fragment's own: its gauge is the only gate
 
 func try_severance() -> bool:
@@ -788,9 +790,15 @@ func try_severance() -> bool:
 # ------------------------------------------------------------------------------------------------
 # Attack state
 # ------------------------------------------------------------------------------------------------
+## What this player does most, kept with the save: somebody has been watching (last_king.gd).
+func _habit(id: String) -> void:
+	var k := "light" if id in ["l1", "l2", "l3", "l4", "back"] else "heavy" if id in ["h1", "h2", "h3", "hc"] else id
+	GameState.flags["used." + k] = int(GameState.flags.get("used." + k, 0)) + 1
+
 func _start(id: String) -> void:
 	atk = id
 	atk_t = 0.0
+	_habit(id)
 	act_name = ""
 	atk_def = (ATTACKS[id] as Dictionary).duplicate()
 	atk_dmg_mul = 1.0
@@ -2086,7 +2094,7 @@ class LegacyTarget:
 		match _kind():
 			"tyrant":      # iron while the plate holds, a man after
 				return "metal" if g.boss_ctl != null and int(g.boss_ctl.phase) < 3 else "flesh"
-			"sovereign":
+			"sovereign", "memory_warden", "hollow_king":
 				return "metal" if g.boss_ctl != null and int(g.boss_ctl.phase) < 3 else "spirit"
 			"gatebreaker", "oathbroken":      # men, whatever has been done to them
 				return "flesh"

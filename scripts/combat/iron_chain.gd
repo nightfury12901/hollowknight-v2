@@ -134,6 +134,22 @@ func show_links() -> void:
 		b = b * Basis(Vector3.UP, sin(i * 2.7) * 0.16)      # no two hang quite alike
 		mm.set_instance_transform(i, Transform3D(b.scaled_local(Vector3(size, size * clampf(m / (PITCH * size), 0.8, 1.35), size)), (p[i] + p[i + 1]) * 0.5))
 
+## Let it out through its ring until it reaches `far` metres with a little over: iron does not stretch.
+func pay(far: float) -> void:
+	var want := int(ceil(far * 1.03 / (PITCH * size))) + 1
+	if want <= p.size():
+		return
+	var more := PackedVector3Array()
+	more.resize(want - p.size())
+	more.fill(p[0])
+	var was := more.duplicate()
+	more.append_array(p)
+	was.append_array(q)
+	p = more
+	q = was
+	mm.instance_count = p.size() - 1
+	show_links()
+
 ## Break at joint k: this one keeps what is before it, the rest comes back as a chain of its own.
 func snap(k: int) -> Node3D:
 	k = clampi(k, 1, p.size() - 2)

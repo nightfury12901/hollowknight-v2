@@ -6,7 +6,7 @@ extends RefCounted
 ##   moment and [F] lands a finishing blow: a deep wound, never a skipped fight.
 ## A boss joins in by having break_stance(seconds) -> bool on its controller (false = not now).
 
-const STANCE := {"sentinel": 150.0, "monarch": 150.0, "gatebreaker": 170.0, "warden": 330.0, "ilyra": 210.0, "oathbroken": 200.0, "tyrant": 230.0, "sovereign": 230.0, "shade": 60.0,
+const STANCE := {"sentinel": 150.0, "monarch": 150.0, "gatebreaker": 170.0, "warden": 330.0, "ilyra": 210.0, "oathbroken": 200.0, "tyrant": 230.0, "sovereign": 230.0, "memory_warden": 240.0, "hollow_king": 250.0, "first_kael": 260.0, "aera": 9999.0, "shade": 60.0,
 	"root_husk": 95.0, "poacher": 60.0, "briar_stag": 100.0, "spore_moth": 0.0}
 const PARRY := 26.0
 const PARRY_HEAVY := 40.0

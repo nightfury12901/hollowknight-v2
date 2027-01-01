@@ -25,8 +25,14 @@ var ankle := 0.19              # height of the ankle over the sole, metres
 var mirror := 1.0              # -1: the bones called left are on its right
 var stride := 0.34             # how far a foot may be left behind before it is picked up
 var bend := 0.0                # a giant stoops for what is lower than its arm is long: this far at the waist at most (radians)
+var tall := 0.0                # 0..1: stands up out of the clip's crouch, back and head straight, feet nearer together
+var tall_now := 0.0
+var both := 0.0                # 0..1: the left hand stays on the shaft the right one holds
+var both_now := 0.0
+var shaft := Vector2(-0.75, 0.75)   # how far along the shaft from the right hand it may hold, metres
 var feet := {}                 # "foot.L" -> {"at", "from", "t"}
 var slid := 0.0                # metres a standing foot has slid, for the tests
+var old_bend := OS.get_cmdline_user_args().has("--old-settle")
 var stood := 0.0               # seconds feet have stood
 
 func grip(n: String, p: Vector3, w := 1.0, fast := 9.0) -> void:
@@ -61,6 +67,10 @@ func _process_modification_with_delta(delta: float) -> void:
 	lean_now = lean_now.lerp(lean, k)
 	var sc: float = sk.global_basis.get_scale().y
 	var h := Body.find(sk, "hips")
+	tall_now = lerpf(tall_now, tall, 1.0 - exp(-delta * 6.0))
+	both_now = lerpf(both_now, both, 1.0 - exp(-delta * 9.0))
+	if tall_now > 0.01:
+		_rise(sk, h)
 	var hp := sk.get_bone_global_pose(h)
 	hp.origin += own * (hips_now + Vector3.DOWN * 0.10 * maxf(0.0, body.buck[0] + body.buck[1])) / sc
 	if lean_now.length() > 0.05:
@@ -90,7 +100,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		var here := sk.get_bone_global_pose(Body.find(sk, n)).origin
 		var goal := here.lerp(inv * (a[0] as Vector3), smoothstep(0.0, 1.0, float(a[2])))
 		if String(n).begins_with("hand"):
-			IK.reach(sk, Body.find(sk, "upper_arm" + side), Body.find(sk, "forearm" + side), Body.find(sk, n), goal, own * Vector3((0.6 if side == ".R" else -0.6) * mirror, -0.8, 0.5))
+			IK.reach(sk, Body.find(sk, "upper_arm" + side), Body.find(sk, "forearm" + side), Body.find(sk, n), goal, own * Vector3((0.6 if side == ".R" else -0.6) * mirror, -0.8, 0.5), 0.0 if old_bend else 1.0 - 0.6 * smoothstep(0.0, 1.0, float(a[2])))
 			if float(a[2]) > 0.97:
 				miss[n] = (sk.global_transform * sk.get_bone_global_pose(Body.find(sk, n)).origin).distance_to(a[0])
 			if palm.has(n):
@@ -100,14 +110,76 @@ func _process_modification_with_delta(delta: float) -> void:
 					var was := (sk.get_bone_global_pose(fb_).origin - sk.get_bone_global_pose(hb).origin).normalized()
 					_spin(sk, hb, Quaternion.IDENTITY.slerp(Quaternion(was, (inv.basis * (palm[n] as Vector3)).normalized()), float(a[2])))
 		else:
-			IK.reach(sk, Body.find(sk, "thigh" + side), Body.find(sk, "shin" + side), Body.find(sk, n), goal, own * Vector3((0.12 if side == ".R" else -0.12) * mirror, 0.1, -1.0))
+			IK.reach(sk, Body.find(sk, "thigh" + side), Body.find(sk, "shin" + side), Body.find(sk, n), goal, own * Vector3((0.12 if side == ".R" else -0.12) * mirror, 0.1, -1.0), 0.0 if old_bend else 1.0)
 	if blade_w > 0.0 and blade != Vector3.ZERO:
 		var hi := Body.find(sk, "hand.R")
 		var now := (sk.get_bone_global_pose(hi).basis * axis).normalized()
 		_spin(sk, hi, Quaternion.IDENTITY.slerp(Quaternion(now, (inv.basis * blade).normalized()), blade_w))
+	if both_now > 0.01:
+		_two_hands(sk)
 
 	for i in sk.get_bone_count():
 		body.seen[i] = sk.get_bone_global_pose(i)
+
+## Clips lent by a swordsman crouch and stare at the floor. The back is set straight over the hips, the head is lifted, the
+## hips come up, and the feet are set where the legs still reach them.
+func _rise(sk: Skeleton3D, h: int) -> void:
+	var up := Vector3.UP
+	var was := {}
+	for s in [".L", ".R"]:
+		was[s] = sk.get_bone_global_pose(Body.find(sk, "foot" + s))
+	var nk := Body.find(sk, "neck")
+	var hp := sk.get_bone_global_pose(h)
+	var u := (sk.get_bone_global_pose(nk).origin - hp.origin).normalized()
+	var r := (sk.get_bone_global_rest(nk).origin - sk.get_bone_global_rest(h).origin).normalized()
+	var ax := u.cross(r)
+	var an := u.angle_to(r)
+	if ax.length() > 0.001 and an < 1.5:
+		an = maxf(0.0, an - 0.10) * 0.62 * tall_now
+		for n in ["hips", "spine", "chest"]:
+			_spin(sk, Body.find(sk, n), Quaternion(ax.normalized(), an / 3.0))
+	var hd := Body.find(sk, "head")
+	var ht := sk.get_bone_global_pose(hd).basis.orthonormalized() * (sk.get_bone_global_rest(hd).basis.orthonormalized().inverse() * up)
+	var hx := ht.cross(up)
+	if hx.length() > 0.001:
+		_spin(sk, hd, Quaternion(hx.normalized(), minf(ht.angle_to(up), 1.0) * 0.75 * tall_now))
+	hp = sk.get_bone_global_pose(h)
+	var low := sk.get_bone_global_rest(h).origin.y - hp.origin.y
+	if low <= 0.0:
+		return
+	hp.origin.y += low * 0.55 * tall_now
+	sk.set_bone_global_pose(h, hp)
+	for s in [".L", ".R"]:
+		var f: Transform3D = was[s]
+		var off := f.origin - hp.origin
+		f.origin.x -= off.x * 0.24 * tall_now
+		f.origin.z -= off.z * 0.24 * tall_now
+		var i := Body.find(sk, "foot" + s)
+		IK.reach(sk, Body.find(sk, "thigh" + s), Body.find(sk, "shin" + s), i, f.origin, own * Vector3((0.12 if s == ".R" else -0.12) * mirror, 0.1, -1.0), 0.0 if old_bend else 1.0)
+		var now := sk.get_bone_global_pose(i)
+		now.basis = f.basis
+		sk.set_bone_global_pose(i, now)
+
+func _two_hands(sk: Skeleton3D) -> void:
+	if hold.has("hand.L") and float(hold["hand.L"][2]) > 0.05:
+		return
+	var sc: float = sk.global_basis.get_scale().y
+	var rh := sk.get_bone_global_pose(Body.find(sk, "hand.R"))
+	var d := (rh.basis * axis).normalized()
+	var li := Body.find(sk, "hand.L")
+	var l := sk.get_bone_global_pose(li).origin
+	var k := clampf((l - rh.origin).dot(d), shaft.x / sc, shaft.y / sc)
+	if absf(k) < 0.24 / sc:
+		k = (0.24 if k >= 0.0 else -0.24) / sc
+	var sh := sk.get_bone_global_pose(Body.find(sk, "upper_arm.L")).origin
+	var el := sk.get_bone_global_pose(Body.find(sk, "forearm.L")).origin
+	var arm := (sh.distance_to(el) + el.distance_to(l)) * 0.97
+	var goal := rh.origin + d * k
+	if goal.distance_to(sh) > arm:      # as near along the shaft as the arm is long
+		var q := clampf((sh - rh.origin).dot(d), shaft.x / sc, shaft.y / sc)
+		goal = goal.lerp(rh.origin + d * q, 0.7)
+	var over := clampf((goal.distance_to(sh) - arm) / (0.25 / sc), 0.0, 1.0)
+	IK.reach(sk, Body.find(sk, "upper_arm.L"), Body.find(sk, "forearm.L"), li, l.lerp(goal, both_now * (1.0 - over)), own * Vector3(-0.6 * mirror, -0.8, 0.5), 0.5)
 
 func _stoop(sk: Skeleton3D, inv: Transform3D) -> void:
 	for n in ["hand.L", "hand.R"]:
@@ -174,4 +246,4 @@ func _stand(sk: Skeleton3D, delta: float) -> void:
 			stood += delta
 			slid += Vector2(at.x - (f["was"] as Vector3).x, at.z - (f["was"] as Vector3).z).length()
 		f["was"] = at
-		IK.reach(sk, Body.find(sk, "thigh" + s), Body.find(sk, "shin" + s), i, inv * at.lerp(p, clampf(float(f["out"]), 0.0, 1.0)), own * Vector3((0.12 if s == ".R" else -0.12) * mirror, 0.1, -1.0))
+		IK.reach(sk, Body.find(sk, "thigh" + s), Body.find(sk, "shin" + s), i, inv * at.lerp(p, clampf(float(f["out"]), 0.0, 1.0)), own * Vector3((0.12 if s == ".R" else -0.12) * mirror, 0.1, -1.0), 0.0 if old_bend else 1.0)

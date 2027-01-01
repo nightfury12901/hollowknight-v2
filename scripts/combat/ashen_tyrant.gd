@@ -40,7 +40,13 @@ var fell := 0
 var _plate: ShaderMaterial
 var _hall: OmniLight3D
 
-func model_path() -> String: return "res://assets/characters/cast/sorn_bare.glb" if bare else "res://assets/characters/cast/sorn.glb"
+## In his plate he is the dragon's knight (tools/blender/refit, DRAGON NEMESIS); with it off, the man. `--cast3`: his own face from the first.
+const PLATED := "res://assets/characters/cast/sorn_nemesis.glb"
+static func plated() -> bool:
+	for x in ["--cast1", "--cast2", "--cast3"]:
+		if OS.get_cmdline_user_args().has(x): return false
+	return ResourceLoader.exists(PLATED)
+func model_path() -> String: return "res://assets/characters/cast/sorn_bare.glb" if bare else PLATED if plated() else "res://assets/characters/cast/sorn.glb"
 func model_scale() -> float: return 1.09
 func radius() -> float: return 0.72
 func voice() -> String: return "breaker"
@@ -207,6 +213,8 @@ func _plate_on() -> void:
 	for m in _skins():
 		box = box.merge(m.get_aabb()) if box.has_volume() else m.get_aabb()
 	_plate.set_shader_parameter("collar", box.position.y + box.size.y * 0.815)
+	if model_path() == PLATED:      # there is no face to spare
+		_plate.set_shader_parameter("collar", 90.0)
 	for m in _skins():
 		for i in m.mesh.get_surface_count():
 			var was: Material = m.get_active_material(i)
@@ -214,6 +222,9 @@ func _plate_on() -> void:
 				continue
 			if m.name in ["head", "hair", "beard", "brow", "eyes", "lash"]:
 				continue
+			if model_path() == PLATED and was is BaseMaterial3D:
+				_plate.set_shader_parameter("drawn", (was as BaseMaterial3D).albedo_texture)
+				_plate.set_shader_parameter("lines", 1.0)
 			var mine := was.duplicate() as Material
 			mine.next_pass = _plate
 			m.set_surface_override_material(i, mine)
@@ -727,7 +738,10 @@ func _undress() -> void:
 	_play("Roar", true)
 	ap.seek(minf(t, _clip_len("Roar") - 0.2), true)
 
+func changed() -> bool: return bare
 func last_stand(_message: String) -> bool:
+	if not doomed and not_yet():
+		return true
 	if not doomed:
 		doomed = true
 		_stop_attack()

@@ -41,7 +41,7 @@ var doomed := false
 var ending := false
 var _fresh := ""
 
-func model_path() -> String: return "res://assets/characters/cast/maris.glb"
+func model_path() -> String: return preload("res://scripts/character/cast_look.gd").newest("res://assets/characters/cast/maris.glb")      # `--cast1`: as she was first
 func model_scale() -> float: return 1.10
 func radius() -> float: return 0.62
 func voice() -> String: return "ilyra"
@@ -714,8 +714,8 @@ func last_stand(_message: String) -> bool:
 		if toll_t > 1.4:
 			toll_t = 1.4
 		return true
-	if phase < 3:
-		return false
+	if not doomed and not_yet():
+		return true
 	if not doomed:
 		doomed = true
 		_stop_attack()

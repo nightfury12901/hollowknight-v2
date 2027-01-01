@@ -28,10 +28,19 @@ static func path_for(id: String, built_in: String) -> String:
 	var p := String(entry(id).get("path", ""))
 	if p == "":
 		return built_in
-	if ResourceLoader.exists(p):
-		return preload("res://scripts/character/cast_look.gd").newest(p)
+	var best: String = preload("res://scripts/character/cast_look.gd").newest(p)      # a packed game holds only the newest of each body
+	if ResourceLoader.exists(best):
+		return best
 	push_warning("models.json: %s not found for %s; the built-in model is used" % [p, id])
 	return built_in
+
+## Some kinds have more than one body ("others"): which one it is depends on where it stands, so it is the same one every time.
+static func another(id: String, path: String, at: Vector3) -> String:
+	var more: Array = entry(id).get("others", [])
+	if more.is_empty() or not path.ends_with("_v4.glb"):
+		return path
+	var k := absi(int(floor(at.x / 3.0)) + int(floor(at.z / 3.0))) % (more.size() + 1)
+	return String(more[k - 1]) if k > 0 and ResourceLoader.exists(String(more[k - 1])) else path
 
 ## Size, facing and clip names. Returns the clips the game wants that the file does not have.
 static func fit(id: String, model: Node3D, e: Dictionary = {}) -> Array:

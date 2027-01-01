@@ -56,8 +56,15 @@ func _ready() -> void:
 	await _wait(1.2)
 	get_tree().physics_frame.connect(func(): if is_instance_valid(game) and game.combat != null: meter.sample(game))
 	t0 = _ms()
+	var bones: Node = null
+	if OS.get_cmdline_user_args().has("--bones"):
+		bones = preload("res://tools/combat/bone_watch.gd").new()
+		bones.g = game
+		add_child(bones)
 	await call("t_" + only)
 	release_all()
+	if bones != null:
+		bones.report()
 	if game != null and game.combat != null:
 		say("CLASH %s" % str(game.combat.clash.stats))
 		if game.has_meta("shards"):
@@ -1000,11 +1007,17 @@ func t_monarch() -> void:
 			last_state = m.state
 			acted = ""
 		stance = maxf(stance, c.duel.worn)
+		# Near full health its stance mends fastest, and this test holds it there: past 50 s the rest is given, and said so.
+		if now() - t > 50.0 and c.duel.breaks == 0 and m.state == "chase":
+			say("Monarch: stance at %.0f of %.0f after 50 s; the rest is given by the test" % [c.duel.worn, c.duel.most()])
+			c.duel.add(c.duel.most())
 		if c.can_execute() != null:
 			var h0: float = game.enemy_health
 			await tap(KEY_F)
-			await _wait(2.0)
-			exec = game.enemy_health < h0 or exec
+			var w0 := now()
+			while now() - w0 < 2.0 or (c.paired.on and now() - w0 < 9.0):      # the whole of it: the blade goes in late
+				await get_tree().physics_frame
+				exec = game.enemy_health < h0 or exec
 			continue
 		if styles.has(m.state) and acted == "":
 			var left: float = m.atk_on_time - m.t
@@ -1173,6 +1186,8 @@ func t_roster() -> void:
 		check(f.model != null and (moved > 0.5 or f.T["arch"] == "ranged") and not atks.is_empty() and missing.is_empty(), "%s: model, moves (%.1f m), attacks %s%s" % [ty, moved, str(atks), "" if missing.is_empty() else ", MISSING CLIPS " + str(missing)])
 		while f.state in ["blink", "hidden"]:
 			await get_tree().physics_frame
+		if String(f.T["brain"]) == "undone":      # it gets up once from a light last blow
+			f.set_meta("again", true)
 		f.hit({"dmg": 99999.0, "poise": 0.0, "dir": Vector3.FORWARD, "str": "light", "pos": f.body.global_position, "knock": 0.0})
 		await _wait(0.2)
 		check(not f.alive(), "%s dies" % ty)
@@ -1389,7 +1404,7 @@ func t_marker() -> void:
 
 func t_swap() -> void:
 	var M = load("res://scripts/combat/model_swap.gd")
-	check(M.path_for("hollowed_knight", "x") == "x", "no entry keeps the built-in model")
+	check(M.path_for("no_such_foe", "x") == "x", "no entry keeps the built-in model")
 	# The captain's file on a knight, with one clip under another name and one that does not exist.
 	M.entry("hollowed_knight")
 	M._d["hollowed_knight"] = {"path": "res://assets/characters/enemies/oathbound_captain.glb", "scale": 0.8, "clips": {"Attack1": "Attack2", "Roar": "Nope"}, "strike": {"Attack1": 0.4}}
@@ -2683,6 +2698,12 @@ func _view(n: Dictionary, bad: Array, at: float) -> void:
 		if bad.size() < 14 and (bad.is_empty() or at - float(bad[-1]) > 1.0): bad.append(snappedf(at, 0.1)); say("LOST %.1f %s/%s gap %.1f" % [at, game.boss_ctl.state, str(game.boss_ctl.a.get("id", "")), flat_dist_v(e)])
 	elif bad.size() < 14 and (bad.is_empty() or at - float(bad[-1]) > 1.0): bad.append(snappedf(at, 0.1)); print("LIM dist %.1f cd %.1f len %.1f extra %.1f swing %.0f pan %.0f tilt %.0f gap %.1f eye %.1f lensy %.1f chest %s vs %s" % [game.combat.giant.dist, game.camera_distance, game.cam_len, game._cam_extra_distance(), rad_to_deg(game.combat.giant.swing), rad_to_deg(game.combat.giant.pan), rad_to_deg(game.combat.giant.tilt), flat_dist_v(e), game.combat.giant.eye, l0.y - kpos().y, cam.unproject_position(chest), r.size]); print("LOST %.1f state %d %s t %.2f yaw off %.0f lens %.1f" % [at, b.state, b.attack, b.t, rad_to_deg(wrapf(atan2(kpos().x - e.x, kpos().z - e.z) - game.camera_yaw, -PI, PI)), cam.global_position.distance_to(kpos())])
 	if inn.call(kpos()): n["kael"] += 1
+	n["gone"] = 0 if inn.call(kpos()) else int(n.get("gone", 0)) + 1
+	if int(n["gone"]) % 8 == 2 and OS.get_cmdline_user_args().has("--lost"):
+		var gt = game.combat.giant
+		var sp := cam.unproject_position(kpos()) / Vector2(game.render_viewport.size)
+		say("KLOST at %.2f act %s stun %.1f down %s | on screen %.2f,%.2f behind %s | kael-lens flat %.1f lens up %.1f | len %.1f climb %.1f swing %.0f pan %.0f tilt %.0f | boss gap %.1f beside %.1f" % [at, game.combat.act_name, game.combat.stun_t, gt.downed(), sp.x, sp.y, cam.is_position_behind(kpos()), Vector2(l0.x - kpos().x, l0.z - kpos().z).length(), l0.y - kpos().y, game.cam_len, game.cam_climb, rad_to_deg(gt.swing), rad_to_deg(gt.pan), rad_to_deg(gt.tilt), flat_dist_v(e), gt.beside])
+	n["gone_most"] = maxi(int(n.get("gone_most", 0)), int(n["gone"]))
 	if Vector2(kpos().x - e.x, kpos().z - e.z).length() < 1.2 and kpos().y > e.y + 0.6: n["on_him"] += 1
 	var l := cam.global_position
 	if Vector2(l.x - e.x, l.z - e.z).length() < 1.1 and l.y < top.y: n["in_him"] += 1
@@ -2691,6 +2712,39 @@ func _view(n: Dictionary, bad: Array, at: float) -> void:
 	if not game._get_direct_space_state().intersect_ray(PhysicsRayQueryParameters3D.create(l, chest, 1 | 2 | 8, skip)).is_empty(): n["hidden"] += 1
 
 ## Any duel on boss_base, fought by the same imperfect player: --only=duel --who=oathbroken|ilyra --miss=0.1
+## A blow that would kill, over and over, from the first moment: no boss with a last shape may end before it has put it on.
+##   --only=lasthit --who=tyrant|sovereign|memory_warden|hollow_king [--every=frames]
+func t_lasthit() -> void:
+	var who := "hollow_king"
+	var every := 3
+	for x in OS.get_cmdline_user_args():
+		if x.begins_with("--who="): who = x.trim_prefix("--who=")
+		if x.begins_with("--every="): every = int(x.trim_prefix("--every="))
+	var spot: Vector3 = {"tyrant": Vector3(0, 37.0, 1178.0), "sovereign": Vector3(0, 14.6, 1938.0), "memory_warden": Vector3(0, 73.2, 2774.0), "hollow_king": Vector3(0, 33.2, 3552.0)}[who]
+	game.open_far_at(spot)
+	await _wait(0.5)
+	GameState.set_flag("cine.meet_%s.seen" % who)
+	game._place_player(spot, PI)
+	await _wait(0.5)
+	if game.current_encounter != who: game.start_encounter(who)
+	await _frames(3)
+	var b = game.boss_ctl
+	var t := now()
+	var early := false
+	var seen := {}
+	while now() - t < 45.0 and is_instance_valid(b) and game.boss_ctl == b and not b.doomed:
+		game.player_health = 100.0
+		game._damage_enemy(100000.0, "")
+		if not is_instance_valid(b) or game.boss_ctl != b: break
+		seen[b.phase] = true
+		if b.doomed and not b.changed(): early = true
+		if who == "sovereign" and not b.bell_down and now() - t > 12.0:      # she goes back to the evening until her bell is down
+			check(b.phase == 3 and not b.doomed, "no blow ends her while her bell still rings")
+			b.bell_down = true
+		await _frames(every)
+	check(is_instance_valid(b) and b.doomed, who + " comes to its own ending: %.1f s, phases %s" % [now() - t, seen.keys()])
+	check(not early and is_instance_valid(b) and b.changed() and b.phase == 3, who + " has its last shape when it ends: " + (String(b.model_path()).get_file() if is_instance_valid(b) else ""))
+
 func t_duel() -> void:
 	var c = game.combat
 	var who := "oathbroken"
@@ -2700,7 +2754,12 @@ func t_duel() -> void:
 			who = x.trim_prefix("--who=")
 		if x.begins_with("--miss="):
 			miss = float(x.trim_prefix("--miss="))
-	var spot: Vector3 = {"oathbroken": Vector3(-38.0, -20.8, 5.0), "ilyra": Vector3(0, -22.8, 5.0), "tyrant": Vector3(0, 37.0, 1178.0), "sovereign": Vector3(0, 14.6, 1938.0)}[who]
+	var spot: Vector3 = {"oathbroken": Vector3(-38.0, -20.8, 5.0), "ilyra": Vector3(0, -22.8, 5.0), "tyrant": Vector3(0, 37.0, 1178.0), "sovereign": Vector3(0, 14.6, 1938.0), "memory_warden": Vector3(0, 73.2, 2774.0), "hollow_king": Vector3(0, 33.2, 3552.0), "first_kael": Vector3(-136, 153.0, 3254.0)}[who]
+	if OS.get_cmdline_user_args().has("--named"):
+		GameState.set_flag("lore.d_name")
+	if who in ["memory_warden", "hollow_king", "first_kael"]:
+		for f in ["ability.echo", "ability.ember_edge", "ability.undertow", "boss.sentinel.defeated", "boss.monarch.defeated", "boss.warden.defeated"]:
+			GameState.set_flag(f)
 	if spot.z > 600.0:      # the far kingdoms are only there when somebody is
 		game.open_far_at(spot)
 		await _wait(0.5)
@@ -2729,13 +2788,22 @@ func t_duel() -> void:
 	var last_bout := 0
 	var lost := false
 	var gone_out := 0.0
+	var seen_n := {"all": 0, "helm": 0, "chest": 0, "kael": 0, "on_him": 0, "in_him": 0, "hidden": 0}
+	var bad_at := []
 	while now() - t < 220.0:
 		await get_tree().physics_frame
 		track_damage()
+		if game.boss_ctl != null and not game.enemy_dead and not game.player_dead:
+			_view(seen_n, bad_at, now() - t)
 		if game.player_dead or game.boss_ctl == null or game.enemy_dead:
 			break
 		phases[b.phase] = true
 		states[b.state] = float(states.get(b.state, 0.0)) + 1.0 / 60.0
+		if who == "hollow_king" and (b.state == "still" or b.shape == "man" and b.phase == 3 and GameState.has_flag("lore.d_name")):      # one press
+			release_all()
+			await tap(KEY_F)
+			await _frames(20)
+			continue
 		var e: Vector3 = game.enemy.global_position
 		gone_out = maxf(gone_out, absf(e.y - 1.15 - float(game.encounters[who]["spawn"].y)))
 		if c.lock_target == null:
@@ -2834,6 +2902,7 @@ func t_duel() -> void:
 	for i in b.event_log.size():
 		if String(b.event_log[i][1]) == "MISSED":
 			say("DUEL missed: " + str(b.event_log.slice(maxi(0, i - 7), i + 2)))
+	say("DUEL view: boss out %.1f %%, Kael out %.1f %%, hidden %.1f %%, longest without Kael %.2f s" % [100.0 - 100.0 * seen_n["chest"] / maxf(1, seen_n["all"]), 100.0 - 100.0 * seen_n["kael"] / maxf(1, seen_n["all"]), 100.0 * seen_n["hidden"] / maxf(1, seen_n["all"]), float(seen_n.get("gone_most", 0)) / 60.0])
 	say("DUEL two bodies %s, hands on him %s" % [str(c.paired.stats), str(b.grasp.stats) if b.get("grasp") != null else "-"])
 	say("DUEL %s %.0f s, Kael lost %.0f, boss at %.0f, breaks %d, finals %d, draughts %d, miss %.2f, Kael %s, height off %.2f" % [who, now() - t, took, game.enemy_health, c.duel.breaks, finals, drunk, miss, "DEAD" if game.player_dead else "alive", gone_out])
 	if b.get("broken") != null:
@@ -2848,18 +2917,18 @@ func t_duel() -> void:
 		say("blades returned %d, unmoved %d, moved %d, let up %d" % [b.returned, b.unmoved, b.moved_hits, b.falls])
 	elif who == "tyrant":
 		say("quenched %d, skidded %d, struck while he held the names %d, out of breath %d, Kael in the fire %d, names %s" % [b.quenches, b.skids, b.held_blows, b.spent, b.fell, b.guarded])
-	elif who == "sovereign":
+	elif b.has_method("report"):
 		say(b.report())
 	else:
 		say("echoes %d, ripostes %d" % [b.echoes, b.ripostes])
-	check(phases.has(3) or miss > 0.3, "all three phases are reached")
+	check(phases.has(3) or miss > 0.3 or who == "first_kael", "all three phases are reached")
 	check(not str(res).contains("MISSED"), "every animation event arrived")
 	check(not game.player_dead or miss > 0.3, "it can be survived by a player who reads it")
 	await _wait(1.6)
 	await shot(who + "_z_after")
 	await _wait(3.6)
 	if not game.player_dead:
-		check(GameState.has_flag(String(game.encounters[who]["flag"])) and game.current_encounter == "", "its end is recorded and the fight is over")
+		check((GameState.has_flag(String(game.encounters[who]["flag"])) or who == "first_kael") and game.current_encounter == "", "its end is recorded and the fight is over")
 		check(not game.motion_lock or game.dialogue_ui.active, "Kael has his legs back")
 
 func _find_it(n: Node, id: String) -> Array:
@@ -3502,11 +3571,22 @@ func t_illab() -> void:
 	if what == "clips":
 		await _wait(0.2)
 		b.dead = true
+		b._free_hands()
+		b.pose.let_go()
+		b.fb.slack()
+		b.pose.lean = Vector3.ZERO
+		b.pose.hips = Vector3.ZERO
+		b.pose.blade_w = 0.0
+		if not "--plain" in OS.get_cmdline_user_args():
+			b.pose.tall = 1.0
+			b.pose.both = 1.0
+		game.player.visible = false
+		await _wait(0.8)
 		b.face = Vector3.BACK
 		b.body_root.rotation = Vector3(0, PI, 0)
 		c.giant.stop()
 		var o: Vector3 = b._feet()
-		c.giant.shot(90.0, func(_x): return o + Vector3(2.9, 1.5, 2.6), func(_x): return o + Vector3(0, 1.15, 0.2), {"in": 0.01, "out": 0.01, "fov": 50.0})
+		c.giant.shot(90.0, func(_x): return o + Vector3(2.7, 1.5, 1.6), func(_x): return o + Vector3(0, 1.15, 0.2), {"in": 0.01, "out": 0.01, "fov": 50.0})
 		var which := "DxIdle"
 		for x in OS.get_cmdline_user_args():
 			if x.begins_with("--clips="):

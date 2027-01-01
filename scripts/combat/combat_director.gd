@@ -452,6 +452,10 @@ func _update_projectiles(delta: float) -> void:
 		if not wall.is_empty():
 			g.combat.fx.burst(String(p["mat"]), wall["position"], wall["normal"], 0.7)
 			done = true
+		if not done and not bool(p["reflected"]) and g.has_meta("press"):      # on its way to him: which key, and when
+			var gap: Vector3 = g.player.global_position + Vector3.UP - from
+			if gap.length() > 0.8 and dir.angle_to(gap) < 0.22:
+				g.get_meta("press").ask("shot%d" % node.get_instance_id(), gap.length() / maxf(float(p["speed"]), 1.0), bool(p["unblockable"]))
 		if not done and not bool(p["reflected"]):
 			# Closest approach to Kael this step.
 			var kc: Vector3 = g.player.global_position + Vector3.UP * 1.0
@@ -524,7 +528,7 @@ func _update_hazards(delta: float) -> void:
 					mat = "wood"
 				"blightcaller":
 					mat = "amber"
-				"frostbound_archer":
+				"frostbound_archer", "frost_wraith", "crystalbound", "memory_warden":
 					mat = "frost"
 				"pale_wraith":
 					mat = "spirit"

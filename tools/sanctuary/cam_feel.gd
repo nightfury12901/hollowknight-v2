@@ -35,6 +35,7 @@ func _ready() -> void:
 	var jerk_all := 0.0
 	var turns := 0.0
 	var ins := 0
+	var through := 0
 	for s in SETS[which]:
 		var p := Vector3(s[0], s[1], s[2])
 		if p.y == 0.0:
@@ -50,6 +51,8 @@ func _ready() -> void:
 		var last_v := Vector3.ZERO
 		var n := 0
 		var here := 0
+		var ins0 := ins
+		var thr0 := through
 		var jerk := 0.0
 		for i in 420:
 			game.player_health = 100.0
@@ -74,14 +77,36 @@ func _ready() -> void:
 			var sp = game._get_direct_space_state()
 			if sp != null and game._cam_overlaps(sp, c, [game.player.get_rid()] as Array[RID]):
 				ins += 1
+				if game._cam_inside(sp, c, [game.player.get_rid()] as Array[RID]):
+					through += 1
+					if OS.get_cmdline_user_args().has("--trace") and through % 6 == 2:
+						var ex := [game.player.get_rid()] as Array[RID]
+						var f: Vector3 = game._dbg_pivot
+						var pr := PhysicsShapeQueryParameters3D.new()
+						pr.shape = game._cam_shape
+						pr.transform = Transform3D(Basis.IDENTITY, f)
+						pr.motion = c - f
+						pr.collision_mask = 11
+						pr.exclude = ex
+						var hits = sp.intersect_shape(pr, 4)
+						print("   DBG pivot %s r %.2f cast %s at-pivot %s" % [f, game._cam_shape.radius, sp.cast_motion(pr), hits.map(func(h): return [h["collider"].name, "layer", h["collider"].collision_layer, "kael mask", game.player.collision_mask, h["collider"].shape_owner_get_shape(0, 0).get_class(), h["collider"].shape_owner_get_shape(0, 0).get("size")])])
+					if OS.get_cmdline_user_args().has("--trace") and through % 6 == 1:
+						var q := PhysicsShapeQueryParameters3D.new()
+						q.shape = game._cam_lens
+						q.transform = Transform3D(Basis.IDENTITY, c)
+						q.collision_mask = 11
+						q.exclude = [game.player.get_rid()] as Array[RID]
+						var o = sp.intersect_shape(q, 1)
+						var b: Node = o[0]["collider"] if o.size() > 0 else null
+						print("   enc '%s' seen through %s" % [game.current_encounter, b != null and game.clear_view.rids.has(b.get_rid())]); print("   IN at %d arm %.2f len %.2f %s cam %s kael %s in %s %s shape %s excl %s" % [i, r, game.cam_len, game.rig.why, c, game.player.global_position, b.get_path() if b else "", b.global_position if b else "", o[0]["shape"] if b else -1, game.clear_view != null])
 		_key(KEY_W, false)
 		if InputMap.has_action("move_forward"):
 			Input.action_release("move_forward")
 		pops += here
 		secs += 7.0
 		jerk_all += jerk
-		print("CAM %-8s (%d, %d) went %.1f m, pops %d, jerk %.1f" % [which, s[0], s[2], Vector2(game.player.global_position.x - p.x, game.player.global_position.z - p.z).length(), here, jerk])
-	print("CAM_FEEL %s pops %d in %.0f s, worst jump %.2f m, mean worst jerk %.1f, frames touching geometry %d" % [which, pops, secs, worst, jerk_all / SETS[which].size(), ins])
+		print("CAM %-8s (%d, %d) went %.1f m, pops %d, jerk %.1f, touching %d, inside %d" % [which, s[0], s[2], Vector2(game.player.global_position.x - p.x, game.player.global_position.z - p.z).length(), here, jerk, ins - ins0, through - thr0])
+	print("CAM_FEEL %s pops %d in %.0f s, worst jump %.2f m, mean worst jerk %.1f, frames touching geometry %d, lens inside %d" % [which, pops, secs, worst, jerk_all / SETS[which].size(), ins, through])
 	get_tree().quit()
 
 func _key(k: Key, down: bool) -> void:

@@ -379,7 +379,7 @@ func _tick_scene(delta: float) -> void:
 	_sc["t"] = float(_sc["t"]) + delta
 	var u: float = _sc["t"]
 	g.player_iframes = maxf(g.player_iframes, 0.4)
-	if _sc["step"] == 0 and u > 0.7:
+	if _sc["step"] == 0 and u > 0.7 + (float(b.throw_delay()) if u > 0.7 and b.has_method("throw_delay") else 0.0):
 		_sc["step"] = 1
 		var o: Vector3 = g.enemy.global_position
 		var away: Vector3 = (g.player.global_position - o) * Vector3(1, 0, 1)
@@ -396,6 +396,8 @@ func _tick_scene(delta: float) -> void:
 			c.fig_dir = Vector3(l.x, 0.0, l.z).normalized()
 			c.play_action("fallen" if _sc["long"] else "down")
 			c.stun_t = float(c.act_def["dur"]) - 0.25
+			if b.has_method("thrown_by_light"):
+				b.thrown_by_light()
 			hurl(away, 8.5)
 	elif _sc["step"] == 1 and u > (1.35 if _sc["long"] else 1.0) and (not c.giant.playing() or u > 2.4):
 		_sc["step"] = 2

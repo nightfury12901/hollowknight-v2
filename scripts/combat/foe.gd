@@ -87,6 +87,7 @@ var jit := Vector3.ZERO       # the shudder of a blow, felt through the hit-stop
 var jit_end := 0
 var caught := false           # it has the motion-captured moves (foe_moves.gd)
 var face_down := false        # which way it fell, and so how it gets up
+var caught_look := false      # a Memory Shade that nobody is watching
 var held := false              # the sea has left it standing: it does not move until the water is back (drowned_region.gd)
 var over_back := false        # a killing blow that lifts it off its feet
 
@@ -135,7 +136,7 @@ func setup(game, director, id: String, pos: Vector3, yaw: float, opts: Dictionar
 		cds[String(a["id"])] = rng.randf_range(0.4, 1.6)
 
 func _build_model() -> void:
-	var path := ModelSwap.path_for(type_id, MODEL_DIR + type_id + ".glb")
+	var path := ModelSwap.another(type_id, ModelSwap.path_for(type_id, MODEL_DIR + type_id + ".glb"), home)
 	if ResourceLoader.exists(path):
 		var packed := load(path) as PackedScene
 		if packed != null:
@@ -315,6 +316,8 @@ func hit(info: Dictionary) -> void:
 					g.combat.sfx("slam", info["pos"], 0.0, 1.3)
 					if eye_mat != null:
 						eye_mat.emission_energy_multiplier = 4.0
+					if String(T["brain"]) == "crystal":
+						_shed()
 			dmg *= 0.5
 	if state == "stagger":
 		pd *= 0.3
@@ -336,6 +339,16 @@ func hit(info: Dictionary) -> void:
 	spin_v += float(info.get("side", 0.0)) * (11.0 if heavy else 7.5) / sqrt(maxf(mass, 0.6))
 	jit = dir * (0.09 if heavy else 0.05) / sqrt(maxf(mass, 0.6))
 	jit_end = Time.get_ticks_msec() + (130 if heavy else 70)
+	if hp <= 0.0 and String(T["brain"]) == "undone" and not has_meta("again") and not heavy and state not in ["executed", "stagger"]:
+		# Finished with a small blow, it is not finished: it lies down and gets up once more.
+		set_meta("again", true)
+		hp = max_hp * 0.35
+		_break_off("down")
+		down_len = 2.2
+		set_meta("rising", false)
+		_fall_clip(dir)
+		g.combat.fx.burst("spirit", body.global_position + Vector3.UP, Vector3.UP, 1.6)
+		return
 	if hp <= 0.0:
 		over_back = (heavy or info.has("launch") or bool(info.get("down", false)) or state == "launched") and mass < 1.6 and not T.has("float") and state != "executed"
 		if over_back:
@@ -405,6 +418,39 @@ func hit(info: Dictionary) -> void:
 		_flinch_clip(heavy, dir)
 	elif state in ["dormant", "idle", "hidden"]:
 		_alert()
+
+## The Crystalbound's shell goes: everyone close is struck by the pieces, and what is left moves half as fast again.
+func _shed() -> void:
+	var c := body.global_position
+	g.combat.fx.burst("frost", c + Vector3.UP * 1.5, Vector3.UP, 3.0)
+	g.combat.fx.ring(c, 3.4, Color(0.6, 0.85, 1.0, 0.8), 0.4)
+	T = T.duplicate(true)
+	T["speed"] = 3.0
+	T["run"] = 5.6
+	T["turn"] = 5.0
+	T["arch"] = "corrupted"
+	if model != null:
+		for mi in model.find_children("*", "MeshInstance3D", true, false):
+			for si in range((mi as MeshInstance3D).mesh.get_surface_count()):
+				var m = (mi as MeshInstance3D).mesh.surface_get_material(si)
+				if m != null and ("ice" in String(m.resource_name) or "vio" in String(m.resource_name)):
+					(mi as MeshInstance3D).set_surface_override_material(si, _gone_mat())
+
+static var _gone: ShaderMaterial
+static func _gone_mat() -> ShaderMaterial:
+	if _gone == null:
+		_gone = ShaderMaterial.new()
+		_gone.shader = Shader.new()
+		_gone.shader.code = "shader_type spatial; render_mode shadows_disabled; void fragment() { discard; }"
+	return _gone
+
+## Is he in the picture? The Memory Shades only hurry when he is not looking.
+func _watched() -> bool:
+	var cam: Camera3D = body.get_viewport().get_camera_3d()
+	if cam == null:
+		return true
+	var to := body.global_position + Vector3.UP - cam.global_position
+	return (-cam.global_transform.basis.z).dot(to.normalized()) > 0.66
 
 ## Leaves whatever it was doing (and gives its place in the attack back).
 ## The shudder of a hit: a few hundredths of a second of the whole figure shaking in place.
@@ -703,6 +749,15 @@ func update(delta: float) -> void:
 				set_meta("exec_dealt", false)
 				poise = float(T["poise"])
 				knock += -face * 4.0 / maxf(float(T["mass"]), 0.6)
+		"block" when String(T["brain"]) == "ward":
+			# The door-keeper: it comes on behind the shield, and strikes out from behind it.
+			var gap := to_kael()
+			_face_to(gap, delta)
+			vel = _steer(gap.normalized()) * float(T["speed"]) * (0.8 if gap.length() > 2.6 else 0.0)
+			if gap.length() > 9.0 or st > 0.8 and not _choose_attack(gap.length()).is_empty() and d.turn_ok(self) and d.request_token(self):
+				state = "engage"
+				st = 0.0
+				guard_cd = g.combat.clock + 0.25
 		"block":
 			_face_to(to_kael(), delta)
 			if st > 0.9:
@@ -896,6 +951,49 @@ func _update_engage(delta: float) -> void:
 				st = 0.0
 				_play("Block", true)
 				return
+		"ward":
+			if dist < 7.0 and not has_token and g.combat.clock > guard_cd:
+				state = "block"
+				st = 0.0
+				_play("Block", true)
+				return
+		"unseen":
+			# Watched, it hardly moves. The moment it is out of the picture it is beside him.
+			var seen := _watched()
+			caught_look = not seen
+			if not seen and dist > 3.4:
+				vel = _steer(dir) * float(T["run"])
+				_play("Run", false, 1.3)
+				return
+			if seen and dist > 4.0:
+				var far_ := _choose_attack(dist)
+				if not far_.is_empty() and d.turn_ok(self) and d.shot_ok(self):
+					_begin_attack(far_)
+					return
+				vel = _steer(dir) * float(T["speed"])
+				_play("Walk", false, 0.7)
+				return
+		"mimic":
+			var a_ := String(g.combat.atk)
+			if a_ != "":
+				var was := String(get_meta("saw", "as_light"))
+				var now := "as_heavy" if a_.begins_with("h") or a_ == "rheavy" else "as_dash" if a_ in ["run", "dodge", "air", "thrust"] else "as_shadow" if a_ in ["void_slash", "burst", "grasp", "ember", "undertow"] or a_.begins_with("cast") else "as_light"
+				if now != was:
+					set_meta("saw", now)
+			if dist < 3.2 and a_ != "" and float(g.combat.atk_t) < float(g.combat.atk_def["act"][0]) and rng.randf() < delta * 2.6 and g.combat.clock > guard_cd:
+				guard_cd = g.combat.clock + 3.5
+				state = "block"
+				st = 0.0
+				_play("Block", true)
+				return
+		"even":
+			# They keep step: when one of them begins, everyone near enough begins with him.
+			if dist < 3.4 and has_meta("in_step"):
+				remove_meta("in_step")
+				var with := _choose_attack(dist)
+				if not with.is_empty():
+					_begin_attack(with)
+					return
 		"acolyte":
 			# Slips out of reach when pressed, then answers from the dark.
 			if dist < 2.6 and float(cds["scythe"]) > 0.0 and rng.randf() < delta * 1.4:
@@ -1081,6 +1179,10 @@ func _choose_attack(dist: float) -> Dictionary:
 		total += float(a["w"])
 	if pool.is_empty():
 		return {}
+	if String(T["brain"]) == "mimic":      # it does what it has just been shown, if that will reach
+		for a in pool:
+			if String(a["id"]) == String(get_meta("saw", "as_light")):
+				return a
 	var r := rng.randf() * total
 	for a in pool:
 		r -= float(a["w"])
@@ -1093,6 +1195,10 @@ func _choose_attack(dist: float) -> Dictionary:
 # ------------------------------------------------------------------------------------------------
 func _begin_attack(a: Dictionary) -> void:
 	atk = a
+	if String(T["brain"]) == "even" and has_token:
+		for o in d.foes:
+			if o != self and String(o.T["brain"]) == "even" and o.state == "engage":
+				o.set_meta("in_step", true)
 	hits_done.clear()
 	d.last_blow_at = g.combat.clock
 	state = "tell"
@@ -1152,6 +1258,10 @@ func _update_attack(delta: float) -> void:
 					_fire_projectile(a)
 				"aoe":
 					_spawn_aoe(a)
+				"fan":
+					_fire_fan(a)
+				"gust":
+					_gust(a)
 				"roots":
 					_spawn_roots(a)
 				"ring":
@@ -1164,6 +1274,8 @@ func _update_attack(delta: float) -> void:
 					if String(a["id"]) == "charge":
 						_begin_charge(a)
 						return
+	if state in ["tell", "active"]:
+		_ask_press(a, rel)
 	if state == "active" or state == "tell":
 		if a.has("hits"):
 			# Lunge into the strike, stopping short of Kael.
@@ -1222,6 +1334,19 @@ func _update_attack(delta: float) -> void:
 			if type_id == "rootbound_stalker" and rng.randf() < 0.6:
 				state = "retreat"
 				st = 0.0
+
+## The circle over Kael's shoulder (press_mark.gd): which key, and when.
+func _ask_press(a: Dictionary, rel: Vector3) -> void:
+	if not g.has_meta("press"):
+		return
+	var red := bool(a.get("unblockable", false))
+	if a.has("hits"):
+		for i in (a["hits"] as Array).size():
+			var h: Array = a["hits"][i]
+			if not hits_done.has(i) and st < float(h[1]):
+				if rel.length() < float(h[3]) + float(a.get("lunge", 0.0)) * 0.5 + (4.0 if a.has("leap") else 1.2):
+					g.get_meta("press").ask("foe%d" % get_instance_id(), float(h[0]) - st, red)
+				return
 
 func _try_melee_hit(a: Dictionary, h: Array) -> void:
 	var rel := to_kael()
@@ -1327,6 +1452,27 @@ func _fire_projectile(a: Dictionary) -> void:
 	target += _flat(g.player.velocity) * (0.18 if not bool(a.get("pierce", false)) else 0.3)
 	d.spawn_projectile(self, a, origin, target)
 	g.combat.sfx("bow" if type_id == "frostbound_archer" else "void", origin, -4.0, 1.0)
+
+## Three at once, spread: stand still and only one of them is for you.
+func _fire_fan(a: Dictionary) -> void:
+	var origin := body.global_position + Vector3.UP * minf(1.7, height() * 0.75) + face * 0.6
+	var to := kael() + Vector3.UP * 1.0 - origin
+	for i in range(-1, 2):
+		d.spawn_projectile(self, a, origin, origin + to.rotated(Vector3.UP, 0.19 * float(i)))
+	g.combat.sfx("void", origin, -4.0, 1.3)
+
+## The wind: it hardly hurts, and it moves you.
+func _gust(a: Dictionary) -> void:
+	var c := body.global_position
+	var r := float(a["radius"])
+	g.combat.fx.ring(c, r, Color(0.75, 0.92, 1.0, 0.7), 0.35)
+	g.combat.fx.burst("frost", c + Vector3.UP, Vector3.UP, 2.0)
+	g.combat.sfx("void", c, -2.0, 0.7)
+	var to := to_kael()
+	if to.length() < r and on_level():
+		var res: String = g.combat.receive_attack(c + Vector3.UP, float(a["dmg"]), {"name": T["name"], "foe": self})
+		if res == "hit" or res == "blocked":
+			g.push_vel += to.normalized() * (12.0 if res == "hit" else 5.0)
 
 func _spawn_aoe(a: Dictionary) -> void:
 	var center := body.global_position if not bool(a.get("at_target", false)) else Vector3(aim_point.x, body.global_position.y, aim_point.z)

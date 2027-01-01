@@ -61,6 +61,14 @@ func tick_state(_delta: float) -> bool: return false   # the boss's own states; 
 func hold_chance() -> float: return 0.0
 ## True when the boss will not die to this blow (it has a last scene of its own).
 func last_stand(_message: String) -> bool: return false
+## False while the last phase still has to change what it looks like. Nothing may end it before that (not_yet), and if a blow
+## knocked it out of the change, it makes the change again as soon as it is on its feet.
+func changed() -> bool: return true
+var kept := 0.0                 # what not_yet() leaves it with (sanctuary_game.gd reads it once)
+func not_yet() -> bool:
+	if phase >= 3 and changed(): return false
+	kept = minf(g.enemy_health, float(g.enemy_max_health) * 0.10)
+	return true
 func intro_clip() -> String: return "Roar"
 ## How far it goes when it is thrown (metres; 0 = it is too heavy, or has its own way out). Over 2.0 m tall
 ## it is driven back on its feet, otherwise it goes down and gets up again.
@@ -89,6 +97,8 @@ func setup(game, visual: Node3D) -> bool:
 	body_root.add_child(model)
 	EnemyMaterials.apply(model)
 	ModelSwap.fit(id, model)
+	if path.ends_with("_v4.glb"):
+		preload("res://scripts/character/cast_look.gd").apply(model)
 	var found := model.find_children("*", "AnimationPlayer", true, false)
 	if found.size() > 0:
 		ap = found[0]
@@ -101,6 +111,8 @@ func setup(game, visual: Node3D) -> bool:
 	_install_rig()
 	if feel:
 		_install_feel()
+	for k in model.find_children("*", "Skeleton3D", true, false):      # last: it hangs from wherever the rest has put him
+		preload("res://scripts/combat/mantle.gd").give(k)
 	for c in g.enemy.get_children():
 		if c is CollisionShape3D and (c as CollisionShape3D).shape is CapsuleShape3D:
 			var s := (c as CollisionShape3D).shape.duplicate() as CapsuleShape3D
@@ -164,6 +176,7 @@ const Tell := preload("res://scripts/combat/ground_tell.gd")
 var feel := false
 var fb                         # boss_body.gd: where it can be touched, what gives, what falls off
 var pose                       # boss_pose.gd: weight, hands and feet over the clip
+var settling                   # pose_settle.gd: no joint jumps from one picture to the next
 var edge: ShaderMaterial       # the glow on what is about to strike
 var edge_k := 0.0
 var music = null
@@ -192,6 +205,7 @@ func _install_feel() -> void:
 	if skel.find_bone("hips") < 0:      # one of the cast: which way that skeleton faces is asked of it
 		pose.own = (skel.global_basis.orthonormalized().inverse() * body_root.global_basis.orthonormalized()).get_rotation_quaternion()
 	skel.add_child(pose)
+	settling = preload("res://scripts/combat/pose_settle.gd").give(skel, fb)
 	edge = ShaderMaterial.new()
 	edge.shader = preload("res://assets/shaders/fx_edge.gdshader")
 	if trail != null:
@@ -364,6 +378,8 @@ func _cue(delta: float) -> void:
 		var s: Dictionary = a["strikes"][i]
 		var red := bool(s.get("red", false))
 		want = smoothstep(Feel.CUE, Feel.CUE * 0.55, l)
+		if s.has("ring") and _to_kael().length() < float(s["ring"]) + 1.0 or s.has("zone") and _to_kael().length() < float(s["zone"][1]) + 1.6:
+			g.get_meta("press").ask("boss", l, red)
 		var sg := _segment(String(strikers[a["clip"]][i]["part"]) if strikers.has(a["clip"]) else "weapon")
 		edge.set_shader_parameter("a", (sg[0] as Vector3).lerp(sg[1], 0.55))
 		edge.set_shader_parameter("b", sg[1])
@@ -951,6 +967,11 @@ func update(delta: float) -> void:
 		on_phase(phase)
 		if throws_kael():
 			g.combat.clash.scene(self, model_path() + str(phase))
+	if phase == 3 and state == "chase" and not changed():
+		_stop_attack()
+		state = "roar"
+		t = 0.0
+		_play("Roar", true)
 	walking = false
 	if not tick_state(delta):
 		_tick(delta)

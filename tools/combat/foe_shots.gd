@@ -48,6 +48,51 @@ func t_foeshots() -> void:
 				was.make_current()
 			cam.free()
 
+## A boss as it stands in its own arena, from the front: whole, and nearer.   --only=portrait --who=tyrant[,..]
+func t_portrait() -> void:
+	var who := "tyrant"
+	for x in OS.get_cmdline_user_args():
+		if x.begins_with("--who="): who = x.trim_prefix("--who=")
+	for w in who.split(","):
+		var spot: Vector3 = {"tyrant": Vector3(0, 37.0, 1178.0), "memory_warden": Vector3(0, 73.2, 2774.0), "hollow_king": Vector3(0, 33.2, 3552.0)}[w]
+		if not game.current_encounter.is_empty(): game._end_encounter(false)
+		game.open_far_at(spot)
+		await _wait(0.6)
+		GameState.set_flag("cine.meet_%s.seen" % w)
+		game._place_player(spot, PI)
+		await _wait(0.5)
+		if game.current_encounter != w: game.start_encounter(w)
+		await _frames(3)
+		await _portrait(w)
+		if w == "hollow_king":
+			game.enemy_health = game.enemy_max_health * 0.4
+			await _wait(2.5)
+			await _portrait(w + "_robed")
+
+func _portrait(id: String) -> void:
+	var b = game.boss_ctl
+	var cam := Camera3D.new()
+	game.player.get_parent().add_child(cam)
+	cam.fov = 40.0
+	var was := get_viewport().get_camera_3d()
+	for c in game.get_children():
+		if c is CanvasLayer: c.visible = false
+	game.player_iframes = 9999.0
+	game.player.visible = false
+	for k in 5:
+		await _wait(0.45)
+		game.player_health = 100.0
+		var o: Vector3 = game.enemy.global_position - Vector3.UP * 1.1
+		var f: Vector3 = b.face.rotated(Vector3.UP, [0.45, -0.4, 0.2, 0.6, -0.15][k])
+		var r: float = [6.2, 6.0, 3.2, 5.6, 2.6][k]
+		var h: float = [1.7, 1.7, 2.7, 1.6, 2.7][k]
+		cam.look_at_from_position(o + f * r + Vector3.UP * (h - 0.3), o + Vector3.UP * h)
+		cam.make_current()
+		await _frames(2)
+		await _snap("%s_%d" % [id, k])
+	if was != null: was.make_current()
+	cam.queue_free()
+
 ## The fights that belong to one place.
 func t_places() -> void:
 	for id in game.encounters:

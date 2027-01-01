@@ -76,6 +76,7 @@ func setup(combat) -> void:
 	shadow.setup(g)
 
 func hue(id: String) -> Color:
+	if GameState.has_flag("powers.back"): return Color("#ff5a44") if c.sev_t <= 0.0 else RED      # the red of the cape
 	return RED if c.sev_t > 0.0 or id in RED_ONES or bool(c.atk_def.get("void", false)) else GOLD
 
 # --- strokes ------------------------------------------------------------------------------------

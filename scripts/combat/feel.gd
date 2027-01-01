@@ -2,7 +2,7 @@ extends RefCounted
 ## How the boss fights feel: every number of it, in one place. Tune here.
 ## ROLLED lists the fights that use it. A fight not in the list plays as it did before. `--old-feel` turns it off.
 
-const ROLLED := ["sentinel", "gatebreaker", "oathbroken", "ilyra", "warden", "monarch", "tyrant", "sovereign"]
+const ROLLED := ["sentinel", "gatebreaker", "oathbroken", "ilyra", "warden", "monarch", "tyrant", "sovereign", "memory_warden", "aera", "hollow_king", "first_kael"]
 
 # --- weight -----------------------------------------------------------------------------------------
 const STOP := {"light": 0.05, "heavy": 0.10, "last": 0.13, "parry": 0.13, "finisher": 0.20}      # seconds the blow holds
@@ -49,7 +49,7 @@ const KAEL_THICK := 0.34                         # his body, from its middle
 const COCK := [0.42, 0.62, 0.86]                 # by this share of the wind-up the weapon is back; how far through the move that is; held until this
 
 # --- camera -----------------------------------------------------------------------------------------
-const KEEP_OUT := {"sentinel": 1.35, "gatebreaker": 1.4, "oathbroken": 1.05, "ilyra": 1.05, "monarch": 1.9, "tyrant": 1.1, "sovereign": 1.1}             # no lens nearer than this to the line from his feet to his helm
+const KEEP_OUT := {"sentinel": 1.35, "gatebreaker": 1.4, "oathbroken": 1.05, "ilyra": 1.05, "monarch": 1.9, "tyrant": 1.1, "sovereign": 1.1, "memory_warden": 1.45, "hollow_king": 1.35}             # no lens nearer than this to the line from his feet to his helm
 const LEAST_SHARE := 0.25                        # never so far that he is less of the picture than this
 
 # --- trails, light, screen --------------------------------------------------------------------------

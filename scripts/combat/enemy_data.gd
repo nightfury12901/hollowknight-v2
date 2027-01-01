@@ -156,4 +156,64 @@ const TYPES := {
 			{"id": "bite", "clip": "Attack1", "tell": 0.40, "hits": [[0.40, 0.48, 9.0, 2.3, 90.0], [0.62, 0.70, 9.0, 2.3, 90.0], [0.90, 1.00, 12.0, 2.5, 90.0]], "dur": 1.4, "w": 3.0, "cd": 1.2, "min": 0.0, "max": 2.6, "lunge": 2.8},
 			{"id": "breach", "clip": "Leap", "tell": 0.55, "hits": [[0.75, 0.95, 17.0, 2.1, 120.0]], "dur": 1.5, "w": 2.2, "cd": 2.4, "min": 3.5, "max": 10.0, "leap": true, "unblockable": true, "miss_recover": 1.3},
 		]},
+	# ------------------------------------------------ the Frostbound Expanse
+	# Put at a door. It keeps its shield between itself and you the whole time, and only a heavy blow or a parry moves it.
+	"frost_sentinel": {"arch": "basic", "name": "Frozen Sentinel", "region": "frost", "hp": 250.0, "poise": 120.0, "speed": 1.90, "run": 3.60, "radius": 0.52, "height": 2.3,
+		"mass": 1.6, "mat": "frost", "xp": 40, "pref": 3.0, "aggro": 13.0, "brain": "ward", "turn": 4.2, "eye": Color("#8fd8ff"),
+		"attacks": [
+			{"id": "reap", "clip": "Attack1", "tell": 0.78, "hits": [[0.78, 0.92, 17.0, 3.4, 130.0], [1.24, 1.38, 17.0, 3.4, 130.0]], "dur": 1.9, "w": 2.4, "cd": 1.5, "min": 0.0, "max": 3.5, "lunge": 2.0},
+			{"id": "pike", "clip": "Attack2", "tell": 0.85, "hits": [[0.85, 1.0, 22.0, 4.6, 28.0]], "dur": 1.7, "w": 2.6, "cd": 1.8, "min": 2.0, "max": 5.2, "lunge": 4.0},
+			{"id": "bash", "clip": "Special", "tell": 0.6, "hits": [[0.6, 0.74, 12.0, 2.3, 80.0]], "dur": 1.4, "w": 1.6, "cd": 3.0, "min": 0.0, "max": 2.4, "lunge": 3.4, "heavy": true, "knock": 10.0},
+		]},
+	# It only hurries while nobody is looking.
+	"memory_shade": {"arch": "agile", "name": "Memory Shade", "region": "frost", "hp": 124.0, "poise": 30.0, "speed": 1.30, "run": 8.40, "radius": 0.42, "height": 1.95,
+		"mass": 0.7, "mat": "spirit", "xp": 30, "pref": 5.0, "aggro": 18.0, "brain": "unseen", "turn": 9.0, "eye": Color("#c8ecff"),
+		"attacks": [
+			{"id": "rend", "clip": "Attack1", "tell": 0.55, "hits": [[0.55, 0.67, 12.0, 2.6, 120.0], [0.90, 1.02, 12.0, 2.6, 120.0]], "dur": 1.5, "w": 3.0, "cd": 1.4, "min": 0.0, "max": 2.8, "lunge": 3.2},
+			{"id": "pane", "clip": "Attack2", "tell": 0.85, "kind": "proj", "dmg": 12.0, "dur": 1.4, "w": 2.2, "cd": 2.6, "min": 4.0, "max": 15.0, "speed": 16.0, "homing": 0.8},
+			{"id": "stare", "clip": "Special", "tell": 1.0, "hits": [[1.0, 1.15, 8.0, 2.2, 100.0]], "dur": 1.9, "w": 1.0, "cd": 6.0, "min": 0.0, "max": 2.4, "lunge": 2.0, "holds": 1.0, "unblockable": true},
+		]},
+	# The crystal is its armour. Break it and what is underneath is faster, and angry, and soft.
+	"crystalbound": {"arch": "heavy", "name": "Crystalbound", "region": "frost", "hp": 370.0, "poise": 140.0, "speed": 1.70, "run": 3.10, "radius": 0.66, "height": 2.35,
+		"mass": 2.6, "mat": "frost", "xp": 58, "pref": 3.4, "aggro": 15.0, "brain": "crystal", "turn": 2.6, "armor": 80.0, "eye": Color("#9fd8ff"),
+		"attacks": [
+			{"id": "fall", "clip": "Attack1", "tell": 1.0, "hits": [[1.0, 1.15, 28.0, 3.4, 60.0]], "dur": 2.2, "w": 2.4, "cd": 1.9, "min": 0.0, "max": 3.5, "lunge": 2.0, "heavy": true, "shock": 2.4},
+			{"id": "swing", "clip": "Attack2", "tell": 0.95, "hits": [[0.95, 1.12, 24.0, 3.6, 150.0]], "dur": 2.1, "w": 2.2, "cd": 1.7, "min": 0.0, "max": 3.6, "lunge": 2.0, "heavy": true},
+			{"id": "growth", "clip": "Special", "tell": 1.3, "kind": "roots", "dmg": 17.0, "dur": 2.6, "w": 2.0, "cd": 5.0, "min": 3.4, "max": 11.0, "radius": 1.7, "delay": 0.5, "unblockable": true},
+		]},
+	# It has no blows of its own. What it does is the last thing it saw you do.
+	"forgotten_knight": {"arch": "elite", "name": "Forgotten Knight", "region": "frost", "hp": 330.0, "poise": 130.0, "speed": 2.90, "run": 6.40, "radius": 0.50, "height": 2.05,
+		"mass": 1.3, "mat": "metal", "xp": 70, "pref": 2.6, "aggro": 17.0, "brain": "mimic", "turn": 7.0, "eye": Color("#bfe6ff"),
+		"attacks": [
+			{"id": "as_light", "clip": "Attack1", "tell": 0.52, "hits": [[0.52, 0.64, 12.0, 2.9, 120.0], [0.92, 1.04, 12.0, 2.9, 120.0], [1.42, 1.56, 17.0, 3.1, 100.0]], "dur": 2.2, "w": 3.0, "cd": 1.2, "min": 0.0, "max": 3.0, "lunge": 3.0},
+			{"id": "as_heavy", "clip": "Attack2", "tell": 0.80, "hits": [[0.80, 0.95, 26.0, 3.4, 70.0]], "dur": 1.8, "w": 2.0, "cd": 1.8, "min": 0.0, "max": 4.4, "lunge": 4.6, "heavy": true},
+			{"id": "as_dash", "clip": "Leap", "tell": 0.6, "hits": [[0.95, 1.1, 22.0, 2.6, 130.0]], "dur": 1.9, "w": 1.4, "cd": 3.4, "min": 4.0, "max": 9.5, "leap": true, "heavy": true, "shock": 2.2},
+			{"id": "as_shadow", "clip": "Cast", "tell": 0.95, "kind": "fan", "dmg": 11.0, "dur": 1.6, "w": 1.6, "cd": 3.0, "min": 3.4, "max": 15.0, "speed": 17.0},
+			{"id": "counter", "clip": "Special", "tell": 0.36, "hits": [[0.36, 0.48, 17.0, 3.0, 120.0]], "dur": 1.0, "w": 0.0, "cd": 1.0, "min": 0.0, "max": 3.2, "lunge": 3.0, "heavy": true},
+		]},
+	# Keeps its distance, always moving, and blows you off whatever you are standing on.
+	"frost_wraith": {"arch": "ranged", "name": "Frost Wraith", "region": "frost", "hp": 132.0, "poise": 36.0, "speed": 3.60, "run": 6.40, "radius": 0.42, "height": 2.1,
+		"mass": 0.6, "mat": "spirit", "xp": 32, "pref": 8.5, "aggro": 20.0, "brain": "caller", "turn": 8.0, "float": 0.45, "eye": Color("#b8f0ff"),
+		"attacks": [
+			{"id": "kick", "clip": "Special", "tell": 0.75, "kind": "gust", "dmg": 8.0, "dur": 1.5, "w": 1.5, "cd": 4.5, "min": 0.0, "max": 4.0, "radius": 4.2, "delay": 0.0},
+			{"id": "sleet", "clip": "Attack2", "tell": 0.85, "kind": "fan", "dmg": 10.0, "dur": 1.5, "w": 3.0, "cd": 2.0, "min": 3.0, "max": 18.0, "speed": 18.0},
+			{"id": "white", "clip": "Attack1", "tell": 0.95, "kind": "zone", "dmg": 5.0, "dur": 1.6, "w": 1.6, "cd": 6.0, "min": 4.0, "max": 16.0, "radius": 2.6, "delay": 1.0, "linger": 4.0},
+		]},
+	# ------------------------------------------------ the Hollow Depths
+	# Forty miners who agreed with something. They step together, they lift together, and they never raise their voices.
+	"the_even": {"arch": "basic", "name": "The Even", "region": "depths", "hp": 215.0, "poise": 90.0, "speed": 2.10, "run": 3.80, "radius": 0.46, "height": 1.85,
+		"mass": 1.1, "mat": "flesh", "xp": 34, "pref": 2.6, "aggro": 16.0, "brain": "even", "turn": 5.0, "eye": Color("#ffd08a"),
+		"attacks": [
+			{"id": "pick", "clip": "Attack1", "tell": 0.85, "hits": [[0.85, 1.0, 22.0, 2.9, 60.0]], "dur": 1.8, "w": 3.0, "cd": 1.6, "min": 0.0, "max": 3.0, "lunge": 2.4, "heavy": true},
+			{"id": "both", "clip": "Attack2", "tell": 0.80, "hits": [[0.80, 0.92, 14.0, 2.8, 130.0], [1.25, 1.38, 14.0, 2.8, 130.0]], "dur": 1.9, "w": 2.2, "cd": 1.8, "min": 0.0, "max": 2.9, "lunge": 2.6},
+			{"id": "spike", "clip": "Special", "tell": 1.0, "hits": [[1.0, 1.14, 21.0, 3.6, 34.0]], "dur": 2.0, "w": 1.6, "cd": 3.0, "min": 2.0, "max": 5.0, "lunge": 6.0, "unblockable": true},
+		]},
+	# Never named. They come apart when they are hit and put themselves together again unless they are finished properly.
+	"the_undone": {"arch": "corrupted", "name": "The Undone", "region": "depths", "hp": 172.0, "poise": 52.0, "speed": 2.50, "run": 5.60, "radius": 0.44, "height": 1.85,
+		"mass": 0.8, "mat": "spirit", "xp": 30, "pref": 2.4, "aggro": 17.0, "brain": "undone", "turn": 7.0, "eye": Color("#d8b48a"),
+		"attacks": [
+			{"id": "rake", "clip": "Attack1", "tell": 0.6, "hits": [[0.6, 0.72, 12.0, 2.4, 120.0], [1.0, 1.12, 12.0, 2.4, 120.0]], "dur": 1.5, "w": 3.0, "cd": 1.2, "min": 0.0, "max": 2.6, "lunge": 3.0},
+			{"id": "drop", "clip": "Attack2", "tell": 0.9, "hits": [[0.9, 1.05, 20.0, 2.6, 80.0]], "dur": 1.6, "w": 1.8, "cd": 2.2, "min": 0.0, "max": 2.8, "lunge": 3.0, "heavy": true},
+			{"id": "reach", "clip": "Special", "tell": 0.8, "hits": [[0.8, 0.95, 7.0, 2.2, 90.0]], "dur": 1.7, "w": 1.2, "cd": 5.0, "min": 1.0, "max": 4.0, "lunge": 5.0, "holds": 0.9, "unblockable": true},
+		]},
 }
