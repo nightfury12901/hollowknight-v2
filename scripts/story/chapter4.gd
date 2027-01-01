@@ -243,7 +243,7 @@ func _join() -> Array:
 			"tick": func(_t: float, _k: float, dt: float): glow.light_energy = lerpf(glow.light_energy, 1.8, dt * 5.0),
 			"from": [top + r * 2.9 + d * 0.9 + Vector3.UP * 0.9, top + Vector3.UP * 0.25], "to": [top + r * 2.4 + d * 0.6 + Vector3.UP * 0.75, top + Vector3.UP * 0.25]},
 		{"dur": 6.6, "fov": 30.0, "hand": 0.4, "blur": [2.2, 0.07],
-			"start": func(): if st["bexa"] != null: st["bexa"].play("Idle", 0.3); st["bexa"].bow(0.4),
+			"start": func(): if st["bexa"] != null: st["bexa"].play("Idle", 0.3); st["bexa"].bow(0.4); st["bexa"].watch(top),
 			"lines": [[1.4, B, "There's a join in it.", 1.8], [3.6, B, "Right down the middle. Somebody made this in two halves.", 3.0]],
 			"look": func(_t: float, k: float) -> Array: return _on(st["bexa"], d, lerpf(1.5, 1.3, k), 30.0, 0.0)},
 		{"dur": 4.8, "fov": 26.0, "hand": 0.3, "blur": [0.9, 0.05],
@@ -252,7 +252,7 @@ func _join() -> Array:
 			"from": [top + Vector3(-0.75, 0.42, -0.30), top + Vector3(-0.15, 0, 0)], "to": [top + Vector3(0.35, 0.36, -0.28), top + Vector3(0.35, 0, 0)]},
 		{"dur": 5.4, "fov": 32.0, "hand": 0.4, "blur": [2.2, 0.07],
 			"start": func(): if st["bexa"] != null: st["bexa"].bow(1.0),
-			"cues": [[1.7, func(): if st["bexa"] != null: st["bexa"].bow(0.0)]],
+			"cues": [[1.7, func(): if st["bexa"] != null: st["bexa"].bow(0.0); st["bexa"].watch(null)]],
 			"lines": [[2.2, B, "Did you know it breathes?", 2.4]],
 			"look": func(_t: float, k: float) -> Array: return _on(st["bexa"], d, lerpf(1.4, 1.25, k), -26.0, 0.02)},
 		{"dur": 5.2, "fade": [0.0, 0.8], "fov": 27.0, "hand": 0.7, "blur": [2.0, 0.09],
@@ -355,6 +355,8 @@ func _where() -> Array:
 	if is_instance_valid(there):      # the one who waits in the hall steps aside for the one in the scene
 		there.visible = false
 		c.after.append(func(): if is_instance_valid(there): there.visible = true)
+	if not cit.sorn_at.is_finite():      # nobody fought him: a scene run on its own
+		cit.sorn_at = cit.r.at(0, cit.C.y, cit.C.z + 3.0)
 	return [cit.sorn_at, cit.sorn_dir]
 
 func _end() -> Array:
@@ -398,7 +400,7 @@ func _end() -> Array:
 			"cues": [[3.0, func(): c.sound("wood", k0, -8.0, 1.6)]],
 			"look": func(_t: float, k: float) -> Array:
 				var p := ch.global_position
-				return [p + r * lerpf(1.25, 1.1, k) + d * 0.1 + Vector3.UP * 0.35, p]},
+				return [p + r * lerpf(0.62, 0.54, k) - d * 0.30 + Vector3.UP * 0.50, p + Vector3.DOWN * 0.02]},
 		{"dur": 8.6, "fov": [29.0, 25.0], "hand": 0.4, "blur": [2.4, 0.07],
 			"start": func():
 				c.kael("Idle_Loop", true, 0.8, 0.0, "cut")

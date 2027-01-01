@@ -47,11 +47,13 @@ func _one(id: String, dir: String, every: float, secs: float) -> void:
 	var cn = game.cinematic
 	var ran := true
 	for ch in st.chapters:      # a scene of a far kingdom is played there
-		if id in ch.SCENES and ch.get("LAND") is Vector3 and game.far_of(game.player.global_position) != game.far_of(ch.LAND):
-			game.open_far_at(ch.LAND)
+		if not id in ch.SCENES or not ch.get("LAND") is Vector3: continue
+		var land: Vector3 = ch.LANDS.get(id, ch.LAND) if ch.get("LANDS") is Dictionary else ch.LAND
+		if game.far_of(game.player.global_position) != game.far_of(land) or ch.get("LANDS") is Dictionary and game.player.global_position.distance_to(land) > 60.0:
+			game.open_far_at(land)
 			await _wait(0.4)
-			game._place_player(ch.LAND, PI)
-			await _wait(0.6)
+			game._place_player(land, PI)
+			await _wait(0.9)
 	if id == "stay":      # only stands there: what comes, comes
 		pass
 	elif id.begins_with("mem:") or id.begins_with("walk:") or id.begins_with("fight:"):

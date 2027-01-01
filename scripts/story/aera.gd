@@ -10,7 +10,11 @@ var _was := Vector3.ZERO
 var _sway := Vector2.ZERO
 
 func wear() -> bool:
-	if not setup(BODY, "", 0.97):
+	# The same woman under the hood as without it; her hair is up inside it. `--cast1` = the plain figure from before.
+	if CharacterModel.path_of("aera").contains("_v2") and setup("aera"):
+		for x in model.find_children("*", "MeshInstance3D", true, false):
+			if String(x.name).to_lower().begins_with("hair"): x.visible = false
+	elif not setup(BODY, "", 0.97):
 		return false
 	for x in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := x as MeshInstance3D

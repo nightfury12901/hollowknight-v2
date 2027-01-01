@@ -12,7 +12,7 @@ extends Node
 const Subtitle := preload("res://scripts/ui/subtitle.gd")
 const Actor := preload("res://scripts/story/actor.gd")
 const VOICE := "VOICE"
-const CHAPTERS := ["res://scripts/story/chapter1.gd", "res://scripts/story/chapter2.gd", "res://scripts/story/chapter3.gd", "res://scripts/story/chapter4.gd", "res://scripts/story/chapter5.gd"]
+const CHAPTERS := ["res://scripts/story/chapter1.gd", "res://scripts/story/chapter2.gd", "res://scripts/story/chapter3.gd", "res://scripts/story/chapter4.gd", "res://scripts/story/chapter5.gd", "res://scripts/story/chapter6.gd", "res://scripts/story/chapter7.gd", "res://scripts/story/chapter8.gd", "res://scripts/story/chapter9.gd"]
 
 var g
 var c                       # cinematic.gd
@@ -195,7 +195,15 @@ const TURN := {
 	"ilyra2": [["ILYRA", "You never could keep that left side closed."]], "ilyra3": [["ILYRA", "Turn round. Just once. Turn round and go home."]],
 	"monarch2": [], "tyrant2": [["SORN", "Then it goes from the outside in."]], "tyrant3": [["SORN", "No. No more iron."]],
 	"sovereign2": [["MARIS", "Don't stop dancing. It's only the tide."]], "sovereign3": [["MARIS", "You've woken them. Do you know how long it took me?"]],
-	"warden2": [["VAELTHAR", "This, too, I have seen."]], "warden3": [["VAELTHAR", "And this. You are tired here."]]}
+	"warden2": [["VAELTHAR", "This, too, I have seen."]], "warden3": [["VAELTHAR", "And this. You are tired here."]],
+	"memory_warden2": [], "memory_warden3": [["KAEL", "It fights like me."]],
+	"hollow_king2": [["VOICE", "You always go left."]], "hollow_king3": []}
+
+## The long walk down (depths/osric.gd): he says what he has to say about a place; how long he stands there.
+func walk_says(id: String) -> float:
+	for ch in chapters:
+		if ch.has_method("walk_says"): return ch.walk_says(id)
+	return 3.0
 
 func turn(b, phase: int) -> void:
 	var enc := String(g.current_encounter)
@@ -365,6 +373,13 @@ func _watch_places(p: Vector3) -> void:
 func died() -> void:
 	var n := int(GameState.get_flag("story.deaths", 0)) + 1
 	GameState.set_flag("story.deaths", n)
+	if String(g.current_encounter) != "":      # who, and where: the Memory Warden and the Wrong Sanctuary will want to know
+		GameState.set_flag("fell." + String(g.current_encounter), int(GameState.get_flag("fell." + String(g.current_encounter), 0)) + 1)
+	var spots: Array = GameState.get_flag("story.fell_at", []) if GameState.get_flag("story.fell_at", []) is Array else []
+	var here: Vector3 = g.player.global_position
+	spots = spots.duplicate()
+	spots.append([snappedf(here.x, 0.1), snappedf(here.y, 0.1), snappedf(here.z, 0.1)])
+	GameState.flags["story.fell_at"] = spots.slice(-24)
 	if n == 1:
 		after(1.6, func():
 			if not g.ui_open() and not g.is_paused:

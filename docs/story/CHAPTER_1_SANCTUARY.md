@@ -241,3 +241,11 @@ It is the first time it has hurried him.
 - **Animation:** waking and crawling, touching a wall, sitting against a door, crawling wounded, holding a door shut, lighting candles, kneeling beaten, turning the pages of a book.
 - **Sound:** wind, breathing, the sword's hum, boots in snow, bells, children far away.
 - **Voices, if wanted:** the voice, Kael, Ilyra, and one line each for the Gate-Breaker, the Oath-Broken and Joric.
+
+## Added 1 January 2027: the woman at the fire (the owner's request)
+
+**Place:** in the lee of the wall just inside the first gate, before the watchtower. Optional: the player walks up and listens (52 seconds, can be skipped). `scripts/story/chapter1.gd`, scene `teller`.
+
+She gives the premise and only what people already say: a Crown with seven lights, that it broke, that people fear a Hollow King, that seven Blades came up this road one winter and the lamps were not lit in the morning, and that somebody ought to go and ask for the lights back. She does not say who broke it, does not speak of the Seventh, and does not know Kael's name. "You listen better than the last one" is the one hint. The voice keeps quiet while she talks.
+
+This sets aside rule 1 ("No narrator") for one character, who is a person in the world and not a voice over it.

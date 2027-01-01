@@ -7,6 +7,9 @@ const Lent := preload("res://scripts/combat/lent_moves.gd")
 const SHADE := preload("res://assets/shaders/shade_king.gdshader")
 const BORROWED := ["Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Fixing_Kneeling", "Interact", "Push_Loop", "Crouch_Idle_Loop", "Idle_FoldArms_Loop", "Idle_Talking_Loop", "PickUp_Table", "Sword_Idle", "Sword_Block", "Sword_Attack", "Death01", "Hit_Knockback", "LayToIdle", "Sprint_Loop", "Consume"]
 
+## Aera has her own way of doing the ordinary things (tools/blender/people/aera_lead.py); nobody else has these clips.
+const HERS := {"Idle": "AIdle", "Idle_Loop": "AIdle", "Talk": "ASpeak", "Idle_Talking_Loop": "ASpeak", "Walk": "AWalk", "Walk_Loop": "AWalk", "Jog_Fwd_Loop": "ARun", "Run": "ARun"}
+
 var model: Node3D
 var ap: AnimationPlayer
 var sk: Skeleton3D
@@ -47,6 +50,7 @@ func setup(kind: String, look := "", size := 1.0, rim := Color(0.86, 0.88, 0.92)
 	for x in model.find_children("*", "GeometryInstance3D", true, false):
 		(x as Node).add_to_group("fight_piece")
 	if look == "shade":
+		for l in model.find_children("Life", "", true, false): l.queue_free()
 		ink(rim, size)
 	return true
 
@@ -79,7 +83,7 @@ func _bodies() -> Array: return find_children("*", "GeometryInstance3D", true, f
 
 func has(c: String) -> bool: return ap != null and _name(c) != ""
 func _name(c: String) -> String:
-	for n in [c, c + "~", c + "~~", c.trim_suffix("_Loop")]:
+	for n in [HERS.get(c, c), c, c + "~", c + "~~", c.trim_suffix("_Loop")]:
 		if ap.has_animation(n):
 			return n
 	return ""
@@ -123,6 +127,9 @@ func walk(to: Vector3, secs: float, gait := "Walk_Loop") -> void:
 
 ## Down on both knees and no longer getting up: the last moment before a man falls, held.
 func kneel() -> void:
+	if ap != null and ap.has_animation("AKneel"):
+		play("AKneel", 0.4, 1.0, false)
+		return
 	if CharacterModel.lend(model, ["FxKneel"]):      # on both knees, breathing
 		play("FxKneel", 0.4)
 		return
@@ -152,6 +159,7 @@ func _bend_mod() -> void:
 	var m := preload("res://scripts/story/bend.gd").new()
 	m.of = self
 	sk.add_child(m)
+	sk.move_child(m, 0)      # before the eyes are aimed (life.gd)
 
 ## Some of the cast have a second "head" and Godot called the bone head_2.
 func bone_id(n: String) -> int:
@@ -159,6 +167,36 @@ func bone_id(n: String) -> int:
 		return -1
 	var i := sk.find_bone(n)
 	return i if i >= 0 else sk.find_bone(n + "_2")
+
+## Where the eyes go: a place, a Node3D, or null for whoever is speaking (life.gd).
+func watch(what: Variant) -> void:
+	for l in (model.find_children("Life", "", true, false) if model != null else []):
+		l.look_at_me = what
+
+## What the face shows, for those who can: {"grief": 0.6, "smile": 0.2}; also cry, stern, wide. {} lets it go.
+func feel(what: Dictionary, rate := 1.6) -> void:
+	for l in (model.find_children("Life", "", true, false) if model != null else []):
+		l.mood = what
+		l.mood_rate = rate
+
+var _tears: Node3D
+func weep(k: float) -> void:
+	if _tears == null and sk != null and k > 0.0:
+		var hd: MeshInstance3D
+		var ey: MeshInstance3D
+		for x in model.find_children("*", "MeshInstance3D", true, false):
+			var n := String(x.name).to_lower()
+			if n.begins_with("eyes"): ey = x
+			elif n.begins_with("head"): hd = x
+		if hd != null and ey != null and bone_id("head") >= 0:
+			_tears = preload("res://scripts/character/tears.gd").on(sk, hd, ey, bone_id("head"))
+	if _tears != null:
+		_tears.want = k
+
+## Whose words these lips say, where the name under the picture is not the name of the model.
+func voice(who: String) -> void:
+	for l in (model.find_children("Life", "", true, false) if model != null else []):
+		l.voice = who.to_lower()
 
 func bone_at(n: String) -> Vector3:
 	var i := bone_id(n)

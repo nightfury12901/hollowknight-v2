@@ -513,18 +513,31 @@ func _end() -> Array:
 	var stone := _node(Vector3.ZERO)
 	g.far.art.slab(stone, seat + Vector3.UP * 0.42, Vector3(2.2, 0.42, 0.9), "ae_ashlar", 0.0, false)
 	var crown := _node(seat + Vector3(0.75, 0.42, -0.1))      # she has taken it off
-	for i in 13:
+	var tine := func(at_: Vector3, way: Vector3, len_: float, r0: float, r1: float):
 		var cy := CylinderMesh.new()
-		cy.top_radius = 0.001
-		cy.bottom_radius = 0.012
-		cy.height = 0.20 + 0.06 * sin(i * 2.0)
-		var a := TAU * i / 13.0
-		thing(crown, cy, Transform3D(Basis(Vector3(sin(a), 0, -cos(a)), 0.25), Vector3(cos(a) * 0.12, 0.10, sin(a) * 0.12)), Color("#b8924a"), 0.35, 0.9)
+		cy.bottom_radius = r0
+		cy.top_radius = r1
+		cy.height = len_
+		cy.radial_segments = 7
+		var u := way.normalized()
+		var x := u.cross(Vector3(0.3, 0.1, 0.9)).normalized()
+		thing(crown, cy, Transform3D(Basis(x, u, x.cross(u)), at_ + u * len_ * 0.5), Color("#8a6a3e"), 0.38, 0.85)
+	for i in 9:      # the same branches she wore: a stem, and two tines off it
+		var a := TAU * i / 9.0
+		var o := Vector3(cos(a), 0, sin(a))
+		var side := Vector3(-sin(a), 0, cos(a))
+		var h := 0.15 + 0.05 * sin(i * 2.0)
+		var foot := o * 0.115 + Vector3.UP * 0.02
+		var way := (Vector3.UP + o * 0.32).normalized()
+		tine.call(foot, way, h, 0.012, 0.007)
+		tine.call(foot + way * h, way + side * 0.55, h * 0.62, 0.007, 0.002)
+		tine.call(foot + way * h, way - side * 0.45 + o * 0.2, h * 0.74, 0.007, 0.002)
 	var hoop := TorusMesh.new()
 	hoop.inner_radius = 0.10
 	hoop.outer_radius = 0.125
 	thing(crown, hoop, Transform3D(Basis.IDENTITY, Vector3(0, 0.02, 0)), Color("#c9a050"), 0.3, 0.95)
 	crown.visible = false
+	var own_face: bool = preload("res://scripts/character/cast_look.gd").newest("res://assets/characters/cast/maris.glb").ends_with("_v4.glb")      # her last body has a face of its own: no stand-in, and no mask to take off
 	var out := func(i: int):      # like a lamp
 		var n = st.get("p%d" % i)
 		if is_instance_valid(n):
@@ -555,10 +568,14 @@ func _end() -> Array:
 					if st["p%d" % i] != null: st["p%d" % i].bow(-0.7)]],
 			"from": [m - d * 6.4 + r * 2.4 + Vector3.UP * 2.0, m + d * 3.0 + Vector3.UP * 1.3], "to": [m - d * 5.0 + r * 1.8 + Vector3.UP * 1.8, m + d * 3.0 + Vector3.UP * 1.3]},
 		{"dur": 6.0, "fov": 34.0, "hand": 0.4, "blur": [4.0, 0.05],
+			"start": func(): if st["p5"] != null: st["p5"].voice("A GUEST"),
 			"cues": [[2.6, func(): out.call(5)], [3.6, func(): out.call(4)], [4.8, func(): out.call(7)]],
 			"lines": [[0.8, "A GUEST", "Is it late?", 1.6]],
 			"look": func(_t: float, k: float) -> Array: return _on(st["p5"], ((m - (st["p5"].global_position if st["p5"] != null else m + d)) * Vector3(1, 0, 1)).normalized(), lerpf(3.0, 2.6, k), 20.0, 0.0)},
 		{"dur": 6.0, "fov": 34.0, "hand": 0.4, "blur": [4.0, 0.05],
+			"start": func():
+				if st["p5"] != null: st["p5"].voice("nobody")
+				if st["p8"] != null: st["p8"].voice("A GUEST"),
 			"cues": [[2.8, func(): out.call(8)], [3.4, func(): out.call(9)], [4.0, func(): out.call(6)], [4.6, func(): out.call(10)]],
 			"lines": [[0.8, "A GUEST", "Did you lock the door?", 1.9]],
 			"look": func(_t: float, k: float) -> Array: return _on(st["p8"], ((m - (st["p8"].global_position if st["p8"] != null else m + d)) * Vector3(1, 0, 1)).normalized(), lerpf(3.0, 2.6, k), -20.0, 0.0)},
@@ -590,16 +607,23 @@ func _end() -> Array:
 		{"dur": 8.0, "fov": [32.0, 29.0], "hand": 0.3, "blur": [2.6, 0.06],
 			"start": func():
 				if st["maris"] != null: st["maris"].visible = false
-				st["she"] = c.actor("sea_guest_b", seat + Vector3(0, -0.02, -0.56), _yaw(-d), "Sit")
+				if own_face:
+					st["she"] = c.actor("maris", seat + Vector3(0, 0, -1.05), _yaw(-d), "Idle")
+				else:
+					st["she"] = c.actor("sea_guest_b", seat + Vector3(0, -0.02, -0.56), _yaw(-d), "Sit")
 				if st["she"] != null:
-					for mi in st["she"].find_children("*", "GeometryInstance3D", true, false):
+					st["she"].voice(M)
+					if own_face:
+						st["she"].kneel()
+						for mi in st["she"].find_children("weapon*", "MeshInstance3D", true, false): mi.visible = false      # she has put it down
+					for mi in [] if own_face else st["she"].find_children("*", "GeometryInstance3D", true, false):
 						(mi as GeometryInstance3D).set_instance_shader_parameter("dye", Vector3(0.42, 0.56, 0.60))
 					st["she"].bow(0.3)
-				crown.visible = true
+				crown.visible = not own_face
 				mlamp.light_energy = 0.7,
 			"lines": [[2.0, M, "It was a lovely party.", 2.8]],
 			"cues": [[1.4, func(): if st["she"] != null: st["she"].bow(-0.1)], [5.6, func(): if st["she"] != null: st["she"].fade(0.0, 0.8)]],
-			"look": func(_t: float, k: float) -> Array: return _on(st["she"], -d, lerpf(2.7, 2.2, k), 24.0, -0.22)},
+			"look": func(_t: float, k: float) -> Array: return _on(st["she"], -d, lerpf(1.75, 1.45, k), 24.0, 0.0) if own_face else _on(st["she"], -d, lerpf(2.7, 2.2, k), 24.0, -0.22)},
 		{"dur": 9.0, "fade": [0.0, 1.8], "fov": 58.0, "hand": 0.3,      # and it is only the sea
 			"start": func(): pal.let_go(),
 			"cues": [[0.3, func(): c.sound("wind", m, 2.0, 0.6)], [1.0, func(): c.sound("giant_step", m, 2.0, 0.4)]],

@@ -3,7 +3,7 @@ extends "res://scripts/story/chapter.gd"
 
 const SEAL := Vector3(0.0, -24.0, 3.6)
 const ROOM := Vector3(44.0, -70.0, 0.0)          # the small room behind the Sanctum
-const SCENES := ["opening", "meet_gatebreaker", "ilyra", "promise", "leaving", "water", "candles"]
+const SCENES := ["opening", "meet_gatebreaker", "ilyra", "promise", "leaving", "water", "candles", "teller"]
 
 var _prints: MultiMeshInstance3D
 var _print_at: PackedVector3Array = []
@@ -15,6 +15,7 @@ func places() -> Array:
 	return [
 		{"id": "c1.stone", "at": Vector3(2.8, 14.6, -112.0), "r": 7.0, "dy": 6.0, "need": ["cine.opening.seen"], "wait": 1.0, "say": [[K, "Seven people. Seven came up here."], [K, "...Where's mine?"]]},
 		{"id": "c1.tower", "at": Vector3(-14.4, 17.9, -63.0), "r": 6.0, "dy": 3.0, "say": [[K, "There's a light. Out there, in the sky. What is that?"], [V, "...Rock. Old rock."]], "wait": 1.2},
+		{"id": "c1.fire", "at": TELLER, "r": 15.0, "dy": 6.0, "not": ["cine.teller.seen"], "wait": 0.4, "say": [[K, "Somebody's got a fire going."]]},
 		{"id": "c1.court", "at": Vector3(0, 0.2, -24.0), "r": 16.0, "say": [[V, "Careful of the big one. It was told to stand here, and nobody ever came back to tell it to stop."]], "not": ["boss.sentinel.defeated"]},
 		{"id": "c1.hospice", "at": Vector3(48.4, 2.2, -31.0), "r": 13.0, "need": ["dlg.joric.meet"], "wait": 1.0, "say": [[V, "I like this one. He counts everybody."]]},
 		{"id": "c1.woods", "at": Vector3(-83.4, 2.0, -36.9), "r": 6.0, "need": ["lore.woods_shrine_marker"], "say": [[K, "These flowers are fresh."], [V, "Plain steel. Leave it."]], "wait": 0.8},
@@ -85,6 +86,7 @@ func furnish() -> void:
 	_hidden_wall()
 	_candles()
 	_boat_there()
+	_teller_there()
 	g.region.record(s.props, s.floor_(Vector3(44.6, 3.0, -35.2)), "king_beds", "note", 20.0)
 
 ## Seven sets of prints up the road from beside where he lay. One turns away. None lead to him.
@@ -574,6 +576,7 @@ func shots(id: String) -> Array:
 		"leaving": return _leaving()
 		"water": return _water()
 		"candles": return _candle_scene()
+		"teller": return _teller_scene()
 	return []
 
 func _waking() -> Array:
@@ -1030,4 +1033,107 @@ func _leaving() -> Array:
 					st["her"].walk(out, 5.0)
 				c.title("THE HOLLOW CROWN", 5.2),
 			"from": [k0 - d * 4.4 - r * 1.2 + Vector3.UP * 1.45, gate + Vector3.UP * 2.2], "to": [k0 - d * 4.9 - r * 1.2 + Vector3.UP * 1.7, gate + Vector3.UP * 2.8]},
+	]
+
+# ------------------------------------------------------------------------------------ the woman at the fire
+## She has a fire in the lee of the wall, inside the first gate, and tells whoever passes how things stand: a Crown, seven
+## lights, and what people are afraid of. What people say, and no more than that. She does not know Kael's name.
+const TELLER := Vector3(8.6, 0.0, -67.5)
+const R := "RAVENYTH"
+var _her: Node3D
+var _her_body: Node3D
+
+func _teller_there() -> void:
+	if not ResourceLoader.exists("res://assets/characters/cast/ravenyth.glb"):
+		return
+	var at: Vector3 = s.floor_(gy(TELLER.x, TELLER.z), 1.5)
+	_her = Node3D.new()
+	_her.name = "Ravenyth"
+	s.props.add_child(_her)
+	_her.global_position = at
+	_her.rotation.y = toward(at, Vector3(1.0, 0, -72.0))
+	_her_body = preload("res://scripts/world/sanctuary/character_model.gd").spawn(_her, "ravenyth")
+	g.kit.collider(_her, Vector3(0.7, 1.9, 0.7), Vector3(0, 0.95, 0))
+	# her fire: a ring of stones, crossed wood, embers
+	var hearth := _by_her(1.05, -1.15)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for i in 10:
+		var a := TAU * i / 10.0 + rng.randf_range(-0.1, 0.1)
+		var b := SphereMesh.new()
+		b.radius = rng.randf_range(0.085, 0.12)
+		b.height = b.radius * 1.5
+		b.radial_segments = 7
+		b.rings = 4
+		thing(s.props, b, Transform3D(Basis.from_euler(Vector3(rng.randf(), rng.randf() * TAU, rng.randf())), hearth + Vector3(cos(a) * 0.40, 0.04, sin(a) * 0.40)), Color("#4c4843"), 0.95)
+	for i in 5:
+		var log := CylinderMesh.new()
+		log.top_radius = 0.035
+		log.bottom_radius = 0.045
+		log.height = 0.62
+		log.radial_segments = 8
+		var a := TAU * i / 5.0
+		thing(s.props, log, Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, 0.95), hearth + Vector3(sin(a) * -0.10, 0.17, cos(a) * -0.10)), Color("#20160f"), 0.95)
+	var coals := SphereMesh.new()
+	coals.radius = 0.26
+	coals.height = 0.12
+	thing(s.props, coals, Transform3D(Basis.IDENTITY, hearth + Vector3.UP * 0.03), Color("#ff5a1c"), 1.0, 0.0, 1.6)
+	preload("res://scripts/world/sanctuary/courtyard_art.gd").fire(g.kit, s.props, hearth + Vector3.UP * 0.22, 0.42)
+	g.region.interact(s.props, at, "Listen to", "the woman at the fire", _listen, {"id": "story:teller", "radius": 3.0, "height": 2.15, "color": Color("#ffcf8a"),
+		"condition": func() -> bool: return not s.fighting(), "blocked": "Not now."})
+
+func _listen(_g) -> void:
+	if not s.scene("teller"):
+		_say("Talk")
+		s.talk("", [[R, "Again? It goes the same way every time. A Crown, seven lights, and then the dark."], [R, "I'm waiting for somebody to change the end."]])
+		s.after(9.0, func(): _say("Idle"))
+
+func _say(clip: String, again := false) -> void:
+	if is_instance_valid(_her_body):
+		preload("res://scripts/world/sanctuary/character_model.gd").play(_her_body, clip, again, 0.6)
+
+## A place `f` metres before her and `r` to her right, on the ground.
+func _by_her(f: float, r: float) -> Vector3:
+	var b := _her.global_transform.basis.orthonormalized()
+	return s.floor_(_her.global_position - b.z * f + b.x * r, 1.5)
+
+func _teller_scene() -> Array:
+	if not is_instance_valid(_her_body):
+		return []
+	var h: Vector3 = _her.global_position
+	var k0 := _by_her(2.35, 0.55)
+	var see := toward(k0, h)
+	var up := Vector3.UP
+	var q := func(f: float, r: float, y: float) -> Vector3:
+		var b := _her.global_transform.basis.orthonormalized()
+		return h - b.z * f + b.x * r + up * y
+	c.after.append(func(): _say("Idle"))
+	return [
+		{"dur": 5.6, "fade": [0.5, 0.0], "fov": 40.0, "hand": 0.4, "lines": [[1.1, R, "Come closer. The fire doesn't mind.", 2.2], [3.7, K, "Who are you?", 1.5]],      # the two of them and the fire
+			"start": func():
+				c.put_kael(k0, see)
+				c.kael("Idle_Loop", true, 1.0, 0.0, "cut")
+				_say("Idle"),
+			"from": [q.call(4.9, -2.6, 1.7), q.call(1.0, 0.1, 1.05)], "to": [q.call(4.4, -2.5, 1.6), q.call(0.9, 0.1, 1.1)]},
+		{"dur": 5.0, "fov": 32.0, "hand": 0.35, "blur": [3.4, 0.05], "lines": [[0.5, R, "Somebody who remembers things out loud. It passes the winter.", 3.8]],
+			"start": func(): _say("Talk"),
+			"from": [q.call(2.25, -0.75, 1.62), q.call(0, 0.05, 1.56)], "to": [q.call(1.95, -0.65, 1.62), q.call(0, 0.05, 1.60)]},
+		{"dur": 6.6, "fov": 42.0, "hand": 0.35, "lines": [[0.6, R, "There was a Crown once. Seven lights in it, and a kingdom kept by every one of them.", 5.2]],      # from below: her hand holds it up
+			"start": func(): _say("Crown", true),
+			"from": [q.call(1.9, -0.75, 0.75), q.call(0, -0.12, 1.62)], "to": [q.call(1.75, -0.85, 0.85), q.call(0, -0.15, 1.70)]},
+		{"dur": 7.4, "fov": 34.0, "hand": 0.35, "blur": [3.0, 0.05], "lines": [[0.8, R, "Then it broke. The lights went home, and nobody has kept them since.", 5.6]],      # and lets it go
+			"start": func(): _say("Broken", true),
+			"from": [q.call(2.25, -0.95, 1.55), q.call(0.1, -0.05, 1.42)], "to": [q.call(1.95, -0.8, 1.5), q.call(0.1, -0.05, 1.42)]},
+		{"dur": 8.2, "fov": 26.0, "hand": 0.3, "blur": [2.6, 0.06], "lines": [[0.6, R, "They say something still sits where the Crown was.", 3.0], [4.2, R, "The Hollow King. They tell the children he's only a story. Then they bar the door.", 3.8]],
+			"start": func(): _say("Idle"),
+			"from": [q.call(1.75, 0.50, 1.74), q.call(0, 0.09, 1.72)], "to": [q.call(1.30, 0.38, 1.74), q.call(0, 0.09, 1.73)]},
+		{"dur": 7.4, "fov": 29.0, "hand": 0.35, "blur": [3.4, 0.05], "lines": [[0.5, R, "Seven Blades stood between him and the rest of us.", 2.8], [3.7, R, "They came up this road one winter. Nobody lit the lamps in the morning.", 3.4]],      # over her shoulder: what it does to his face
+			"start": func(): _say("Talk"),
+			"from": [q.call(-0.75, 0.95, 1.78), k0 + up * 1.55], "to": [q.call(-0.15, 0.95, 1.72), k0 + up * 1.60]},
+		{"dur": 7.0, "fov": 32.0, "hand": 0.35, "blur": [3.4, 0.05], "lines": [[0.6, K, "You tell it well.", 1.6], [2.8, R, "I've had practice. You listen better than the last one.", 3.4]],
+			"start": func(): _say("Idle"),
+			"from": [q.call(2.2, -0.35, 1.66), q.call(0, 0.05, 1.62)], "to": [q.call(1.8, -0.3, 1.68), q.call(0, 0.05, 1.67)]},
+		{"dur": 5.6, "fov": 44.0, "hand": 0.4, "fade": [0.0, 0.5], "lines": [[0.5, R, "Seven kingdoms. Seven lights. Somebody ought to go and ask for them back.", 4.2]],
+			"start": func(): _say("Talk"),
+			"from": [q.call(4.2, 2.3, 1.5), q.call(1.0, 0.0, 1.15)], "to": [q.call(5.3, 2.9, 1.9), q.call(1.0, 0.0, 1.25)]},
 	]
