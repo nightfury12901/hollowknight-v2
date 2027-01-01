@@ -59,3 +59,14 @@ tools/aetherion/rock_relief.npz
 # Mixamo motions converted to our skeletons: free to use in the game, not to hand out as files, so they stay local.
 # Without them every enemy falls back to its own clips (scripts/combat/foe_moves.gd).
 assets/characters/mixamo/
+
+# Sonniss recordings may be used in the game but not passed on as files
+assets/audio/recorded/
+
+# Plain copies made for packing (tools/release/make_release.py)
+assets/packed/
+export_presets.cfg
+
+# Working notes and reference pictures
+docs/briefs/
+walk_cycle_simulation.png*
