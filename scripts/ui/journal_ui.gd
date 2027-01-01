@@ -348,6 +348,10 @@ func show_record(lore_id: String) -> void:
 	_read_panel.visible = true
 
 func handle_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if not (_read_panel if reading else _root).get_global_rect().has_point(event.position):
+			close()      # a click beside the page puts it away
+		return
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	if reading:

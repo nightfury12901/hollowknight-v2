@@ -285,6 +285,8 @@ func advance() -> void:
 	else:
 		_after_lines()
 
+func choosing() -> bool: return _choices_box.get_child_count() > 0
+
 func handle_input(event: InputEvent) -> void:
 	if not active:
 		return

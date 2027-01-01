@@ -1,28 +1,17 @@
 extends Control
-## Title screen: a dark ridge line under a broken crown of light, the menu to the left.
+## Title screen: dusk over the Sanctuary, the broken crown of light behind the giant's sword, the menu to the left.
 
 const GAME_SCENE := "res://scenes/visual_prototype/hollow_crown_pixel_ascii.tscn"
 const Style := preload("res://scripts/ui/ui_style.gd")
 const Settings := preload("res://scripts/ui/user_settings.gd")
 
-const SKY := "shader_type canvas_item;
-float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
-float n(vec2 p){vec2 i=floor(p),f=smoothstep(0.,1.,fract(p));return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-float fb(vec2 p){return n(p)*.5+n(p*2.1)*.27+n(p*4.3)*.15+n(p*9.1)*.08;}
-void fragment(){
- vec2 u=UV; float a=1./(SCREEN_PIXEL_SIZE.x/SCREEN_PIXEL_SIZE.y); vec2 p=vec2(u.x*a,u.y);
- vec3 c=mix(vec3(.022,.03,.05),vec3(.27,.17,.12),smoothstep(.05,.72,u.y));
- float cl=fb(vec2(p.x*2.2+TIME*.012,p.y*5.)); c=mix(c,vec3(.36,.22,.15),smoothstep(.45,.85,cl)*.45*smoothstep(.1,.6,u.y));
- vec2 q=p-vec2(a*.70,.34); float r=length(q), t=atan(q.y,q.x);
- float gap=smoothstep(.10,.16,abs(mod(t+.35,6.2832/7.)-.4488)+.05*n(vec2(t*9.,2.)));
- float ring=exp(-pow((r-.19)*95.,2.))*gap+exp(-pow((r-.215)*180.,2.))*.5;
- for(int i=0;i<7;i++){float k=6.2832*float(i)/7.-1.57; vec2 d=vec2(cos(k),sin(k)); float al=dot(q,d); float si=abs(dot(q,vec2(-d.y,d.x))); float len=i==3?.25:.31; ring+=smoothstep(.006*(1.-(al-.2)/(len-.2+.001)),0.,si)*step(.2,al)*step(al,len)*(i==3?.35:.9);}
- c+=vec3(1.,.72,.36)*ring*(.75+.1*sin(TIME*.7)); c+=vec3(.5,.3,.14)*exp(-r*5.5)*.45;
- for(int i=0;i<4;i++){float f=float(i); float y=.62+f*.09-(fb(vec2(p.x*(1.3+f*.8)+f*7.3,f))-.4)*(.34-f*.05); float s=smoothstep(-.002,.003,u.y-y); c=mix(c,mix(vec3(.16,.115,.10),vec3(.012,.013,.018),f/3.),s); c+=vec3(.2,.13,.09)*(1.-s)*0.; }
- c+=vec3(.5,.34,.22)*smoothstep(.25,.0,abs(u.y-.80))*.07;
- float sn=0.; for(int i=0;i<3;i++){float f=float(i)+1.; vec2 g=p*(9.+f*7.)+vec2(TIME*.12*f,-TIME*(.35+.1*f)); vec2 id=floor(g); vec2 w=fract(g)-.5+(vec2(h(id),h(id+7.))-.5)*.7; sn+=smoothstep(.045,.0,length(w))*step(.72,h(id+3.));} c+=sn*.22;
- c*=1.-.55*pow(length(u-.5)*1.25,2.5); c=mix(c,c*.45,smoothstep(.5,0.,u.x)); COLOR=vec4(c+(h(u*917.+TIME)-.5)*.012,1.);}"
+## The view: a picture taken in the game itself (tools/world/title_shot.tscn), its sky cut out and painted anew.
+const VIEW := preload("res://assets/shaders/title_view.gdshader")
+const PLATE := preload("res://assets/ui/title_plate.jpg")
+const CUT := preload("res://assets/ui/title_cut.png")
 
+var _view: ShaderMaterial
+var _lean := Vector2.ZERO
 var _menu: VBoxContainer
 var _page: PanelContainer
 var _confirm: PanelContainer
@@ -34,8 +23,10 @@ func _ready() -> void:
 	var bg := ColorRect.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var m := ShaderMaterial.new()
-	m.shader = Shader.new()
-	m.shader.code = SKY
+	m.shader = VIEW
+	m.set_shader_parameter("plate", PLATE)
+	m.set_shader_parameter("cut", CUT)
+	_view = m
 	bg.material = m
 	add_child(bg)
 	_menu = VBoxContainer.new()
@@ -52,7 +43,7 @@ func _ready() -> void:
 	var saved := GameState.has_save()
 	if saved:
 		_add("Continue", _continue_game)
-		_menu.add_child(Style.label("      " + _where(), 14, Style.DIM))
+		_menu.add_child(Style.label("      " + _where(), 15, Style.MUTED))
 	_add("New journey", _ask_new if saved else _start_game)
 	_add("Settings", func(): _show(_page))
 	_add("Quit", _quit_game)
@@ -69,6 +60,14 @@ func _ready() -> void:
 	box.add_child(Style.button("Begin a new journey", _start_game, 18))
 	box.add_child(Style.button("Keep the one I have", func(): _show(null), 18))
 	_confirm = _side(box)
+
+## Near things move a little more than far ones when the mouse does.
+func _process(delta: float) -> void:
+	var sz := get_viewport_rect().size
+	var to := (get_local_mouse_position() / sz - Vector2(0.5, 0.5)).clamp(Vector2(-0.5, -0.5), Vector2(0.5, 0.5))
+	_lean = _lean.lerp(to if not Settings.get_("reduced_shake") else Vector2.ZERO, 1.0 - exp(-delta * 2.0))
+	_view.set_shader_parameter("lean", _lean)
+	_view.set_shader_parameter("aspect", sz.x / sz.y)
 
 func _where() -> String:
 	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(GameState.save_path())) if FileAccess.file_exists(GameState.save_path()) else null
