@@ -73,12 +73,20 @@ def grade(node, f, size, col):
     return new
 
 
-def bone_weights(o, P, joints, ends, fat, smooth=14):
+def bone_weights(o, P, joints, ends, fat, smooth=14, apart=False, paint=()):
     """Weights for a body that came without a skeleton: distance to each bone over that part's girth, smoothed along the surface."""
     nm = list(joints); D = np.empty((len(P), len(nm)))
     for i, n in enumerate(nm):
         a, b = np.asarray(joints[n]), np.asarray(ends[n]); L = b - a; s = np.clip(((P - a) @ L) / max(L @ L, 1e-9), 0, 1); D[:, i] = np.linalg.norm(P - a - s[:, None] * L, axis=1) / fat(n)
+    if apart:       # hands that touch are still two hands
+        for i, n in enumerate(nm):
+            if n[-2:] in ("_l", "_r") and any(k in n for k in ("hand", "middle", "lower")): D[(P[:, 0] < 0) == (n[-1] == "r"), i] = 1e3
     W = 1 / np.maximum(D, 1e-3) ** 6; W[W < W.max(1, keepdims=True) * .02] = 0; W /= W.sum(1, keepdims=True)
+    for m, bs in paint:       # parts the distances get wrong, named by where they are
+        if isinstance(bs, str):       # only these bones, by distance
+            c = [i for i, x in enumerate(nm) if re.search(bs, x)]; w = 1 / np.maximum(D[m][:, c], 1e-3) ** 6; W[m] = 0; W[np.ix_(np.nonzero(m)[0], c)] = w / w.sum(1, keepdims=True); continue
+        W[m] = 0
+        for b_, v_ in bs.items(): W[m, nm.index(b_)] = v_
     _, inv = np.unique(np.round(P, 4), axis=0, return_inverse=True); inv = inv.ravel(); n = inv.max() + 1; E = np.empty(len(o.data.edges) * 2, np.int64); o.data.edges.foreach_get("vertices", E); E = inv[E.reshape(-1, 2)]
     U = np.zeros((n, len(nm))); np.add.at(U, inv, W); c = np.bincount(inv, minlength=n)[:, None]; U /= c; deg = np.maximum(np.bincount(E.ravel(), minlength=n), 1)[:, None]
     for _ in range(smooth): S = np.zeros_like(U); np.add.at(S, E[:, 0], U[E[:, 1]]); np.add.at(S, E[:, 1], U[E[:, 0]]); U = .4 * U + .6 * S / deg
@@ -98,25 +106,35 @@ def refit(name, R, shots=None):
         his = [nm.index(h) for h in R["weapon"] if h in nm]
         for k in np.unique(isl) if his else []:
             m = isl == k
+            if "wear" in R: keep |= m & R["wear"](P[m], [nm[i] for i in np.argsort(-W[m].sum(0))[:3]]); continue      # clothes of ours that stay on
             if W[m][:, his].sum(1).min() > .97 and np.linalg.norm(P[m].max(0) - P[m].min(0)) > R.get("least", .5): keep |= m
         # small fittings that touch a kept piece belong to it
-        if keep.any():
+        if keep.any() and "wear" not in R:
             for k in np.unique(isl):
                 m = isl == k
                 if not keep[m].any() and his and W[m][:, his].sum(1).min() > .97:
                     c = P[m].mean(0); d = np.linalg.norm(P[keep][::7] - c, axis=1).min(); hb = [h for h in R["weapon"] if h in nm][0]
                     if d < R.get("fit", .05) and np.linalg.norm(c - J[hb]) > R.get("clear", .10): keep |= m
         if not keep.any(): bpy.data.objects.remove(o); continue
-        keep_faces(o, keep); setco(o, P[keep]); o.name = "weapon"; arms.append(o)
+        keep_faces(o, keep); setco(o, R.get("loosen", lambda q: q)(P[keep])); o.name = "weapon"; arms.append(o)
     say(name, "weapon parts", [(o.name, len(o.data.polygons)) for o in arms])
     old = set(bpy.data.objects); acts = set(bpy.data.actions)
     # ---- theirs
-    bpy.ops.import_scene.gltf(filepath=os.path.join(SRC, R["src"], "scene.gltf"))
+    bpy.ops.import_scene.gltf(filepath=os.path.join(SRC, R["src"], R.get("file", "scene.gltf")))
     for a in set(bpy.data.actions) - acts: bpy.data.actions.remove(a)
     new = [o for o in bpy.data.objects if o not in old]; sk = [o for o in new if o.type == "ARMATURE"]
     for s in sk: s.data.pose_position = "REST" if R.get("rest_pose") else "POSE"
     bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
     drop = re.compile(R.get("drop", "^Ico")); obs = [o for o in new if o.type == "MESH" and not o.name.startswith("Ico") and not drop.search(o.name) and not any(m and drop.search(m.name) for m in o.data.materials)]
+    if "own" in R:          # its own weapon, already stood on its axis (sculpts.py): laid along the line ours was held on, tip where ours was
+        tip, butt, up, head = [np.array(v, float) if np.ndim(v) else v for v in R["own"]]; w = next(o for o in obs if o.name.startswith("weapon")); obs.remove(w); P = take(w); w.parent = None; w.modifiers.clear()
+        grip = J["hand_r"] + np.array(R.get("palm", (0, 0, 0)), float); d = unit(tip - butt); grip = butt + d * ((grip - butt) @ d); far = (tip - grip) @ d; k = R["own_k"]; top = P[:, 2].max(); z = P[:, 2] * k
+        if head is not None: h = head * k; z = np.where(z > h, far - (top * k - z), np.where(z > 0, z * (far - top * k + h) / h, z * (((grip - butt) @ d) / -P[:, 2].min() / k)))
+        else: z = z * far / (top * k)
+        Z = frame(d, up); P = grip + np.outer(z, d) + np.outer(P[:, 0] * k, Z[:, 1]) + np.outer(P[:, 1] * k, Z[:, 2]); setco(w, P); w.vertex_groups.clear(); w.vertex_groups.new(name="hand_r").add(list(range(len(P))), 1., "REPLACE"); w.data.materials[0] = w.data.materials[0].copy(); arms.append(w); say(name, "own weapon", P.min(0).round(2), P.max(0).round(2), "grip", grip.round(3))
+    if "grip" in R:         # our weapon stays; the fist closes round it: (a point of what its hand held, which way that pointed), in the file's own axes
+        Q = np.concatenate([take(o) for o in arms]); gd = np.linalg.svd(Q - Q.mean(0), full_matrices=False)[2][0]; gd = gd if gd @ np.array(R.get("ahead", (0, 1, .3))) > 0 else -gd; q = Q - J["hand_r"]; s_ = (q @ gd); mid = np.abs(s_) < .35
+        q = Q[mid]; gc = np.median(q, 0); say(name, "weapon axis", gd.round(3), "through", gc.round(3), "hand", J["hand_r"].round(3)); R["aim"] = dict(R.get("aim", {}), hand_r=(np.array(R["grip"][1], float) * (-1, -1, 1), gd))      # turned about like the body (yaw 180)
     pts = []
     for o in obs:       # world points with the rest pose applied
         e = o.evaluated_get(dg); m = e.to_mesh(); P = np.empty(len(m.vertices) * 3); m.vertices.foreach_get("co", P); M = np.array(e.matrix_world)
@@ -168,7 +186,7 @@ def refit(name, R, shots=None):
         order = [n for n in par if n in SJ]; mp = {n: n for n in SJ}; ends = {}
         for n in order: ch = [c for c in order if sp[c] == n]; ends[n] = SJ[ch[0]] if ch else (X(np.array(R["tips"][n], float)) if n in R.get("tips", {}) else SJ[n] + unit(SJ[n] - SJ[sp[n]]) * .12)
         for o, p in zip(obs, pts): o.parent = None; o.modifiers.clear(); setco(o, p)
-        W = [bone_weights(o, p, {n: SJ[n] for n in order}, ends, lambda n: R["fat"](n) * H_) for o, p in zip(obs, pts)]
+        W = [bone_weights(o, p, {n: SJ[n] for n in order}, ends, lambda n: R["fat"](n) * H_, apart=R.get("apart", False), smooth=R.get("smooth", 14), paint=[(m((p / k + off) @ yaw), bs) for m, bs in R.get("paint", [])]) for o, p in zip(obs, pts)]
     if "pin" in R:          # quivers, buckles, scabbards: one bone each
         for i, o in enumerate(obs):
             isl = islands(o.data); nm, w = W[i]
@@ -189,9 +207,10 @@ def refit(name, R, shots=None):
                 d = SJ[first[c]] - SJ[b]; want = J[c] - J[t]
                 if side and side[0] in first and side[1] in first: r = frame(want, J[side[1]] - J[side[0]]) @ frame(d, SJ[first[side[1]]] - SJ[first[side[0]]]).T
                 else: r = between(r @ d, want) @ r
-            if t in R.get("aim", {}): r = between(r @ np.array(R["aim"][t][0], float), R["aim"][t][1]) @ r
+            if t in R.get("aim", {}): say('   wrist turns %.0f' % math.degrees(math.acos(np.clip(unit(r @ np.array(R['aim'][t][0], float)) @ unit(R['aim'][t][1]), -1, 1)))); r = between(r @ np.array(R["aim"][t][0], float), R["aim"][t][1]) @ r
         rot[b] = r
     amt = R.get("turn", 1.)
+    if "grip" in R: b = first["hand_r"]; fist = rot[b] @ (X(np.array(R["grip"][0], float)) - SJ[b])      # from the wrist to the middle of the fist
     out = []
     for (nm, w), p in zip(W, pts):
         w = w / np.maximum(w.sum(1, keepdims=True), 1e-6); q = np.zeros_like(p)
@@ -258,6 +277,8 @@ def refit(name, R, shots=None):
     if len(obs) > 1: bpy.ops.object.join()
     body = bpy.context.view_layer.objects.active; body.name = "body"; n0 = sum(len(p.vertices) - 2 for p in body.data.polygons)
     if n0 > R.get("tris", 45000): m = body.modifiers.new("d", "DECIMATE"); m.ratio = R.get("tris", 45000) / n0; bpy.ops.object.modifier_apply(modifier="d")
+    if "own" in R: seat = new_at["hand_r"] + (new_at["middle_01_r"] - new_at["hand_r"]) * R.get("fist", .75) - grip - (new_at["hand_r"] - J["hand_r"]); [setco(o, take(o) + seat) for o in arms]
+    if "grip" in R: v = J["hand_r"] + fist - gc; v = v - gd * (v @ gd); say(name, "weapon moved", v.round(3)); [setco(o, take(o) + v) for o in arms]
     for o in arms: o.parent = None; hand = [h for h in R["weapon"]]; P = take(o); nm, w = weights(o); o.modifiers.clear(); setco(o, P + sum(w[:, nm.index(h):nm.index(h) + 1] * (new_at[h] - J[h]) for h in hand if h in nm))
     for o in [body] + arms:
         o.parent = arm; o.matrix_world = Matrix(); m = o.modifiers.new("a", "ARMATURE"); m.object = arm
@@ -265,9 +286,9 @@ def refit(name, R, shots=None):
     only(body); bpy.ops.object.vertex_group_limit_total(limit=4); bpy.ops.object.vertex_group_normalize_all(lock_active=False)
     # ---- materials: named for this body, textures no larger than needed
     seen = {}
-    for i, m in enumerate(body.data.materials):
+    for i, m in enumerate(list(body.data.materials) + ([o.data.materials[0] for o in arms] if "own" in R or "grip" in R else [])):
         if not m: continue
-        nice = re.sub(r"\W+", "_", m.name.lower()); m.name = f"{name}_v3_{nice}"; 
+        nice = re.sub(r"\W+", "_", m.name.lower()); m.name = f"{name}{R.get('out', '_v3')}_{nice}"; 
         for l in (m.node_tree.links if m.node_tree else []):
             n = l.from_node; b = n
             if n.type != "TEX_IMAGE" or not n.image or n.image.name.startswith("t_"): continue
@@ -279,7 +300,7 @@ def refit(name, R, shots=None):
     for o in list(bpy.data.objects):
         if o not in [arm, body] + arms: bpy.data.objects.remove(o)
     arm.data.pose_position = "POSE"; arm.animation_data_create()
-    dst = os.path.join(CAST, name + "_v3.glb"); bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB", export_animations=True, export_animation_mode="ACTIONS", export_image_format="JPEG", export_jpeg_quality=88, export_yup=True, **R.get("export", {}), export_tangents=False, export_optimize_animation_size=True, export_force_sampling=True)
+    dst = os.path.join(CAST, name + R.get("out", "_v3") + ".glb"); bpy.ops.export_scene.gltf(filepath=dst, export_format="GLB", export_animations=True, export_animation_mode="ACTIONS", export_image_format="JPEG", export_jpeg_quality=88, export_yup=True, **R.get("export", {}), export_tangents=False, export_optimize_animation_size=True, export_force_sampling=True)
     say(name, "DONE tris", sum(len(p.vertices) - 2 for p in body.data.polygons), "mats", len(body.data.materials), "%.1f MB" % (os.path.getsize(dst) / 1e6))
     if shots: preview(name, dst, shots)
 

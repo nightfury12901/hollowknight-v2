@@ -17,7 +17,7 @@ from build_aetherion_city import A3, B, D, F, G, L, TAU, cb, grow, ngon, rect
 
 A = sys.argv[sys.argv.index("--") + 1:]
 WHO = A[0]
-PRE = "as_" if WHO == "ashen" else "dk_"
+PRE = {"ashen": "as_", "drowned": "dk_", "frost": "fb_", "depths": "hd_"}[WHO]
 cb.OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "environments", WHO)
 Base = C.Mesh
 _mat = cb.M
@@ -136,7 +136,7 @@ class Sea(Far):
         s.turn((c[0], c[1], c[2] + 1.55 * k), [(0, .3 * k), (.2 * k, .46 * k), (.5 * k, .40 * k), (.75 * k, .18 * k), (1.2 * k, .03 * k)], 10, B, soft=True)
 
 
-M = Ash if WHO == "ashen" else Sea
+M = Sea if WHO == "drowned" else Ash
 C.Mesh = M
 
 
@@ -587,7 +587,7 @@ ASHEN = {"hovel_a": lambda: hovel("hovel_a", 4.0, 3.4, 2, 31), "hovel_b": lambda
 DROWNED = {"house_b": lambda: C.JOBS["house_b"](), "house_c": lambda: C.JOBS["house_c"](), "house_d": lambda: C.JOBS["house_d"](), "house_s": lambda: C.JOBS["house_s"](), "rotunda": C.rotunda, "fountain": C.fountain,
            "ringbearer": ringbearer, "rose": rose, "wheel": wheel, "bell": bell, "boat": boat, "coral": coral, "gazebo": gazebo, "furniture": furniture, "throne": throne_d, "cart": cart}
 JOBS = dict(CITY, **(ASHEN if WHO == "ashen" else DROWNED))
-for j in (A[1].split(",") if len(A) > 1 else JOBS):
+for j in ([] if WHO in ("frost", "depths") else A[1].split(",") if len(A) > 1 else JOBS):      # those two: build_gothic_kits.py
     try:
         JOBS[j]()
         print("FAR OK", j)

@@ -10,10 +10,23 @@ SRC, OUT, JOBS = A[0], A[1], A[2:]
 
 def load(n):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=glob.glob("%s/%s/*.gltf" % (SRC, n))[0])
+    g = glob.glob("%s/%s/*.gltf" % (SRC, n))
+    if g: bpy.ops.import_scene.gltf(filepath=g[0])
+    else: scan(n)
     for o in list(bpy.data.objects):
         if o.type == "MESH" and o.name.startswith("Icosphere"): bpy.data.objects.remove(o)
     return [o for o in bpy.data.objects if o.type == "MESH"]
+
+def scan(n):      # a Megascans FBX with its pictures beside it: occlusion, roughness and metal go in one, as glTF wants
+    bpy.ops.import_scene.fbx(filepath=glob.glob("%s/%s/*.fbx" % (SRC, n))[0])
+    p = lambda k: glob.glob("%s/%s/*_%s.jpg" % (SRC, n, k))[0]
+    m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]; b.inputs["Metallic"].default_value = 0
+    def tex(k, raw):
+        q = nt.nodes.new("ShaderNodeTexImage"); q.image = bpy.data.images.load(p(k)); q.image.colorspace_settings.name = "Non-Color" if raw else "sRGB"; return q
+    nt.links.new(tex("BaseColor", False).outputs[0], b.inputs["Base Color"]); nt.links.new(tex("Roughness", True).outputs[0], b.inputs["Roughness"])
+    nm = nt.nodes.new("ShaderNodeNormalMap"); nt.links.new(tex("Normal", True).outputs[0], nm.inputs["Color"]); nt.links.new(nm.outputs[0], b.inputs["Normal"])
+    for o in bpy.data.objects:
+        if o.type == "MESH": o.data.materials.clear(); o.data.materials.append(m)
 
 def flat(ms):      # no parents, no transforms
     for o in ms:
@@ -127,6 +140,15 @@ J = {
     "bellow": lambda: one("medieval_bellow", "bellow", 3.4, 7300),
     "hammer": lambda: one("cross_pein_hammer", "hammer", 0.42, 2200, 512),
     "lavarock": lambda: one("dark_rock_with_lava", "lavarock", 2.0, 5000),
+    "monk": lambda: one("hooded_figure_statue", "monk", 5.2, 19900, 2048, axis=2),
+    "queen": lambda: one("gothic_statue", "queen", 4.6, 28000, 2048, axis=2),
+    "icefall": lambda: one("ice_cliff_uhupbgxfa", "icefall", 12.0, 15000, 2048, axis=2),
+    "icewall": lambda: one("ice_cliff_veipbcmcb", "icewall", 12.0, 13000, 2048, axis=2),
+    "tundra": lambda: one("large_tundra_rock_formation", "tundra", 36.9, 4300, 2048),
+    "blocks": lambda: one("namaqualand_cliff_01", "blocks", 8.3, 12000, 2048),
+    "crack": lambda: one("namaqualand_cliff_02", "crack", 20.2, 16000, 2048),
+    "face_a": lambda: one("rock_face_01", "face_a", 4.95, 9000, 2048),
+    "face_b": lambda: one("rock_face_02", "face_b", 2.7, 9000, 2048),
     "bell": lambda: one("bell_near_udzo_monastery", "bell", 2.0, 12000, bad=bell, axis=2),
     "diver": lambda: one("deep_sea_diver", "diver", 1.95, 16000, bad=diver, axis=2),
     "helmet": lambda: one("rusty_diving_helmet_-_4096px2", "helmet", 0.46, 9000),
