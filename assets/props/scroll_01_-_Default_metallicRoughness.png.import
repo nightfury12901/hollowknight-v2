@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://yp6jgdoi1y8k"
-path="res://.godot/imported/scroll_01_-_Default_metallicRoughness.png-97f37b3ca842850e2921900387df2206.ctex"
+path.s3tc="res://.godot/imported/scroll_01_-_Default_metallicRoughness.png-97f37b3ca842850e2921900387df2206.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c766ae8f24c5e42c77622308bc9be69a"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/scroll_01_-_Default_metallicRoughness.png"
-dest_files=["res://.godot/imported/scroll_01_-_Default_metallicRoughness.png-97f37b3ca842850e2921900387df2206.ctex"]
+dest_files=["res://.godot/imported/scroll_01_-_Default_metallicRoughness.png-97f37b3ca842850e2921900387df2206.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjjaraspxe885"
-path="res://.godot/imported/lantern_wood_wooden_lantern_01_glass_arm_4k.jpg-1c9941dcbf4112c054eb9d3cb7dffb0c.ctex"
+path.s3tc="res://.godot/imported/lantern_wood_wooden_lantern_01_glass_arm_4k.jpg-1c9941dcbf4112c054eb9d3cb7dffb0c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bdcac5d3bf8d1a7deaaa11ceca521395"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/lantern_wood_wooden_lantern_01_glass_arm_4k.jpg"
-dest_files=["res://.godot/imported/lantern_wood_wooden_lantern_01_glass_arm_4k.jpg-1c9941dcbf4112c054eb9d3cb7dffb0c.ctex"]
+dest_files=["res://.godot/imported/lantern_wood_wooden_lantern_01_glass_arm_4k.jpg-1c9941dcbf4112c054eb9d3cb7dffb0c.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

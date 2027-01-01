@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ch6g77f3koe04"
-path="res://.godot/imported/scroll_01_-_Default_baseColor.png-c90bc44b1ed87c55058be46eeebf9faf.ctex"
+path.s3tc="res://.godot/imported/scroll_01_-_Default_baseColor.png-c90bc44b1ed87c55058be46eeebf9faf.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "11ed4babadfeee074a8c2ae46da1a7a1"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/scroll_01_-_Default_baseColor.png"
-dest_files=["res://.godot/imported/scroll_01_-_Default_baseColor.png-c90bc44b1ed87c55058be46eeebf9faf.ctex"]
+dest_files=["res://.godot/imported/scroll_01_-_Default_baseColor.png-c90bc44b1ed87c55058be46eeebf9faf.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

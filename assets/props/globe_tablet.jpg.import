@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://btw3ptl3op8t2"
-path="res://.godot/imported/globe_tablet.jpg-56edaf1c43e77fb4a4d79d27d3227815.ctex"
+path.s3tc="res://.godot/imported/globe_tablet.jpg-56edaf1c43e77fb4a4d79d27d3227815.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d7fef3635ad65bb295d9c9fba763ba6a"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/globe_tablet.jpg"
-dest_files=["res://.godot/imported/globe_tablet.jpg-56edaf1c43e77fb4a4d79d27d3227815.ctex"]
+dest_files=["res://.godot/imported/globe_tablet.jpg-56edaf1c43e77fb4a4d79d27d3227815.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

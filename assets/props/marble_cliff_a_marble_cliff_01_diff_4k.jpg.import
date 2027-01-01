@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bf8bsn716cqwm"
-path="res://.godot/imported/marble_cliff_a_marble_cliff_01_diff_4k.jpg-4c37fc14123b3915b25e1942d25fd67f.ctex"
+path.s3tc="res://.godot/imported/marble_cliff_a_marble_cliff_01_diff_4k.jpg-4c37fc14123b3915b25e1942d25fd67f.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8b61f934c85f28e94b83f147c22c246f"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/marble_cliff_a_marble_cliff_01_diff_4k.jpg"
-dest_files=["res://.godot/imported/marble_cliff_a_marble_cliff_01_diff_4k.jpg-4c37fc14123b3915b25e1942d25fd67f.ctex"]
+dest_files=["res://.godot/imported/marble_cliff_a_marble_cliff_01_diff_4k.jpg-4c37fc14123b3915b25e1942d25fd67f.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

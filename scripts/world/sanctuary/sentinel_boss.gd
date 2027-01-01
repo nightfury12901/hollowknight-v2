@@ -741,6 +741,7 @@ func _update_chains(strain: float) -> void:
 		# He takes the slack out of them hand over hand, then leans on them until they shake.
 		var a: Vector3 = c["anchor"]
 		ch.pin_b = b
+		ch.pay(a.distance_to(b))
 		if strain > 0.55 and randf() < strain * 0.5:
 			ch.kick((b - a).cross(Vector3.UP).normalized() * randf_range(-1.0, 1.0) * 1.6 * strain)
 			if ch.tight > 0.6 and randf() < 0.2:
@@ -1300,6 +1301,10 @@ func begin() -> void:
 	_set_pose_instant("kneel")
 	clip = ""
 	_apply()
+	if feel:      # he is chained facing whoever comes: turned round afterwards he wound them about himself
+		var to_k: Vector3 = (g.player.global_position - (g.enemy as Node3D).global_position) * Vector3(1, 0, 1)
+		if to_k.length() > 0.3:
+			(g.enemy as Node3D).rotation.y = atan2(-to_k.x, -to_k.z)
 	_build_chains()
 	_update_chains(0.0)
 	cine_intro = false
@@ -2521,6 +2526,8 @@ func _cock(r: float) -> float: return Body.cock(r)
 
 func _cue(ramp: float) -> void:
 	var red := attack in RED
+	if ((g.player.global_position - g.enemy.global_position) * Vector3(1, 0, 1)).length() < 9.0:
+		g.get_meta("press").ask("boss", (1.0 - ramp) * _wind(attack) + (0.46 if attack == "leap" else 0.0), red)
 	edge_mat.emission = Color("#b45cff").lerp(Feel.DODGE_COL if red else Feel.PARRY_COL, smoothstep(0.1, 0.45, ramp))
 	edge_mat.emission_energy_multiplier = lerpf(1.2, 6.5, smoothstep(0.15, 0.6, ramp))
 	# The moment to answer: a glint runs off the blade a third of a second before it lands. Gold: guard. Red: step aside.

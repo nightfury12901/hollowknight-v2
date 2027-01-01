@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://de7dh1ord4p85"
-path="res://.godot/imported/empodium_flower_empodium_arm_4k.png-47ea4c6500e63915571f5e315fde8669.ctex"
+path.s3tc="res://.godot/imported/empodium_flower_empodium_arm_4k.png-47ea4c6500e63915571f5e315fde8669.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "06191d3a6279439e81bc1c417cb92c6e"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/empodium_flower_empodium_arm_4k.png"
-dest_files=["res://.godot/imported/empodium_flower_empodium_arm_4k.png-47ea4c6500e63915571f5e315fde8669.ctex"]
+dest_files=["res://.godot/imported/empodium_flower_empodium_arm_4k.png-47ea4c6500e63915571f5e315fde8669.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

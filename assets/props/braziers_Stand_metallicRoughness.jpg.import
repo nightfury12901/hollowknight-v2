@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dciiguoboonbs"
-path="res://.godot/imported/braziers_Stand_metallicRoughness.jpg-5179c2d8f5b6cc907f24d1992d500889.ctex"
+path.s3tc="res://.godot/imported/braziers_Stand_metallicRoughness.jpg-5179c2d8f5b6cc907f24d1992d500889.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "41021e6872a467312ebb57d379f8284f"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/braziers_Stand_metallicRoughness.jpg"
-dest_files=["res://.godot/imported/braziers_Stand_metallicRoughness.jpg-5179c2d8f5b6cc907f24d1992d500889.ctex"]
+dest_files=["res://.godot/imported/braziers_Stand_metallicRoughness.jpg-5179c2d8f5b6cc907f24d1992d500889.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

@@ -1,0 +1,15 @@
+THE HOLLOW CROWN 0.9 - KNOWN ISSUES
+
+This is a test copy, not the finished game.
+
+- The game has been played on one computer only: Windows 11, RTX 4050 laptop. Nobody has yet played it from
+  beginning to end in one sitting.
+- It does not run well on graphics built into the processor. On an Intel UHD chip it managed 6 to 12 frames a second.
+- The first start takes about half a minute and may look stuck. Later starts can be quicker.
+- There are no spoken voices yet: conversations are text.
+- Keyboard and mouse only. There is no gamepad support.
+- Some old saves from before this version may open at the nearest waystone.
+- Windows may say the publisher is unknown, because the program is not signed. See README.txt.
+
+If something goes wrong, please write down: where you were, what you were doing, and send the newest file from
+  %APPDATA%\Godot\app_userdata\The Hollow Crown\logs

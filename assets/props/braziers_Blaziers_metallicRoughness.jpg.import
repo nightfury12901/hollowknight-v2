@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ndbnyg6287xl"
-path="res://.godot/imported/braziers_Blaziers_metallicRoughness.jpg-5f32a20da7759d2325764fcdea7a8c75.ctex"
+path.s3tc="res://.godot/imported/braziers_Blaziers_metallicRoughness.jpg-5f32a20da7759d2325764fcdea7a8c75.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c8565f6d3d39796db0f72ef96185ed49"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/braziers_Blaziers_metallicRoughness.jpg"
-dest_files=["res://.godot/imported/braziers_Blaziers_metallicRoughness.jpg-5f32a20da7759d2325764fcdea7a8c75.ctex"]
+dest_files=["res://.godot/imported/braziers_Blaziers_metallicRoughness.jpg-5f32a20da7759d2325764fcdea7a8c75.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

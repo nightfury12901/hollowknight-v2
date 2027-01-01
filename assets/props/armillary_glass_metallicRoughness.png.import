@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cs8f0583jc721"
-path="res://.godot/imported/armillary_glass_metallicRoughness.png-c66df26f6a37a2f45c3ba5cb56ae4260.ctex"
+path.s3tc="res://.godot/imported/armillary_glass_metallicRoughness.png-c66df26f6a37a2f45c3ba5cb56ae4260.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "578b93b77b3172c5550fdda13cec7ba3"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/armillary_glass_metallicRoughness.png"
-dest_files=["res://.godot/imported/armillary_glass_metallicRoughness.png-c66df26f6a37a2f45c3ba5cb56ae4260.ctex"]
+dest_files=["res://.godot/imported/armillary_glass_metallicRoughness.png-c66df26f6a37a2f45c3ba5cb56ae4260.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

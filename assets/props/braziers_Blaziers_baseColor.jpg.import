@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://81ipkrl87d26"
-path="res://.godot/imported/braziers_Blaziers_baseColor.jpg-285a6dd6b1bdb0503fc1859e36f4279a.ctex"
+path.s3tc="res://.godot/imported/braziers_Blaziers_baseColor.jpg-285a6dd6b1bdb0503fc1859e36f4279a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ac3f9809804775f4f46527509ef349a4"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/braziers_Blaziers_baseColor.jpg"
-dest_files=["res://.godot/imported/braziers_Blaziers_baseColor.jpg-285a6dd6b1bdb0503fc1859e36f4279a.ctex"]
+dest_files=["res://.godot/imported/braziers_Blaziers_baseColor.jpg-285a6dd6b1bdb0503fc1859e36f4279a.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

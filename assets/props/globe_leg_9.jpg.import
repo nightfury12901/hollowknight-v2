@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ljkrcix0ypbn"
-path="res://.godot/imported/globe_leg_9.jpg-333a4c1d23ac1ee487a7bf1006a0c32d.ctex"
+path.s3tc="res://.godot/imported/globe_leg_9.jpg-333a4c1d23ac1ee487a7bf1006a0c32d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "26a76ba8063d719ade4c872fc74b8c35"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/globe_leg_9.jpg"
-dest_files=["res://.godot/imported/globe_leg_9.jpg-333a4c1d23ac1ee487a7bf1006a0c32d.ctex"]
+dest_files=["res://.godot/imported/globe_leg_9.jpg-333a4c1d23ac1ee487a7bf1006a0c32d.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

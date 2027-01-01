@@ -1,6 +1,35 @@
 # Credits
 
+## Music
+All by Kevin MacLeod (https://incompetech.com), licensed under Creative Commons: By Attribution 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: brought to one loudness and saved as Ogg (`tools/audio/prepare_music.py`). Files: `assets/audio/music/`.
+
+- "Virtutes Vocis"
+- "Night Vigil"
+- "Ascending the Vale"
+- "Heart of Nowhere"
+- "Crusade - Heavy Industry"
+- "Tenebrous Brothers Carnival - Mermaid"
+- "Lost Frontier"
+- "Oppressive Gloom"
+- "Clash Defiant"
+- "Five Armies"
+- "Corruption"
+- "Final Count"
+- "Lost Time"
+- "Virtutes Instrumenti"
+- "Rites"
+- "At Rest"
+- "The Parting"
+- "Long Road Ahead"
+
+## Sound effects
+- Blows, voices, weapons, weather and places: cut from the Sonniss.com GDC 2026 Game Audio Bundle, used under the licence that comes with it (recordists in this game: 344 Audio, David Dumais Audio, Epic Stock Media, SoundBits, Federico Soler, Alexander Kopeikin, InMotionAudio, Ivo Vicic, Just Sound Effects, The Noisery, Cinematic Sound Design). The files in `assets/audio/recorded/` are git-ignored, because the recordings may be used in a game but not passed on by themselves.
+- Footsteps, and metal, wood, stone and bell layers: "Impact Sounds" by Kenney (https://kenney.nl), CC0 1.0.
+- Cut and layered by `tools/audio/prepare_recorded.py`. Nothing in the fights is made by a synthesiser. `assets/audio/combat/` holds the earlier made sounds, heard only with `--old-sounds` or in a copy without the recordings.
+
 ## Third-party models
+
+- **The seven stone figures in the Veiled Archive**: this work is based on "Hooded Figure Statue" (https://sketchfab.com/3d-models/hooded-figure-statue-8e81aab2beaf413fbb33442d5418e549) by llussun7 (https://sketchfab.com/llussun7) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: scale, origin, tint.
 
 - **First Varynth (kept, used with `--old-sword`)**: This work is based on "Sword" (https://sketchfab.com/3d-models/sword-39e4920c62a34b37a7b5b2f346210c8f) by vedoxox (https://sketchfab.com/vedoxox) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   - Files: `assets/weapons/sword_vedoxox/` (licence text in `license.txt`). Rescaled and re-oriented in code to sit in Kael's grip; the mesh itself is unchanged.
@@ -40,9 +69,20 @@ Authors, links and licences as written in the `license.txt` of each download. Th
 - **`assets/props/astrolabe.glb`**: based on "Planispheric astrolabe" (https://sketchfab.com/3d-models/planispheric-astrolabe-f6dac1748e964711ad4331767317d7b9) by Virtual Museums of Małopolska (https://sketchfab.com/WirtualneMuzeaMalopolski), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: reduced, scaled, textures shrunk.
 - **`assets/props/scroll.glb`**: based on "Scroll" (https://sketchfab.com/3d-models/scroll-7450e494eb654e9b937bb52724220e77) by FlukierJupiter (https://sketchfab.com/FlukierJupiter), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: reduced, scaled, textures shrunk.
 - **`assets/props/juniper.glb`**: based on "Western Juniper" (https://sketchfab.com/3d-models/western-juniper-e5caa88a902a4ad1a75307718fe2a695) by Valery.Li (https://sketchfab.com/Valery.Li), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: reduced, scaled, textures shrunk.
+- **Guardian Ilyra**: based on "ASTRAVYNE // The Ivory Bloodlancer" (https://sketchfab.com/3d-models/astravyne-the-ivory-bloodlancer-863f8e92d32f423d9d5e0c66fbce3dc8) by 6 (https://sketchfab.com/Atahan3D), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: mirrored, simplified, lance cut free, fitted to our skeleton.
+- **The Oath-Broken**: based on "AURENCAST // The Ivory Oathkeeper" (https://sketchfab.com/3d-models/aurencast-the-ivory-oathkeeper-6bf6653a4d804ef08ba49279ec657e31) by 6 (https://sketchfab.com/Atahan3D), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: simplified, sword cut free, fitted to our skeleton.
+- **The statue in the Guardian's Sanctum**: based on "IVORAE // The Faceless Queen" (https://sketchfab.com/3d-models/ivorae-the-faceless-queen-aa8b7dd2a24540728e7c8bcdd47926cb) by 6 (https://sketchfab.com/Atahan3D), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: simplified.
+- **Ravenyth, the woman at the fire**: based on "RAVENYTH // The Gilded Night Empress" (https://sketchfab.com/3d-models/ravenyth-the-gilded-night-empress-706cfa7b57e34536852930ac79facf07) by 6 (https://sketchfab.com/Atahan3D), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: simplified, given a skeleton, gestures, a blink and a moving mouth.
+- **Queen Maris, the Drowned Sovereign**: based on "AELTHIRA // The Silver Oracle" (https://sketchfab.com/3d-models/aelthira-the-silver-oracle-ea9b4323bf77441caf9e53f209c2c251) by 6 (https://sketchfab.com/Atahan3D), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: mirrored, simplified, raven staff replaced by our trident, fitted to our skeleton.
+- **The Ashen Tyrant, in his armour**: based on "DRAGON NEMESIS // The Infernal Wyrm" (https://sketchfab.com/3d-models/dragon-nemesis-the-infernal-wyrm-e2d20f8953f244bdb9df97e1b5ae1f1c) by 6 (https://sketchfab.com/Atahan3D), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: simplified, broken half of the sword completed, cape and legs parted, fitted to our skeleton, its red lines heat up in the fight.
+- **The Hollow King, in his armour**: based on "VOID NEMESIS // The Abyssal Angel" (https://sketchfab.com/3d-models/void-nemesis-the-abyssal-angel-612077d82bb64bd6a113142c496cdc89) by 6 (https://sketchfab.com/Atahan3D), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: slabs joined, simplified, violet made old gold, sword cut free, fitted to our skeleton.
+- **The Memory Warden**: based on "AUREVORN // The Gilded Wingkeeper" (https://sketchfab.com/3d-models/aurevorn-the-gilded-wingkeeper-cc1434aa7c1742d298aff28045d7a9b0) by 6 (https://sketchfab.com/Atahan3D), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: slabs joined, simplified, gold made ice and silver, our spear in the hand, fitted to our skeleton.
+- **The Undone, first body**: based on "Ghoul" (https://sketchfab.com/3d-models/ghoul-f37f43b23fd541df8a2926571acfce70) by DJMaesen (https://sketchfab.com/bumstrum), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: darkened, our torn clothes put on it, fitted to our skeleton.
+- **The Undone, second body**: based on "Zombie" (https://sketchfab.com/3d-models/zombie-25c230a1e2f2462fa3de298fc8bca30a) by DJMaesen (https://sketchfab.com/bumstrum), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: darkened, our torn clothes put on it, fitted to our skeleton.
 
 ## Poly Haven and ambientCG (CC0 1.0, credit not required)
 
+- Floral Jacquard (https://polyhaven.com/a/floral_jacquard), Velour Velvet (https://polyhaven.com/a/velour_velvet), Rough Linen (https://polyhaven.com/a/rough_linen): the weave of the Hollow King's robes
 - Grass Medium 01 (https://polyhaven.com/a/grass_medium_01) by Rob Tuytel, Rico Cilliers
 - Grass Medium 02 (https://polyhaven.com/a/grass_medium_02) by Rico Cilliers
 - Nettle Plant (https://polyhaven.com/a/nettle_plant) by Rob Tuytel, Rico Cilliers
@@ -90,3 +130,7 @@ Authors, links and licences as written in the `license.txt` of each download. Th
 ## Mixamo (Adobe)
 Motion capture for enemy attacks, falls, get-ups, flinches and deaths, downloaded by the project owner with their own Adobe account.
 Used inside the game under Mixamo's royalty-free terms. The motion files are not redistributed: `assets/characters/mixamo/` is git-ignored.
+
+## Kenney (CC0 1.0, credit not required)
+
+- Impact Sounds (https://kenney.nl/assets/impact-sounds): footsteps on cloth, and more takes of snow and boards

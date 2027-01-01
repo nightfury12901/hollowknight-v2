@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d0ovy5f6w7rt1"
-path="res://.godot/imported/estoc_antique_estoc_diff_4k.jpg-e8271804c3f6ccac40d9913d61101525.ctex"
+path.s3tc="res://.godot/imported/estoc_antique_estoc_diff_4k.jpg-e8271804c3f6ccac40d9913d61101525.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8fdad096272af3055a1fb0f0b6aae669"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/estoc_antique_estoc_diff_4k.jpg"
-dest_files=["res://.godot/imported/estoc_antique_estoc_diff_4k.jpg-e8271804c3f6ccac40d9913d61101525.ctex"]
+dest_files=["res://.godot/imported/estoc_antique_estoc_diff_4k.jpg-e8271804c3f6ccac40d9913d61101525.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

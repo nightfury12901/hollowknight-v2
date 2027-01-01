@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://vh867fplolxp"
-path="res://.godot/imported/candleholders_brass_candleholders_01_arm_4k.jpg-f3e518e0e972bd906f24e803f94f6c5b.ctex"
+path.s3tc="res://.godot/imported/candleholders_brass_candleholders_01_arm_4k.jpg-f3e518e0e972bd906f24e803f94f6c5b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a4db13a0ea233d58fbd73fcc3548d244"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/candleholders_brass_candleholders_01_arm_4k.jpg"
-dest_files=["res://.godot/imported/candleholders_brass_candleholders_01_arm_4k.jpg-f3e518e0e972bd906f24e803f94f6c5b.ctex"]
+dest_files=["res://.godot/imported/candleholders_brass_candleholders_01_arm_4k.jpg-f3e518e0e972bd906f24e803f94f6c5b.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

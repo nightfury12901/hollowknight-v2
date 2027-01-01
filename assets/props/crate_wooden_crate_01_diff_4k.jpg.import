@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cwnpdopgksnaq"
-path="res://.godot/imported/crate_wooden_crate_01_diff_4k.jpg-4662c0b1227769985c9abef24aaef2b6.ctex"
+path.s3tc="res://.godot/imported/crate_wooden_crate_01_diff_4k.jpg-4662c0b1227769985c9abef24aaef2b6.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "30b6af737887032d1cbe07a28be1d672"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/crate_wooden_crate_01_diff_4k.jpg"
-dest_files=["res://.godot/imported/crate_wooden_crate_01_diff_4k.jpg-4662c0b1227769985c9abef24aaef2b6.ctex"]
+dest_files=["res://.godot/imported/crate_wooden_crate_01_diff_4k.jpg-4662c0b1227769985c9abef24aaef2b6.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

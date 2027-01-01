@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://biyqknt7ng7g2"
-path="res://.godot/imported/juniper_WesternJuniperBark_metallicRoughness.png-f8b412cb5da5c27f06ea1bd14155ba54.ctex"
+path.s3tc="res://.godot/imported/juniper_WesternJuniperBark_metallicRoughness.png-f8b412cb5da5c27f06ea1bd14155ba54.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ab0b2d4302f691199ab052eeb9de155b"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/juniper_WesternJuniperBark_metallicRoughness.png"
-dest_files=["res://.godot/imported/juniper_WesternJuniperBark_metallicRoughness.png-f8b412cb5da5c27f06ea1bd14155ba54.ctex"]
+dest_files=["res://.godot/imported/juniper_WesternJuniperBark_metallicRoughness.png-f8b412cb5da5c27f06ea1bd14155ba54.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

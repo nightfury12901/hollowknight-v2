@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c32aasw8gc0lo"
-path="res://.godot/imported/weed_weed_plant_02_diff_4k.png-e01b72c7eecd806c3628b11f84e8ef31.ctex"
+path.s3tc="res://.godot/imported/weed_weed_plant_02_diff_4k.png-e01b72c7eecd806c3628b11f84e8ef31.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "53c58164822156cecac78305d8923039"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/weed_weed_plant_02_diff_4k.png"
-dest_files=["res://.godot/imported/weed_weed_plant_02_diff_4k.png-e01b72c7eecd806c3628b11f84e8ef31.ctex"]
+dest_files=["res://.godot/imported/weed_weed_plant_02_diff_4k.png-e01b72c7eecd806c3628b11f84e8ef31.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

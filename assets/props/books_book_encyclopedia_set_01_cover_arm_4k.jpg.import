@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ccrftgxscxbys"
-path="res://.godot/imported/books_book_encyclopedia_set_01_cover_arm_4k.jpg-17d0da73b35d1f1acd04e4d187642eea.ctex"
+path.s3tc="res://.godot/imported/books_book_encyclopedia_set_01_cover_arm_4k.jpg-17d0da73b35d1f1acd04e4d187642eea.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c6d3d1ec6a8f22e4b9f347d432ef5a0c"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/books_book_encyclopedia_set_01_cover_arm_4k.jpg"
-dest_files=["res://.godot/imported/books_book_encyclopedia_set_01_cover_arm_4k.jpg-17d0da73b35d1f1acd04e4d187642eea.ctex"]
+dest_files=["res://.godot/imported/books_book_encyclopedia_set_01_cover_arm_4k.jpg-17d0da73b35d1f1acd04e4d187642eea.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

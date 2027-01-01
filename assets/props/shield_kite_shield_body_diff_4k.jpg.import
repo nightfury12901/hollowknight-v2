@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bn4hbbwg5g8hq"
-path="res://.godot/imported/shield_kite_shield_body_diff_4k.jpg-e3cbfbe6151a971aa5129cf6ad30d16d.ctex"
+path.s3tc="res://.godot/imported/shield_kite_shield_body_diff_4k.jpg-e3cbfbe6151a971aa5129cf6ad30d16d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "22e8442f83615fbedbe57aa83d9ccc76"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/shield_kite_shield_body_diff_4k.jpg"
-dest_files=["res://.godot/imported/shield_kite_shield_body_diff_4k.jpg-e3cbfbe6151a971aa5129cf6ad30d16d.ctex"]
+dest_files=["res://.godot/imported/shield_kite_shield_body_diff_4k.jpg-e3cbfbe6151a971aa5129cf6ad30d16d.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

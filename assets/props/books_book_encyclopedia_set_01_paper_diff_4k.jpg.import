@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c42e6q1o2r8oa"
-path="res://.godot/imported/books_book_encyclopedia_set_01_paper_diff_4k.jpg-54feeeecd66554e6cde22fb72583e640.ctex"
+path.s3tc="res://.godot/imported/books_book_encyclopedia_set_01_paper_diff_4k.jpg-54feeeecd66554e6cde22fb72583e640.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f5a4b7abfe2490db8bfdd66287ef000c"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/books_book_encyclopedia_set_01_paper_diff_4k.jpg"
-dest_files=["res://.godot/imported/books_book_encyclopedia_set_01_paper_diff_4k.jpg-54feeeecd66554e6cde22fb72583e640.ctex"]
+dest_files=["res://.godot/imported/books_book_encyclopedia_set_01_paper_diff_4k.jpg-54feeeecd66554e6cde22fb72583e640.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

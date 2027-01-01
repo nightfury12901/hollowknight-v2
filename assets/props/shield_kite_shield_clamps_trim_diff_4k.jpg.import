@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctlkb2ufoqifl"
-path="res://.godot/imported/shield_kite_shield_clamps_trim_diff_4k.jpg-1dd06ef7800585cde0d4d51ccd2d5f9f.ctex"
+path.s3tc="res://.godot/imported/shield_kite_shield_clamps_trim_diff_4k.jpg-1dd06ef7800585cde0d4d51ccd2d5f9f.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "05336580566c06185957e74e367cdd6a"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/shield_kite_shield_clamps_trim_diff_4k.jpg"
-dest_files=["res://.godot/imported/shield_kite_shield_clamps_trim_diff_4k.jpg-1dd06ef7800585cde0d4d51ccd2d5f9f.ctex"]
+dest_files=["res://.godot/imported/shield_kite_shield_clamps_trim_diff_4k.jpg-1dd06ef7800585cde0d4d51ccd2d5f9f.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddv2qf3442y3m"
-path="res://.godot/imported/chest_treasure_chest_arm_4k.jpg-5ebac2196b4b0e7dcf5ada58c643e16e.ctex"
+path.s3tc="res://.godot/imported/chest_treasure_chest_arm_4k.jpg-5ebac2196b4b0e7dcf5ada58c643e16e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5cae46c366337a8b12778d879ea291f4"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/chest_treasure_chest_arm_4k.jpg"
-dest_files=["res://.godot/imported/chest_treasure_chest_arm_4k.jpg-5ebac2196b4b0e7dcf5ada58c643e16e.ctex"]
+dest_files=["res://.godot/imported/chest_treasure_chest_arm_4k.jpg-5ebac2196b4b0e7dcf5ada58c643e16e.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

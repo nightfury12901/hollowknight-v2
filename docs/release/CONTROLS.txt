@@ -1,0 +1,34 @@
+THE HOLLOW CROWN - CONTROLS  (keyboard and mouse)
+
+MOVING
+  W A S D         Move
+  Mouse           Look            Wheel   Nearer / farther
+  Space           Jump            C       Shadow Step (dodge)
+  F               Talk, take, use, and finish a beaten enemy
+  Space / C       In water: up / down
+
+FIGHTING
+  Left mouse      Light attack
+  Right mouse     Heavy attack (hold it for a charged one)
+  Q               Guard. Press it just as a blow lands to parry
+  Middle mouse    Lock on
+  H               Ember draught (heal)
+  V               Hollow Release, when the fragment is awake
+
+THE CIRCLE OVER KAEL
+  Gold circle, Q  The blow can be parried. Press Q as the ring closes.
+  Red circle, C   The blow cannot be parried. Press C as the ring closes.
+  Blue circle     Stand still.
+
+POWERS  (they come one at a time; the game shows each one as it arrives)
+  Q + Left mouse  Severing Wave        T   Arcane Missiles
+  Q + Right mouse Shadow Burst         G   Sword Boomerang
+  Q + E           Umbral Grasp         B   Blink Strike
+  Q + R           Ember Edge           Y   Whirlwind
+  Q + X           Undertow             E   Blade Storm
+  Q + Z           Echo                 R   Energy Wave
+  Q + V           Sever                X   Gravity Crush
+                                       Z   Void Orb
+
+THE REST
+  K Skills    J Journal    M Map and travel    N Goal marker    F5 Save    Esc Pause and settings

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dy6f12bl1upwn"
-path="res://.godot/imported/weed_weed_plant_02_nor_gl_4k.jpg-d9f4f80fb45acb9f62c3408e60b9494a.ctex"
+path.s3tc="res://.godot/imported/weed_weed_plant_02_nor_gl_4k.jpg-d9f4f80fb45acb9f62c3408e60b9494a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8dc15505547b8d7bb90dfc114ad4e9ae"
@@ -14,18 +15,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/weed_weed_plant_02_nor_gl_4k.jpg"
-dest_files=["res://.godot/imported/weed_weed_plant_02_nor_gl_4k.jpg-d9f4f80fb45acb9f62c3408e60b9494a.ctex"]
+dest_files=["res://.godot/imported/weed_weed_plant_02_nor_gl_4k.jpg-d9f4f80fb45acb9f62c3408e60b9494a.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

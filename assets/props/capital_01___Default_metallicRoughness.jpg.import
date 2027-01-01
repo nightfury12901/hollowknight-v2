@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bfgeio8lbvvbx"
-path="res://.godot/imported/capital_01___Default_metallicRoughness.jpg-c3a7cedad52fdd4bc6d919c283b9bc00.ctex"
+path.s3tc="res://.godot/imported/capital_01___Default_metallicRoughness.jpg-c3a7cedad52fdd4bc6d919c283b9bc00.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "07e48d9c6d42793b6f7fa37998b88af7"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/capital_01___Default_metallicRoughness.jpg"
-dest_files=["res://.godot/imported/capital_01___Default_metallicRoughness.jpg-c3a7cedad52fdd4bc6d919c283b9bc00.ctex"]
+dest_files=["res://.godot/imported/capital_01___Default_metallicRoughness.jpg-c3a7cedad52fdd4bc6d919c283b9bc00.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

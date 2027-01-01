@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dpp6amk28nrek"
-path="res://.godot/imported/twigs_dry_branches_medium_01_arm_4k.jpg-79d95241a7c271e148d5c5916d1c3035.ctex"
+path.s3tc="res://.godot/imported/twigs_dry_branches_medium_01_arm_4k.jpg-79d95241a7c271e148d5c5916d1c3035.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "563ad2396ed8dc1fd45fe8fbffda4836"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/twigs_dry_branches_medium_01_arm_4k.jpg"
-dest_files=["res://.godot/imported/twigs_dry_branches_medium_01_arm_4k.jpg-79d95241a7c271e148d5c5916d1c3035.ctex"]
+dest_files=["res://.godot/imported/twigs_dry_branches_medium_01_arm_4k.jpg-79d95241a7c271e148d5c5916d1c3035.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

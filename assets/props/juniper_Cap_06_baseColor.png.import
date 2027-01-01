@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8haifeqan162"
-path="res://.godot/imported/juniper_Cap_06_baseColor.png-d50dbd5e5fe7cb397a778872a34b7892.ctex"
+path.s3tc="res://.godot/imported/juniper_Cap_06_baseColor.png-d50dbd5e5fe7cb397a778872a34b7892.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c3e51346f086fb4edf6b8a3df7d5cbcd"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/juniper_Cap_06_baseColor.png"
-dest_files=["res://.godot/imported/juniper_Cap_06_baseColor.png-d50dbd5e5fe7cb397a778872a34b7892.ctex"]
+dest_files=["res://.godot/imported/juniper_Cap_06_baseColor.png-d50dbd5e5fe7cb397a778872a34b7892.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

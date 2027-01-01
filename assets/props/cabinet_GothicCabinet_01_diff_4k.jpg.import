@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://8hmclgilbwpk"
-path="res://.godot/imported/cabinet_GothicCabinet_01_diff_4k.jpg-d5aafd57e03ec03550277d1a103fae67.ctex"
+path.s3tc="res://.godot/imported/cabinet_GothicCabinet_01_diff_4k.jpg-d5aafd57e03ec03550277d1a103fae67.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f684d1b4fd29624349f8baad7a9f1e6e"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/cabinet_GothicCabinet_01_diff_4k.jpg"
-dest_files=["res://.godot/imported/cabinet_GothicCabinet_01_diff_4k.jpg-d5aafd57e03ec03550277d1a103fae67.ctex"]
+dest_files=["res://.godot/imported/cabinet_GothicCabinet_01_diff_4k.jpg-d5aafd57e03ec03550277d1a103fae67.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
