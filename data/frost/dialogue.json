@@ -1,0 +1,858 @@
+{
+ "sunna": {
+  "speaker": "Sunna",
+  "entries": [
+   {
+    "if": {
+     "all": [
+      {
+       "flag": "powers.taken"
+      },
+      {
+       "flag": "npc.sunna.met"
+      }
+     ]
+    },
+    "node": "after"
+   },
+   {
+    "if": {
+     "all": [
+      {
+       "flag": "spires.lit"
+      },
+      {
+       "flag": "sanctum.lit"
+      }
+     ]
+    },
+    "node": "both"
+   },
+   {
+    "if": {
+     "flag": "ability.echo"
+    },
+    "node": "again"
+   },
+   {
+    "if": {
+     "flag": "npc.sunna.met"
+    },
+    "node": "soup"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "meet"
+   }
+  ],
+  "nodes": {
+   "meet": {
+    "lines": [
+     [
+      "Sunna",
+      "Shut the door. Which one are you?"
+     ],
+     [
+      "Kael",
+      "Which *one?*"
+     ],
+     [
+      "Sunna",
+      "Sit down, love."
+     ],
+     [
+      "",
+      "There is soup. It is mostly onions. She watches him until he has some."
+     ],
+     [
+      "Sunna",
+      "There's four hundred here. What people have forgotten. They come in with it slopping about and I put a lid on."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "one",
+      "text": "You said which one.",
+      "next": "one"
+     },
+     {
+      "id": "her",
+      "text": "Has somebody else been here?",
+      "next": "her"
+     }
+    ]
+   },
+   "one": {
+    "lines": [
+     [
+      "Sunna",
+      "Did I? I'm old."
+     ],
+     [
+      "Sunna",
+      "You've had your hair different."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "her",
+      "text": "Has somebody else been here?",
+      "next": "her"
+     }
+    ]
+   },
+   "her": {
+    "lines": [
+     [
+      "Sunna",
+      "There's a girl comes. A woman, now. She sits where you're sitting. She has me tell her things she told me."
+     ],
+     [
+      "Kael",
+      "What's her name?"
+     ],
+     [
+      "Sunna",
+      "She asked me not to say it to you. She said you'd stop."
+     ],
+     [
+      "",
+      "She gets up, which takes a while, and comes back with a jar. It hasn't got a label."
+     ],
+     [
+      "Sunna",
+      "Put your hand on that."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "hand",
+      "text": "Put your hand on the jar.",
+      "next": "jar",
+      "actions": [
+       {
+        "set_flag": "npc.sunna.met"
+       }
+      ]
+     }
+    ]
+   },
+   "jar": {
+    "lines": [
+     [
+      "",
+      "It is a kitchen. Somebody is singing with her back to you, and doing it badly, on purpose. There are onions."
+     ],
+     [
+      "",
+      "You are crying, and you don't know what about."
+     ],
+     [
+      "Sunna",
+      "She left that with me so she'd not lose it. She said if she ever stopped coming for it I was to give it to you."
+     ],
+     [
+      "Kael",
+      "Has she stopped?"
+     ],
+     [
+      "Sunna",
+      "She's late."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "take",
+      "text": "Take the jar.",
+      "next": "lend",
+      "actions": [
+       {
+        "give_item": [
+         "quest.f_jar",
+         1
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "lend": {
+    "lines": [
+     [
+      "Sunna",
+      "It'll do you some good out there, too. This place is only things that used to be. Hold that up near one and ask it nicely, and it'll be again, for a bit."
+     ],
+     [
+      "Sunna",
+      "It isn't yours. You're borrowing hers. So mind it."
+     ],
+     [
+      "",
+      "Something stirs behind the hand, very lightly, like a person standing up in the next room. It is not the voice."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "Thank you for the soup.",
+      "next": "end",
+      "actions": [
+       {
+        "set_flag": "ability.echo"
+       },
+       {
+        "set_flag": "echo.borrowed"
+       }
+      ]
+     }
+    ]
+   },
+   "soup": {
+    "lines": [
+     [
+      "Sunna",
+      "There you are. You went and left it on the table."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "take",
+      "text": "Take the jar.",
+      "next": "lend",
+      "actions": [
+       {
+        "give_item": [
+         "quest.f_jar",
+         1
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "again": {
+    "lines": [
+     [
+      "Sunna",
+      "Two lights. One's in the Spires, it's out. One's under the mountain, that's out as well. The king shut the way up with the pair of them."
+     ],
+     [
+      "Sunna",
+      "Every one of these I've got is safe. I can't tell you what's in any of them, mind. That's what the lids are for."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "king",
+      "text": "What's up there?",
+      "next": "king"
+     },
+     {
+      "id": "voice",
+      "text": "It doesn't like this place.",
+      "next": "voice"
+     },
+     {
+      "id": "bye",
+      "text": "I'll go on.",
+      "next": "end"
+     }
+    ]
+   },
+   "king": {
+    "lines": [
+     [
+      "Sunna",
+      "One night. There's a thing up there keeping one night exactly how it was. It won't have it touched."
+     ],
+     [
+      "Sunna",
+      "I've a jar does the same. Three hundred and five. I don't open that one on my own."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "voice",
+      "text": "It doesn't like this place.",
+      "next": "voice"
+     },
+     {
+      "id": "bye",
+      "text": "I'll go on.",
+      "next": "end"
+     }
+    ]
+   },
+   "voice": {
+    "lines": [
+     [
+      "Sunna",
+      "What doesn't?"
+     ],
+     [
+      "Kael",
+      "...Nothing."
+     ],
+     [
+      "Sunna",
+      "Mm."
+     ],
+     [
+      "",
+      "She takes a jar down, wipes it, and puts it back a little nearer to herself."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "I'll go on.",
+      "next": "end"
+     }
+    ]
+   },
+   "both": {
+    "lines": [
+     [
+      "Sunna",
+      "I saw them go up. Both. I stood out in the road like a fool in my slippers."
+     ],
+     [
+      "Sunna",
+      "You'll go and look at it now, that night of theirs. Everyone would. Have you eaten?"
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "I've eaten.",
+      "next": "end"
+     },
+     {
+      "id": "no",
+      "text": "Not since here.",
+      "next": "end"
+     }
+    ]
+   },
+   "after": {
+    "lines": [
+     [
+      "Sunna",
+      "Oh, look at the state of you."
+     ],
+     [
+      "Sunna",
+      "It's quiet, isn't it? You needn't say. There's a chair."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "name",
+      "text": "I know her name.",
+      "next": "name"
+     },
+     {
+      "id": "bye",
+      "text": "I can't stop.",
+      "next": "end"
+     }
+    ]
+   },
+   "name": {
+    "lines": [
+     [
+      "Sunna",
+      "Say it, then. She said I could, after."
+     ],
+     [
+      "Kael",
+      "Aera."
+     ],
+     [
+      "Sunna",
+      "That's it. That's a nice name. I was at the end of my wits with it."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "Shut the door after me.",
+      "next": "end"
+     }
+    ]
+   }
+  }
+ },
+ "nameless": {
+  "speaker": "The Woman on the Step",
+  "entries": [
+   {
+    "if": {
+     "flag": "name.told"
+    },
+    "node": "told"
+   },
+   {
+    "if": {
+     "flag": "name.kept"
+    },
+    "node": "kept"
+   },
+   {
+    "if": {
+     "flag": "echo.register"
+    },
+    "node": "have"
+   },
+   {
+    "if": {
+     "flag": "npc.nameless.asked"
+    },
+    "node": "wait"
+   },
+   {
+    "if": {
+     "always": true
+    },
+    "node": "meet"
+   }
+  ],
+  "nodes": {
+   "meet": {
+    "lines": [
+     [
+      "The Woman on the Step",
+      "Do you know me?"
+     ],
+     [
+      "Kael",
+      "No."
+     ],
+     [
+      "The Woman on the Step",
+      "No. I've been asking. I know this is my step, because it fits."
+     ],
+     [
+      "The Woman on the Step",
+      "There's a clerk's house along the street with everyone written down. But the page I want is empty. I've read it a great many times. I may have worn it out."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "find",
+      "text": "I'll look at it.",
+      "next": "find",
+      "actions": [
+       {
+        "set_flag": "npc.nameless.asked"
+       }
+      ]
+     },
+     {
+      "id": "bye",
+      "text": "I can't help you.",
+      "next": "end"
+     }
+    ]
+   },
+   "find": {
+    "lines": [
+     [
+      "The Woman on the Step",
+      "He pressed so hard, that clerk. You could hear him across the square."
+     ],
+     [
+      "The Woman on the Step",
+      "Would you tell me all of it? If there is any? Only, no. You'd better see it first."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "I'll come back.",
+      "next": "end"
+     }
+    ]
+   },
+   "wait": {
+    "lines": [
+     [
+      "The Woman on the Step",
+      "Across the square and up. There's nobody in. He forgot it was his."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "I'll come back.",
+      "next": "end"
+     }
+    ]
+   },
+   "have": {
+    "lines": [
+     [
+      "The Woman on the Step",
+      "You've got a face like somebody who's read something."
+     ],
+     [
+      "",
+      "Middle Street, 2: Ylva Brandt, bells, and her daughter Sif. And then, in the same hand, on another day: Ylva Brandt."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "all",
+      "text": "Your name is Ylva. You had a daughter.",
+      "next": "all",
+      "actions": [
+       {
+        "set_flag": "name.done"
+       },
+       {
+        "set_flag": "name.told"
+       }
+      ]
+     },
+     {
+      "id": "name",
+      "text": "Your name is Ylva Brandt. You made bells.",
+      "next": "only",
+      "actions": [
+       {
+        "set_flag": "name.done"
+       },
+       {
+        "set_flag": "name.kept"
+       }
+      ]
+     }
+    ]
+   },
+   "all": {
+    "lines": [
+     [
+      "",
+      "She doesn't say anything. She moves over on the step, a little, as if to make room for someone small."
+     ],
+     [
+      "Ylva",
+      "Sif. Yes. She'd sit just there, and she'd kick."
+     ],
+     [
+      "Ylva",
+      "I didn't forget her. I put it down for a minute. It was so heavy, and I only meant for a minute."
+     ],
+     [
+      "Ylva",
+      "Thank you. I mean that. Go away now, please."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "...",
+      "next": "end"
+     }
+    ]
+   },
+   "only": {
+    "lines": [
+     [
+      "Ylva",
+      "Bells! Of course it's bells. Look at my hands."
+     ],
+     [
+      "Ylva",
+      "Ylva Brandt. Was there anything else?"
+     ],
+     [
+      "Kael",
+      "..."
+     ],
+     [
+      "Ylva",
+      "You needn't say. There was, then."
+     ],
+     [
+      "VOICE",
+      "That was kind."
+     ],
+     [
+      "Kael",
+      "I don't know what that was."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "...",
+      "next": "end"
+     }
+    ]
+   },
+   "told": {
+    "lines": [
+     [
+      "Ylva",
+      "She was seven. She'd a chipped tooth. I keep finding more, it's like a coat with pockets."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "Good day, Ylva.",
+      "next": "end"
+     }
+    ]
+   },
+   "kept": {
+    "lines": [
+     [
+      "Ylva",
+      "I've been humming. It's a skipping song. I don't know why I'd know a skipping song."
+     ],
+     [
+      "Ylva",
+      "If I ever ask you again, you'll tell me, won't you?"
+     ]
+    ],
+    "choices": [
+     {
+      "id": "tell",
+      "text": "You had a daughter. Her name was Sif.",
+      "next": "all",
+      "actions": [
+       {
+        "set_flag": "name.told"
+       }
+      ]
+     },
+     {
+      "id": "bye",
+      "text": "Yes.",
+      "next": "end"
+     }
+    ]
+   }
+  }
+ },
+ "letter_end": {
+  "speaker": "Kael",
+  "entries": [
+   {
+    "if": {
+     "always": true
+    },
+    "node": "a"
+   }
+  ],
+  "nodes": {
+   "a": {
+    "lines": [
+     [
+      "",
+      "A small house, swept. A bed made up. On the table there is a pen, and a second letter, and it is the same hand's opposite: Dear Rurik, I'm not worried."
+     ],
+     [
+      "",
+      "His stops at 'when I come over the ridge I will'. Hers stops at 'you'll never guess'."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "finish",
+      "text": "Finish his for him.",
+      "next": "finish",
+      "actions": [
+       {
+        "set_flag": "letter.done"
+       },
+       {
+        "set_flag": "letter.finished"
+       },
+       {
+        "take_item": [
+         "quest.f_letter",
+         1
+        ]
+       }
+      ]
+     },
+     {
+      "id": "leave",
+      "text": "Put the two together, as they are.",
+      "next": "leave",
+      "actions": [
+       {
+        "set_flag": "letter.done"
+       },
+       {
+        "set_flag": "letter.left"
+       },
+       {
+        "take_item": [
+         "quest.f_letter",
+         1
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "finish": {
+    "lines": [
+     [
+      "",
+      "You write: come in without knocking. It looks like his writing. You hadn't meant it to."
+     ],
+     [
+      "VOICE",
+      "You've a gift for it."
+     ],
+     [
+      "Kael",
+      "It's a lie."
+     ],
+     [
+      "VOICE",
+      "It's four words. Let her have them."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "...",
+      "next": "end"
+     }
+    ]
+   },
+   "leave": {
+    "lines": [
+     [
+      "",
+      "They fit. Whoever sold them the paper sold it to them off the one sheet, and it was torn down the middle, and the edges meet."
+     ],
+     [
+      "VOICE",
+      "You could have finished it."
+     ],
+     [
+      "Kael",
+      "It wasn't mine to."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "...",
+      "next": "end"
+     }
+    ]
+   }
+  }
+ },
+ "winter_end": {
+  "speaker": "Kael",
+  "entries": [
+   {
+    "if": {
+     "always": true
+    },
+    "node": "a"
+   }
+  ],
+  "nodes": {
+   "a": {
+    "lines": [
+     [
+      "",
+      "Five people about a hearth, and the old man nearest it with his hands out. He has a knife and a wooden horse in his lap. The youngest has gone to sleep on his feet."
+     ],
+     [
+      "",
+      "There is one log. They had been keeping it."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "light",
+      "text": "Light the fire.",
+      "next": "light",
+      "actions": [
+       {
+        "set_flag": "winter.done"
+       },
+       {
+        "set_flag": "winter.lit"
+       },
+       {
+        "give_item": [
+         "quest.f_horse",
+         1
+        ]
+       }
+      ]
+     },
+     {
+      "id": "leave",
+      "text": "Leave them the log.",
+      "next": "leave",
+      "actions": [
+       {
+        "set_flag": "winter.done"
+       },
+       {
+        "set_flag": "winter.left"
+       }
+      ]
+     }
+    ]
+   },
+   "light": {
+    "lines": [
+     [
+      "",
+      "It catches. For as long as it burns there are five shadows on the wall, and they are moving. The smallest one is being picked up."
+     ],
+     [
+      "",
+      "When it has burned down there is nobody in the room, and the snow has come off the roof. The horse is on the hearth. It has three legs."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "...",
+      "next": "end"
+     }
+    ]
+   },
+   "leave": {
+    "lines": [
+     [
+      "",
+      "You pull the door to behind you. It sticks, and you lift it a little, and it shuts. It is that sort of door."
+     ],
+     [
+      "VOICE",
+      "He said a week."
+     ],
+     [
+      "Kael",
+      "He was born in that house."
+     ]
+    ],
+    "choices": [
+     {
+      "id": "bye",
+      "text": "...",
+      "next": "end"
+     }
+    ]
+   }
+  }
+ }
+}

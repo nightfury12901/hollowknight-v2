@@ -1,0 +1,454 @@
+{
+ "main.f_road": {
+  "title": "The White Road",
+  "type": "main",
+  "start_when": {
+   "flag": "zone.frost.passage"
+  },
+  "summary": "The ferry has put him down where the winter Aetherion gave away was sent.",
+  "stages": [
+   {
+    "id": "sunna",
+    "text": "There is one light out here. Go to it.",
+    "complete_when": {
+     "flag": "ability.echo"
+    },
+    "map": [
+     -56,
+     2392
+    ],
+    "goal": [
+     -54,
+     45.6,
+     2392.6,
+     "Sunna's House"
+    ],
+    "journal": "People are standing in the road. They are all facing the same way, and it isn't home."
+   },
+   {
+    "id": "bridge",
+    "text": "Ask the broken bridge to remember itself.  [Q + Z]",
+    "complete_when": {
+     "flag": "echo.bridge"
+    },
+    "map": [
+     -4,
+     2401
+    ],
+    "goal": [
+     -4,
+     42.6,
+     2401,
+     "The broken bridge"
+    ],
+    "journal": "It isn't his. He is borrowing hers. So mind it."
+   },
+   {
+    "id": "over",
+    "text": "Cross to the lake.",
+    "complete_when": {
+     "flag": "zone.frost.icefields"
+    },
+    "map": [
+     -4,
+     2450
+    ],
+    "goal": [
+     -4,
+     36,
+     2450,
+     "The far side"
+    ]
+   }
+  ],
+  "rewards": {
+   "xp": 200
+  }
+ },
+ "main.f_spires": {
+  "title": "One Lamp, Three Turns",
+  "type": "main",
+  "start_when": {
+   "flag": "zone.frost.icefields"
+  },
+  "summary": "The light that people on the ice used to look up at has gone out.",
+  "stages": [
+   {
+    "id": "find",
+    "text": "Climb to the Memory Spires.",
+    "complete_when": {
+     "flag": "zone.frost.spires"
+    },
+    "map": [
+     112,
+     2550
+    ],
+    "goal": [
+     112,
+     46.4,
+     2550,
+     "The Memory Spires"
+    ]
+   },
+   {
+    "id": "light",
+    "text": "Turn the lenses until the lamp's light reaches the tower. The third is only there while you look at it.",
+    "complete_when": {
+     "flag": "spires.lit"
+    },
+    "map": [
+     128,
+     2568
+    ],
+    "goal": [
+     128,
+     47,
+     2568,
+     "The Beam Tower"
+    ],
+    "journal": "One lamp, three turns, one light."
+   }
+  ],
+  "rewards": {
+   "xp": 320
+  }
+ },
+ "main.f_sanctum": {
+  "title": "Three Voices",
+  "type": "main",
+  "start_when": {
+   "flag": "zone.frost.icefields"
+  },
+  "summary": "Under the mountain there is a choir with nobody in it.",
+  "stages": [
+   {
+    "id": "find",
+    "text": "Go in at the cave on the west shore.",
+    "complete_when": {
+     "flag": "zone.frost.sanctum"
+    },
+    "map": [
+     -110,
+     2540
+    ],
+    "goal": [
+     -110,
+     20,
+     2540,
+     "The cave"
+    ]
+   },
+   {
+    "id": "wake",
+    "text": "Wake the three crystals.",
+    "complete_when": {
+     "flag": "sanctum.lit"
+    },
+    "map": [
+     -122,
+     2604
+    ],
+    "goal": [
+     -122,
+     5,
+     2604,
+     "The Crystal Sanctum"
+    ],
+    "journal": "Steps that stay a while. A bridge that wants watching. A wall that doesn't."
+   }
+  ],
+  "rewards": {
+   "xp": 320
+  }
+ },
+ "main.f_city": {
+  "title": "Everything As It Was",
+  "type": "main",
+  "start_when": {
+   "any": [
+    {
+     "flag": "spires.lit"
+    },
+    {
+     "flag": "sanctum.lit"
+    },
+    {
+     "flag": "zone.frost.city"
+    }
+   ]
+  },
+  "summary": "The way up through the city is iced shut, and it will not open for one light.",
+  "stages": [
+   {
+    "id": "both",
+    "text": "Light both: the Spires and the Sanctum.",
+    "complete_when": {
+     "all": [
+      {
+       "flag": "spires.lit"
+      },
+      {
+       "flag": "sanctum.lit"
+      }
+     ]
+    },
+    "map": [
+     0,
+     2570
+    ],
+    "goal": [
+     0,
+     35,
+     2570,
+     "The Forgotten City"
+    ]
+   },
+   {
+    "id": "door",
+    "text": "Climb through the city and open the crystal door.",
+    "complete_when": {
+     "flag": "palace.open"
+    },
+    "map": [
+     0,
+     2723
+    ],
+    "goal": [
+     0,
+     73,
+     2723,
+     "The Frostbound Palace"
+    ],
+    "journal": "He shut it with two lights, and said that whoever cared enough could come up and shout at him."
+   },
+   {
+    "id": "warden",
+    "text": "Something in the round chamber is keeping one night exactly as it was. Make it stop.",
+    "complete_when": {
+     "flag": "boss.memory_warden.defeated"
+    },
+    "map": [
+     0,
+     2784
+    ],
+    "goal": [
+     0,
+     73,
+     2784,
+     "The Chamber of Hours"
+    ]
+   }
+  ],
+  "rewards": {
+   "xp": 520
+  }
+ },
+ "main.f_edge": {
+  "title": "The Edge",
+  "type": "main",
+  "start_when": {
+   "flag": "boss.memory_warden.defeated"
+  },
+  "summary": "There is a way down on the east side, and somebody has walked it, today, and not come back.",
+  "stages": [
+   {
+    "id": "lake",
+    "text": "Go down to the white lake.",
+    "complete_when": {
+     "flag": "powers.taken"
+    },
+    "map": [
+     142,
+     2724
+    ],
+    "goal": [
+     142,
+     40.4,
+     2724,
+     "The Edge"
+    ]
+   },
+   {
+    "id": "up",
+    "text": "Go back up through the palace.",
+    "complete_when": {
+     "flag": "echo.hers"
+    },
+    "map": [
+     0,
+     2748
+    ],
+    "goal": [
+     0,
+     72.4,
+     2748,
+     "The palace hall"
+    ]
+   },
+   {
+    "id": "home",
+    "text": "Walk home. The way down is where he was sleeping.",
+    "complete_when": {
+     "flag": "zone.depths.stair"
+    },
+    "map": [
+     0,
+     4
+    ],
+    "goal": [
+     0,
+     -23.0,
+     3.6,
+     "The seal in the Sanctum floor"
+    ],
+    "journal": "You know the way. You've been sleeping on top of it."
+   }
+  ],
+  "rewards": {
+   "xp": 700
+  }
+ },
+ "side.f_name": {
+  "title": "The Name Without a Face",
+  "type": "side",
+  "start_when": {
+   "flag": "npc.nameless.asked"
+  },
+  "summary": "A woman on a step knows whose step it is, and not who she is.",
+  "stages": [
+   {
+    "id": "page",
+    "text": "The clerk's register has a blank page. Ask it what was written there.",
+    "complete_when": {
+     "flag": "echo.register"
+    },
+    "map": [
+     48,
+     2622
+    ],
+    "goal": [
+     47,
+     45,
+     2622,
+     "The clerk's house"
+    ]
+   },
+   {
+    "id": "tell",
+    "text": "Go back to her, and decide how much of it to say.",
+    "complete_when": {
+     "flag": "name.done"
+    },
+    "map": [
+     -9.5,
+     2617
+    ],
+    "goal": [
+     -9.5,
+     44.6,
+     2617,
+     "The woman on the step"
+    ],
+    "journal": "Ylva Brandt, bells, and her daughter Sif. And then, on another day, only the one name."
+   }
+  ],
+  "rewards": {
+   "xp": 240
+  }
+ },
+ "side.f_winter": {
+  "title": "The Last Winter",
+  "type": "side",
+  "start_when": {
+   "any": [
+    {
+     "flag": "winter.asked"
+    },
+    {
+     "flag": "echo.winter_a"
+    }
+   ]
+  },
+  "summary": "A household that was going to leave in a week.",
+  "stages": [
+   {
+    "id": "see",
+    "text": "Let the house on the shore remember: the door post, the table.",
+    "complete_when": {
+     "all": [
+      {
+       "flag": "echo.winter_a"
+      },
+      {
+       "flag": "echo.winter_b"
+      }
+     ]
+    },
+    "map": [
+     -84,
+     2488
+    ],
+    "goal": [
+     -84,
+     24.5,
+     2488,
+     "The village on the lake"
+    ]
+   },
+   {
+    "id": "fire",
+    "text": "They are at the hearth, with one log left.",
+    "complete_when": {
+     "flag": "winter.done"
+    },
+    "map": [
+     -84,
+     2492
+    ],
+    "goal": [
+     -84,
+     24.5,
+     2492,
+     "The hearth"
+    ]
+   }
+  ],
+  "rewards": {
+   "xp": 240
+  }
+ },
+ "side.f_letter": {
+  "title": "The Unfinished Letter",
+  "type": "side",
+  "start_when": {
+   "item_count": [
+    "quest.f_letter",
+    1
+   ]
+  },
+  "summary": "He had got as far as the ridge.",
+  "stages": [
+   {
+    "id": "house",
+    "text": "Take it to Tam. The third street, the last house on the left.",
+    "complete_when": {
+     "flag": "letter.done"
+    },
+    "map": [
+     -49,
+     2661
+    ],
+    "goal": [
+     -49,
+     55,
+     2661,
+     "The last house"
+    ],
+    "journal": "Dear Tam, it is not so cold as they said."
+   }
+  ],
+  "rewards": {
+   "xp": 240
+  }
+ }
+}

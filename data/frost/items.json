@@ -1,0 +1,27 @@
+{
+ "mat.rime_glass": {
+  "name": "Rime Glass",
+  "category": "material",
+  "description": "Ice that has forgotten how to melt. Warm it in your hand and it only gets clearer."
+ },
+ "mat.memory_shard": {
+  "name": "Memory Shard",
+  "category": "material",
+  "description": "A splinter of somebody's afternoon. There is a window in it, and a bee."
+ },
+ "quest.f_jar": {
+  "name": "A Jar with No Label",
+  "category": "key",
+  "description": "A kitchen, and somebody singing, and the smell of onions. She left it with Sunna so she'd not lose it."
+ },
+ "quest.f_letter": {
+  "name": "An Unfinished Letter",
+  "category": "quest",
+  "description": "Dear Tam, it is not so cold as they said. When I come over the ridge I will. The pen has gone through the paper there."
+ },
+ "quest.f_horse": {
+  "name": "A Wooden Horse",
+  "category": "quest",
+  "description": "It has three legs. The fourth was going to be done on the last night of the winter."
+ }
+}

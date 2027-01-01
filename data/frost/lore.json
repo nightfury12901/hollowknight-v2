@@ -1,0 +1,117 @@
+{
+ "f_landing": {
+  "title": "The Ferry Board",
+  "place": "The White Passage",
+  "text": "NORTH FERRY\nOut: spring\nBack: spring\n\nSomebody has chalked underneath, very neatly, a mark for each spring they waited. They stop in the middle of a row."
+ },
+ "f_ledge": {
+  "title": "A Traveller's Stone",
+  "place": "The White Passage",
+  "text": "FROM HERE YOU MAY SEE THE PALACE.\nPLEASE DO NOT STAY LONG LOOKING.\n\nThere are four people on this ledge, and all of them are looking."
+ },
+ "f_road": {
+  "title": "A Note in a Glove",
+  "place": "The White Passage",
+  "text": "If you find me I am only resting. The others went on to see about the bridge.\n\nI have not lost my name. I have put it somewhere safe and will get it when I'm warm."
+ },
+ "f_gap": {
+  "title": "The Bridge of Ansgar",
+  "place": "The White Passage",
+  "text": "IT HAS FALLEN FOUR TIMES AND WE HAVE BUILT IT FIVE.\n\nThe stone remembers how it goes. Ask it."
+ },
+ "f_jars": {
+  "title": "Sunna's Shelf List",
+  "place": "Sunna's House",
+  "text": "1 to 60: children's names\n61 to 112: what was on the stove\n113 to 118: the sea, before\n119: his knock\n120 to 304: goodnights\n305: do not open this one on your own, Sunna\n306 to 400: ordinary days. These go first and nobody ever asks for them. KEEP THEM AT THE FRONT."
+ },
+ "f_sunna_sign": {
+  "title": "The Sign on the Gate",
+  "place": "Sunna's House",
+  "text": "SHUT IT.\n\nand underneath, smaller:\nYou can come in if you've forgotten why you came."
+ },
+ "f_isle": {
+  "title": "The Judge's Isle",
+  "place": "The Eternal Icefields",
+  "text": "Here the lake court sat, on the ice, so that nobody would talk for longer than they had to.\n\nLast judgment given: that the winter had no case to answer."
+ },
+ "f_cave": {
+  "title": "Over the Cave Mouth",
+  "place": "The Crystal Sanctum",
+  "text": "WHO SINGS HERE IS HEARD FOREVER.\n\nThey thought that was a promise."
+ },
+ "f_battle": {
+  "title": "The Day It Stopped",
+  "place": "The Eternal Icefields",
+  "text": "THE SEVENTH MORNING OF THE SIEGE\nBoth sides agree it was very cold and that the other side began it.\n\nNo date. Whoever was cutting it had started on the day, and the chisel is still in the letter."
+ },
+ "f_village": {
+  "title": "A Page from a Household Book",
+  "place": "The Eternal Icefields",
+  "text": "Flour, two. Lamp oil, one. Father says a week. The Aldens have gone up to the city and say we should.\n\nFather says a week.\n\nFlour, one. Father says he was born in this house."
+ },
+ "f_lens": {
+  "title": "The Third Lens",
+  "place": "The Memory Spires",
+  "text": "Two we made of glass. The third we could not make, so we remembered it, and it did just as well.\n\nLOOK AT IT OR IT WILL GO."
+ },
+ "f_spires": {
+  "title": "The Beam Tower",
+  "place": "The Memory Spires",
+  "text": "ONE LAMP. THREE TURNS. ONE LIGHT.\n\nIt is so that people out on the ice could look up at any hour and know which way home was. That is all it was ever for."
+ },
+ "f_wall": {
+  "title": "The Shy Wall",
+  "place": "The Crystal Sanctum",
+  "text": "The masons built it on a day when nobody was watching them and it has been embarrassed ever since.\n\nDo it the kindness of looking somewhere else."
+ },
+ "f_sanctum": {
+  "title": "The Order of Singing",
+  "place": "The Crystal Sanctum",
+  "text": "THREE VOICES HOLD THE CORE.\nThe low voice, up the stair that stays a while.\nThe high voice, over the bridge that minds being watched.\nThe middle voice, behind the wall.\n\nIf one is ever silent, sing louder. If all three are, go home."
+ },
+ "f_steps": {
+  "title": "On the Lowest Step",
+  "place": "The Crystal Sanctum",
+  "text": "They will bear you while they remember you. It is not long. Don't stop to thank them."
+ },
+ "f_gate": {
+  "title": "The Ice Gate",
+  "place": "The Forgotten City",
+  "text": "THE KING IS NOT RECEIVING.\n\nHe shut it with two lights and said that if anybody ever cared enough to light them both, that person could come up and shout at him."
+ },
+ "f_city": {
+  "title": "The Lower Street",
+  "place": "The Forgotten City",
+  "text": "THE CITY OF HJEM\nPopulation:\n\nIt has been rubbed out and written in again so many times that there is a hole."
+ },
+ "f_square": {
+  "title": "The Fountain in the Square",
+  "place": "The Forgotten City",
+  "text": "GIVEN BY THE PEOPLE TO THE PEOPLE.\n\nSomeone has scratched their own name beside it, very small, so as not to lose it. And someone else has. And someone else. It goes all the way round."
+ },
+ "f_register": {
+  "title": "The Register of Doors",
+  "place": "The Forgotten City",
+  "text": "Lower Street, 4: Halvard, boots\nLower Street, 6: Oda, bread\nMiddle Street, 1: the clerk (me)\nMiddle Street, 2:\n\nEverything after this is blank. The page is dented, though. Whoever wrote here pressed hard."
+ },
+ "f_palace": {
+  "title": "The Palace Door",
+  "place": "The Frostbound Palace",
+  "text": "EVERYTHING WITHIN IS AS IT WAS.\n\nIt is written the way you would write it if you were asking someone to agree."
+ },
+ "f_edge": {
+  "title": "The Last Stone",
+  "place": "The Edge",
+  "text": "There is no writing on it. It has been wiped clean, not long ago, with a sleeve."
+ },
+ "f_winter_a": {
+  "title": "Marks on a Door Post",
+  "place": "The Eternal Icefields",
+  "text": "A child's heights, in chalk. Bo, Bo, Bo, Inga, Bo. The last is at the height of a grown man's knee, and is dated the first week of the snow, and beside it: WHEN IT THAWS."
+ },
+ "f_winter_b": {
+  "title": "The Table",
+  "place": "The Eternal Icefields",
+  "text": "Five bowls and a pan. They are laid for people who are late."
+ }
+}
