@@ -225,7 +225,7 @@ func _flood() -> void:
 	fires["well"]["end"] = float(fires["well"]["end"]) + 35.0
 	fires["runa"]["end"] = float(fires["runa"]["end"]) + 20.0
 	create_tween().tween_property(t.water, "position:y", t.water.position.y - 0.8, 3.0)
-	var st: MeshInstance3D = a.sheet(self, r.on(-44, 186, 0.06), Vector2(26, 9), "tide", {"shallow": Color("#7a6a60"), "clear": 0.4})
+	var st: MeshInstance3D = a.sheet(self, r.on(-44, 186, 0.06), Vector2(26, 9), "tide", {"shallow": Color("#7a6a60"), "clear": 0.4, "sky": Color("#8a6048"), "high": Color("#2e2624"), "cloud": Color("#54443c"), "deep": Color("#17110f")})
 	st.scale = Vector3(0.05, 1, 1)
 	create_tween().tween_property(st, "scale:x", 1.0, 2.2)
 	get_tree().create_timer(2.0).timeout.connect(func():

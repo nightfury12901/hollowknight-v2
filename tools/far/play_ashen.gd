@@ -394,3 +394,6 @@ func t_ember() -> void:
 	ok("The slag has gone", on("kept.slag_step"))
 	await act("cache:a_slag_step")
 	ok("And the chest opens", on("cache.a_slag_step.opened"))
+
+func t_squads() -> void:
+	await groups()

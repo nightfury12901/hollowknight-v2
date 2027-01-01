@@ -113,7 +113,7 @@ func rack(p: Vector3, yaw: float, n := 7) -> void:
 func _smiths() -> void:
 	# Bexa's yard
 	F.prop(self, "bellow", r.on(-3.0, 192.6), 200.0, {"box": Vector3(3.2, 2.0, 1.8)})
-	F.prop(self, "grindstone", r.on(-14.5, 193.6), 70.0, {"box": Vector3(1.5, 0.9, 0.7)})
+	F.prop(self, "grindstone", r.on(-14.5, 193.6), 70.0, {"tint": Color(0.42, 0.38, 0.35), "box": Vector3(1.5, 0.9, 0.7)})
 	rack(r.on(-15.6, 197.5), 90.0)
 	# the Black Anvil, terrace by terrace
 	var anv: Node = r.location("Anvil")
@@ -122,8 +122,8 @@ func _smiths() -> void:
 		var y2: float = anv.Y2
 		var y3: float = anv.Y3
 		F.prop(self, "bellow", r.at(156.0, y1, 273.0), 270.0, {"s": 1.25, "box": Vector3(2.2, 2.0, 4.0)})
-		F.prop(self, "grindstone", r.at(118.0, y1, 273.6), 20.0, {"s": 1.2, "box": Vector3(1.8, 1.0, 0.8)})
-		F.prop(self, "grindstone", r.at(114.6, y1, 276.8), 60.0, {"s": 1.1, "box": Vector3(1.7, 1.0, 0.8)})
+		F.prop(self, "grindstone", r.at(118.0, y1, 273.6), 20.0, {"tint": Color(0.42, 0.38, 0.35), "s": 1.2, "box": Vector3(1.8, 1.0, 0.8)})
+		F.prop(self, "grindstone", r.at(114.6, y1, 276.8), 60.0, {"tint": Color(0.42, 0.38, 0.35), "s": 1.1, "box": Vector3(1.7, 1.0, 0.8)})
 		rack(r.at(157.6, y1, 281.0), 270.0)
 		rack(r.at(157.6, y1, 285.0), 270.0, 5)
 		F.prop(self, "cart", r.at(116.0, y1, 286.0), 200.0, {"box": Vector3(3.2, 1.3, 1.9)})
@@ -146,6 +146,8 @@ func _left_behind() -> void:
 			var b := Basis(Vector3.UP, deg_to_rad(h[2]))
 			var c: Vector3 = r.on(h[0], h[1])
 			for q in [[["ik_barrel", "ik_sacks", "ik_crate"][i % 3], -3.6, -5.3], [["ik_crate", "ik_barrel", "ik_sacks"][i % 3], -4.6, -5.0], [["ik_barrel", "ik_barrel", "ik_crate"][i % 3], 3.9, -5.2]]:
+				if id == "runa" and q[1] > 0.0:      # on the night of the fire that is the way to her
+					continue
 				var p := c + b * Vector3(q[1], 0, q[2])
 				p.y = r.terrain.height_at(p.x, p.z)
 				k.InteriorArt.prop(k, self, q[0], p, i * 63.0 + q[1] * 20.0, 0.95, "sanctuary")
@@ -172,7 +174,7 @@ func _citadel() -> void:
 		rack(r.at(s * 32.6, y, 364.0), 270.0 if s < 0 else 90.0)
 		for i in 5:
 			k.InteriorArt.prop(k, self, ["ik_crate", "ik_barrel", "ik_sacks", "ik_crate", "ik_barrel"][i], r.at(s * (30.5 - 1.3 * (i % 3)), y, 386.0 + 1.5 * (i / 2)), i * 47.0, 1.05, "sanctuary")
-	F.prop(self, "grindstone", r.at(-29.0, y, 368.5), 90.0, {"s": 1.1, "box": Vector3(0.8, 1.0, 1.7)})
+	F.prop(self, "grindstone", r.at(-29.0, y, 368.5), 90.0, {"tint": Color(0.42, 0.38, 0.35), "s": 1.1, "box": Vector3(0.8, 1.0, 1.7)})
 	F.prop(self, "cart", r.at(27.0, y, 356.0), 110.0, {"box": Vector3(3.2, 1.3, 1.9)})
 	# a chair for each of the two who used to sit with him
 	for s in [-1.0, 1.0]:

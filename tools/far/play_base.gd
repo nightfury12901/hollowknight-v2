@@ -140,7 +140,22 @@ func act(id: String, near := 0.9) -> bool:
 		if hits[0] > 0:
 			return true
 		await secs(0.3)
-	return ok("used " + id, false, "standing at %s, it is at %s" % [pos().snapped(Vector3.ONE * 0.1), (n.global_position - Vector3(0, 0, Z)).snapped(Vector3.ONE * 0.1)])
+	return ok("used " + id, false, "standing at %s, it is at %s" % [pos().snapped(Vector3.ONE * 0.1), (n.global_position - Vector3(0, 0, Z)).snapped(Vector3.ONE * 0.1)] + ", among " + near_())
+
+## What solid things stand within a metre and a bit of him.
+func near_(reach := 1.2) -> String:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var sp := SphereShape3D.new()
+	sp.radius = reach
+	q.shape = sp
+	q.transform.origin = g.player.global_position + Vector3.UP * 0.4
+	q.exclude = [g.player.get_rid()]
+	var out := []
+	for e in g.player.get_world_3d().direct_space_state.intersect_shape(q, 8):
+		var c := e["collider"] as Node3D
+		var o: Node3D = c.shape_owner_get_owner(c.shape_find_owner(e["shape"])) if c is CollisionObject3D else c
+		out.append("%s %s %s" % [str(c.get_path()).right(60), (o.global_position - Vector3(0, 0, Z)).snapped(Vector3.ONE * 0.1), (o.shape.size if o is CollisionShape3D and o.shape is BoxShape3D else "")])
+	return str(out)
 
 ## Presses F through whatever is being said until everything is quiet, scenes included.
 func hush(limit := 60.0) -> void:
@@ -171,6 +186,7 @@ func hush(limit := 60.0) -> void:
 func talking() -> bool: return g.story != null and g.story.c != null and g.story.c.active
 
 func calm_foes() -> void:
+	g.combat_dir._more = {}      # and they stay away: this walk is about the way, `squads` is about them
 	g.combat_dir.clear_all()
 
 func until(what: String, f: Callable, limit := 10.0) -> bool:
@@ -201,3 +217,48 @@ func snap(a: Vector3, b: Vector3) -> void:
 		await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg(t.arg("stills") + "/%02d.jpg" % _shots, 0.9)
 	_shots += 1
+
+## Every group of foes in the land: they are there, on the ground, they wake, they come, and they can reach him.
+func groups() -> void:
+	for id in g.far.squads():
+		var sq: Dictionary = g.combat_dir.squad(id)
+		var c: Vector3 = sq["center"]
+		g.combat_dir.clear_all()
+		GameState.flags.erase("squad." + id)
+		if sq.has("needs"): GameState.set_flag(String(sq["needs"]))
+		var at := c      # somewhere near that nobody is standing on
+		for q in [Vector3(0, 0, -5), Vector3(5, 0, 0), Vector3(-5, 0, 0), Vector3(0, 0, 5), Vector3(0, 0, -3)]:
+			var fl: Dictionary = g.combat._los(c + q + Vector3(0, 3, 0), c + q - Vector3(0, 4, 0), [g.player.get_rid()])
+			var free_: bool = (sq["foes"] as Array).all(func(e): return (e[1] as Vector2).distance_to(Vector2(c.x + q.x, c.z + q.z)) > 2.5)
+			if not fl.is_empty() and free_ and absf((fl["position"] as Vector3).y - c.y) < 2.0:
+				at = fl["position"]
+				break
+		g._place_player(at + Vector3(0, 1.1, 0), PI)
+		await secs(1.2)
+		var mine: Array = g.combat_dir.foes.filter(func(f): return f.has_meta("squad") and f.get_meta("squad") == id)
+		var low: Array = mine.filter(func(f): return absf(f.body.global_position.y - c.y) > 5.0).map(func(f): return f.type_id + str(f.body.global_position - Vector3(0, 0, Z)))
+		ok(id + ": all there, on the ground", mine.size() == (sq["foes"] as Array).size() and low.is_empty(), "%d of %d, off the ground: %s" % [mine.size(), sq["foes"].size(), low])
+		var start: Array = mine.map(func(f): return f.body.global_position)
+		var near := INF
+		var hit := false
+		var shot_ := false
+		for i in 420:
+			await get_tree().physics_frame
+			if i in [150, 250] and mine.all(func(f): return f.state == "dormant"):      # a wall between them: he walks on into the middle, as anybody would
+				var q := c + (Vector3(3, 0, 3) if i == 150 else Vector3(-4, 0, 7))
+				var fl2: Dictionary = g.combat._los(q + Vector3(0, 3, 0), q - Vector3(0, 4, 0), [g.player.get_rid()])
+				if not fl2.is_empty(): g._place_player((fl2["position"] as Vector3) + Vector3(0, 1.1, 0), PI)
+			for f in mine:
+				if is_instance_valid(f) and f.state != "dead":
+					near = minf(near, f.body.global_position.distance_to(g.player.global_position))
+					hit = hit or f.state in ["windup", "strike", "attack", "active", "recover"] or not f.atk.is_empty()
+			if not shot_ and i > 60 and t.arg("stills") != "" and near < 4.5:
+				shot_ = true
+				var m: Vector3 = mine[0].body.global_position
+				for f in mine: m = m.lerp(f.body.global_position, 0.5)
+				var away: Vector3 = ((g.player.global_position - m) * Vector3(1, 0, 1)).normalized()
+				await snap(g.player.global_position + away * 1.6 + away.cross(Vector3.UP) * 1.5 + Vector3.UP * 1.1, m + Vector3.UP * 0.3)
+				print("VT   still ", _shots - 1, " ", id)
+			if hit and near < 3.5 and i > 200: break
+		ok(id + ": they wake and come at him", near < 6.0 and hit, "nearest %.1f, struck %s, states %s" % [near, hit, mine.map(func(f): return f.state)])
+	g.combat_dir.clear_all()

@@ -11,7 +11,7 @@ func _init() -> void:
 	TITLE = "Ashen Reach"
 	Z0 = 700
 	DIR = "res://scripts/world/ashen/"
-	PLACES = ["scenery", "approach", "emberfall", "anvil", "fallen", "villages", "depths", "citadel", "dress"]
+	PLACES = ["scenery", "approach", "emberfall", "anvil", "fallen", "villages", "depths", "citadel", "dress", "works"]
 	start = Vector3(0, 35.0, 712)
 	base = {"dir": Vector3(-33, 28, 0), "ambient": Color("#77747f"), "energy": 1.45, "fog": Color("#46322c"), "sun": Color("#ffd2b2"), "sun_energy": 2.2, "density": 0.0042, "exposure": 1.05, "sat": 1.0, "height": 6.0, "hdens": 0.02, "under": 1.0}
 	looks = {

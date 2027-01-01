@@ -36,27 +36,38 @@ func _run() -> void:
 		game.player.global_position = Vector3(p.x, maxf(p.y - 3.0, -100.0), p.z)
 		game.player.visible = false
 		game.hud.visible = false
-		var c := Camera3D.new()
-		add_child(c)
-		c.fov = float(v[5]) if v.size() > 5 else 62.0
-		c.far = 900.0
-		c.global_position = p
-		c.rotation_degrees = Vector3(float(v[4]), float(v[3]) , 0)
-		c.make_current()
 		game._update_zone(1.0)
-		await _frames(26)
+		await _frames(24)
+		# the game places its own lens every frame; ours goes in after it, just before the frame is drawn
+		var xf := Transform3D(Basis.from_euler(Vector3(deg_to_rad(float(v[4])), deg_to_rad(float(v[3])), 0)), p)
+		var fov: float = float(v[5]) if v.size() > 5 else 62.0
+		for n in 6:
+			await RenderingServer.frame_pre_draw
+			game.hud.visible = false
+			RenderingServer.camera_set_perspective(game.camera.get_camera_rid(), fov, 0.05, 900.0)
+			RenderingServer.camera_set_transform(game.camera.get_camera_rid(), xf)
+			await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_jpg(dir + "/%02d.jpg" % i, 0.9)
+		RenderingServer.camera_set_perspective(game.camera.get_camera_rid(), game.camera.fov, game.camera.near, game.camera.far)
 		i += 1
-		c.queue_free()
+
+func starts_itself() -> bool:
+	return true
 
 func boot() -> void:
+	await get_tree().process_frame      # the root is still busy with this scene
 	GameState.reset_progress()
 	for f in (["boss.sentinel.defeated", "region.sanctuary.complete", "boss.monarch.defeated", "boss.monarch.choice_made", "boss.warden.defeated"] + Array(arg("flags").split(",", false))):
 		GameState.set_flag(f)
-	GameState.checkpoint = {"pos": [0.0, 36.0, 712.0 if land == "ashen" else 1512.0], "yaw": PI, "label": "far"}
+	GameState.checkpoint = {"pos": [0.0, {"frost": 63.0, "depths": 47.0}.get(land, 36.0), {"ashen": 712.0, "drowned": 1512.0, "frost": 2306.0, "depths": 3108.0}[land]], "yaw": PI, "label": "far"}
 	GameState.save_game()
 	GameState.continue_requested = true
 	var sc = load("res://scenes/visual_prototype/hollow_crown_pixel_ascii.tscn").instantiate()
 	get_tree().root.add_child(sc)
 	game = sc
+	for i in 3000:      # until the land is there and he stands in it
+		if game.get("far") != null and game.get("player") != null and game.get("combat_dir") != null:
+			break
+		await get_tree().process_frame
+	await _wait(1.5)
 	await _frames(40)

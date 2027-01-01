@@ -27,7 +27,7 @@ func swim(what: String, points: Array, near := 1.3, limit := 26.0) -> bool:
 				good = false
 				break
 		if not good:
-			ok(what, false, "at %s on the way to %s, swim %s surface %.1f" % [pos().snapped(Vector3.ONE * 0.1), to, W.swim, W.surface(t.pos())])
+			ok(what, false, "at %s on the way to %s, swim %s surface %.1f, among %s" % [pos().snapped(Vector3.ONE * 0.1), to, W.swim, W.surface(t.pos()), near_()])
 			break
 	for k_ in [KEY_W, KEY_C, KEY_SPACE, KEY_SHIFT]:
 		t.key(k_, false)
@@ -110,7 +110,7 @@ func t_nave() -> void:
 	ok("The bell is rung", on("nave.screen"))
 	await secs(5.0)
 	await go("Off the gallery", [[-136, 224]], 1.6)
-	await swim("Under the choir screen to the second sluice", [[-130, 4.8, 228], [-130, 4.8, 234], [-123.5, 4.4, 236]])
+	await swim("Under the choir screen to the second sluice", [[-130, 4.8, 228], [-130, 4.8, 234], [-124.0, 4.2, 236], [-123.4, 3.7, 239.7]])
 	await use("nave:two")
 	await until("Down again", func(): return c.stage() == 2 and not W.moving("nave"), 12.0)
 	await go("Wading to the altar", [[-130, 238], [-130, 242.4], [-134, 242.4]])
@@ -151,7 +151,7 @@ func t_garden() -> void:
 	await use("garden:shell1")
 	await swim("Out over the top, and across", [[140, 11.4, 214], [146, 11.4, 238], [130, 11.4, 244]], 2.0)
 	var h: float = g.player_health
-	await swim("Down among the lamps", [[128, 3.0, 245], [128, 2.8, 253]], 1.6)
+	await swim("Down among the lamps", [[130.4, 3.0, 243], [130.0, 2.8, 247.4], [128, 2.8, 253]], 1.1)
 	await use("garden:shell2")
 	ok("The tree is awake", on("garden.awake"))
 	await swim("Up", [[126, 11.4, 243], [124, 11.6, 236]], 1.8)
@@ -441,3 +441,57 @@ func t_undertow() -> void:
 	god = true
 	await act("cache:a_beach")
 	ok("And it opens", on("cache.a_beach.opened"))
+
+## Down the ramp of the east canal with the tide in, till he floats, and out again on his feet.
+func t_shore() -> void:
+	GameState.set_flag("lantern.seen")
+	await put(31, 11.7, 112)
+	calm_foes()
+	await hush()
+	var w = g.far.water
+	var km = g.kael_model
+	var y_sea: float = w.level("sea")
+	var pops := 0
+	var worst := 0.0
+	var last: Vector3 = g.player.global_position
+	var swam := false
+	var laid := 0.0
+	g.camera_yaw = PI
+	t.key(KEY_W, true)
+	var t_ := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t_ < 30000 and not (swam and km.swim_w >= 1.0 and laid > 0.8):
+		await get_tree().physics_frame
+		swam = swam or g.swimming()
+		laid = maxf(laid, float(km._laid))
+		var p: Vector3 = g.player.global_position
+		var jump := p.distance_to(last)
+		worst = maxf(worst, jump)
+		if jump > 0.45:
+			pops += 1
+		last = p
+	ok("he swims when it is deep enough", swam)
+	ok("and lies out along the way he goes (%.2f)" % laid, laid > 0.5)
+	g.camera_yaw = 0.0
+	t_ = Time.get_ticks_msec()
+	var walked := 0.0
+	var half := 0
+	while Time.get_ticks_msec() - t_ < 40000 and walked < 1.0:
+		await get_tree().physics_frame
+		var p: Vector3 = g.player.global_position
+		var jump := p.distance_to(last)
+		worst = maxf(worst, jump)
+		if jump > 0.45:
+			pops += 1
+		last = p
+		if km.swim_w > 0.02 and km.swim_w < 0.98:
+			half += 1
+		if not g.swimming() and km.swim_w <= 0.0:
+			walked += 1.0 / 60.0
+	t.key(KEY_W, false)
+	print("VT   " + "SHORE worst step %.2f m, pops %d, frames between the two %d, sea at %.1f, he is at %.1f" % [worst, pops, half, y_sea, g.player.global_position.y])
+	ok("he comes out on his feet", walked >= 1.0, str(pos()))
+	ok("the one becomes the other, it is not cut", half > 3)
+	ok("and he never jumps (%.2f m)" % worst, pops == 0)
+
+func t_squads() -> void:
+	await groups()
