@@ -30,7 +30,7 @@ const CAST_DIR := "res://assets/characters/cast/%s.glb"
 const LOOPING := ["Idle", "Talk", "Walk", "Work", "Sweep", "Read", "Sit", "Charge", "Stuck", "Climb", "Stagger", "Cling"]
 
 static func path_of(kind: String) -> String:
-	if not "--old-cast" in OS.get_cmdline_user_args() and ResourceLoader.exists(CAST_DIR % kind):
+	if not "--old-cast" in OS.get_cmdline_user_args() and preload("res://scripts/character/cast_look.gd").here(CAST_DIR % kind):
 		return preload("res://scripts/character/cast_look.gd").newest(CAST_DIR % kind)
 	if kind in PEOPLE and not "--old-people" in OS.get_cmdline_user_args():
 		var p := "res://assets/characters/people/%s.glb" % kind
@@ -67,6 +67,8 @@ static func spawn(parent: Node3D, kind: String, offset: Vector3 = Vector3.ZERO, 
 			var a := ap.get_animation(clip_name)
 			a.loop_mode = Animation.LOOP_LINEAR if String(clip_name) in LOOPING else Animation.LOOP_NONE
 		play(model, "Idle")
+	preload("res://scripts/character/life.gd").give(model, kind)
+	preload("res://scripts/character/hang.gd").give(model)
 	return model
 
 ## The Monarch's second skin (tools/blender/people/monarch_growth.py): face, crown, roots and heart, on the same skeleton.

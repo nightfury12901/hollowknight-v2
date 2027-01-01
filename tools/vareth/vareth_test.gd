@@ -16,15 +16,20 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	GameState.use_save_slot("vareth_test")
 	GameState.reset_progress()
-	game = load(GAME_SCENE).instantiate()
-	add_child(game)
-	await _wait(1.5)
+	if not starts_itself():
+		game = load(GAME_SCENE).instantiate()
+		add_child(game)
+		await _wait(1.5)
 	await _run()
 	print("VT SUMMARY passed=", passed, " failed=", failed)
 	for f in failures:
 		print("VT FAILED: ", f)
 	GameState.use_save_slot("main")
 	get_tree().quit()
+
+## A test that boots the game its own way. (Two games at once share one save: an idle Kael in the first was dying into the second's ledger.)
+func starts_itself() -> bool:
+	return false
 
 func _process(_d: float) -> void:
 	if is_instance_valid(game) and game.get("player") != null and not allow_damage:

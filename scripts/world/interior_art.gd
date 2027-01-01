@@ -233,7 +233,7 @@ static func dress(k, parent: Node, c: Vector3, size: Vector3, gaps: Array, ceili
 				var w := L / float(n)
 				if tier == 0:
 					var bx: bool = side in ["n", "s"]
-					k.camera_blocker(root, Vector3(L, spring, 0.7) if bx else Vector3(0.7, spring, L), _spot(side, (run[0] + run[1]) * 0.5, half) + Vector3(0.0, spring * 0.5, 0.0))
+					k.camera_blocker(root, Vector3(L, spring, 0.7) if bx else Vector3(0.7, spring, L), _spot(side, (run[0] + run[1]) * 0.5, half) + Vector3(0.0, spring * 0.5, 0.0), true)      # and Kael does not stand with a shoulder in the carving
 				for i in range(n):
 					# The carved emblem marks the middle of a wall; quieter lancets fill the rest.
 					var carved: bool = n == 1 and L > 2.4 or n > 1 and i == n / 2 and tier == 0

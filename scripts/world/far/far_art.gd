@@ -13,13 +13,19 @@ const OWN_SOLID := {
 	"throne": [[Vector3(8.6, .7, 6.6), Vector3(0, .35, 0)], [Vector3(2.8, 6.5, 2.6), Vector3(0, 3.2, 0.3)]], "guardian": [[Vector3(4.4, 5, 3.8), Vector3(0, 2.5, -.3)]], "ringbearer": [[Vector3(4.4, 5, 3.8), Vector3(0, 2.5, -.3)]],
 	"rose": [[Vector3(16, 18, 1.4), Vector3(0, 9, 0)]], "bellframe": [[Vector3(1.2, 5, 1.2), Vector3(-1.6, 2.5, 0)], [Vector3(1.2, 5, 1.2), Vector3(1.6, 2.5, 0)]], "boat": [[Vector3(1.5, .7, 4.2), Vector3(0, .3, 0)]],
 	"coral_0": [[Vector3(.9, 1.6, .9), Vector3(0, .8, 0)]], "coral_2": [[Vector3(2.0, 1.4, 2.0), Vector3(0, .7, 0)]], "table": [[Vector3(2.0, .8, 1.1), Vector3(0, .4, 0)]], "stall": [[Vector3(3.4, .9, 1.2), Vector3(0, .45, 0)]],
+	"portal": [[Vector3(11.4, 34, 6), Vector3(-9.3, 17, 0)], [Vector3(11.4, 34, 6), Vector3(9.3, 17, 0)], [Vector3(8, 16, 6), Vector3(0, 25.5, 0)]], "hooded": [[Vector3(2.6, 5, 2.2), Vector3(0, 2.5, 0)]], "column": [[Vector3(1.7, 11, 1.7), Vector3(0, 5.5, 0)]],
+	"wall_a": [[Vector3(16, 26, 2.4), Vector3(0, 3, 0)]], "wall_b": [[Vector3(16, 23, 2.4), Vector3(0, 1.5, 0)]], "wall_c": [[Vector3(24, 32, 2.4), Vector3(0, 6, 0)]], "ruin_arch": [[Vector3(2.6, 12, 2.2), Vector3(-5.6, 5, 0)], [Vector3(5.6, 8, 2.2), Vector3(5.6, 3, 0)]],
+	"hall_a": [[Vector3(18, 40, 26), Vector3(0, 6, 0)]], "hall_b": [[Vector3(14, 34, 18), Vector3(0, 3, 0)]], "tower_a": [[Vector3(5.6, 46, 5.6), Vector3(0, 11, 0)]], "tower_b": [[Vector3(9.4, 48, 9.4), Vector3(0, 12, 0)]], "tower_c": [[Vector3(12, 60, 12), Vector3(0, 10, 0)]],
+	"tower_d": [[Vector3(7.4, 40, 7.4), Vector3(0, 8, 0)]], "tower_e": [[Vector3(3.8, 30, 3.8), Vector3(0, 8, 0)]], "tower_f": [[Vector3(7, 36, 7), Vector3(0, 6, 0)]], "tower_g": [[Vector3(17, 90, 17), Vector3(0, 10, 0)]], "tower_h": [[Vector3(5.2, 50, 5.2), Vector3(0, 6, 0)]],
+	"house_a": [[Vector3(7.2, 14, 8.8), Vector3(0, 5, 0)]], "house_b": [[Vector3(8.4, 18, 8), Vector3(0, 7, 0)]], "house_c": [[Vector3(6.4, 18, 10), Vector3(0, 7, 0)]], "jars": [[Vector3(3.3, 4.4, .7), Vector3(0, 2.2, 0)]], "bookcase": [[Vector3(3.4, 6.8, .9), Vector3(0, 3.4, 0)]],
+	"crystal_0": [[Vector3(1.8, 3, 1.8), Vector3(0, 1.5, 0)]], "crystal_1": [[Vector3(2.2, 2, 2.2), Vector3(0, 1, 0)]], "crystal_2": [[Vector3(2.4, 6, 2.4), Vector3(0, 3, 0)]],
 	"rotunda": [[Vector3(20.6, 16, 9), Vector3(0, 7, 0)], [Vector3(9, 16, 20.6), Vector3(0, 7, 0)], [Vector3(16.4, 16, 16.4), Vector3(0, 7, 0)]], "keep": [[Vector3(36, 40, 28), Vector3(0, 5, 0)]],
 }
 ## Which of this land's pieces stands where the helpers ask Aetherion's kit for one.
 const SAME := ["bay_arch", "bay_window", "bay_blind", "bay_door", "column", "stairs", "stairs_s", "tower", "turret", "gate", "bridge", "aq", "plinth", "facade", "stoa", "house_a", "house_b", "house_c", "house_d", "house_s", "rotunda", "fountain", "lamp"]
 
 func setup(land: String) -> void:
-	pre = "as_" if land == "ashen" else "dk_"
+	pre = {"ashen": "as_", "drowned": "dk_", "frost": "fb_", "depths": "hd_"}[land]
 	dir = "res://assets/environments/%s/" % land
 
 ## A material of this land, by its short name.
@@ -38,7 +44,13 @@ func piece(parent: Node, kind0: String, pos: Vector3, yaw := 0.0, o := {}) -> No
 		own = q
 	if own in ["boat", "bell", "cart"] and Found.has({"boat": "rowboat"}.get(own, own)):      # the better one
 		return _found(parent, own, pos, yaw, o)
+	if own == "hooded" and o.get("book", false) and Found.more("monk"):      # the scanned one, with a book in its hands
+		return _monk(parent, pos, yaw, o)
+	if own in ["icefall_0", "icefall_1"] and Found.more("icefall"):
+		return _ice(parent, own, pos, yaw, o)
 	var path := dir + pre + own + ".glb"
+	if not ResourceLoader.exists(path) and ResourceLoader.exists(dir + pre + "ae_city_" + own + ".glb"):      # the two gothic kits keep the old name
+		path = dir + pre + "ae_city_" + own + ".glb"
 	if not _scenes.has(path):
 		_scenes[path] = load(path) if ResourceLoader.exists(path) else null
 	if _scenes[path] == null:
@@ -75,6 +87,42 @@ func piece(parent: Node, kind0: String, pos: Vector3, yaw := 0.0, o := {}) -> No
 			var body: StaticBody3D = k.collider(parent, (e[0] as Vector3) * s, pos + rot * ((e[1] as Vector3) * s))
 			body.basis = rot
 	return inst
+
+## Water that froze as it fell: a scan of it, rock and all, drawn out to the size of the piece they stand for.
+var _ice_box := {}
+func _ice(parent: Node, own: String, pos: Vector3, yaw: float, o: Dictionary) -> Node3D:
+	if not _ice_box.has(own):
+		var n := (load(dir + pre + own + ".glb") as PackedScene).instantiate()
+		var b := AABB()
+		for q in n.find_children("*", "MeshInstance3D", true, false):
+			b = (q as MeshInstance3D).mesh.get_aabb() if b.size == Vector3.ZERO else b.merge((q as MeshInstance3D).mesh.get_aabb())
+		n.free()
+		_ice_box[own] = b
+	var box: AABB = _ice_box[own]
+	var s: Vector3 = o["s"] if o.get("s") is Vector3 else Vector3.ONE * float(o.get("s", 1.0))
+	pieces += 1
+	var own_size := Vector3(11.26, 12.0, 4.63)
+	var h := box.size.y * s.y * 1.06
+	var wide := maxf(box.size.x * s.x * 1.25, h * 0.62)
+	var at := pos + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(box.get_center().x * s.x, box.position.y * s.y - h * 0.03, box.get_center().z * s.z)
+	var land = parent.get("r")
+	if land != null and land.get("terrain") != null:      # it comes down to something
+		var under: float = land.terrain.height_at(at.x, at.z) - 0.6
+		if under < at.y and at.y - under < 16.0:
+			h += at.y - under
+			at.y = under
+			wide = maxf(wide, h * 0.62)
+	return Found.prop(parent, "icefall", at, yaw, {"s": Vector3(wide / own_size.x, h / own_size.y, wide / own_size.x), "vis": o.get("vis", 500.0), "tint": Color(0.66, 0.86, 1.12)})
+
+func _monk(parent: Node, pos: Vector3, yaw: float, o: Dictionary) -> Node3D:
+	var q := {"tint": Color(0.62, 0.78, 1.05) if pre == "fb_" else Color(0.62, 0.60, 0.62), "vis": 160.0}
+	for id in ["s", "tilt", "vis", "shadow"]:
+		if o.has(id):
+			q[id] = o[id]
+	pieces += 1
+	if o.get("solid", true):
+		q["box"] = Vector3(2.4, 5.0, 2.4) * (o["s"] if o.get("s") is Vector3 else Vector3.ONE * float(o.get("s", 1.0)))
+	return Found.prop(parent, "monk", pos, yaw, q)
 
 func _found(parent: Node, own: String, pos: Vector3, yaw: float, o: Dictionary) -> Node3D:
 	var e: Array = {"boat": ["rowboat", 1.0, 0.0, Color(0.95, 0.92, 0.86)], "bell": ["bell", 1.0, 0.0, Color(0.72, 0.70, 0.58)], "cart": ["cart", 1.15, -90.0, Color(0.8, 0.74, 0.7)]}[own]
@@ -126,7 +174,7 @@ func leaf(parent: Node3D, to: float, h: float, frame := "ae_bronze", board := "a
 
 ## Banners in this land's colours.
 func flag(parent: Node, top: Vector3, yaw: float, w: float, h: float) -> Node3D:
-	return banner(parent, top, yaw, w, h, ["#6a1512", "#240808", "#b98a4c"] if pre == "as_" else ["#3f5f86", "#161a3a", "#c4a05a"])
+	return banner(parent, top, yaw, w, h, {"as_": ["#6a1512", "#240808", "#b98a4c"], "dk_": ["#3f5f86", "#161a3a", "#c4a05a"], "fb_": ["#1c3f78", "#0a1630", "#cfdcea"], "hd_": ["#3a2f22", "#0f0c0a", "#b08a4a"]}[pre])
 
 func crag(parent: Node, p: Vector3, yaw: float, s: Vector3, id := "massive_nordic_coastal_cliff") -> void:
 	var n0 := parent.get_child_count()

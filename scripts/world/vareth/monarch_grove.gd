@@ -218,12 +218,49 @@ static func glow_mat(col: Color, e: float) -> StandardMaterial3D:
 func setup(game) -> void:
 	g = game
 	name = "MonarchGrove"
-	_columns()
-	_giants()
-	_air()
+	_jobs.append(_heart)
+	_jobs.append(_columns)
+	for i in 12:
+		_jobs.append(_giant.bind(i))
+	_jobs.append(_air)
 	_asleep()
 
+## It is made a piece at a time while he walks up to it (all in one frame it stood the game still for most of a second).
+## Whoever needs the whole of it now asks for the whole.
+var _jobs: Array[Callable] = []
+func whole() -> void:
+	while not _jobs.is_empty():
+		(_jobs.pop_front() as Callable).call()
+	_loading = ""
+
+var _loading := ""
+func _a_little() -> void:
+	if _loading != "" and ResourceLoader.load_threaded_get_status(_loading) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return
+	var from := Time.get_ticks_usec()
+	while not _jobs.is_empty() and Time.get_ticks_usec() - from < 3000:
+		(_jobs.pop_front() as Callable).call()
+
+func _heart() -> void:
+	heart = OmniLight3D.new()
+	heart.light_color = SAP
+	heart.light_energy = 0.0
+	heart.omni_range = 8.0
+	add_child(heart)
+	heart.position = SEAT + Vector3(0.0, 2.2, 1.6)
+
 func _asleep() -> void:
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = 5
+	_loading = CharacterModel.path_of("monarch_v3")
+	if _loading != "" and ResourceLoader.load_threaded_request(_loading) != OK:
+		_loading = ""
+	_jobs.append(_king)
+	for i in 11:
+		_jobs.append(_bind.bind(i, rnd))
+	_jobs.append(_crawl)
+
+func _king() -> void:
 	sleeper = CharacterModel.spawn(self, "monarch_v3", SEAT, 1.25)
 	if sleeper != null:
 		sleeper.rotation.y = PI
@@ -232,31 +269,26 @@ func _asleep() -> void:
 			ap.play("Stagger")
 			ap.seek(1.0, true)
 			ap.speed_scale = 0.0
-	# The basin has grown over it: roots from the floor across its back and arms, stones and litter at its feet.
-	var rnd := RandomNumberGenerator.new()
-	rnd.seed = 5
-	for i in 11:
-		var an := TAU * i / 11.0 + rnd.randf_range(-0.2, 0.2)
-		var d := Vector3(sin(an), 0.0, cos(an))
-		var high := rnd.randf_range(1.5, 3.7)
-		var over := rnd.randf_range(-0.3, 0.7)
-		var m := _mi(sprout([[0.0, 0.0, 0.0, 4.4 + high * 0.9 + over, rnd.randf_range(0.26, 0.44), 0.55 - high * 0.14, 1.35 + 0.1 * high, 0.0],
-			[0.3, 0.2, 0.7, 2.2, 0.16, 0.4, 1.8, 0.1]], 20, 9, 5), live_mat("sick" if i % 3 == 0 else "root"))
-		m.position = SEAT + d * 4.6 + Vector3.DOWN * 0.3
-		m.rotation.y = an + PI * 0.5
-		m.set_instance_shader_parameter("seed", 0.09 * i)
-		_born(m, 1.0)
-		binds.append(m)
+
+# The basin has grown over it: roots from the floor across its back and arms, stones and litter at its feet.
+func _bind(i: int, rnd: RandomNumberGenerator) -> void:
+	var an := TAU * i / 11.0 + rnd.randf_range(-0.2, 0.2)
+	var d := Vector3(sin(an), 0.0, cos(an))
+	var high := rnd.randf_range(1.5, 3.7)
+	var over := rnd.randf_range(-0.3, 0.7)
+	var m := _mi(sprout([[0.0, 0.0, 0.0, 4.4 + high * 0.9 + over, rnd.randf_range(0.26, 0.44), 0.55 - high * 0.14, 1.35 + 0.1 * high, 0.0],
+		[0.3, 0.2, 0.7, 2.2, 0.16, 0.4, 1.8, 0.1]], 20, 9, 5), live_mat("sick" if i % 3 == 0 else "root"))
+	m.position = SEAT + d * 4.6 + Vector3.DOWN * 0.3
+	m.rotation.y = an + PI * 0.5
+	m.set_instance_shader_parameter("seed", 0.09 * i)
+	_born(m, 1.0)
+	binds.append(m)
+
+func _crawl() -> void:
 	for e in [[-3.4, 1.2, 40.0, 0.5], [3.6, 0.4, 200.0, 0.55], [0.4, -3.2, 100.0, 0.7]]:
 		var p := Art.piece(self, "vk_root_crawl", SEAT + Vector3(e[0], -0.35, e[1]), e[2], e[3])
 		if p != null:
 			binds.append(p)
-	heart = OmniLight3D.new()
-	heart.light_color = SAP
-	heart.light_energy = 0.0
-	heart.omni_range = 8.0
-	add_child(heart)
-	heart.position = SEAT + Vector3(0.0, 2.2, 1.6)
 
 func _columns() -> void:
 	# What is left of the hall this was: columns inside the ring of ruins, no two standing the same.
@@ -287,25 +319,24 @@ func _solid(at: Vector3, r: float, h: float) -> StaticBody3D:
 	solids.append(b)
 	return b
 
-func _giants() -> void:
-	# The great roots round the rim. They wait under the floor until the forest is called.
-	for i in 12:
-		var a := TAU * i / 12.0 + 0.16
-		var d := Vector3(cos(a), 0.0, sin(a))
-		var at := C + d * (20.2 + 1.5 * (i % 3))
-		if at.distance_to(Vector3(-414.4, FLOOR, -35.5)) < 5.0 or at.distance_to(Vector3(-446.0, FLOOR, -17.0)) < 4.5 or at.distance_to(Vector3(-440.0, FLOOR, -61.0)) < 6.0:
-			continue
-		var k := i % 4
-		var m := _mi(_once("giant%d" % k, func():
-			var l: float = [19.0, 23.0, 16.0, 21.0][k]
-			var defs := [[0.0, 0.0, PI, l, 1.25, -0.28, 1.75 + 0.2 * k, 0.0], [0.9, 0.7, PI + 0.6, l * 0.62, 0.62, -0.1, 1.9, 0.12], [-0.6, -0.9, PI - 0.7, l * 0.5, 0.5, 0.1, 1.6, 0.2], [0.5, -0.8, 0.4, l * 0.3, 0.42, 0.5, 1.7, 0.1], [-0.4, 0.9, 1.6, l * 0.26, 0.36, 0.6, 1.5, 0.15]]
-			return sprout(defs, 34, 12, 14)), live_mat("sick" if k == 1 else "root"))
-		m.position = at + Vector3.DOWN * 0.8
-		m.rotation.y = -a
-		m.set_instance_shader_parameter("seed", 0.13 * i)
-		_born(m, 0.0)
-		m.visible = false
-		giants.append({"n": m, "at": at, "up": 0.0, "want": 0.0, "sway": randf() * TAU, "wait": 0.12 * (i % 5)})
+# The great roots round the rim. They wait under the floor until the forest is called.
+func _giant(i: int) -> void:
+	var a := TAU * i / 12.0 + 0.16
+	var d := Vector3(cos(a), 0.0, sin(a))
+	var at := C + d * (20.2 + 1.5 * (i % 3))
+	if at.distance_to(Vector3(-414.4, FLOOR, -35.5)) < 5.0 or at.distance_to(Vector3(-446.0, FLOOR, -17.0)) < 4.5 or at.distance_to(Vector3(-440.0, FLOOR, -61.0)) < 6.0:
+		return
+	var k := i % 4
+	var m := _mi(_once("giant%d" % k, func():
+		var l: float = [19.0, 23.0, 16.0, 21.0][k]
+		var defs := [[0.0, 0.0, PI, l, 1.25, -0.28, 1.75 + 0.2 * k, 0.0], [0.9, 0.7, PI + 0.6, l * 0.62, 0.62, -0.1, 1.9, 0.12], [-0.6, -0.9, PI - 0.7, l * 0.5, 0.5, 0.1, 1.6, 0.2], [0.5, -0.8, 0.4, l * 0.3, 0.42, 0.5, 1.7, 0.1], [-0.4, 0.9, 1.6, l * 0.26, 0.36, 0.6, 1.5, 0.15]]
+		return sprout(defs, 34, 12, 14)), live_mat("sick" if k == 1 else "root"))
+	m.position = at + Vector3.DOWN * 0.8
+	m.rotation.y = -a
+	m.set_instance_shader_parameter("seed", 0.13 * i)
+	_born(m, 0.0)
+	m.visible = false
+	giants.append({"n": m, "at": at, "up": 0.0, "want": 0.0, "sway": randf() * TAU, "wait": 0.12 * (i % 5)})
 
 func _emit(n: int, life: float, tex_col: Array, size: Vector2, up: float) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
@@ -801,6 +832,9 @@ func _flowers() -> void:
 	create_tween().tween_property(shaft, "light_energy", 5.0, 6.0).set_delay(2.0)
 
 func _process(delta: float) -> void:
+	if not _jobs.is_empty():
+		_a_little()
+		return
 	if g == null or not is_instance_valid(g.player):
 		return
 	clock += delta

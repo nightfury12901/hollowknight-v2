@@ -52,7 +52,9 @@ func build() -> void:
 	if not V2() and Monuments.place(self, "relief", Vector3(14.45, FS, 1.0), 90.0, 0.8) != null:
 		k.light(self, Vector3(12.4, FS + 0.8, 1.0), Color("#ffc890"), 0.6, 6.0)
 	# The Guardian colossus: the Order's oath made stone, chained, a crown of seven blades.
-	var colossus := Monuments.place(self, "colossus", COLOSSUS, 180.0, 0.86)
+	# The crowned, faceless woman now stands there; `--old-statue` brings the first one back.
+	var queen := Monuments.available("queen") and not "--old-statue" in OS.get_cmdline_user_args()
+	var colossus := Monuments.place(self, "queen" if queen else "colossus", COLOSSUS, 0.0 if queen else 180.0, 0.86)
 	var colossus_base := k.cyl(self, 5.2, 5.6, 0.6, COLOSSUS + Vector3(0.0, 0.3, 0.0), k.m("granite_pale"), true, 16)
 	# Stepped throne platform under the colossus (v2: the moulded dais with its frieze and braziers;
 	# v4: the shrine, see _build_shrine_v4).
@@ -156,7 +158,8 @@ func build() -> void:
 		for i in range(7):
 			var a := TAU * float(i) / 7.0
 			k.box(self, Vector3(0.2, 0.05, 2.6), P0 + Vector3(cos(a) * 1.4, 0.16, sin(a) * 1.4), k.m("bronze_lit"), false, Vector3(0.0, -rad_to_deg(a) + 90.0, 0.0))
-	r.interact(self, P0 + Vector3(0.0, 0.0, 3.6), "Examine", "the great floor seal", func(gm): gm.show_record("depths_seal"), {"id": "route:depths", "radius": 2.4, "color": Color("#c9a0ff")})
+	r.interact(self, P0 + Vector3(0.0, 0.0, 3.6), "Examine", "the great floor seal", func(gm): gm.show_record("depths_seal"), {"id": "route:depths", "radius": 2.4, "color": Color("#c9a0ff"),
+		"condition": func() -> bool: return not GameState.has_flag("echo.hers")})      # after that it is a way down (story/chapter7.gd)
 	# Processional runner from the stair to the dais.
 	if not V3():
 		k.box(self, Vector3(1.6, 0.03, 26.0), Vector3(0.0, FS + 0.02, 3.0), k.m("granite"), false)
@@ -535,6 +538,8 @@ func _light_hall_v3() -> void:
 	for sx in [-1.0, 1.0]:
 		k.light(self, Vector3(sx * 10.0, FS + 1.9, ZN + 0.9), Color("#ffa85a"), 1.0, 5.5)
 		k.light(self, Vector3(-5.0 + sx * 4.25, FS + 4.4, ZS - 1.9), Color("#ff9a48"), 1.8, 8.0)
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		return
 	var fog := FogVolume.new()
 	fog.size = Vector3(27.0, 20.0, 37.0)
 	fog.position = Vector3(0.0, FS + 10.0, -1.0)

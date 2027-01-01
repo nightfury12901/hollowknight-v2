@@ -62,7 +62,7 @@ func _build_swarm(visual: Node3D) -> void:
 	var wing := StandardMaterial3D.new()
 	wing.albedo_color = Color("#3a3428")
 	wing.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var modelled := ResourceLoader.exists("res://assets/characters/cast/moth_body.glb") and not "--old-cast" in OS.get_cmdline_user_args()
+	var modelled := preload("res://scripts/character/cast_look.gd").here("res://assets/characters/cast/moth_body.glb") and not "--old-cast" in OS.get_cmdline_user_args()
 	for i in range(9):
 		var m := Node3D.new()
 		visual.add_child(m)

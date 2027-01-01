@@ -511,7 +511,7 @@ func _build_vigil_tablet(base: Vector3) -> void:
 	if art:
 		w = 11.0
 		Interiors.tablet(k, self, base, w, h)
-	k.box(self, Vector3(w, h, 0.4), Vector3(base.x, base.y + 1.0 + h * 0.5, base.z), k.m("archive_dark"), false)
+	k.box(self, Vector3(w, h, 0.4), Vector3(base.x, base.y + 1.0 + h * 0.5, base.z), k.m("archive_dark"))
 	k.box(self, Vector3(w + 0.8, 0.5, 0.7), Vector3(base.x, base.y + 1.0 + h + 0.25, base.z - 0.1), k.m("granite_pale"), false)
 	k.box(self, Vector3(w + 0.8, 1.0, 0.8), Vector3(base.x, base.y + 0.5, base.z - 0.1), k.m("granite_pale"), false)
 	var head := k.sign_text(self, Vector3(base.x, base.y + 1.0 + h - 0.75, face_z - 0.02), 180.0, "THE VIGIL OF THE SEVEN", 88 if art else 120, Color("#f0dcae"))

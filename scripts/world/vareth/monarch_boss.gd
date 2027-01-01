@@ -164,6 +164,7 @@ func setup(game, _visual: Node3D) -> bool:
 	if skel != null:
 		rig = Rig.new()
 		skel.add_child(rig)
+		preload("res://scripts/combat/pose_settle.gd").give(skel)
 		rig.setup(skel)
 	tele_wide = _tele("sweep")
 	bark_mat = StandardMaterial3D.new()

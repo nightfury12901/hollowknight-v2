@@ -30,7 +30,7 @@ func prepare(game_node: Node, kit_script) -> void:
 	art.setup(ID)
 
 func _ready() -> void:
-	ground = Mats.ground(ID == "drowned")
+	ground = Mats.land_ground(ID)
 	terrain.build(ground)
 	first()
 	for id in PLACES:
@@ -45,6 +45,31 @@ func _ready() -> void:
 	for e in [[Vector3(4, 500, 520), Vector3(-196, 100, Z0 + 260)], [Vector3(4, 500, 520), Vector3(196, 100, Z0 + 260)], [Vector3(400, 500, 4), Vector3(0, 100, Z0 + 3)], [Vector3(400, 500, 4), Vector3(0, 100, Z0 + 517)]]:
 		kit.collider(self, e[0], e[1])
 	print("FAR_REGION ", ID, " places=", locations.size(), " pieces=", art.pieces, " zones=", zones.size(), " lights=", kit.light_count)
+
+## The waystones are the Order's, but cut from whatever stone the place had.
+func waystone(parent: Node, pos: Vector3, yaw: float, label: String) -> Node3D:
+	var h := super.waystone(parent, pos, yaw, label)
+	if Mats.old():
+		return h
+	for n in h.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var sm := mi.mesh.surface_get_material(i)
+			var id := String(sm.resource_name) if sm != null else ""
+			if id != "" and mi.material_override == null:
+				mi.set_surface_override_material(i, art.m("bronze" if id.contains("gold") or id.contains("bronze") else "cut"))
+	return h
+
+func record(parent: Node, pos: Vector3, lore_id: String, style: String = "lectern", yaw: float = 0.0, verb: String = "Read") -> Interactable:
+	if style != "stone" or Mats.old():
+		return super.record(parent, pos, lore_id, style, yaw, verb)
+	var h: Node3D = art.holder(parent, "", pos, yaw)      # a slab of the place's own stone, set up on a foot
+	art.block(h, Vector3.ZERO, Vector3(1.15, 0.22, 0.62), "ae_ashlar_dark")
+	var s := kit.box(h, Vector3(0.86, 1.45, 0.24), Vector3(0, 0.90, 0), art.m("cut"), true, Vector3(-3.0, 0, 1.5)) as Node3D
+	for i in 6:
+		kit.box(s, Vector3([0.56, 0.62, 0.44, 0.60, 0.52, 0.30][i], 0.030, 0.012), Vector3(-0.02 * (i % 2), 0.46 - 0.15 * i, 0.121), art.m("bronze"), false)
+		kit.box(s, Vector3([0.56, 0.62, 0.44, 0.60, 0.52, 0.30][i], 0.030, 0.012), Vector3(0.02 * (i % 2), 0.46 - 0.15 * i, -0.121), art.m("bronze"), false)
+	return super.record(parent, pos, lore_id, "mural", yaw, verb)
 
 func first() -> void: pass          # before the places are built
 func encounters() -> Dictionary: return {}
@@ -81,6 +106,9 @@ func mood_at(p: Vector3) -> Dictionary:
 
 func sky(_m: ShaderMaterial) -> void: pass
 
+func _exit_tree() -> void:
+	if game != null and game.world_env != null: game.world_env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+
 ## Set outright: nothing of the old regions' light is left in here.
 var _now := {}
 func light(delta: float, p: Vector3) -> void:
@@ -91,7 +119,8 @@ func light(delta: float, p: Vector3) -> void:
 	var m := mood_at(p)
 	var u: float = game.underground_mix
 	var k := 1.0 - exp(-delta * 2.2) if delta < 0.5 and not _now.is_empty() else 1.0
-	for key in ["ambient", "fog", "sun", "energy", "sun_energy", "density", "exposure", "sat", "height", "hdens"]:
+	for key in ["ambient", "fog", "sun", "energy", "sun_energy", "density", "exposure", "sat", "height", "hdens", "near", "far", "most"]:
+		if not m.has(key): continue
 		_now[key] = lerp(_now[key], m[key], k) if _now.has(key) else m[key]
 	sun.rotation_degrees = base["dir"]
 	sun.light_color = _now["sun"]
@@ -100,17 +129,26 @@ func light(delta: float, p: Vector3) -> void:
 	env.ambient_light_color = _now["ambient"]
 	env.ambient_light_energy = _now["energy"]
 	env.fog_light_color = _now["fog"]
+	var clear: bool = m.has("most") and not OS.get_cmdline_user_args().has("--old-fog")
+	var kind := Environment.FOG_MODE_DEPTH if clear else Environment.FOG_MODE_EXPONENTIAL
+	if env.fog_mode != kind:
+		env.fog_mode = kind      # this sets the density too, so it comes first
 	env.fog_density = _now["density"]
 	env.fog_height = _now["height"]
 	env.fog_height_density = _now["hdens"]
 	env.fog_aerial_perspective = 0.35
+	if clear:      # nothing up close, and never more than `most`, however far off: haze gives distance, it must not hide what is there
+		env.fog_depth_begin = _now["near"]
+		env.fog_depth_end = _now["far"]
+		env.fog_depth_curve = 0.9
+		env.fog_density = _now["most"]
 	env.tonemap_exposure = _now["exposure"]
 	env.adjustment_saturation = _now["sat"]
 	env.adjustment_contrast = 1.10
 	env.adjustment_color_correction = null
 	env.sdfgi_enabled = false
 	if env.volumetric_fog_enabled:
-		env.volumetric_fog_density = float(_now["density"]) * 0.6
+		env.volumetric_fog_density = float(_now["density"]) * (0.25 if clear else 0.6)
 		env.volumetric_fog_albedo = _now["fog"]
 	if game.sky_fill != null:
 		game.sky_fill.light_color = _now["ambient"]

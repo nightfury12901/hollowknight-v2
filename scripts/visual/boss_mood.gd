@@ -24,6 +24,8 @@ const LOOK := {
 	# Their places already have their own dark: only a little is taken, and each keeps its colour on the edge of the armour.
 	"tyrant": {"exp": 1.02, "sat": 0.92, "sun": [Color("#ffb080"), 0.85], "amb": [Color("#6a5a5c"), 0.35, 0.95], "fog": [Color("#5a4038"), 1.15], "rim": Color("#ffc48a"), "foe": Color("#ff7a30")},
 	"sovereign": {"exp": 1.02, "sat": 0.96, "sun": [Color("#c8e0e6"), 0.9], "amb": [Color("#4f7a84"), 0.35, 0.95], "fog": [Color("#2f5f68"), 1.15], "rim": Color("#ffe0b0"), "foe": Color("#8ff0e4")},
+	"hollow_king": {"exp": 1.04, "sat": 0.96, "sun": [Color("#ffdcae"), 0.9], "amb": [Color("#7a6e88"), 0.35, 0.95], "fog": [Color("#4a3e44"), 1.1], "rim": Color("#ffd9a0"), "foe": Color("#ffb45c")},
+	"memory_warden": {"exp": 1.02, "sat": 0.95, "sun": [Color("#c8dcff"), 0.9], "amb": [Color("#5a7ab8"), 0.35, 0.95], "fog": [Color("#3a5c90"), 1.15], "rim": Color("#d8ecff"), "foe": Color("#6fc4ff")},
 }
 
 var g

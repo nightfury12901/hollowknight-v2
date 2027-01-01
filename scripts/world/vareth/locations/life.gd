@@ -80,6 +80,8 @@ func build() -> void:
 # ----------------------------------------------------------------------------------- audio -------
 func _make_loops() -> void:
 	_built_audio = true
+	if preload("res://scripts/audio/ear.gd").on() and g.get("ear") != null or preload("res://scripts/combat/combat_audio.gd").recorded():
+		return      # the recorded air (ear.gd); these loops were made by sums
 	for kind in ["forest", "water", "settlement", "under", "basin"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = _loop(kind)
@@ -182,6 +184,10 @@ func _update_audio(delta: float) -> void:
 	if z == "The Root-Cut Gorge: Lower Falls" and p.distance_to(Vector3(-171.0, p.y, -28.0)) > 24.0:
 		kind = "forest"
 	current_kind = kind
+	if g.get("ear") != null:      # the recorded air has taken over (scripts/audio/ear.gd)
+		for ap0 in players.values():
+			(ap0 as AudioStreamPlayer).stop()
+		return
 	_master = move_toward(_master, float(g.get("vareth_mix")) if g.get("vareth_mix") != null else 1.0, delta)
 	for kk in players:
 		var ap: AudioStreamPlayer = players[kk]

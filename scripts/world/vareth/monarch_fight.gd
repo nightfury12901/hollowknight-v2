@@ -292,6 +292,8 @@ func _cue(delta: float) -> void:
 	if state.ends_with("_tell") and atk != "":
 		var left := atk_on_time - t
 		want = smoothstep(Feel.CUE, Feel.CUE * 0.55, left)
+		if ((g.player.global_position - g.enemy.global_position) * Vector3(1, 0, 1)).length() < 10.0:
+			g.get_meta("press").ask("boss", left, atk in RED)
 		if want > 0.1 and not cued:
 			cued = true
 			g.combat.sfx("tell_red" if atk in RED else "tell_gold", fb.at("chest"), -6.0)

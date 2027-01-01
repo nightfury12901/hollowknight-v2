@@ -138,8 +138,10 @@ func _apply_clear_zones(scene_root: Node3D) -> int:
 				break
 	return removed
 
+const PACKED := "res://assets/packed/"
 func _load_glb(path: String, root_name: String) -> Node3D:
-	var bytes := FileAccess.get_file_as_bytes(path)
+	# A packed game holds models only in their imported form; the two read whole here travel as plain copies (make_release.py).
+	var bytes := FileAccess.get_file_as_bytes(path if FileAccess.file_exists(path) else PACKED + path.get_file() + ".bin")
 	if bytes.is_empty():
 		push_error("Sanctuary GLB missing or empty: " + path)
 		return null

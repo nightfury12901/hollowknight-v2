@@ -252,9 +252,9 @@ func _rough_point(q: Vector3, h: Vector3, xf: Transform3D, amp: float, freq: flo
 	return p + out * disp
 
 ## A collider on the camera-only layer (2): the player walks through it, the camera does not.
-func camera_blocker(host: Node3D, size: Vector3, offset: Vector3 = Vector3.ZERO) -> void:
+func camera_blocker(host: Node3D, size: Vector3, offset: Vector3 = Vector3.ZERO, solid := false) -> void:
 	var body := StaticBody3D.new()
-	body.collision_layer = 2
+	body.collision_layer = 3 if solid else 2
 	body.collision_mask = 0
 	body.position = offset
 	var cs := CollisionShape3D.new()

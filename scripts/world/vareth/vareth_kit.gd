@@ -646,6 +646,9 @@ const COVER := {
 func water_material(flow: Vector2, speed: float, foam: float = 0.25, shallow: Color = Color("#2a8c84"), deep: Color = Color("#06242a")) -> ShaderMaterial:
 	var w := ShaderMaterial.new()
 	w.shader = load("res://assets/shaders/vareth_water.gdshader")
+	if not OS.get_cmdline_user_args().has("--old-water"):
+		w.set_shader_parameter("waves", load("res://assets/textures/water/waves.png"))
+		w.set_shader_parameter("waved", 1.0)
 	w.set_shader_parameter("flow", flow)
 	w.set_shader_parameter("flow_speed", speed)
 	w.set_shader_parameter("foam_amount", foam)

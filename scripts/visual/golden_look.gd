@@ -39,14 +39,18 @@ static func keep_scan(id: String, p: Vector3) -> bool:
 # ------------------------------------------------------------------ presets
 static func level() -> int:
 	if _level < 0:
-		_level = 2
+		_level = first_level()
 		var cfg := ConfigFile.new()
 		if cfg.load(CFG) == OK:
-			_level = clampi(int(cfg.get_value("graphics", "level", 2)), 0, 2)
+			_level = clampi(int(cfg.get_value("graphics", "level", _level)), 0, 2)
 		for a in OS.get_cmdline_user_args():
 			if a.begins_with("--quality="):
 				_level = maxi(0, LEVELS.find(a.get_slice("=", 1)))
 	return _level
+
+## Before anybody has chosen: High on a graphics card of its own, Low on the chip inside the processor.
+static func first_level() -> int:
+	return 2 if RenderingServer.get_video_adapter_type() in [RenderingDevice.DEVICE_TYPE_DISCRETE_GPU, RenderingDevice.DEVICE_TYPE_OTHER] else 0
 
 static func set_level(v: int) -> void:
 	_level = posmod(v, 3)

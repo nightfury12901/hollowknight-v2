@@ -9,6 +9,7 @@ const Land := preload("res://scripts/world/region_landmarks.gd")
 const Court := preload("res://scripts/world/sanctuary/courtyard_art.gd")
 const Monuments := preload("res://scripts/world/sanctuary/monuments.gd")
 const RegionDress := preload("res://scripts/world/sanctuary/region_dress.gd")
+const Giant := preload("res://scripts/world/sanctuary/giant.gd")
 
 var r: RegionScript
 var k: KitScript
@@ -233,7 +234,9 @@ func _build_overlook() -> void:
 	var cz := 190.0
 	var ridge := maxf(k.gy(0.0, 112.0), k.gy(0.0, 120.0))
 	var cit: Node3D = null
-	if Court.on():
+	if Court.on() and Giant.on():
+		add_child(Giant.new())
+	elif Court.on():
 		Court.cathedral(self, ridge)
 	else:
 		cit = Monuments.place(self, "citadel", Vector3(0.0, ridge - 10.0, cz), 0.0, 1.55)

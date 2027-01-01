@@ -5,6 +5,7 @@ extends RefCounted
 ## goes out again, and lets a pillar pass between it and him. `--old-camera` plays as before.
 
 const ANG := [9.0, 21.0]          # degrees to each side where it looks ahead
+const AHEAD := [0.07, 0.15, 0.25, 0.37]      # seconds: where the arm will be then, at the rate it is turning now
 const IN_SOON := 0.17             # seconds (about) to come in for something it has seen coming
 const IN_NOW := 0.055             # and for something already in the way
 const OUT := 0.42
@@ -23,8 +24,13 @@ var _off := Vector3.ZERO          # how far the pivot still is from where it is 
 var _was := Vector3.ZERO
 var _noise := FastNoiseLite.new()
 var _t := 0.0
+var _dir := Vector3.ZERO           # which way the arm pointed last frame
+var _spin := Vector3.ZERO         # how it turns, radians a second about this
+var _go := Vector3.ZERO           # how the pivot travels
+var _from := Vector3.ZERO
 var why := ""                    # tests read what it did last
 
+var old_look := OS.get_cmdline_user_args().has("--old-ahead")
 static func off() -> bool: return OS.get_cmdline_user_args().has("--old-camera")
 
 func _init() -> void:
@@ -85,13 +91,18 @@ func arm(g, space, from: Vector3, desired: Vector3, yaw: float, exclude: Array[R
 	if delta >= 0.5 or space == null:
 		_yaw = yaw
 		_at = from
+		_from = from
+		_dir = line.normalized()
+		_spin = Vector3.ZERO
+		_go = Vector3.ZERO
 		reset(allowed)
 		return allowed
+	var before := length
 	var floor_ := allowed      # as far as nothing at all is in the way
 	if allowed < 1.0 and full > 1.5:      # his shoulder brushes a wall: that is no reason to look out of his collar
 		var x := Basis(Vector3.UP, yaw).x
 		for n in [x * -0.4, x * 0.4, Vector3.UP * 0.35]:
-			if g._cam_sweep(space, from, from + n, exclude) < 0.3:
+			if g._cam_sweep(space, from, from + n, exclude) < (0.3 if old_look else n.length() - 0.001):      # it has to get there: a sweep that begins inside a shelf does not see the shelf
 				continue
 			allowed = maxf(allowed, g._cam_sweep(space, from + n, desired, exclude))
 			if allowed > full * 0.8:
@@ -114,6 +125,33 @@ func arm(g, space, from: Vector3, desired: Vector3, yaw: float, exclude: Array[R
 			var l: float = g._cam_sweep(space, from, from + Basis(Vector3.UP, deg_to_rad(float(ANG[i])) * s) * line, exclude)
 			soon = minf(soon, lerpf(full, l, w))
 	soon = maxf(soon, minf(allowed, 1.1))
+	# What will be across the arm in a moment, and how fast it must shorten to have gone in by then.
+	var need := 0.0
+	if not old_look and full > 0.4:
+		var dn := line / full
+		var ax := _dir.cross(dn)
+		var an := ax.length()
+		_spin = _spin.lerp(ax / an * asin(minf(an, 1.0)) / maxf(delta, 0.0001) if an > 0.00002 else Vector3.ZERO, 1.0 - exp(-delta * 26.0))
+		_go = _go.lerp(((from - _from) / maxf(delta, 0.0001)).limit_length(12.0), 1.0 - exp(-delta * 20.0))
+		_dir = dn
+		_from = from
+		var rate_ := _spin.length()
+		if rate_ > 0.12 or _go.length() > 0.8:
+			for t in AHEAD:
+				var l2: Vector3 = line.rotated(_spin / rate_, minf(rate_ * t, 1.2)) if rate_ > 0.12 else line
+				var f2: Vector3 = from + _go * t
+				if g._cam_overlaps(space, f2, exclude):
+					break
+				var got: float = g._cam_sweep(space, f2, f2 + l2, exclude)
+				if got < length - 0.03:
+					need = maxf(need, (length - maxf(got - 0.06, 0.3)) / t)
+	if need > 0.0 and allowed >= length - 0.01:
+		_clear = 0.0
+		_blocked = 0.0
+		vel = lerpf(vel, -minf(need, 13.0), 1.0 - exp(-delta * 34.0))
+		length = minf(maxf(length + vel * delta, 0.3), allowed)
+		why = "ahead %.1f" % need
+		return clampf(length, 0.0, full)
 	if length > full + 0.02 and allowed >= full:
 		_damp(full, IN_SOON, delta)
 	elif allowed < length - 0.01:
@@ -127,12 +165,12 @@ func arm(g, space, from: Vector3, desired: Vector3, yaw: float, exclude: Array[R
 			_damp(allowed, IN_NOW * 2.0 if thin else IN_NOW, delta)
 		# wherever it is on the way, it is never inside anything
 		var n := 0
-		while length > floor_ and n < 24 and g._cam_overlaps(space, from + line / maxf(full, 0.001) * length, exclude):
-			length -= 0.2
+		while length > floor_ and n < 48 and _in(g, space, from + line / maxf(full, 0.001) * length, exclude):
+			length -= 0.1
 			vel = minf(vel, 0.0)
 			n += 1
 		why += "thin %s pushed %d -> %.2f" % [thin, n, length]
-		length = maxf(length, floor_)
+		length = maxf(length, floor_ if old_look else minf(before, floor_))
 	else:
 		_blocked = 0.0
 		if soon < length - 0.02:
@@ -149,11 +187,15 @@ func arm(g, space, from: Vector3, desired: Vector3, yaw: float, exclude: Array[R
 		length = minf(length, allowed)
 		if floor_ < allowed:
 			var n := 0
-			while length > floor_ and n < 24 and g._cam_overlaps(space, from + line / maxf(full, 0.001) * length, exclude):
+			while length > floor_ and n < 24 and _in(g, space, from + line / maxf(full, 0.001) * length, exclude):
 				length -= 0.12
 				n += 1
-			length = maxf(length, floor_)
+			why = "shoulder %d" % n
+			length = maxf(length, floor_ if old_look else minf(before, floor_))
 	return clampf(length, 0.0, full)
+
+func _in(g, space, p: Vector3, exclude: Array[RID]) -> bool:
+	return g._cam_overlaps(space, p, exclude) if old_look else g._cam_inside(space, p, exclude)
 
 ## Is the thing between him and the lens something one sees past in a moment (a pillar, a post), or the ground?
 func _thin(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3, exclude: Array[RID]) -> bool:

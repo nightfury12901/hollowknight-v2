@@ -33,6 +33,14 @@ float fbm(vec2 p) {
 	return s;
 }
 
+// Depth runs 0..1 on Forward+ and -1..1 on the Compatibility renderer.
+vec4 ndc(vec2 uv, float z) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return vec4(vec3(uv, z) * 2.0 - 1.0, 1.0);
+#else
+	return vec4(uv * 2.0 - 1.0, z, 1.0);
+#endif
+}
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -47,7 +55,7 @@ void fragment() {
 	float edge = smoothstep(0.0, 0.22, min(e.x, e.y));
 	// Soft where it meets the ground and other geometry.
 	float scene_depth = texture(depth_tex, SCREEN_UV).r;
-	vec4 sv = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, scene_depth, 1.0);
+	vec4 sv = INV_PROJECTION_MATRIX * ndc(SCREEN_UV, scene_depth);
 	float scene_z = -sv.z / sv.w;
 	float frag_z = -VERTEX.z;
 	float soft = clamp((scene_z - frag_z) / soft_depth, 0.0, 1.0);

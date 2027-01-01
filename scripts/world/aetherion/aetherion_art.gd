@@ -86,6 +86,10 @@ static func _glow(c: String, e: float, rough := 0.3) -> StandardMaterial3D:
 
 static func _surf(shader: String, params := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
+	if shader == "tide" and OS.get_cmdline_user_args().has("--old-water"):
+		shader = "tide_old"
+	if shader == "tide":
+		params = params.merged({"waves": load("res://assets/textures/water/waves.png")})
 	m.shader = load("res://assets/shaders/" + shader + ".gdshader")
 	for id in params:
 		m.set_shader_parameter(id, params[id])
@@ -98,7 +102,7 @@ static func scan(id: String, map: String) -> Texture2D:
 static func mat(id: String) -> Material:
 	if _mats.has(id):
 		return _mats[id]
-	if id.begins_with("as_") or id.begins_with("dk_"):      # the far regions' own (scripts/world/far/far_mats.gd)
+	if id.substr(0, 3) in ["as_", "dk_", "fb_", "hd_"]:      # the far regions' own (scripts/world/far/far_mats.gd)
 		_mats[id] = load("res://scripts/world/far/far_mats.gd").make(id)
 		return _mats[id]
 	var m: Material
@@ -390,6 +394,9 @@ func slab(parent: Node, pos: Vector3, size: Vector3, m := "ae_pave", yaw := 0.0,
 	mi.rotation_degrees.y = yaw
 	mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	mi.set_meta("no_grain", true)
+	if size.x > 0.8 and size.z > 0.8 and size.y < 0.6:      # what a foot sounds like on it (scripts/audio/ear.gd)
+		if m in ["ae_rug", "ae_cloth"]: mi.add_to_group("foot_cloth")
+		elif m in ["ae_wood", "ae_board"]: mi.add_to_group("foot_wood")
 	parent.add_child(mi)
 	if collide:
 		k.collider(parent, size, mi.position, Vector3(0, yaw, 0))

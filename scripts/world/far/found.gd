@@ -3,14 +3,18 @@ extends RefCounted
 ## They keep their own materials. One is a prop; many of one are a scatter, drawn at once.
 
 const DIR := "res://assets/environments/found/fd_"
+const SCANS := "res://assets/megascans/far/fd_"      # Megascans: they stay on this computer and in the finished game, never in the repository
+static func path(id: String) -> String: return SCANS + id + ".glb" if ResourceLoader.exists(SCANS + id + ".glb") else DIR + id + ".glb"
+## The second lot of rocks, ice and statues (1 January); --old-rocks leaves them out.
+static func more(id: String) -> bool: return has(id) and not OS.get_cmdline_user_args().has("--old-rocks")
 static var _sc := {}
 static var _parts := {}
 
-static func has(id: String) -> bool: return ResourceLoader.exists(DIR + id + ".glb") and not OS.get_cmdline_user_args().has("--old-far-look")
+static func has(id: String) -> bool: return ResourceLoader.exists(path(id)) and not OS.get_cmdline_user_args().has("--old-far-look")
 
 static func scene(id: String) -> PackedScene:
 	if not _sc.has(id):
-		_sc[id] = load(DIR + id + ".glb") if has(id) else null
+		_sc[id] = load(path(id)) if has(id) else null
 	return _sc[id]
 
 ## Options: s (scale), tilt (degrees), box (a solid of this size, standing on pos), lift (its middle), vis, shadow, tint
