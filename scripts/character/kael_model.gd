@@ -543,6 +543,10 @@ func _action(delta: float) -> Array:
 			"flip":
 				return ["flip", "step", "Jump_Loop", p, 1.0]
 			"step_b":
+				if c.travel.on:      # he drops into it, and comes up already on guard
+					return ["shade", "step", "Jump_Land", (7.0 if c.travel.hidden() else 9.0 + 12.0 * (1.0 - float(c.travel.sunk))) / FPS, 1.0]
+				if not c.travel.off():
+					return ["shade", "step", "Jump_Land", 21.0 / FPS, 1.0]
 				return ["step_b", "step", "Jump_Land", (5.0 + 16.0 * p / dur) / FPS, 1.0]
 			"step_f", "step_l", "step_r":
 				if int(c.step_chain) > 0:      # the second dodge goes over the shoulder
@@ -687,7 +691,9 @@ func pose(delta: float) -> void:
 	var spin: bool = bool(g.atk_free) and String(g.kael_action) == "atk"
 	body.rotation = Vector3(0.0, body.rotation.y if spin else lerp_angle(wrapf(body.rotation.y, -PI, PI), 0.0, 1.0 - exp(-delta * 24.0)), 0.0)
 	body.scale = Vector3.ONE
-	body.position.y = 0.0
+	var sunk: float = float(c.travel.sunk) if c != null else 0.0      # going down into his shadow, or coming up out of one
+	body.position.y = -2.15 * sunk
+	body.visible = sunk < 0.99
 	# Movement in the model's own frame (+Z ahead, +X to his left).
 	var pl := g.player as CharacterBody3D
 	var gv := pl.velocity
@@ -752,7 +758,7 @@ func pose(delta: float) -> void:
 	if two:      # first the hands, then what is at his hip
 		c.paired.hold(self)
 	_stow(delta)
-	if not two:
+	if not two and sunk <= 0.0:
 		_feet(delta)
 	_cape(delta)
 	_face(delta)

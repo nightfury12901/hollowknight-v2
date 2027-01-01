@@ -32,6 +32,7 @@ const KaelCombat := preload("res://scripts/combat/kael_combat.gd")
 const CombatDirector := preload("res://scripts/combat/combat_director.gd")
 const CombatHUD := preload("res://scripts/combat/combat_hud.gd")
 var combat = null       # KaelCombat: Kael's moveset, lock-on, guard/parry, Severance
+var ahead: Node = null
 var combat_dir = null   # CombatDirector: squad encounters of the shared enemy framework
 var combat_hud: Control
 var _area_q: Dictionary = {}
@@ -330,6 +331,11 @@ func _setup_combat() -> void:
 	_build_gate_yard.call_deferred()
 	combat_dir = CombatDirector.new()
 	combat_dir.setup(self)
+	var Ahead := preload("res://scripts/world/ahead.gd")      # whoever waits further on is loaded before he gets there
+	if Ahead.on():
+		ahead = Ahead.new()
+		ahead.setup(self)
+		add_child(ahead)
 	add_child(combat_dir)
 	if far != null:      # a game continued in a far land opened it before there was anybody to tell
 		combat_dir.enter_far(far.squads())
@@ -1253,12 +1259,16 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if dialogue_ui != null and dialogue_ui.active:
+		# His answers are buttons, so the mouse goes on to them; but not the click that only brought them up.
+		var asked: bool = dialogue_ui.choosing()
 		dialogue_ui.handle_input(event)
-		get_viewport().set_input_as_handled()
+		if not (event is InputEventMouse and (asked or not event is InputEventMouseButton)):
+			get_viewport().set_input_as_handled()
 		return
 	if journal_ui != null and journal_ui.active:
 		journal_ui.handle_input(event)
-		get_viewport().set_input_as_handled()
+		if not (event is InputEventMouse and journal_ui.active):      # the page has buttons and a list: the mouse goes on to them
+			get_viewport().set_input_as_handled()
 		return
 	if skill_ui != null and skill_ui.active:
 		skill_ui.handle_input(event)
@@ -1636,6 +1646,10 @@ func _move_player(delta: float) -> void:
 		player.velocity = Vector3.ZERO
 		_animate_kael(delta, 0.0)
 		return
+	if combat != null and combat.travel.on:      # in the dark under the ground
+		combat.travel.move(delta)
+		_animate_kael(delta, 0.0)
+		return
 	if far != null and far.has_method("swimming") and far.water.move(delta):      # the Drowned Kingdom (scripts/world/drowned/water.gd)
 		return
 	var input_vector := Vector2.ZERO
@@ -1920,7 +1934,10 @@ func _update_camera(delta: float) -> void:
 	cam_low = low if delta >= 0.5 else lerpf(cam_low, low, 1.0 - exp(-delta * (6.0 if low > cam_low else 2.0)))
 	cam_swim = move_toward(cam_swim, 1.0 if swimming() else 0.0, delta * 1.6)      # lying in the water he is not where his head was
 	var focus: Vector3 = player.global_position + Vector3.UP * (CAMERA_PIVOT_HEIGHT - 0.95 * cam_swim - cam_low * (1.0 - (combat.huge if combat != null else 0.0)))
-	if delta >= 0.5:
+	if combat != null and combat.travel.eye_on() and delta < 0.5:
+		cam_focus = combat.travel.eye(focus)
+		view_yaw = camera_yaw
+	elif delta >= 0.5:
 		cam_focus = focus
 	else:
 		cam_focus = cam_focus.lerp(focus, 1.0 - exp(-delta * 30.0))

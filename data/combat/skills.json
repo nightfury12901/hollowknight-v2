@@ -133,7 +133,7 @@
    "col": 1,
    "name": "Echoing Step",
    "input": "C",
-   "text": "Shadow Step cuts what it passes through.",
+   "text": "Shadow Step cuts what it passes under.",
    "needs": [
     "grasp"
    ],

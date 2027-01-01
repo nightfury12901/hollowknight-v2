@@ -10,7 +10,7 @@ static var v := {}
 
 ## How hard the bosses are. Hard is the fight as it was built; the others change only what a blow costs, on either side,
 ## and how long a boss waits between its strings. Nothing a boss does is taken away.
-const BOSS_LEVELS := [{"name": "Story", "taken": 0.32, "dealt": 1.9, "pace": 0.45}, {"name": "Balanced", "taken": 0.5, "dealt": 1.45, "pace": 0.6}, {"name": "Hard", "taken": 1.0, "dealt": 1.0, "pace": 1.0}]
+const BOSS_LEVELS := [{"name": "Story", "taken": 0.32, "dealt": 1.9, "pace": 0.45, "parry": 2.0}, {"name": "Balanced", "taken": 0.5, "dealt": 1.45, "pace": 0.6, "parry": 1.6}, {"name": "Hard", "taken": 1.0, "dealt": 1.0, "pace": 1.0, "parry": 0.0}]
 static func boss(k: String) -> float:
 	var i := int(get_("boss_level"))
 	for a in OS.get_cmdline_user_args():      # tests: --boss-level=2

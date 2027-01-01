@@ -10,6 +10,7 @@ extends RefCounted
 ##
 ##   LMB light / RMB heavy (hold: charge) / Shift-run + LMB or RMB / in the air: plunge
 ##   W + LMB at a distance: long thrust / S + LMB close: retreating cut / C + direction: Shadow Step
+##   C alone: up behind the nearest foe, out of its shadow (shadow_travel.gd)
 ##   Q guard, tapped late = parry (LMB after it: riposte) / Q+LMB, Q+RMB, Q+E shadow arts
 ##   V Hollow Release / F execute / MMB lock-on, wheel switches target
 
@@ -77,6 +78,7 @@ var guard_t := 0.0
 var guard_break_t := 0.0
 var counter_t := 0.0
 var since_dodge := 9.0
+var travel := preload("res://scripts/combat/shadow_travel.gd").new()
 var echo_t := 0.0
 var echo_cd := 0.0
 var lock_target = null
@@ -198,6 +200,7 @@ func setup(game) -> void:
 	arts = Arts.new()
 	arts.setup(self)
 	powers.setup(self)
+	travel.setup(self)
 	ink = Ink.new()
 	g.world_root.add_child(ink)
 	ink.setup(self)
@@ -420,6 +423,10 @@ func on_light() -> void:
 		arts.cast("void_slash")
 		return
 	_note_press()
+	if travel.on:      # struck as soon as he is up
+		buffered = "light"
+		buffer_t = 0.6
+		return
 	if atk != "" or charging or stunned():
 		buffered = "light"
 		buffer_t = _buffer_time()
@@ -448,7 +455,7 @@ func _light_now() -> void:
 		_start("riposte")
 	elif not grounded():
 		_start("air")
-	elif since_dodge < 0.4:
+	elif since_dodge < (0.4 if travel.off() else 0.85):
 		_start("dodge")
 	elif _running():
 		_start("run")
@@ -493,6 +500,10 @@ func on_heavy_press() -> void:
 	rmb_down = true
 	rmb_t = 0.0
 	_note_press()
+	if travel.on:
+		buffered = "heavy"
+		buffer_t = 0.6
+		return
 	if atk != "" or stunned():
 		buffered = "heavy"
 		buffer_t = _buffer_time()
@@ -501,6 +512,8 @@ func on_heavy_release() -> void:
 	if not rmb_down:
 		return
 	rmb_down = false
+	if travel.on:
+		return
 	if charging:
 		var k := clampf((rmb_t - 0.35) / 0.85, 0.0, 1.0)
 		charging = false
@@ -546,10 +559,16 @@ func on_guard(pressed: bool) -> void:
 		since_press = 0.0
 		guard = true
 		guard_t = 0.0
-		if atk != "" and not atk.begins_with("exec") and (atk_t >= float(atk_def["act"][1]) or String(atk_def["str"]) == "light" and atk_t < float(atk_def["act"][0])):
-			_end_attack()   # the guard comes up out of a follow-through, or out of a light not yet thrown
+		if eased() and buffered in ["light", "heavy"]:
+			buffered = ""      # a blow still waiting its turn would take the guard down again
+		if atk != "" and not atk.begins_with("exec") and (eased() or atk_t >= float(atk_def["act"][1]) or String(atk_def["str"]) == "light" and atk_t < float(atk_def["act"][0])):
+			_end_attack()   # the guard comes up out of a follow-through, or out of a light not yet thrown (on Hard; else out of any blow: a key pressed is a key answered)
 	else:
 		guard = false
+
+## Whether a good parry does all it can (feel.gd parry_breaks): not on Hard.
+func eased() -> bool:
+	return Feel.parry_breaks()
 
 ## The first moments after the key goes down, held or already let go.
 func parrying() -> bool:
@@ -584,6 +603,8 @@ func step() -> bool:
 		buffered = "dodge"
 		buffer_t = 0.35
 		return false
+	if not travel.off() and not g.swimming():
+		return _travel()
 	var kit := Feel.on(g)
 	if kit:
 		if since_dodge < (float(Feel.ROLL["again"]) if step_chain > 0 else float(STEP["again"])):
@@ -622,6 +643,35 @@ func step() -> bool:
 	fx.burst("dust", feet(), -d + Vector3.UP * 0.4, 0.9)
 	return true
 
+## Shadow Step as it is now (shadow_travel.gd). A press that comes too early waits for its turn instead of being lost.
+func _travel() -> bool:
+	if travel.on or since_dodge < float(travel.AGAIN):
+		if travel.on or step_chain > 0 or not has_tech("long_step"):      # Second Step: one more, straight out of the first
+			if since_dodge > float(travel.AGAIN) - 0.35:
+				buffered = "dodge"
+				buffer_t = 0.1
+			return false
+		step_chain = 1
+	else:
+		step_chain = 0
+	var chain_was := step_chain
+	var due := {}      # a blow that was about to land: leaving it at the last moment is still a perfect dodge
+	if g.has_meta("press"):
+		for k in g.get_meta("press").asks:
+			var a: Array = g.get_meta("press").asks[k]
+			if Engine.get_physics_frames() - int(a[0]) <= 2 and float(a[1]) < 0.26 and float(a[1]) > -0.06:
+				due = {"red": bool(a[2])}
+	on_dodge()
+	step_chain = chain_was
+	play_action("step_b")
+	travel.begin(_input_dir())
+	g.dodge_time = travel.total()
+	g.dodge_cooldown = 0.0
+	if not due.is_empty():
+		var who = travel.foe if travel.foe != null else lock_target
+		receive_attack(who.node().global_position if who != null else _kpos() + _fwd(), 0.0, {"foe": who, "unblockable": bool(due["red"]), "boss": who != null and who.boss()})
+	return true
+
 func _threatened() -> bool:
 	for t in targets():
 		if gap_to(t) < 7.0:
@@ -632,6 +682,8 @@ func step_speed() -> float:
 	return lerpf(float(_feet["slow"]), float(_feet["fast"]), clampf(float(g.dodge_time) / float(_feet["time"]), 0.0, 1.0)) * (float(Feel.ROLL["tech"]) if _feet == Feel.ROLL and has_tech("long_step") else 1.0)
 
 func untouchable() -> bool:
+	if travel.on or not travel.off() and since_dodge < travel.total() + travel.AFTER and act_name != "fallen":
+		return true
 	return since_dodge >= float(STEP["safe_from"]) and since_dodge <= float(_feet.get("safe", STEP["safe_to"])) or act_name == "flip" and act_t < 0.5
 
 ## The base _dodge runs unless this says the current attack is still committed.
@@ -884,6 +936,7 @@ func physics_update(delta: float) -> void:
 	since_press += delta
 	clock += delta
 	_tick_posture(delta)
+	travel.tick(delta)
 	if _exec_wait > 0.0:
 		_exec_wait -= delta
 		if not stunned() and (atk == "" or atk_t >= float(atk_def["act"][1])):
@@ -1774,7 +1827,7 @@ func receive_attack(source_pos: Vector3, dmg: float, info: Dictionary = {}) -> S
 				fx.ribbons(_kpos(), arts.color(), 1.5, 0.5)
 				focus(_kpos(), Color(0.06, 0.04, 0.16), 0.7, 0.55)
 			aura(arts.color(), 1.0, 1.2)
-			if bool(info.get("heavy", false)):
+			if bool(info.get("heavy", false)) and not travel.on:
 				play_action("flip")   # the big ones he turns over
 			if info.get("foe") != null and dodge_dir.dot(to_src.normalized()) > 0.45 and bool(info.get("unblockable", false)):
 				_cross(info["foe"])
@@ -1797,7 +1850,7 @@ func receive_attack(source_pos: Vector3, dmg: float, info: Dictionary = {}) -> S
 			_press_paid = true
 			parry_window = PARRY_WINDOW
 			posture = maxf(0.0, posture - 8.0)
-			if bool(info.get("more", false)):
+			if bool(info.get("more", false)) and not eased():
 				# Another blow of the same chain is coming: steel on steel, and he stays in it.
 				arts.gain(6.0)
 				ink.turned(spark, false)
@@ -1958,6 +2011,9 @@ func camera_assist(delta: float) -> void:
 		view_off = lerpf(view_off, 0.0, 1.0 - exp(-delta * 4.0))
 		return
 	var off := 0.0
+	if travel.eye_on():      # it has the lens (sanctuary_game.gd _update_camera)
+		_yaw_seen = g.camera_yaw
+		return
 	if lock_target != null and lock_target.alive():
 		var tp: Vector3 = lock_target.node().global_position
 		var rel := _flat(tp - _kpos())

@@ -31,6 +31,12 @@ const COMBO_UMBRA := 10.0                        # what the closing blow of a st
 
 # --- openings ---------------------------------------------------------------------------------------
 const PARRY_OPEN := 0.8
+## A blow turned at the right moment throws whoever struck it open, in the middle of a string too, long enough for a full
+## answer, every boss and every enemy. On Hard it is as it was built: only the last blow of a string, and PARRY_OPEN. `--old-parry` is that for all.
+static func parry_breaks() -> bool:
+	return int(round(preload("res://scripts/ui/user_settings.gd").boss("parry") * 10.0)) > 0 and not OS.get_cmdline_user_args().has("--old-parry")
+static func parry_open() -> float:
+	return preload("res://scripts/ui/user_settings.gd").boss("parry") if parry_breaks() else PARRY_OPEN
 const PARRY_SLOW := [0.32, 0.35]                 # seconds, speed
 const STAGGER := 3.5
 const GET_UP_AFTER := 0.5                        # on the ground this long, a dodge puts him on his feet
