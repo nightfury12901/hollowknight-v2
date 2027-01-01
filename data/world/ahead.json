@@ -1,0 +1,319 @@
+{
+ "boss:aera": [
+  "res://assets/characters/cast/aera_armed_v2.glb",
+  "res://assets/characters/mixamo/duelist.glb"
+ ],
+ "boss:first_kael": [
+  "res://assets/characters/cast/first_kael_armed.glb",
+  "res://assets/characters/mixamo/duelist.glb"
+ ],
+ "boss:gatebreaker": [
+  "res://assets/characters/cast/gate_breaker_gear.glb",
+  "res://assets/characters/cast/gate_breaker_v3.glb",
+  "res://assets/characters/mixamo/gate_breaker.glb",
+  "res://assets/characters/cast/gate_breaker_paint_0.png",
+  "res://assets/characters/cast/gate_breaker_paint_1.png"
+ ],
+ "boss:hollow_king": [
+  "res://assets/characters/cast/hollow_king_v4.glb",
+  "res://assets/characters/mixamo/duelist.glb",
+  "res://assets/audio/recorded/parry_0.wav"
+ ],
+ "boss:ilyra": [
+  "res://assets/characters/cast/ilyra_v4.glb",
+  "res://assets/characters/cast/oathbound_captain_v3.glb",
+  "res://assets/characters/mixamo/duelist.glb",
+  "res://assets/characters/mixamo/folk.glb"
+ ],
+ "boss:memory_warden": [
+  "res://assets/characters/cast/memory_warden_v4.glb",
+  "res://assets/characters/mixamo/duelist.glb",
+  "res://assets/characters/mixamo/folk.glb",
+  "res://assets/audio/recorded/parry_0.wav"
+ ],
+ "boss:monarch": [
+  "res://assets/characters/cast/monarch_growth.glb",
+  "res://assets/characters/vareth/monarch_v3.glb",
+  "res://assets/audio/recorded/root_creak_0.wav",
+  "res://assets/audio/recorded/root_creak_1.wav",
+  "res://assets/audio/recorded/root_creak_2.wav",
+  "res://assets/audio/recorded/stone_shift_0.wav",
+  "res://assets/audio/recorded/stone_shift_1.wav",
+  "res://assets/characters/cast/monarch_pieces.res",
+  "res://scripts/world/vareth/monarch_fight.gd",
+  "res://scripts/world/vareth/monarch_pieces.gd"
+ ],
+ "boss:oathbroken": [
+  "res://assets/characters/cast/hollowed_knight_v3.glb",
+  "res://assets/characters/cast/oathbound_captain_v3.glb",
+  "res://assets/characters/cast/oathbroken_v4.glb",
+  "res://assets/characters/mixamo/duelist.glb",
+  "res://assets/audio/recorded/oath_breath_0.wav",
+  "res://assets/audio/recorded/oath_breath_1.wav",
+  "res://assets/audio/recorded/oath_breath_2.wav",
+  "res://assets/audio/recorded/oath_breath_3.wav"
+ ],
+ "boss:sentinel": [
+  "res://assets/characters/cast/oath_blade.glb",
+  "res://assets/characters/cast/oath_halo.glb",
+  "res://assets/characters/cast/sentinel_v2.glb",
+  "res://assets/characters/cast/sentinel_v2_parts.glb",
+  "res://assets/characters/mixamo/sentinel.glb",
+  "res://assets/audio/recorded/parry_0.wav",
+  "res://assets/audio/recorded/void_0.wav",
+  "res://assets/audio/recorded/void_1.wav",
+  "res://assets/audio/recorded/void_2.wav",
+  "res://assets/weapons/sylvaxe/scene.gltf",
+  "res://assets/weapons/sylvaxe/textures/Sylvaxe_BaseColor.jpeg",
+  "res://assets/weapons/sylvaxe/textures/Sylvaxe_Emission.jpeg",
+  "res://assets/weapons/sylvaxe/textures/Sylvaxe_Normal.png",
+  "res://assets/weapons/sylvaxe/textures/Sylvaxe_ORM.jpeg"
+ ],
+ "boss:shade_bastion": [
+  "res://assets/characters/cast/shade_v2.glb"
+ ],
+ "boss:shade_woods": [
+  "res://assets/characters/cast/shade_v2.glb"
+ ],
+ "boss:sovereign": [
+  "res://assets/characters/cast/maris_v4.glb",
+  "res://assets/characters/mixamo/duelist.glb",
+  "res://assets/characters/mixamo/folk.glb",
+  "res://assets/audio/recorded/parry_0.wav"
+ ],
+ "boss:tyrant": [
+  "res://assets/characters/cast/oathbound_captain_v3.glb",
+  "res://assets/characters/cast/sorn_nemesis.glb",
+  "res://assets/characters/mixamo/duelist.glb",
+  "res://assets/characters/mixamo/people.glb",
+  "res://assets/audio/recorded/parry_0.wav"
+ ],
+ "boss:v_briar_stag": [
+  "res://assets/characters/cast/briar_stag_v2.glb"
+ ],
+ "boss:v_husk_gate": [
+  "res://assets/characters/cast/root_husk_v2.glb",
+  "res://assets/characters/cast/sky_dragon.glb",
+  "res://assets/audio/recorded/plate_fall_0.wav",
+  "res://assets/audio/recorded/plate_fall_1.wav"
+ ],
+ "boss:v_husk_sanctum": [
+  "res://assets/characters/cast/root_husk_v2.glb"
+ ],
+ "boss:v_moth_hollow": [
+  "res://assets/characters/cast/moth_body_v2.glb",
+  "res://assets/characters/cast/moth_wing_v2.glb",
+  "res://assets/characters/cast/poacher_v3.glb"
+ ],
+ "boss:v_moth_sanctum": [
+  "res://assets/characters/cast/moth_body_v2.glb",
+  "res://assets/characters/cast/moth_wing_v2.glb"
+ ],
+ "boss:v_poacher_canopy": [
+  "res://assets/characters/cast/poacher_v3.glb"
+ ],
+ "boss:v_poacher_river": [
+  "res://assets/characters/cast/poacher_v3.glb"
+ ],
+ "boss:warden": [
+  "res://assets/characters/cast/sky_dragon_v3.glb",
+  "res://assets/audio/recorded/body_fall_0.wav",
+  "res://assets/audio/recorded/chain_drag_0.wav",
+  "res://assets/audio/recorded/chain_drag_1.wav",
+  "res://assets/audio/recorded/dragon_land_0.wav",
+  "res://assets/audio/recorded/dragon_step_0.wav",
+  "res://assets/audio/recorded/dragon_step_1.wav",
+  "res://assets/audio/recorded/dragon_step_2.wav",
+  "res://assets/audio/recorded/hit_stone_0.wav",
+  "res://assets/audio/recorded/hit_stone_1.wav",
+  "res://assets/audio/recorded/hit_stone_2.wav",
+  "res://assets/audio/recorded/hit_stone_3.wav",
+  "res://assets/audio/recorded/slam_0.wav",
+  "res://assets/audio/recorded/slam_1.wav",
+  "res://assets/audio/recorded/slam_2.wav"
+ ],
+ "squad:a_first_court": [
+  "res://assets/characters/cast/hollow_acolyte_v3.glb",
+  "res://assets/characters/cast/hollowed_knight_v3.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:a_sanctum_court": [
+  "res://assets/characters/cast/hollow_acolyte_v3.glb",
+  "res://assets/characters/cast/oathbound_captain_v3.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:d_court": [
+  "res://assets/characters/cast/the_even.glb",
+  "res://assets/characters/cast/the_undone_b_v4.glb",
+  "res://assets/characters/cast/the_undone_v4.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:d_cradle": [
+  "res://assets/characters/cast/sea_dancer.glb",
+  "res://assets/characters/mixamo/folk.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:d_forty": [
+  "res://assets/characters/cast/the_even.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:d_garden": [
+  "res://assets/characters/cast/abyssal_stalker.glb"
+ ],
+ "squad:d_hall": [
+  "res://assets/characters/cast/royal_guardian.glb",
+  "res://assets/characters/cast/sea_dancer.glb",
+  "res://assets/characters/mixamo/folk.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:d_quay": [
+  "res://assets/characters/cast/drowned_guard.glb",
+  "res://assets/characters/cast/the_undone_b_v4.glb",
+  "res://assets/characters/cast/the_undone_v4.glb",
+  "res://assets/characters/mixamo/folk.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:d_root": [
+  "res://assets/characters/cast/the_undone_b_v4.glb",
+  "res://assets/characters/cast/the_undone_v4.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:d_salt": [
+  "res://assets/characters/cast/drowned_guard.glb",
+  "res://assets/characters/cast/hollow_diver.glb",
+  "res://assets/characters/mixamo/folk.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:d_shift": [
+  "res://assets/characters/cast/the_even.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:d_square": [
+  "res://assets/characters/cast/the_undone_b_v4.glb",
+  "res://assets/characters/cast/the_undone_v4.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:d_stair": [
+  "res://assets/characters/cast/drowned_guard.glb",
+  "res://assets/characters/cast/royal_guardian.glb",
+  "res://assets/characters/mixamo/folk.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:d_yard": [
+  "res://assets/characters/cast/drowned_guard.glb",
+  "res://assets/characters/cast/hollow_diver.glb",
+  "res://assets/characters/mixamo/folk.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:f_battle": [
+  "res://assets/characters/cast/forgotten_knight.glb",
+  "res://assets/characters/cast/frost_wraith.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:f_choir": [
+  "res://assets/characters/cast/crystalbound.glb"
+ ],
+ "squad:f_court": [
+  "res://assets/characters/cast/crystalbound.glb",
+  "res://assets/characters/cast/frost_sentinel.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:f_gap": [
+  "res://assets/characters/cast/frost_wraith.glb",
+  "res://assets/characters/cast/memory_shade.glb"
+ ],
+ "squad:f_hall": [
+  "res://assets/characters/cast/forgotten_knight.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:f_home": [
+  "res://assets/characters/cast/memory_shade.glb"
+ ],
+ "squad:f_lake": [
+  "res://assets/characters/cast/frost_wraith.glb",
+  "res://assets/characters/cast/memory_shade.glb"
+ ],
+ "squad:f_lower": [
+  "res://assets/characters/cast/frost_sentinel.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:f_middle": [
+  "res://assets/characters/cast/forgotten_knight.glb",
+  "res://assets/characters/cast/frost_wraith.glb",
+  "res://assets/characters/cast/memory_shade.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:f_shore": [
+  "res://assets/characters/cast/memory_shade.glb"
+ ],
+ "squad:f_spires": [
+  "res://assets/characters/cast/forgotten_knight.glb",
+  "res://assets/characters/cast/memory_shade.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:s_anvil": [
+  "res://assets/characters/cast/ash_soldier.glb",
+  "res://assets/characters/cast/slag_hound.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:s_approach_vanguard": [
+  "res://assets/characters/cast/hollowed_knight_v3.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:s_cairn": [
+  "res://assets/characters/cast/ash_bellows.glb",
+  "res://assets/characters/cast/slag_hound.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:s_court": [
+  "res://assets/characters/cast/ash_bellows.glb",
+  "res://assets/characters/cast/ash_soldier.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:s_deep": [
+  "res://assets/characters/cast/ash_bellows.glb",
+  "res://assets/characters/cast/ash_soldier.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:s_depths": [
+  "res://assets/characters/cast/ash_bellows.glb",
+  "res://assets/characters/cast/slag_hound.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:s_farm": [
+  "res://assets/characters/cast/slag_hound.glb"
+ ],
+ "squad:s_frozen_aqueduct": [
+  "res://assets/characters/cast/frostbound_archer_v3.glb",
+  "res://assets/characters/cast/hollowed_knight_v3.glb",
+  "res://assets/characters/cast/oathbreaker_sentinel_v2.glb",
+  "res://assets/characters/mixamo/oathbreaker_sentinel.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:s_halls": [
+  "res://assets/characters/cast/ash_soldier.glb",
+  "res://assets/characters/cast/slag_hound.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:s_wagons": [
+  "res://assets/characters/cast/ash_bellows.glb",
+  "res://assets/characters/cast/ash_soldier.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:s_watchtower_wraiths": [
+  "res://assets/characters/cast/frostbound_archer_v3.glb",
+  "res://assets/characters/cast/pale_wraith_v2.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ],
+ "squad:v_aqueduct_thornbound": [
+  "res://assets/characters/cast/rootbound_stalker_v3.glb",
+  "res://assets/characters/cast/thornbound_v3.glb",
+  "res://assets/characters/mixamo/thornbound.glb"
+ ],
+ "squad:v_canopy_pack": [
+  "res://assets/characters/cast/blightcaller_v2.glb",
+  "res://assets/characters/cast/blightmaw_v2.glb",
+  "res://assets/characters/cast/rootbound_stalker_v3.glb",
+  "res://assets/characters/mixamo/people.glb"
+ ]
+}
