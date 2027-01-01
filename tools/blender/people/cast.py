@@ -116,7 +116,7 @@ print("OUTFIT TRIS", tri, sorted(rep)[::-1][:9])
 # ------------------------------------------------------------------------------------------------ head and hair
 HEAD = SP.get("head", True); small = []; head = None; hw = np.zeros((1, len(names))); hw[0, names.index("head")] = 1; EX = "expression/units/caucasian/"
 if HEAD:
-    KEYS = {"blink": {EX + "eye-left-closure": 1, EX + "eye-right-closure": 1}, "talk": {EX + "mouth-open": .42}}; H2 = {k: human(x) for k, x in KEYS.items()}; keys = {k: Body(q, 0).P for k, q in H2.items()}; b0 = Body(h, 0)
+    KEYS = {"blink": {EX + "eye-left-closure": 1, EX + "eye-right-closure": 1}, "talk": {EX + "mouth-open": .42}, **SP.get("shapes", {})}; H2 = {k: human(x) for k, x in KEYS.items()}; keys = {k: Body(q, 0).P for k, q in H2.items()}; b0 = Body(h, 0)
     head, hu, cen = make_head(h, b0, b, L, keys, "head", SP.get("neck_low", .22 if SP["h"] < 1.4 else .13) * W.k)
     if SP.get("eyes", "brown") != "none":
         c, vt, f, fu, tie = h.fit(SYS + "/eyes/high-poly/high-poly.mhclo"); q = pixels(SYS + "/eyes/materials/%s_eye.png" % SP.get("eyes", "brown")); H_, W_ = q.shape[:2]; ok = [i for i, z in enumerate(fu) if np.mean([q[int(np.clip(vt[a][1], 0, .999) * H_), int(np.clip(vt[a][0], 0, .999) * W_), 3] for a in z]) > .5]; f = [f[i] for i in ok]; fu = [fu[i] for i in ok]; q = q[::2, ::2].copy(); q[..., :3] *= SP.get("eyek", .52); q[..., 3] = 1
@@ -125,10 +125,11 @@ if HEAD:
         if not i: continue
         d, st = ("eyebrows", "eyebrow%03d" % i) if kind == "brow" else ("eyelashes", "eyelashes%02d" % i); p = f"/{d}/{st}/{st}.mhclo"; c, vt, f, fu, tie = h.fit(SYS + p); png = f"{SYS}/{d}/{st}/{st}.png"; png = dyed(png, SP.get("browcol", HCOL), NAME + "_brow", 256, .3) if kind == "brow" else png
         ob, u = mesh(kind, c, f, vt, fu, tex(NAME + "_hair_" + kind, png, .8, True, .2)); skin(ob, names, np.repeat(hw, len(u), 0)); small.append(ob); ob.shape_key_add(name="Basis")
-        sk = ob.shape_key_add(name="blink"); sk.data.foreach_set("co", H2["blink"].fit(SYS + p)[0][u].reshape(-1)); sk.value = 0
+        for sn in ["blink"] + list(SP.get("shapes", {})): sk = ob.shape_key_add(name=sn); sk.data.foreach_set("co", H2[sn].fit(SYS + p)[0][u].reshape(-1)); sk.value = 0
     def cards(n, s):
-        mt = bpy.data.materials.get(NAME + "_hair_cards") or tex(NAME + "_hair_cards", dyed(STR, HCOL, NAME + "_strands", 512, .8), .70, True, .25); ob, _ = mesh(n, s.P, s.faces, s.uv, s.faces, mt); ob.data.normals_split_custom_set_from_vertices([tuple(x) for x in s.hn]); skin(ob, names, s.W); small.append(ob)
-    if HC[0] == "cards": cards("hair", tousled(b, **HC[1]))
+        mt = bpy.data.materials.get(NAME + "_hair_cards") or tex(NAME + "_hair_cards", dyed(STR, HCOL, NAME + "_strands", 1024 if SP.get("facetex") else 512, .8), .70, True, .25); ob, _ = mesh(n, s.P, s.faces, s.uv, s.faces, mt); ob.data.normals_split_custom_set_from_vertices([tuple(x) for x in s.hn]); skin(ob, names if s.W.shape[1] == len(names) else allnames, s.W); small.append(ob)
+    if HC[0] == "fn": cards("hair", HC[1](W))
+    elif HC[0] == "cards": cards("hair", tousled(b, **HC[1]))
     elif HC[0]:                 # one of MakeHuman's hair pieces, dyed
         p = f"{SYS}/hair/{HC[0]}/{HC[0]}.mhclo"; c, vt, f, fu, tie = h.fit(p); png = [q for q in glob.glob(f"{SYS}/hair/{HC[0]}/*.png") if "normal" not in q][0]
         if len(HC) > 1: c = HC[1](W, c)
@@ -160,7 +161,7 @@ outfit = join_all(obs, "outfit"); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.
 md = outfit.modifiers.new("tri", "TRIANGULATE"); md.keep_custom_normals = True; bpy.ops.object.modifier_apply(modifier="tri"); B.gpu(10); lit = any("glow" in surfaces.SURF[m] for m in mats)
 def bake_one(o, tag, size, emit=None): im = B.bake([o], tag, size, OUT, emit, 8); o.data.materials.clear(); o.data.materials.append(B.final(tag, im, SP.get("glow", 3.0))); o.data.polygons.foreach_set("material_index", [0] * len(o.data.polygons))
 bake_one(outfit, NAME + "_outfit", TEX, lit)
-if head: bake_one(head, NAME + "_face", TEX // 2); head.data.uv_layers.remove(head.data.uv_layers["src"])
+if head: bake_one(head, NAME + "_face", SP.get("facetex", TEX // 2)); head.data.uv_layers.remove(head.data.uv_layers["src"])
 for ob in (outfit, head):
     if ob:
         for a in [x.name for x in ob.data.attributes if x.name in ("edge", "hair", "beard", "red", "ou", "ov", "socket", "lip")]: ob.data.attributes.remove(ob.data.attributes[a])

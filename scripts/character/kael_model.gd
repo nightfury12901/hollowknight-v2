@@ -172,6 +172,7 @@ var scene_loop := true
 var scene_n := 0
 var scene_fade := "gesture"
 var scene_fix := Callable()       # func(model): what a scene moves on top of the clip: a head turned, a finger
+const Speech := preload("res://scripts/character/speech.gd")
 var mask := {}                     # a face held for a scene: {"grief": 0.8, "blink": 1.0}
 func act(clip: String, loop := true, speed_ := 1.0, from_ := 0.0, fade := "gesture") -> void:
 	if clip != "" and not clips.has(clip):
@@ -351,6 +352,19 @@ static func close_up(body: Node3D, on: bool) -> void:
 				m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_DISABLED if on else BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
 			elif m is ShaderMaterial:
 				m.set_shader_parameter("near_fade", 0.0 if on else 1.0)
+
+## How much of him there is: 1 = all of him; less, and he is seen through, in specks (Chapter 7, the empty seat).
+static func thin(body: Node3D, k: float) -> void:
+	for n in body.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for s in mi.mesh.get_surface_count():
+			var m := mi.get_surface_override_material(s)
+			if m is BaseMaterial3D:      # the engine fades by distance; a very long fade is the same everywhere he is seen from
+				m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+				m.distance_fade_min_distance = 0.3 if k >= 0.99 else -100.0 * k
+				m.distance_fade_max_distance = 0.6 if k >= 0.99 else 100.0 * (1.0 - k)
+			elif m is ShaderMaterial:
+				m.set_shader_parameter("whole", k)
 
 ## Varynth's holder: blade out of the thumb side of the fist, edge toward the knuckles.
 func _grip() -> void:
@@ -1074,14 +1088,13 @@ func _face(delta: float) -> void:
 	# In talk his mouth moves while his own line is being written; the rest is in the brow.
 	var ui = g.dialogue_ui
 	var on: bool = ui != null and bool(ui.active)
-	var mine: bool = on and String(ui._name.text) == "Kael" and float(ui._text.visible_ratio) < 1.0
-	talk = lerpf(talk, (0.35 + 0.65 * absf(sin(time * 11.0) * sin(time * 6.3 + 1.0))) if mine else 0.0, 1.0 - exp(-delta * 18.0))
-	var sb = g.get("subs")
-	if not mine and sb != null and sb.speaking("KAEL"):
-		talk = lerpf(talk, 0.35 + 0.65 * absf(sin(time * 11.0) * sin(time * 6.3 + 1.0)), 1.0 - exp(-delta * 18.0))
+	Speech.tick(g)
+	var mine := Speech.who == "kael"
+	talk = Speech.open if mine else lerpf(talk, 0.0, 1.0 - exp(-delta * 18.0))
 	var hard: bool = on and String(ui._name.text) in ["Vey"]
 	grief = lerpf(grief, 0.55 if on and not hard else 0.22 * calm, 1.0 - exp(-delta * 2.5))
 	stern = lerpf(stern, maxf(0.9 if hard else 0.0, maxf(ready_w * 0.75, smoothstep(0.5, 0.95, rot) * 0.6)), 1.0 - exp(-delta * 3.0))
+	_eyes(delta)
 	for m in faces:
 		_shape(m, "talk", talk * 0.8)
 		_shape(m, "grief", grief * (1.0 - bl) * (1.0 - pain))
@@ -1090,7 +1103,37 @@ func _face(delta: float) -> void:
 		_shape(m, "effort", maxf(effort, ready_w * 0.22) * (1.0 - bl))
 		_shape(m, "pain", pain * 0.8)
 		for n in mask:
-			_shape(m, n, float(mask[n]))
+			_shape(m, n, float(mask[n]) if n != "talk" or not mine else Speech.open * 0.75)
+
+## His eyes go to whoever he is with, and are never quite still.
+var gaze := Vector2.ZERO           # to his left, up
+var _hop := Vector2.ZERO
+var _hop_t := 0.0
+var _with := Vector3.INF
+func _eyes(delta: float) -> void:
+	if eyes == null or "--old-faces" in OS.get_cmdline_user_args():
+		return
+	_hop_t -= delta
+	if _hop_t <= 0.0:
+		_hop_t = randf_range(0.6, 2.6)
+		_hop = Vector2(randf_range(-1, 1), randf_range(-0.5, 0.7)) * 0.07
+	var met: bool = g.dialogue_ui != null and bool(g.dialogue_ui.active) or g.cinematic != null and bool(g.cinematic.active)
+	if not met:
+		_with = Vector3.INF
+	elif Speech.at != Vector3.INF:
+		_with = Speech.at
+	var want := _hop
+	if _with != Vector3.INF:
+		var i := int(bone["head"])
+		var p := sk.global_transform * sk.get_bone_global_pose(i)
+		var turn := (p.basis * sk.get_bone_global_rest(i).basis.inverse()).orthonormalized()
+		var d := turn.inverse() * (_with - p.origin)
+		var a := Vector2(atan2(d.x, d.z), atan2(d.y, Vector2(d.x, d.z).length()))
+		if absf(a.x) < 1.3:
+			want = a + _hop * 0.4
+	want = Vector2(clampf(want.x, -0.28, 0.28), clampf(want.y, -0.16, 0.18))
+	gaze = gaze.lerp(want, 1.0 - exp(-delta * 24.0))
+	eyes.uv1_offset = Vector3(-gaze.x * 0.255, gaze.y * 0.255, 0)
 
 func _shape(m: MeshInstance3D, n: String, w: float) -> void:
 	var i := m.find_blend_shape_by_name(n)

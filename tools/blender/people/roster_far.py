@@ -168,3 +168,56 @@ foe_add("maris", h=2.30, body=dict(sex="female", old=.45, race={CA: .5, AS: .5},
 folk_add("linnet", h=1.12, seed=341, body=dict(sex="female", old=0., race={AF: 1}, child=1.), chance=.12, skin=SKN("young_african_female", (.86, .84, .80), red=.1), hair=("ponytail01",), haircol="#15100c", eyes="brown", brows=6, dress=gown("#c9b98c", "#e0d8c0", "#3f6f86"), detail=.75)
 folk_add("sea_guest", h=1.80, seed=342, body=dict(sex="male", old=.4, race={AS: .5, CA: .5}, muscle=.1, weight=.1), skin=SKN("middleage_asian_male", (.90, .82, .74), red=.2, beard=.4), hair=("short01",), haircol="#1a1410", eyes="brown", brows=8, dress=R.scholar("#9fb0a4", "#1f4a56", "#a8904c"))
 folk_add("sea_guest_b", h=1.68, seed=343, body=dict(sex="female", old=.5, race={CA: 1}, muscle=-.1, weight=.2), skin=SKN(FC, (.92, .82, .74), red=.25, age=.3), hair=("bob02",), haircol="#5a4630", eyes="blue", brows=7, dress=gown("#3a6a74", "#c0c4ac", "#5a3a66", None, None))
+
+
+# -------------------------------------------------------------------------------- the Sovereign again, after the user's picture
+def branch(W, name, o, d, L, r, w, mat, out=(0, 0, 1), tines=2, bend=.35, seg=7):
+    """Something between an antler and a coral: one stem that curls towards `out` and lets go of a few points on the way."""
+    d = np.asarray(d, float) / np.linalg.norm(d); out = np.asarray(out, float); out = out - d * (out @ d); out /= max(np.linalg.norm(out), 1e-6); t = np.linspace(0, 1, 14); P = np.array([o + d * L * x + out * L * bend * (x * x - .35 * math.sin(x * 5.2) * .3) for x in t])
+    W.put(name, tube(P, r * (1.05 - t) ** .75 + .0006, w, seg, .72, up=out), mat)
+    for i in range(tines):
+        j = 4 + int(i * 6 / max(1, tines)); g = P[j + 1] - P[j - 1]; g /= np.linalg.norm(g); s_ = np.cross(g, out) * (1 if i % 2 else -1); q = g * .75 + s_ * .55 - out * .25; q /= np.linalg.norm(q); l = L * (.40 - .07 * i); u = np.linspace(0, 1, 8)
+        W.put(f"{name}t{i}", tube(np.array([P[j] + q * l * x + g * l * .35 * x * x for x in u]), r * (.70 - .08 * i) * (1.02 - u) ** .8 + .0005, w, 5, .8, up=out), mat)
+def stone(W, name, c, n, r, w, ring, gem="lum", tall=1.35):
+    """A sea-green stone in a raised setting."""
+    n = np.asarray(n, float) / np.linalg.norm(n); up = np.array([0, 0, 1.]); up = up - n * (up @ n); up /= np.linalg.norm(up); wp = lambda a, i: 1 + (tall - 1) * abs(math.sin(a)) ** 2; ref = np.cross(up, n)
+    W.put(name, lathe(c, n, [(-.3 * r, r * 1.28), (.10 * r, r * 1.34), (.34 * r, r * 1.16), (.30 * r, r * .92), (.0, r * .90)], w, 22, ref, wp), ring); W.put(name + "g", lathe(c, n, [(-.05 * r, r * .92), (.24 * r, r * .86), (.46 * r, r * .55), (.54 * r, .0005)], w, 18, ref, wp), gem)
+
+def maris_v2(W):
+    """Queen Maris as the sea has kept her: the dress is still the one from Lantern Night, but the armour has gone on growing."""
+    k = W.k; dyes(pl=("#54492f", "metal"), pl2=("#a88f4e", "metal"), gn=("#17474e", "silk"), gn2=("#0f2a34", "silk"), vio=("#33244a", "silk"), pale_=("#8fa8a2", "silk"), trim=("#a88c4c", "silk"), lt=("#24343a", "leather"), pearl=("#dcd8c8", "bone"), weed=("#2c4a34", "silk"), pale=("#9aa9a0", "bone"), wh=("#c3cdc8", "silk")); surfaces.SURF["cl"] = surfaces.SURF.get("gn"); wet_skin(); glow("lum", (.03, .52, .36)); glow("ey", (.55, 1., .92)); dye("cl", "#1e5058", "silk"); rng = np.random.default_rng(11)
+    stump(W, "void"); W.hood("gn2", .016, .008, "void", (.062, .10), .02); W.calm = True; W.helm("pl2", None, "mask", glow="ey", room=.004)
+    W.boots("pl", strap=None, straps=0); W.sleeves("pale_", 1.60, 1.7, .10, trim="trim"); W.torso("gn", .012, .04, .0, folds=.4); W.skirt("s1", "pale_", .06 * k, flare=.30, folds=15, depth=.028, tear=.35, follow=.6); W.skirt("s2", "gn", .10 * k, a0=.40, a1=TAU - .40, gap=.026, flare=.34, folds=13, depth=.030, tear=.32, follow=.55, trim="trim", orn=("corner", -.6, 1., 0, .30)); W.skirt("s3", "vio", .46 * k, a0=.75, a1=TAU - .75, gap=.036, flare=.26, folds=11, depth=.026, tear=.40, follow=.5, trim="trim"); W.skirt("pn", "gn2", .22 * k, a0=-.26, a1=.26, gap=.044, flare=.12, folds=1, depth=.003, trim="trim", orn=("star", .05, .95, .30, .80), follow=.8)
+    def on(o): x_, y_ = OUV("sun", .5 + o.P[:, 0] / (.24 * k), (o.P[:, 2] - W.waist - .14 * k) / (.24 * k)); m = (o.P[:, 1] < 0) & (np.abs(o.P[:, 0]) < .12 * k) & (o.P[:, 2] > W.waist + .14 * k) & (o.P[:, 2] < W.waist + .38 * k); return np.stack([x_ * m, y_ * m], 1)
+    W.cuirass("pl", "pl2", .022, .02, .014, ribs=3, orn=on); W.faulds("pl", "pl2", 4, gap=.036); W.belt("pl2", .026, gap=.050); W.tassets("pl", "pl2", W.pz - .24 * k, .40, .72, gap=.060); W.vambrace("l", "pl", "pl2", full=True); W.vambrace("r", "pl", "pl2", full=True); W.hands("drown", 1.7); W.scarf("gn2", 1.1, .6, 0, trim="trim"); W.cloak("gn", .04 * k, .38, .32, tear=.34, trim="trim", orn=("star", .12, .88, .30, .80))
+    for q, size, n in (("l", 1.62, 8), ("r", 1.36, 6)):      # shoulders that broke like a wave and stayed
+        W.pauldron(q, "pl", "pl2", size, 5, flare=.20); sg = 1 if q == "l" else -1; C = W.b.sh[q]; w = W.mix({"clavicle_" + q: .55, "upperarm_" + q: .45}); R_ = .112 * k * size * 1.10
+        for i in range(n):
+            a = -1.15 + 2.3 * i / (n - 1); b_ = np.array([sg * .62, math.sin(a) * .95, .55 + .55 * math.cos(a)]); b_ /= np.linalg.norm(b_); L = (.20 + .13 * math.cos(a * 1.1) + .03 * (i % 2)) * k * size / 1.5; branch(W, f"sp{q}{i}", C + b_ * R_ * .90, b_ + np.array([sg * .45, .10, .25]), L, (.030 if i % 2 else .025) * k, w, "pl2" if i % 2 else "pl", (sg * -.35, .25, 1.), i % 2, .60)
+        fr = np.array([sg * .42, -.86, .30]); p_, n_, _ = W.near(W.parts[f"pauldron_{q}0"][0] if hasattr(W, "parts") and f"pauldron_{q}0" in W.parts else W.b, C + fr / np.linalg.norm(fr) * R_); c_ = C + fr / np.linalg.norm(fr) * R_ * 1.0; stone(W, f"gem{q}", c_, fr, (.036 if q == "l" else .031) * k, w, "pl2")
+    for q, sg in (("l", 1), ("r", -1)):      # fins along the forearm
+        e, h_ = W.b.el[q], W.b.wr[q]; ax = (h_ - e) / np.linalg.norm(h_ - e); o_ = np.array([sg * .8, .75, .35]); o_ -= ax * (o_ @ ax); o_ /= np.linalg.norm(o_)
+        for i in range(4): c_ = e + (h_ - e) * (.18 + .20 * i); branch(W, f"fn{q}{i}", c_ + o_ * .040 * k, o_ * .8 - ax * .75, (.17 - .024 * i) * k, .012 * k, W.one("lowerarm_" + q), "pl2" if i % 2 else "pl", -ax, 0, .4)
+    hd = W.one("head"); hr = W.hr
+    W.put("cband", lathe(W.hc + np.array([0, .002, .046]) * k, (0, -.08, 1), [(0, hr[0] + .012 * k), (.001, hr[0] + .025 * k), (.016 * k, hr[0] + .030 * k), (.032 * k, hr[0] + .024 * k), (.033 * k, hr[0] + .012 * k)], hd, 36, warp=lambda a, i: 1 + .16 * abs(math.sin(a)) ** 2), "pl2")
+    for i in range(11):   # the crown: what a crown is after twenty years on the sea bed
+        q = (i - 5) * .385; back = abs(i - 5) / 5; d = np.array([math.sin(q) * (.80 + .35 * back), -.16 * math.cos(q) + .10, 1.15 - .55 * back]); L = (.26 + .16 * math.sin(min(1., back * 1.7) * math.pi * .62) - .13 * max(0, back - .7) / .3 + rng.uniform(-.02, .02)) * k; o = W.hc + np.array([math.sin(q) * (hr[0] + .014 * k) / k, -math.cos(q) * (hr[1] + .018 * k) / k, .064]) * k
+        branch(W, f"cw{i}", o, d, L, (.0245 - .006 * back) * k, hd, "pl2" if i % 2 == 0 else "pl", (math.sin(q), .15, .5) if i != 5 else (0, .4, .2), 2 if i % 2 else 1, .62)
+    stone(W, "gemc", W.hc + np.array([0, -(hr[1] + .034 * k) / k, .070]) * k, (0, -1, .1), .024 * k, hd, "pl2", tall=1.6)
+    stone(W, "gemb", np.array([0, -.0, W.waist + .005 * k]) + W.near(W.tor, np.array([0, -.5, W.waist]))[0] * [1, 1, 0] + np.array([0, -.052 * k, 0]), (0, -1, 0), .034 * k, W.one("pelvis"), "pl2", tall=1.5)
+    ch = W.one("spine_03")
+    for i in range(26):   # her hair, come loose from under the hood
+        sg = 1 if i % 2 else -1; j = i // 2; x0 = .062 + .003 * (j % 4); a_ = W.hc + np.array([sg * x0, -.040 - .004 * (j % 3), -.004 - .003 * j]) * k; z1 = W.shz - (.12 + .24 * rng.random()) * k; m_ = np.array([sg * (.070 + .05 * rng.random()) * k, W.hc[1] - .105 * k, W.nz - .02 * k]); e_ = np.array([sg * (.035 + .11 * rng.random()) * k, 0, z1]); p_, n_, _w = W.near(W.tor, np.array([e_[0], -.5, z1])); e_ = p_ + np.array([0, -.052, 0]) * k; P = spline(np.array([a_, a_ * .45 + m_ * .55 + np.array([sg * .012, -.012, 0]) * k, m_, m_ * .45 + e_ * .55 + np.array([0, -.022, 0]) * k, e_]), 18); t = np.linspace(0, 1, 18); wt = np.clip((t - .25) / .35, 0, 1)[:, None]
+        W.put(f"hr{i}", tube(P, (.0072 * np.sin(np.pi * np.clip(t * .9 + .12, 0, 1)) + .0008) * k, hd * (1 - wt) + ch * wt, 5, .45, up=(0, -1, 0)), "wh")
+    necklace(W, "pl2", .11, .16, .030); barnacles(W, W.b.sh["l"] + np.array([.04, 0, .12]) * k, "clavicle_l", 9); barnacles(W, W.b.sh["r"] + np.array([-.03, 0, .12]) * k, "clavicle_r", 7)
+    # the trident: a royal thing first and a weapon second, and heavy
+    c, a, n, f = W.shaft("pl", 1.20 * k, .95 * k, .0185); t = W.tip; w = W.one("hand_r")
+    W.put("tr_s", lathe(t - a * .20 * k, a, [(0, .018 * k), (.01 * k, .032 * k), (.04 * k, .026 * k), (.10 * k, .024 * k), (.13 * k, .040 * k), (.18 * k, .046 * k), (.24 * k, .034 * k), (.27 * k, .018 * k)], w, 16), "pl2"); W.put("tr_m", blade(t + a * .04 * k, a, f, .46 * k, .027 * k, .012 * k, w, .60), "pl2")
+    for sg in (-1, 1):
+        g = f * sg; X = lambda x, y: t + g * x * k + a * y * k
+        W.put(f"tr_a{sg}", tube(spline(np.array([X(.0, -.03), X(.075, -.015), X(.135, .06), X(.128, .17), X(.105, .27), X(.122, .41)]), 24), np.interp(np.linspace(0, 1, 24), [0, .3, .7, 1], [.022, .023, .015, .001]) * k, w, 9, .62, up=n), "pl2")
+        for j, (x, y, l) in enumerate(((.128, .12, .10), (.118, .235, .085))): W.put(f"tr_c{sg}{j}", blade(X(x, y), g * .8 + a * -.55, a, l * k, .014 * k, .006 * k, w, .9, 0., 8, .35), "pl")
+        W.put(f"tr_d{sg}", blade(X(.018, .16), g * .55 + a * -.75, a, .085 * k, .012 * k, .005 * k, w, .9, 0., 8), "pl"); W.put(f"tr_w{sg}", tube(spline(np.array([X(.02, -.16), X(.075, -.12), X(.085, -.05), X(.05, .0)]), 12), np.interp(np.linspace(0, 1, 12), [0, .5, 1], [.004, .013, .006]) * k, w, 7, .6, up=n), "pl")
+        stone(W, f"tr_g{sg}", t + a * .035 * k + n * sg * .034 * k, n * sg, .030 * k, w, "pl2", tall=1.4)
+        W.put(f"tr_t{sg}", tube(spline(np.array([t - a * .20 * k, t - a * .28 * k + g * .05 * k, t - a * .46 * k + g * .04 * k + n * .03 * k]), 10), np.linspace(.010, .002, 10) * k, w, 5, .3), "cl")
+foe_add("maris_v2", h=2.30, body=dict(sex="female", old=.45, race={CA: .5, AS: .5}, muscle=.3, weight=-.3), dress=maris_v2, two=-.36, block=True, glow=2.6, attacks=leap("maris_v2")); CAST["maris_v2"]["move"] = maris_move

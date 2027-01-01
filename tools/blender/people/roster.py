@@ -294,3 +294,4 @@ folkset("ae_crew", [
 
 import roster_foes
 import roster_far
+import roster_cold

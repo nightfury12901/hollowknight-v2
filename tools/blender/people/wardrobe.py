@@ -136,7 +136,7 @@ class Wardrobe:
         if trim: r = g.clip(.011 * k - g.rim_dist(lambda p: (np.abs(p[:, 0]) < .125 * k) & (p[:, 2] > s.waist + .05 * k))); s.put(name + "_collar", r.push(.0035 * k).thick(.004 * k), trim, .5)
         return g
 
-    def skirt(s, name, mat, z1, z0=None, a0=-math.pi, a1=math.pi, gap=.014, flare=.10, folds=9, depth=.012, tear=0., follow=.92, trim=None, orn=None, keep=1.0, nu=None, nv=None, both=True, swing=0., thick=.004):
+    def skirt(s, name, mat, z1, z0=None, a0=-math.pi, a1=math.pi, gap=.014, flare=.10, folds=9, depth=.012, tear=0., follow=.92, trim=None, orn=None, keep=1.0, nu=None, nv=None, both=True, swing=0., thick=.004, split=.45):
         """Cloth hanging from the waist over the hips, all round or as a panel from angle a0 to a1."""
         k = s.k; z0 = s.waist + .008 * k if z0 is None else z0; full = a1 - a0 > TAU - .01; L = z0 - z1; nu = nu or max(9, int((a1 - a0) * 11)); nv = nv or max(10, int(L / k * 26)); G = np.zeros((nv, nu, 3)); WW = np.zeros((nv, nu, len(s.nm))); ph = s.rng.uniform(0, 6)
         A = np.linspace(a0, a1, nu + (1 if full else 0))[:nu]; tr = np.array([vnoise(np.array([[a * 3.1, ph, 0]]), 5)[0] * .6 + abs(vnoise(np.array([[a * 9., ph, 2]]), 6)[0]) * .8 for a in A]); R = np.zeros((nv, nu))
@@ -149,7 +149,7 @@ class Wardrobe:
             v = i / (nv - 1); z = z0 - L * v
             for j, a in enumerate(A):
                 fo = (math.sin(a * folds + ph + .7 * math.sin(a * 2 + v * 2)) + .45 * math.sin(a * folds * 1.9 + 2 * ph)) * depth * ss(.03, .7, v) * k; r = R[i, j] + flare * k * v ** .85 + fo + .006 * k * v * vnoise(np.array([[a * 2.4, v * 2.5, ph]]), 31)[0]; r = clear(a, z, r, .010 * k * ss(0, .1, v)) if name[:5] not in ('fauld', 'tasse') else r; mine[i, j] = r; aa = a + swing * v; zz = z + tear * k * tr[j] * ss(.55, 1, v); G[i, j] = (math.sin(aa) * r, -math.cos(aa) * r, zz)
-                lg = follow * ss(.02, .55, (z0 - z) / max(.001, z0 - s.kz)); sd = ss(-.45, .45, math.sin(a)); kn = ss(s.kz + .10 * k, s.kz - .16 * k, zz) * .55
+                lg = follow * ss(.02, .55, (z0 - z) / max(.001, z0 - s.kz)); sd = ss(-split, split, math.sin(a)); kn = ss(s.kz + .10 * k, s.kz - .16 * k, zz) * .55
                 WW[i, j] = s.one("pelvis") * (1 - lg) + lg * (sd * (s.one("thigh_l") * (1 - kn) + s.one("calf_l") * kn) + (1 - sd) * (s.one("thigh_r") * (1 - kn) + s.one("calf_r") * kn))
         s.lay_.append((np.asarray(A), z0 - L * np.linspace(0, 1, nv), mine)); p = grid(G, WW, full); p = p if (p.N * (p.P * [1, 1, 0])).sum() > 0 else flip(p); o = p.thick(thick * k, back=both); on = None
         if orn: on = gridorn(o, *orn[:1], nu, nv, *orn[1:])

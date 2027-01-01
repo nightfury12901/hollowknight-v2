@@ -7,6 +7,7 @@ uniform vec3 deep : source_color = vec3(0.060, 0.043, 0.036);
 uniform vec3 lit : source_color = vec3(0.250, 0.178, 0.140);
 uniform float cut = 0.30;
 uniform float near_fade = 1.0;       // 0 in cutscenes: the lens may come as close as it likes
+uniform float whole = 1.0;           // less: he is going
 varying vec3 rest;
 varying vec3 lie;
 varying float glint;
@@ -32,6 +33,9 @@ void fragment() {
 	ALPHA_ANTIALIASING_EDGE = 0.30;
 	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(strands, 0));
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
+	if (whole < 0.99) {
+		if (whole < fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))))) { discard; }
+	}
 	if (near_fade > 0.5) {
 		float n = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 		if (smoothstep(0.3, 0.6, length(VERTEX)) < n) { discard; }
