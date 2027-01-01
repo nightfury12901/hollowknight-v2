@@ -7,6 +7,7 @@ extends "res://scripts/combat/boss_scene.gd"
 ##  III Stillness (to 30%): she sounds the bell of the Vigil. The ring harms only what moves. Stand, and it passes.
 ## Her own body and clothes are not touched: the moves are lent (lent_moves.gd).
 
+const Light := preload("res://scripts/combat/light_magic.gd")
 const Lent := preload("res://scripts/combat/lent_moves.gd")
 const GOLD := Color(1.0, 0.80, 0.42)
 const MID := Vector3(0.0, -24.0, 3.5)
@@ -35,14 +36,16 @@ var shade_t := 0.0
 
 static var _met := false
 
-func model_path() -> String: return "res://assets/characters/cast/ilyra.glb"
+func model_path() -> String: return preload("res://scripts/character/cast_look.gd").fourth("res://assets/characters/cast/ilyra.glb")      # `--cast3`: the one before
 func radius() -> float: return 0.55
 func breaks_ground() -> bool: return false      # she keeps this place
 ## With the borrowed moves she is a caster who can fight, and not a fencer with lights behind her. Every spell has three
 ## parts that look different: she CASTS (her body, light running to the staff; a blow now breaks it), the floor or the
 ## air shows the THREAT (exactly where, for as long as it takes), and it LANDS there and nowhere else.
 var caster := false
-const DX := ["DxIdle", "DxWalk", "DxBack", "DxRun", "DxS1", "DxS2", "DxCast", "DxCast3", "DxThrow", "DxPower", "DxGut", "DxReel", "DxHitB", "DxDie", "DxWard", "DxWardHit"]
+const FX := ["FxStab", "FxSlash", "FxThrust", "FxSmash"]      # moves made for a long shaft held in both hands; `--old-ilyra`: the ones before
+var speared := false
+const DX := ["DxCut", "DxChain", "DxLong", "DxStep", "DxRise", "DxGuard", "DxJab", "DxS3", "DxS4", "DxTurnKick", "DxIdle", "DxWalk", "DxBack", "DxRun", "DxS1", "DxS2", "DxCast", "DxCast3", "DxThrow", "DxPower", "DxGut", "DxReel", "DxHitB", "DxDie", "DxWard", "DxWardHit"]
 func heft() -> float: return 0.9
 func star_size() -> float: return 0.6
 func voice() -> String: return "ilyra"
@@ -111,6 +114,8 @@ func _tick_spells(delta: float) -> void:
 		if feel:
 			g.combat.fx.crack(p, 1.2, GOLD)
 			g.combat.fx.flash(p + Vector3.UP * 0.5, GOLD, 1.6, 4.0)
+			Light.pillar(g, p, 0.9, Light.GOLD)
+			Light.burst(g, p, 1.9, 0.3, Light.GOLD)
 			g.combat.sfx("light_land", p, 1.0)
 		else:
 			g.combat.fx.shroud(p, 0.9, 0.45, GOLD, 4.2)
@@ -127,8 +132,14 @@ func _tick_spells(delta: float) -> void:
 			continue
 		var was: float = w["x"]
 		w["x"] = was + 15.0 * delta
+		if feel and not w.has("broke"):
+			if not w.has("front"):
+				w["front"] = Light.crescent(g, (w["o"] as Vector3) + (w["d"] as Vector3) * was, w["d"], Light.RED)
+			(w["front"] as Node3D).global_position = (w["o"] as Vector3) + (w["d"] as Vector3) * float(w["x"])
 		for s in range(int(was / 0.9) + 1, int(float(w["x"]) / 0.9) + 1):
 			var p: Vector3 = (w["o"] as Vector3) + (w["d"] as Vector3) * s * 0.9
+			if feel and w.has("broke"):
+				continue
 			if feel:
 				_erupt(p + (w["d"] as Vector3).cross(Vector3.UP) * randf_range(-0.55, 0.55), w["d"])
 			else:
@@ -140,8 +151,15 @@ func _tick_spells(delta: float) -> void:
 		var f := rel2.dot(w["d"])
 		if not w["hit"] and f > was - 0.5 and f < float(w["x"]) + 0.3 and absf(rel2.dot((w["d"] as Vector3).cross(Vector3.UP))) < 1.1 and k.y - 0.9 - MID.y < 0.7 and not g.player_dead and not yielding:
 			w["hit"] = true
+			if feel:      # it breaks on him
+				Light.burst(g, k, 2.6, 0.32, Light.RED, 1.6)
+				if w.has("front"):
+					Light.let_out(w["front"], 0.18)
+				w["broke"] = true
 			event_log.append(["wave:" + String(g.boss_blow(26.0 * hit_scale, w["d"], {"ranged": true, "unblockable": true, "heavy": true})), "strike", state, t])
 		if float(w["x"]) > 14.5:
+			if w.has("front") and not w.has("broke"):
+				Light.let_out(w["front"])
 			if is_instance_valid(w["lane"]):
 				(w["lane"] as Node).queue_free()
 			waves.remove_at(i)
@@ -185,6 +203,13 @@ func hold_chance() -> float: return [0.2, 0.3, 0.4][phase - 1]
 func phase_at() -> Array: return [0.77, 0.53]
 func intro_clip() -> String: return "Idle"
 func events() -> Dictionary:
+	var out := _events()
+	if speared:
+		out.merge({"DxChain": [[0.58, "f1_on"], [0.75, "f1_off"], [1.14, "f2_on"], [1.31, "f2_off"], [2.36, "f3_on"], [2.54, "f3_off"]],
+			"FxSlash": [[0.64, "a_on"], [0.82, "a_off"]], "FxThrust": [[0.62, "r_on"], [0.80, "r_off"]], "FxStab": [[0.80, "p_on"], [0.98, "p_off"]],
+			"FxSmash": [[0.90, "d_on"], [1.06, "d_off"]], "DxLong": [[0.68, "l_on"], [0.86, "l_off"]]}, true)
+	return out
+func _events() -> Dictionary:
 	return {
 		"Form": [[0.50, "f1_on"], [0.66, "f1_off"], [1.00, "f2_on"], [1.14, "f2_off"], [1.53, "f3_on"], [1.68, "f3_off"]],
 		"Arc": [[0.79, "a_on"], [0.93, "a_off"]],
@@ -202,6 +227,23 @@ func events() -> Dictionary:
 		"DxThrow": [[0.16, "lance_mark"], [0.60, "lance"]],
 	}
 func attacks() -> Array:
+	var all := _attacks()
+	if speared:      # the same blows, as hard as they were, with moves made for a shaft; and three more, so that no one of them is half the fight
+		for x in all:
+			var was := String(x["clip"])
+			x["clip"] = {"Form": "DxChain", "Arc": "FxSlash", "Reap": "FxThrust"}.get(was, was)
+			if x["id"] == "form":
+				x["weight"] = 0.8
+				x["cd"] = 3.5
+		all += [
+			{"id": "pierce", "clip": "FxStab", "min": 1.4, "max": 5.0, "weight": 1.0, "cool": 0.45, "cd": 2.5, "step": 2.4, "turn": 2.8,
+				"strikes": [{"on": "p_on", "off": "p_off", "zone": [-0.3, 4.2, 1.2], "dmg": 20.0, "heavy": true}]},
+			{"id": "fell", "clip": "FxSmash", "min": 0.0, "max": 4.2, "weight": 0.8, "cool": 0.55, "cd": 3.5, "step": 1.8, "turn": 2.6,
+				"strikes": [{"on": "d_on", "off": "d_off", "zone": [-0.3, 4.0, 1.4], "dmg": 22.0, "heavy": true}]},
+			{"id": "draw", "clip": "DxLong", "min": 0.0, "max": 4.0, "weight": 0.9, "cool": 0.35, "cd": 2.0, "step": 1.6, "turn": 3.0,
+				"strikes": [{"on": "l_on", "off": "l_off", "zone": [-0.3, 3.8, 2.2], "dmg": 13.0}]}]
+	return all
+func _attacks() -> Array:
 	return ([] if not caster else [
 		{"id": "fall", "clip": "DxCast", "spell": "fall", "min": 2.6, "max": 14.0, "weight": 1.5, "cool": 0.6, "cd": 5.0, "speed": 1.3, "turn": 2.4, "strikes": []},
 		{"id": "wave", "clip": "DxCast3", "spell": "wave", "min": 3.0, "max": 13.0, "weight": 1.3, "cool": 0.7, "cd": 7.0, "speed": 1.7, "turn": 2.6, "strikes": []},
@@ -222,6 +264,7 @@ func attacks() -> Array:
 
 func lend_moves() -> void:
 	caster = borrow("duelist.glb", DX)
+	speared = caster and not "--old-ilyra" in OS.get_cmdline_user_args() and borrow("folk.glb", FX) and has_clip("FxStab")
 	var miss: Array = Lent.lend(model, ap, Lent.CAPTAIN, {"Form": "Attack1", "Arc": "Attack2", "Bell": "Cast", "Stagger": "Stagger", "Roar": "Cast"})
 	miss += Lent.lend(model, ap, Lent.KAEL, {"Reap": "Sword_Regular_C", "Seven": "Sword_Heavy_Combo", "Glide": "Shield_Dash", "Kneel": "Fixing_Kneeling"})
 	if not miss.is_empty():
@@ -372,6 +415,8 @@ func _tick_blades(delta: float) -> void:
 				if float(b["t"]) > float(b["aim"]):
 					b["s"] = "fly"
 					b["t"] = 0.0
+					if feel:
+						Light.burst(g, n.global_position, 0.7, 0.18, Light.GOLD)
 					b["v"] = (b["to"] as Vector3) * 23.0 if caster else (chest + Vector3(g.player.velocity.x, 0.0, g.player.velocity.z) * 0.18 - n.global_position).normalized() * 21.0
 					g.combat.sfx("swing_heavy" if not feel else "light_loose", n.global_position, -7.0 if not feel else 0.0, 1.9 if not feel else 1.0)
 			"fly":
@@ -389,6 +434,8 @@ func _tick_blades(delta: float) -> void:
 						if not feel:
 							g.combat.fx.star(n.global_position, GOLD, 1.8, 0.3)
 					elif res != "none":
+						if feel:
+							Light.burst(g, n.global_position, 1.5, 0.25, Light.GOLD)
 						_spend(b)
 				elif float(b["t"]) > 1.1 or n.global_position.y < MID.y + 0.05:
 					g.combat.fx.burst("dust", n.global_position, Vector3.UP, 0.6)
@@ -528,9 +575,9 @@ func on_event(ev: String) -> void:
 			g.cam_shake = maxf(g.cam_shake, 0.35)
 		"lance":
 			loosed = true
-		"f1_on", "f2_on", "s1_on", "s2_on", "s3_on":
+		"f1_on", "f2_on", "l_on", "s1_on", "s2_on", "s3_on":
 			g.combat.sfx("swing_heavy", _pos(), -5.0, 1.25)
-		"f3_on", "a_on", "r_on", "s4_on":
+		"f3_on", "a_on", "r_on", "p_on", "d_on", "s4_on":
 			g.combat.sfx("swing_heavy", _pos(), -1.0, 1.0)
 			if not feel:
 				g.combat.fx.ring(_feet() + face * 1.2 + Vector3.UP * 0.1, 2.6, Color(GOLD, 0.6), 0.3)
@@ -571,6 +618,14 @@ func on_phase(n: int) -> void:
 		_open_fan()
 		cds["bell"] = 0.0
 		_say("\"Now the last thing. The hardest.\"")
+	if feel:      # both of them in it, from the side: what leaves her is seen to reach him
+		var d := clampf(_to_kael().length(), 2.5, 9.0)
+		var rt := f.cross(Vector3.UP)
+		var sd: float = g.combat.paired.open_side(o + f * d * 0.5 + Vector3.UP * 1.4, rt, 5.5, 1.0)
+		var near_k: Vector3 = g.player.global_position
+		g.combat.giant.shot(2.3, func(x: float): return o + f * (d * 0.35 + 0.6 * x) + rt * sd * (4.3 + d * 0.28) + Vector3.UP * lerpf(1.5, 1.8, x),
+			func(_x: float): return (o + Vector3.UP * 1.5).lerp(g.player.global_position + Vector3.UP * 0.2, 0.34 + 0.22 * clampf(near_k.distance_to(g.player.global_position) / 6.0, 0.0, 1.0)), {"fov": 62.0, "in": 0.35, "out": 0.6})
+		return
 	g.combat.giant.shot(2.0, func(x: float): return o + f * lerpf(3.6, 2.8, x) + f.cross(Vector3.UP) * lerpf(3.2, 2.6, x) + Vector3.UP * lerpf(0.7, 1.2, x),
 		func(_x: float): return o + Vector3.UP * 2.1, {"fov": 56.0, "in": 0.35, "out": 0.6})
 
@@ -692,7 +747,9 @@ func update(delta: float) -> void:
 	_tick_spells(delta)
 	if caster and state == "attack" and a.has("spell") and not loosed:      # the light runs up the staff while she casts
 		charge_t -= delta
-		if charge_t <= 0.0:
+		if feel and _hand >= 0:
+			pass
+		elif charge_t <= 0.0:
 			charge_t = 0.09
 			var h := skel.find_bone("hand_r")
 			var hp: Vector3 = (skel.global_transform * skel.get_bone_global_pose(h)).origin if h >= 0 else _pos()
@@ -824,6 +881,8 @@ func tick_state(delta: float) -> bool:
 func _clear_spells() -> void:
 	_drop_spell()
 	for w in waves:
+		if w.has("front") and not w.has("broke"):
+			Light.let_out(w["front"])
 		if is_instance_valid(w["lane"]):
 			(w["lane"] as Node).queue_free()
 	waves.clear()
@@ -832,6 +891,8 @@ func free_fx() -> void:
 	super.free_fx()
 	_hush()
 	_clear_spells()
+	if orb != null and is_instance_valid(orb):
+		orb.queue_free()
 	for x in [glow, key, card]:
 		if x != null and is_instance_valid(x):
 			x.queue_free()
@@ -957,6 +1018,7 @@ func _floor_light(p: Vector3) -> Node3D:
 	n.mesh = bx
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://assets/shaders/fx_toll.gdshader")
+	m.set_shader_parameter("cracks", 1.0 if OS.get_cmdline_user_args().has("--old-tells") else 0.0)
 	n.material_override = m
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.add_to_group("fight_piece")
@@ -983,7 +1045,12 @@ func _hush() -> void:
 	bells.clear()
 
 func _tick_feel(delta: float) -> void:
+	if speared:      # she stands like one who has stood here a long time, and keeps both hands on it
+		var own_moves: bool = state in ["greet", "roar", "tolling", "mercy"]
+		pose.tall = 0.0 if state in ["paired", "stagger", "yield", "done", "thrown"] else 1.0 if own_moves else 0.8 if state == "attack" else 0.6 if walking else 1.0
+		pose.both = 1.0 if state in ["chase", "recover", "wheel", "glide"] or state == "attack" and not a.has("spell") and String(a.get("id", "")) != "bell" else 0.0
 	_light_them(delta)
+	_gather(delta)
 	if glow != null and is_instance_valid(glow):
 		glow.active = state == "glide" and t < 0.44 or state == "wheel" and t < 0.36
 		if glow.points.is_empty():
@@ -1004,6 +1071,53 @@ func _tick_feel(delta: float) -> void:
 			pose.let_go("", 6.0)
 	if own_blade and state in ["chase", "attack", "recover", "flinch"]:
 		_free_hands()
+## What she is about to throw grows at the head of the glaive, and is gone from there when it leaves it.
+var orb: MeshInstance3D
+var orb_k := 0.0
+var mote_t := 0.0
+func _gather(delta: float) -> void:
+	var casting: bool = state == "attack" and a.has("spell") and not loosed
+	var calling: bool = state == "roar" and t < 0.68
+	var cols: Array = Light.RED if casting and String(a["id"]) == "wave" else Light.GOLD
+	if not casting and not calling:
+		if orb != null and is_instance_valid(orb):
+			if orb_k > 0.35:
+				Light.burst(g, orb.global_position, 0.9 + orb_k, 0.22, Light.RED if orb.has_meta("red") else Light.GOLD)
+			orb.queue_free()
+		orb = null
+		orb_k = 0.0
+		return
+	if _hand < 0:
+		return
+	var at: Vector3 = (skel.global_transform * _drawn(_hand)) * (_tip * 0.82)
+	if orb == null or not is_instance_valid(orb):
+		orb = Light.gather(g, cols)
+		if cols == Light.RED:
+			orb.set_meta("red", true)
+	orb_k = move_toward(orb_k, 1.0, delta * 1.5)
+	orb.global_position = at
+	orb.scale = Vector3.ONE * (0.15 + 0.75 * orb_k + 0.05 * sin(t * 31.0))
+	Light.power(orb, 0.7 + 1.1 * orb_k)
+	(orb.get_meta("light") as OmniLight3D).light_energy = 4.0 * orb_k
+	mote_t -= delta
+	if mote_t <= 0.0:
+		mote_t = 0.045
+		Light.draw_in(g, at, cols)
+
+## Her light goes out from where the glaive struck the stone; he is thrown when it gets to him (clash.gd).
+func throw_delay() -> float:
+	if not feel:
+		return 0.0
+	if _once("outward"):
+		var o := _feet() + face * 0.44 + Vector3.UP * 0.3
+		Light.burst(g, o, 11.0, 0.55, Light.GOLD, 1.2)
+		Light.burst(g, o, 6.0, 0.40, Light.GOLD, 1.5)
+		g.combat.sfx("toll", o, 2.0, 1.3)
+	return clampf(_to_kael().length() / 24.0, 0.03, 0.4)
+func thrown_by_light() -> void:
+	var k: Vector3 = g.player.global_position
+	Light.burst(g, k, 2.2, 0.3, Light.GOLD, 2.0)
+	g.combat.fx.burst("amber", k, _to_kael().normalized(), 2.0)
 var _lost_t := 0.0
 var _vowed := 1
 
@@ -1012,6 +1126,7 @@ func _vow() -> void:
 	if _vowed != phase:
 		_vowed = phase
 		steps.erase("vow")
+		steps.erase("outward")
 		meet_t = 0.0
 		_play("Idle", true, 1.0, 0.25)
 	var up := smoothstep(0.05, 0.45, t) * (1.0 - smoothstep(0.58, 0.70, t))
@@ -1064,7 +1179,7 @@ func _ward(info: Dictionary) -> void:
 		_glide()
 		return
 	for x in attacks():
-		if x["id"] == ("arc" if randf() < 0.45 else "form"):
+		if x["id"] == ("arc" if randf() < 0.45 else "draw" if speared else "form"):
 			start(x)
 			return
 
@@ -1106,6 +1221,10 @@ func _enter(_delta: float) -> void:
 	var c = g.combat
 	g.motion_lock = true
 	g.enemy.velocity = Vector3.ZERO
+	if _once("floor"):      # she was put down a little under the stone she stands on, and nothing moves her until the fight begins
+		var fl: Vector3 = fb.on_floor(g, _feet() + Vector3.UP * 0.9)
+		if absf(fl.y - _feet().y) < 0.9:
+			g.enemy.global_position.y = fl.y + HALF + 0.01
 	var o := _feet()
 	if _once("start"):
 		c.finisher._quiet()
@@ -1134,8 +1253,8 @@ func _enter(_delta: float) -> void:
 		c.fx.burst("dust", fb.at("hand.R"), Vector3.DOWN, 0.6)
 	if t > IN["sweep"] and _once("sweep") and not skip:
 		_free_hands()
-		_play("Form", true, 1.15, 0.22)
-		ap.seek(0.72, true)
+		_play("Form" if not speared else "FxSlash", true, 1.15 if not speared else 0.9, 0.22)
+		ap.seek(0.72 if not speared else 0.30, true)
 		c.sfx("ilyra_effort", fb.at("head"), 2.0)
 	if t > IN["sweep"] + 0.5 and _once("whoosh") and not skip:
 		c.sfx("swing_heavy", _pos(), 2.0, 0.85)
@@ -1386,8 +1505,8 @@ func yield_move(knee: bool) -> Dictionary:
 	var there := maxf(k0 + 0.9 + walk, 2.4)
 	var T := {"plant": 0.55, "knee": maxf(0.6, k0 + 0.1), "go": there - walk, "there": there, "sheath": there + 0.45, "look": there + 1.15, "hand": there + 2.0, "clasp": there + 2.65, "rise": there + 3.9, "part": there + 4.3, "end": there + 5.2}
 	var foot := o + fw * 0.44 + rt * 0.27      # where the staff stands
-	var p0: Vector3 = loose.global_position if knee else _hand_at()
-	var d0: Vector3 = (loose.global_basis * _tip).normalized() if knee else (skel.global_basis * _drawn(_hand).basis * _tip).normalized()
+	var p0: Vector3 = loose.global_position if knee and loose != null else _hand_at()
+	var d0: Vector3 = (loose.global_basis * _tip).normalized() if knee and loose != null else (skel.global_basis * _drawn(_hand).basis * _tip).normalized()
 	var p1 := foot + Vector3.UP * BUTT
 	var his := func(x: float) -> float: return Body.path([[T["go"], Vector3(gap0, 0, 0)], [T["there"], Vector3(1.85, 0, 0)], [T["hand"] - 0.1, Vector3(1.85, 0, 0)], [T["hand"] + 0.35, Vector3(1.20, 0, 0)], [T["part"], Vector3(1.24, 0, 0)], [T["end"] - 0.2, Vector3(1.75, 0, 0)]], x).x
 	var palm := func(x: float) -> Vector3: return o + fw * 0.66 - rt * 0.04 + Vector3.UP * lerpf(1.02, 1.28, _ease(T["clasp"], T["rise"], x))
