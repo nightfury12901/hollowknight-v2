@@ -1,7 +1,7 @@
 extends RefCounted
-## Combat foley, synthesised once and cached (the project ships no audio files yet).
-## Every material answers the blade differently: metal rings, stone cracks, bark thuds and
-## splinters, flesh is a short wet thump, spirits hiss. Swings are filtered noise sweeps.
+## The sounds of a fight. They are recordings (assets/audio/recorded, cut by tools/audio/prepare_recorded.py), and only recordings:
+## a name that has none is silent and says so once. What was made by sums before is still below, for `--old-sounds` and for a
+## copy of the project without the recordings, which may not be passed on with it.
 ## Played through a small pool of AudioStreamPlayer3D owned by the caller.
 
 const RATE := 22050
@@ -46,12 +46,20 @@ static func _filtered(n: int, seed_v: int, c0: float, c1: float) -> PackedFloat3
 
 ## The files made by tools/audio/make_combat_sounds.py, several takes of each. What has no file is made here, as before.
 const DIR := "res://assets/audio/combat/"
+const RECORDED := "res://assets/audio/recorded/"      # cut from real recordings (tools/audio/prepare_sounds.py); `--old-sounds` leaves them
 static var _takes := {}
 static var _last := {}
+static func recorded() -> bool:
+	return ResourceLoader.exists(RECORDED + "parry_0.wav") and not OS.get_cmdline_user_args().has("--old-sounds")
+
 static func _file(name: String) -> AudioStreamWAV:
 	if not _takes.has(name):
 		var a: Array = []
-		for i in 4:
+		if not OS.get_cmdline_user_args().has("--old-sounds"):
+			for i in 4:
+				if ResourceLoader.exists(RECORDED + name + "_%d.wav" % i):
+					a.append(load(RECORDED + name + "_%d.wav" % i))
+		for i in (4 if a.is_empty() and not recorded() else 0):
 			if ResourceLoader.exists(DIR + name + "_%d.wav" % i):
 				a.append(load(DIR + name + "_%d.wav" % i))
 		_takes[name] = a
@@ -68,6 +76,11 @@ static func get_sound(name: String) -> AudioStreamWAV:
 	var take := _file(name)
 	if take != null:
 		return take
+	if recorded():
+		if name != "silence" and not _cache.has("none " + name):
+			_cache["none " + name] = true
+			push_warning("no recording: " + name)
+		return _wav("silence", 0.05, func(_i: int, _t: float) -> float: return 0.0)
 	match name:
 		"swing_light":
 			var nz := _filtered(int(0.22 * RATE), 11, 0.05, 0.35)

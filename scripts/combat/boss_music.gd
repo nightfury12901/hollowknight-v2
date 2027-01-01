@@ -8,7 +8,7 @@ var duck := 0.0        # 1 while a paired move has the floor
 static func make(parent: Node, boss: String) -> Node:
 	var n = (load("res://scripts/combat/boss_music.gd") as GDScript).new()
 	n.name = "BossMusic"
-	for k in 3:
+	for k in (0 if preload("res://scripts/combat/combat_audio.gd").recorded() else 3):      # the music proper (score.gd) carries the fight; these drums were made by sums
 		var p := "res://assets/audio/combat/%s_drums_%d.wav" % [boss, k + 1]
 		if not ResourceLoader.exists(p):
 			continue
