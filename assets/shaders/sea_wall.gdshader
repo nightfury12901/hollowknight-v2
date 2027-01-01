@@ -24,6 +24,18 @@ void fragment() {
 	// something large and slow, going round
 	float s = vn(vec2(q.x * 0.045 + t * 0.12, q.y * 0.11 + 3.0));
 	c *= 1.0 - 0.45 * smoothstep(0.62, 0.74, s) * (1.0 - up * 0.6);
+	// The rest of the city, standing out there in it: columns too large for anyone to have needed.
+	float cell = q.x / 13.35;
+	float id = floor(cell);
+	float hx = fract(sin(id * 12.99) * 437.58);
+	float cx = (fract(cell) - 0.5 - (hx - 0.5) * 0.4) * 13.35;
+	float wd = mix(1.5, 3.1, fract(hx * 7.3)) * (1.0 + 0.07 * step(0.93, fract(q.y * 0.14 + hx)));
+	float top = mix(0.55, 1.3, fract(hx * 3.7));
+	float in_ = (1.0 - smoothstep(wd - 0.35, wd + 0.25, abs(cx) + 0.12 * n)) * (1.0 - smoothstep(top - 0.04, top, up + 0.05 * n)) * step(0.25, hx);
+	float flute = 0.5 + 0.5 * cos(asin(clamp(cx / wd, -0.99, 0.99)) * 13.0);
+	float lit = smoothstep(-wd, wd, cx);
+	vec3 stone = mix(c * 0.42, c * 0.85 + vec3(0.012, 0.045, 0.045), lit * 0.7 + 0.3 * flute);
+	c = mix(c, stone, in_ * 0.80);
 	float lip = smoothstep(0.90, 1.0, up + 0.05 * n) + smoothstep(0.055, 0.0, up - 0.02 * n);
 	c = mix(c, vec3(0.62, 0.80, 0.78), lip * 0.65 * (0.5 + 0.5 * n));
 	c *= 1.0 - 0.35 * near_;

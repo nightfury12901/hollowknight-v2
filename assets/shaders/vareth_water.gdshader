@@ -22,8 +22,19 @@ uniform float clarity = 2.6;          // metres before the water is fully the de
 uniform sampler2D depth_tex : hint_depth_texture, filter_linear;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 
+uniform sampler2D waves : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;      // tools/art/bake_waves.py
+uniform float waved = 0.0;           // 1 = the baked waves; 0 = the old surface (--old-water)
+
 varying vec3 wpos;
 
+// Depth runs 0..1 on Forward+ and -1..1 on the Compatibility renderer.
+vec4 ndc(vec2 uv, float z) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return vec4(vec3(uv, z) * 2.0 - 1.0, 1.0);
+#else
+	return vec4(uv * 2.0 - 1.0, z, 1.0);
+#endif
+}
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float t = TIME * 0.7;
@@ -53,17 +64,26 @@ void fragment() {
 	vec2 across = vec2(-dir.y, dir.x);
 	vec2 q = vec2(dot(wpos.xz, dir), dot(wpos.xz, across)) * ripple_scale;
 	float t = TIME * (flow_speed + 0.08);
-	float e = 0.06;
-	float h0 = height(q, t);
-	float hx = height(q + vec2(e, 0.0), t);
-	float hy = height(q + vec2(0.0, e), t);
-	vec2 g = vec2(h0 - hx, h0 - hy) / e * 0.09;
+	vec2 g;
+	if (waved > 0.5) {      // three sheets of real waves, drawn out along the current, each going at its own pace
+		vec2 s0 = texture(waves, vec2(q.x * 0.72 - t * 0.9, q.y) / 9.0).rg - 0.502;
+		vec2 s1 = texture(waves, vec2(q.x * 0.80 - t * 1.5, q.y + 2.7) / 3.7).gr - 0.502;
+		vec2 s2 = texture(waves, vec2(q.x - t * 2.1, -q.y) / 1.45).rg - 0.502;
+		float far_ = exp(-length(VERTEX) * 0.02);
+		g = -(s0 * 0.50 + s1 * 0.42 + s2 * vec2(0.30, -0.30) * far_) * mix(0.40, 1.0, clamp(flow_speed * 1.2, 0.0, 1.0)) * 0.8;
+	} else {
+		float e = 0.06;
+		float h0 = height(q, t);
+		float hx = height(q + vec2(e, 0.0), t);
+		float hy = height(q + vec2(0.0, e), t);
+		g = vec2(h0 - hx, h0 - hy) / e * 0.09;
+	}
 	vec3 n = normalize(vec3(g.x * dir.x + g.y * across.x, 1.0, g.x * dir.y + g.y * across.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 
 	// Depth of water behind this pixel.
 	float scene_depth = texture(depth_tex, SCREEN_UV).r;
-	vec4 sp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, scene_depth, 1.0);
+	vec4 sp = INV_PROJECTION_MATRIX * ndc(SCREEN_UV, scene_depth);
 	sp.xyz /= sp.w;
 	float water_depth = max(0.0, -sp.z + VERTEX.z);
 	float d = clamp(water_depth / clarity, 0.0, 1.0);
@@ -71,6 +91,10 @@ void fragment() {
 	vec2 ruv = SCREEN_UV + NORMAL.xz * 0.035 * smoothstep(0.0, 0.6, water_depth);
 	vec3 refr = textureLod(screen_tex, ruv, 1.0).rgb;
 	vec3 absorb = exp(-water_depth * vec3(0.9, 0.45, 0.5) / clarity * 2.0);
+	if (waved > 0.5) {
+		float net = min(texture(waves, (q - vec2(t * 0.35, 0.0)) / 3.4).a, texture(waves, (q.yx + vec2(3.0, t * 0.22)) / 2.7).a);
+		refr *= 1.0 + net * 1.5 * smoothstep(0.03, 0.25, water_depth) * exp(-water_depth * 0.9);
+	}
 	vec3 col = refr * absorb + mix(shallow.rgb * 0.25, deep.rgb, d) * (1.0 - absorb);
 	// Fresnel reflection of the sky.
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0) * 0.85 + 0.04;

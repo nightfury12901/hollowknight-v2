@@ -155,11 +155,11 @@ var _weed_m: StandardMaterial3D
 func _weed() -> StandardMaterial3D:
 	if _weed_m == null:
 		_weed_m = StandardMaterial3D.new()
-		_weed_m.albedo_color = Color("#2c5a34")
+		_weed_m.albedo_color = Color("#142c1c")
 		_weed_m.roughness = 0.55
 		_weed_m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_weed_m.backlight_enabled = true
-		_weed_m.backlight = Color("#4a7a3a")
+		_weed_m.backlight = Color("#22401f")
 	return _weed_m
 
 func _shell(i: int, q: Vector2) -> void:

@@ -57,7 +57,9 @@ func _ferry(gm) -> void:
 	gm.save_now("")
 	if gm.story != null:
 		gm.story.talk("c5.ferry", [["", "The bell is answered, a long way out, by another. The ice has the ferry until spring."], ["VOICE", "Frostbound. She was happy there, once. I was, I mean."], ["KAEL", "You said she."], ["VOICE", "Did I?"]], 0.6)
-	gm.show_toast("The road north is not open yet. Frostbound is the next chapter.", Color("#cfe4f4"), 7.0)
+		gm.story.after(11.0, func(): gm.go_far("frost"))
+	else:
+		gm.go_far("frost")
 
 func refresh() -> void:
 	ione.visible = GameState.has_flag("boss.sovereign.defeated") and not GameState.has_flag("ability.undertow")

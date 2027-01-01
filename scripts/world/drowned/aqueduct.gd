@@ -56,7 +56,21 @@ func build() -> void:
 		a.piece(self, "coral_%d" % (int(e[1]) % 3), r.at(e[0], Y - 0.2, e[1]), e[2], {"s": 0.8, "solid": false})
 	a.debris(self, r.at(-20, Y, 284), 9.0, 16, 12, Y)
 	a.cache(self, r.at(-38, Y, 252), 40.0, "d_yard", {"mat.sea_pearl": 1, "consumable.ember_draught": 1}, 60, "the wheelwrights' chest")
+	_stonework()
 	_restore()
+
+## The great plain faces of it, given the courses, corners and blind arches a builder would have given them.
+func _stonework() -> void:
+	if OS.get_cmdline_user_args().has("--old-far-look"):
+		return
+	for s in [-1.0, 1.0]:      # either side of the sea-gate
+		a.face(self, s * 5.1, s * 12.0, Y - 1.0, r.Z0 + 295.5, ["blind", "arch"], 9.4)
+	var p := Vector3(0, Y, 288)      # the pier the span turns on
+	for x in [-1.62, 1.62]:
+		for z in [-1.62, 1.62]:
+			a.piece(self, "column", r.at(p.x + x, Y, p.z + z), 0.0, {"s": Vector3(0.42, 0.66, 0.42), "solid": false, "vis": 160.0})
+	for e in [[0.35, 4.1, 0.7], [5.35, 3.9, 0.5]]:
+		a.slab(self, r.at(p.x, Y + e[0], p.z), Vector3(e[1], e[2], e[1]), "ae_ashlar_dark", 0.0, false)
 
 func _deck() -> void:
 	# from the east chamber's mouth, along, the turning span, and on to the west chamber's

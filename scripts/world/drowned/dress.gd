@@ -3,6 +3,7 @@ extends Node3D
 ## and what swims past. Nothing here is needed to play.
 
 const F := preload("res://scripts/world/far/found.gd")
+const CoralMesh := preload("res://scripts/world/drowned/coral_mesh.gd")
 var r
 var k
 var g
@@ -14,6 +15,7 @@ func build() -> void:
 	if not F.has("corals"):
 		return
 	_reef()
+	_groves()
 	_wrecks()
 	_quays()
 	_shore()
@@ -73,6 +75,54 @@ func _reef() -> void:
 	for key in tubes:
 		F.scatter(self, "tubes", "", tubes[key], 95.0, false, DULL)
 
+## Whole stands of branching coral: great fans across the current, bushes under them. Thick along the swim out to the gardens and in
+## them, thinner wherever else the bed comes near the light.
+const HUES := [Color(0.50, 0.09, 0.07), Color(0.52, 0.20, 0.26), Color(0.50, 0.32, 0.12), Color(0.27, 0.14, 0.30), Color(0.34, 0.37, 0.31)]
+func _groves() -> void:
+	if OS.get_cmdline_user_args().has("--old-far-look"):
+		return
+	var rg := RandomNumberGenerator.new()
+	rg.seed = 2024
+	var lots := {}
+	var made := 0
+	for i in 1200:
+		if made >= 120:
+			break
+		var x := rg.randf_range(-150.0, 160.0)
+		var z := rg.randf_range(40.0, 460.0)
+		if i % 3 == 0:
+			x = rg.randf_range(40.0, 98.0)
+			z = rg.randf_range(196.0, 256.0)
+		elif i % 3 == 1:
+			var an := rg.randf() * TAU
+			var d := sqrt(rg.randf()) * 44.0
+			x = 124.0 + cos(an) * d
+			z = 224.0 + sin(an) * d
+		var p: Vector3 = r.on(x, z)
+		if p.y > 8.6 or p.y < -9.0 or Vector2(x - 124, z - 224).length() < 8.0 or _clear(x, z):
+			continue
+		if r.terrain.masks.get_pixel(clampi(int(x) + 200, 0, 400), clampi(int(z), 0, 520)).r > 0.35:
+			continue
+		var key := Vector2i(int(floor(x / 50.0)), int(floor(z / 50.0)))
+		var hue: int = rg.randi() % HUES.size()
+		var room := clampf((11.4 - p.y) * 0.55, 0.9, 4.6)      # it stops short of the air
+		var face := rg.randf() * TAU
+		for j in 2 + rg.randi() % 3:
+			_grow(lots, key, "fan", j, HUES[hue if j < 3 else (hue + 1) % 5], x + rg.randfn(0.0, 1.5), z + rg.randfn(0.0, 1.5), face + rg.randf_range(-0.5, 0.5), minf(rg.randf_range(1.6, 4.4), room), rg)
+		for j in 4 + rg.randi() % 4:
+			_grow(lots, key, "bush", j, HUES[(hue + j % 2 * 2) % 5], x + rg.randfn(0.0, 2.1), z + rg.randfn(0.0, 2.1), rg.randf() * TAU, minf(rg.randf_range(0.5, 1.7), room), rg)
+		made += 1
+	for id in lots:
+		CoralMesh.scatter(self, id[1], id[2], lots[id], id[3], 78.0)
+
+func _grow(lots: Dictionary, key: Vector2i, shape: String, j: int, c: Color, x: float, z: float, yaw: float, s: float, rg: RandomNumberGenerator) -> void:
+	if _clear(x, z):
+		return
+	var id := [key, shape, j % 3, c]
+	if not lots.has(id):
+		lots[id] = []
+	lots[id].append(F.put(r.on(x, z, -0.05), yaw, s, rg.randf_range(-0.16, 0.16)))
+
 ## Where Kael swims, climbs or turns something.
 func _clear(x: float, z: float) -> bool:
 	for c in [[98, 214, 4.5], [146, 204, 9.0], [128, 254, 9.5]]:
@@ -127,8 +177,17 @@ func _shore() -> void:
 		if Vector2(x - 4, z - 484).length() < 4.0:
 			continue
 		bones.append(F.put(r.on(x, z, -0.03), rg.randf() * TAU, rg.randf_range(0.10, 0.42), rg.randf_range(-0.8, 0.8)))
+	if OS.get_cmdline_user_args().has("--old-far-look"):
+		for i in 3:
+			F.scatter(self, "corals", ["corals_10", "corals_06", "corals_03"][i], bones.slice(i * 30, i * 30 + 30), 60.0, true, Color(0.75, 0.75, 0.72))
+		return
+	# out of the water it is only what it stood on: white, broken, half in the sand
 	for i in 3:
-		F.scatter(self, "corals", ["corals_10", "corals_06", "corals_03"][i], bones.slice(i * 30, i * 30 + 30), 60.0, true, Color(0.75, 0.75, 0.72))
+		CoralMesh.scatter(self, "bush", i, bones.slice(i * 22, i * 22 + 22), Color(0.62, 0.60, 0.53), 60.0)
+	# where the tide turned: a line of weed and small stuff, and the rock coming up through the sand behind it
+	for e in [[-29, 474, 0.55, 40], [30, 473, 0.6, 200], [-37, 502, 1.0, 90], [38, 509, 0.9, 300], [-15, 511, 0.6, 10], [16, 512, 0.7, 170]]:
+		F.prop(self, "shore", r.on(e[0], e[1], -0.4), e[3], {"s": e[2], "vis": 260.0, "tint": Color(0.80, 0.84, 0.84)})
+	F.prop(self, "rowboat", r.on(-22.0, 505.0, -0.45), 330.0, {"tilt": Vector3(-7, 0, 28), "box": Vector3(1.6, 0.8, 4.2), "tint": Color(0.62, 0.66, 0.62)})
 
 func _swimmers() -> void:
 	for e in [["shark", 124, 224, 33.0, 5.0, 2.4, 0.10], ["shark", 124, 224, 26.0, 7.4, 1.8, -0.13], ["shark", 0, 432, 52.0, 6.0, 3.0, 0.08], ["angler", -20, 262, 24.0, -1.0, 0.42, 0.07], ["angler", 118, 226, 39.0, 1.6, 0.30, -0.06]]:

@@ -76,7 +76,7 @@ func build() -> void:
 	a.slab(self, r.at(CX, F + 8.4, 231.5), Vector3(11.4, 1.0, 1.0), "ae_ashlar_dark")
 	screen = _grid(r.at(CX, F, 231.5), 11.2, 7.4)
 	# --- second sluice, behind the screen
-	_sluice("two", r.at(CX + 8.6, F, 236), 270.0, 1)
+	_sluice("two", r.at(CX + 8.8, F, 239.9), 90.0, 1)      # facing the nave, between two columns
 	# --- altar, on its steps
 	a.slab(self, r.at(CX, F + 0.7, 245), Vector3(15, 0.7, 8), "ae_pave")
 	a.slab(self, r.at(CX, F + 1.5, 246), Vector3(11, 0.8, 5.4), "ae_pave")

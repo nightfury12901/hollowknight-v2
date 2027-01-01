@@ -5,6 +5,7 @@ uniform vec3 body : source_color = vec3(0.50, 0.80, 0.84);
 uniform vec3 foam : source_color = vec3(0.97, 0.99, 0.98);
 uniform float len = 12.0;
 uniform float wide = 3.5;   // metres across
+uniform float veil = 0.0;   // 1: thin enough to see the stone behind it
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float vn(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -29,5 +30,5 @@ void fragment() {
 	NORMAL = normalize(NORMAL + vec3((b - 0.5) * 0.5 + (fine - 0.5) * 0.35, 0.0, 0.0));
 	EMISSION = foam * f * 0.06;
 	ROUGHNESS = 0.35;
-	ALPHA = side * mix(0.72, 0.97, f);
+	ALPHA = side * mix(0.72, 0.97, f) * mix(1.0, smoothstep(0.30, 0.62, n) * 0.8, veil);
 }

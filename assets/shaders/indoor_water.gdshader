@@ -21,6 +21,14 @@ float wave(vec2 p) { float t = TIME;
 	vec2 c = (g + 0.3 + 0.4 * vec2(h21(g + 3.1), h21(g + 7.7))) * 3.2;
 	float d = length(p - c); return a + 0.5 * sin((d - k * 2.4) * 16.0) * smoothstep(0.35, 0.0, abs(d - k * 2.4)) * (1.0 - k); }
 
+// Depth runs 0..1 on Forward+ and -1..1 on the Compatibility renderer.
+vec4 ndc(vec2 uv, float z) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return vec4(vec3(uv, z) * 2.0 - 1.0, 1.0);
+#else
+	return vec4(uv * 2.0 - 1.0, z, 1.0);
+#endif
+}
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 void fragment() {
@@ -31,10 +39,10 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 	vec2 suv = SCREEN_UV + g * 0.006;
 	float z = texture(depth_tex, suv).r;
-	vec4 vp = INV_PROJECTION_MATRIX * vec4(suv * 2.0 - 1.0, z, 1.0);
+	vec4 vp = INV_PROJECTION_MATRIX * ndc(suv, z);
 	float thick = max(-vp.z / vp.w + VERTEX.z, 0.0);
 	if (thick < 0.02) { suv = SCREEN_UV; }
-	vec4 v0 = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
+	vec4 v0 = INV_PROJECTION_MATRIX * ndc(SCREEN_UV, texture(depth_tex, SCREEN_UV).r);
 	float edge = max(-v0.z / v0.w + VERTEX.z, 0.0);
 	float fade = 1.0 - exp(-thick * 0.55 * murk);
 	vec3 under = texture(screen_tex, suv).rgb * mix(vec3(1.0), shallow_col * 1.7, 0.6);

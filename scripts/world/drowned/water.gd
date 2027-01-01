@@ -63,6 +63,8 @@ func _exit_tree() -> void:
 
 func put(id: String, rect: Rect2, level: float, bed := -20.0, sheets: Array = [], params := {}) -> void:
 	var b := {"rect": rect, "y": level, "to": level, "v": 0.0, "bed": bed, "sheets": [], "done": Callable()}
+	if id != SEA:      # shut in between walls there is no wind on it, and a fight has to be read over it
+		params = {"calm": 0.38}.merged(params, true)
 	for q in (sheets if not sheets.is_empty() else [rect]):
 		var s: MeshInstance3D = a.sheet(self, r.at(q.get_center().x, level, q.get_center().y), q.size, "tide", params)
 		if id == SEA and r.terrain != null:      # it knows how deep it is: shallows, and foam where it meets the land
@@ -89,6 +91,9 @@ func surface(p: Vector3) -> float:
 		if id != SEA and (b["rect"] as Rect2).has_point(q) and p.y > float(b["bed"]) - 2.0:
 			return float(b["y"]) if float(b["y"]) > float(b["bed"]) + 0.02 else -INF
 	return float(bodies[SEA]["y"]) if bodies.has(SEA) and (bodies[SEA]["rect"] as Rect2).has_point(q) else -INF
+
+## 0 above the surface, 1 when the lens is under it.
+func sunk() -> float: return _k
 
 func _process(delta: float) -> void:
 	for id in bodies:
@@ -178,7 +183,8 @@ func move(delta: float) -> bool:
 		pl.velocity.y = maxf(g.vertical_velocity, -9.0)
 	var iv := Vector2(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), float(Input.is_key_pressed(KEY_W)) - float(Input.is_key_pressed(KEY_S)))
 	iv = iv.limit_length(1.0)
-	var b: Basis = g.camera.global_transform.basis
+	# Where he means to go is where the player turned the view, not where the lens had to stand to see him past a wall.
+	var b := Basis.from_euler(Vector3(asin(clampf(-g.camera.global_transform.basis.z.y, -1.0, 1.0)), g.camera_yaw, 0.0))
 	var fwd := -b.z
 	var near := s - p.y < FLOAT + 0.25
 	var down := Input.is_key_pressed(KEY_C) or Input.is_key_pressed(KEY_CTRL)

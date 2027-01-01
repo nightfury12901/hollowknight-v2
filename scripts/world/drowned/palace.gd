@@ -16,6 +16,8 @@ var guests: Array = []
 var gates := false
 var _f := 0.0
 var folk
+var ring: Array = []
+var tide
 
 const Y := 14.4
 const C := Vector3(0, 13.6, 432)
@@ -75,7 +77,7 @@ func _hall() -> void:
 		a.piece(self, "table", r.at(s * 17.2, Y, 384), 90.0)
 	for i in 4:
 		a.slab(self, r.at(0, Y + 14.2, 354 + i * 14.0), Vector3(42, 1.3, 1.6), "ae_ashlar_dark", 0.0, false)
-	a.slab(self, r.at(0, Y + 0.05, 374), Vector3(5.0, 0.1, 54), "ae_lapis", 0.0, false).material_override = k.flat(Color("#1c3348"), 0.95)
+	a.slab(self, r.at(0, Y + 0.05, 374), Vector3(5.0, 0.1, 54), "ae_lapis", 0.0, false).material_override = a._surf("woven")
 	r.record(self, r.at(-9, Y, 350), "d_invitation", "note", 150.0)
 	r.record(self, r.at(15.6, Y, 392), "d_steward", "note", 270.0)
 	# the light: down through the roof on to the first ring, then where he sends it
@@ -184,8 +186,15 @@ func _court() -> void:
 		var an := TAU * (i + 0.5) / 12.0
 		if absf(sin(an)) < 0.3:
 			continue
-		a.piece(self, "column", r.at(sin(an) * 28.0, C.y, C.z - cos(an) * 28.0), 0.0, {"s": Vector3(1.1, 1.35 if i % 3 else 0.7, 1.1), "vis": 400.0})
+		var col: Node3D = a.piece(self, "column", r.at(sin(an) * 28.0, C.y, C.z - cos(an) * 28.0), 0.0, {"s": (Vector3(1.75, 2.5 if i % 3 else 1.15, 1.75) if not OS.get_cmdline_user_args().has("--old-far-look") else Vector3(1.1, 1.35 if i % 3 else 0.7, 1.1)), "vis": 400.0})
+		if col != null:
+			ring.append(col)
 		a.light(self, r.at(sin(an) * 26.0, C.y + 5.0, C.z - cos(an) * 26.0), Color("#ffd8a4") if i % 2 else Color("#8fe0dc"), 1.4, 13.0, 90.0)
+	tide = preload("res://scripts/world/drowned/tide_court.gd").new()
+	tide.r = r
+	tide.a = a
+	add_child(tide)
+	tide.build(ring, C.y)
 	a.piece(self, "throne", r.at(0, C.y, C.z + 24.4), 0.0, {"s": 0.8})
 	for i in 4:      # the court bells
 		var an := deg_to_rad(45.0 + 90.0 * i)
@@ -257,6 +266,7 @@ func court_reset() -> void:
 	closed = 0.0
 	a.gone(inner, true)
 	wall.visible = true
+	tide.dry(false)
 	last_bell.visible = true
 	last_bell.position = r.at(0, C.y + 11.0, C.z + 17.5)
 	last_bell.rotation = Vector3.ZERO
@@ -352,6 +362,7 @@ func let_go(now := false) -> void:
 	_gone = true
 	if now:
 		wall.visible = false
+		tide.dry(true)
 		a.gone(bar, true)
 		last_bell.visible = false
 		for e in ropes:
@@ -361,7 +372,9 @@ func let_go(now := false) -> void:
 	a.gone(inner, true)
 	var tw := create_tween()
 	tw.tween_property(wall, "position:y", wall.position.y - 27.0, 9.0).set_trans(Tween.TRANS_SINE)
-	tw.tween_callback(func(): wall.visible = false)
+	tw.tween_callback(func():
+		wall.visible = false
+		tide.dry(true))
 	r.water.to("court", 13.72, 6.0)
 
 func refresh() -> void:

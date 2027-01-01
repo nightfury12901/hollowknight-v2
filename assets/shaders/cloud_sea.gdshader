@@ -26,6 +26,14 @@ float heap(vec2 p) {
 	p += (vec2(vn(p * 1.3), vn(p * 1.3 + 9.0)) - 0.5) * 0.7;
 	return puff(p) * 0.58 + puff(p * 2.6 + 3.0) * 0.28 + puff(p * 6.3 + 8.0) * 0.14;
 }
+// Depth runs 0..1 on Forward+ and -1..1 on the Compatibility renderer.
+vec4 ndc(vec2 uv, float z) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return vec4(vec3(uv, z) * 2.0 - 1.0, 1.0);
+#else
+	return vec4(uv * 2.0 - 1.0, z, 1.0);
+#endif
+}
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float d = 1.0 - smoothstep(300.0, 800.0, length(wp.xz - vec2(380.0, 0.0)));
@@ -42,7 +50,7 @@ void fragment() {
 	vec3 c = mix(shade, lit, smoothstep(0.15, 0.85, l * 0.75 + h * 0.35 + (big - 0.5) * 0.5));
 	c = mix(c, far_col, smoothstep(180.0, 1000.0, dist));
 	float z = texture(depth_tex, SCREEN_UV).r;
-	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, z, 1.0);
+	vec4 v = INV_PROJECTION_MATRIX * ndc(SCREEN_UV, z);
 	float soft = clamp((-v.z / v.w + VERTEX.z) / mix(8.0, 20.0, h), 0.0, 1.0);
 	float a = layer < 0.5 ? 1.0 : smoothstep(0.62, 0.82, h + (big - 0.5) * 0.4) * 0.8 * (1.0 - smoothstep(300.0, 700.0, dist));
 	a *= mix(smoothstep(140.0, 172.0, wp.x), 1.0, west);

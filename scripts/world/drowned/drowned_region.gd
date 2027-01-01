@@ -31,6 +31,21 @@ func _init() -> void:
 		"The Last Beach": {"ambient": Color("#8a949c"), "fog": Color("#98a4a8"), "sun": Color("#ffe6c8"), "sun_energy": 2.2, "density": 0.008, "sat": 0.86},
 	}
 
+var _netted := false
+
+## Under the surface: close, green, and nothing past a stone's throw.
+func light(delta: float, p: Vector3) -> void:
+	super.light(delta, p)
+	var env: Environment = game.world_env
+	if env == null or water == null or OS.get_cmdline_user_args().has("--old-water"):
+		return
+	var k: float = water.sunk()
+	env.fog_sky_affect = lerpf(0.15, 1.0, k)
+	if k > 0.0:
+		env.fog_light_color = env.fog_light_color.lerp(Color("#1d6670"), k)
+		env.fog_density = lerpf(env.fog_density, 0.021, k)
+		env.fog_aerial_perspective = lerpf(env.fog_aerial_perspective, 0.0, k)
+
 func sky(m: ShaderMaterial) -> void:
 	for e in [["top", "#24404e"], ["mid", "#5f8590"], ["horizon", "#e0c398"], ["ground", "#1a2e34"], ["cloud_lit", "#f0d8b0"], ["cloud_shade", "#4a6470"], ["sun_col", "#ffe2b0"]]:
 		m.set_shader_parameter(e[0], Color(e[1]))
@@ -150,6 +165,13 @@ func tick(delta: float) -> void:
 		(art.m("crag") as ShaderMaterial).set_shader_parameter("level", lv)
 		for m in Mats.stones:
 			m.set_shader_parameter("level", lv)
+	if not _netted and not OS.get_cmdline_user_args().has("--old-water"):      # the light it throws on its own floor
+		_netted = true
+		for m in Mats.stones + [ground]:
+			m.set_shader_parameter("waves", load("res://assets/textures/water/waves.png"))
+			m.set_shader_parameter("net", 1.6)
+			m.set_shader_parameter("dry_box", Vector4(-143, -117, Z0 + 198, Z0 + 249))
+			m.set_shader_parameter("dry_disc", Vector3(0, Z0 + 432.0, 31.0))
 	super.tick(delta)
 	if game.camera != null:
 		_motes.global_position = game.camera.global_position
