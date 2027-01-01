@@ -1,0 +1,4 @@
+The Hollow Crown
+Version 0.9.1 (test copy)
+1 January 2027
+Windows 64-bit, made with Godot 4.8 stable

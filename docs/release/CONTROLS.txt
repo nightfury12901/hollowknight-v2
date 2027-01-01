@@ -3,14 +3,18 @@ THE HOLLOW CROWN - CONTROLS  (keyboard and mouse)
 MOVING
   W A S D         Move
   Mouse           Look            Wheel   Nearer / farther
-  Space           Jump            C       Shadow Step (dodge)
+  Space           Jump            C       Shadow Step (dodge), see below
   F               Talk, take, use, and finish a beaten enemy
   Space / C       In water: up / down
 
 FIGHTING
   Left mouse      Light attack
   Right mouse     Heavy attack (hold it for a charged one)
-  Q               Guard. Press it just as a blow lands to parry
+  Q               Guard. Press it just as a blow lands to parry: the enemy
+                  is thrown open, so hit back
+  C               Sink into the shadows and come up behind the nearest enemy
+                  (or the one you are locked on). Nothing can touch you below.
+  C + W A S D     The same, but you run that way: use it to get out of a corner
   Middle mouse    Lock on
   H               Ember draught (heal)
   V               Hollow Release, when the fragment is awake

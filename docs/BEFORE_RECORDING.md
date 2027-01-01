@@ -16,7 +16,7 @@ Music, recorded sounds, ice, statues and rock have arrived and are in the game. 
 
 ## 4. Questions only you can answer
 
-1. **The giant over the Sanctuary.** Nobody in the game mentions it yet. (a) Leave it a mystery. (b) One line from the voice in Chapter 1, such as "He was here before any of us. Somebody was very sure of that sword." I would choose (b).
+1. **The giant over the Sanctuary.** DECIDED, 1 Jan 2027: it stays a mystery. Nobody in the game mentions it, and no line is added.
 2. **Record now or after sound?** (a) Add voices and sound first, then record once. (b) Record now without them. I would choose (a), or the whole recording has to be made twice.
 3. **Size of the recording.** You asked for videos under 30 MB. The whole game is hours long, so at 30 MB it would be unwatchable. I suggest parts of about 15 minutes at good quality, plus a 3 minute highlight film under 30 MB.
 4. **Lines I added** that are not in your locked chapters. Keep or cut: "Oh. It's a knife." / "I did hope you'd be tired." / "He was right. They're good boots." / "They fit." / a donkey called Bishop / a few words on the long stair.

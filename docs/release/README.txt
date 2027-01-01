@@ -1,5 +1,5 @@
 THE HOLLOW CROWN
-Version 0.9, a test copy for Windows. January 2027.
+Version 0.9.1, a test copy for Windows. January 2027.
 Seven swore to hold it. One walked away.
 
 HOW TO PLAY
@@ -15,19 +15,20 @@ WHAT YOUR PC NEEDS
     Windows 10 or 11, 64-bit
     Graphics card of its own with 4 GB of memory and Vulkan 1.2: GTX 1650, RX 570 or better
     Processor with 4 cores or more, from about 2018 on
-    8 GB of memory (close other programs)
+    16 GB of memory. 8 GB is probably too little: expect long stops, or that it does not start
     6 GB of free disk space, on an SSD
   Recommended (High picture, 1920 x 1080)
     Graphics card like the RTX 3050 6 GB, RTX 4050, RX 6600 or better
-    16 GB of memory
+    16 GB of memory, with browsers closed while you play
   Measured on an RTX 4050 laptop with a Core i7-13650HX and 16 GB, at 1920 x 1080:
     High: about 70 to 100 frames a second in the regions, 53 at the slowest places. Low: about 120 in the Sanctuary.
-    The game uses about 2 GB of memory and 2.5 to 3 GB of graphics memory.
+    The game asks Windows for about 10 GB of memory (4 to 6 GB of it in use at a time) and 2.5 to 3 GB of graphics memory.
   Not enough: graphics built into the processor. An Intel UHD chip managed 6 to 12 frames a second on Low.
   The game picks Low by itself on such a chip, and High on a graphics card.
 
 IF IT RUNS SLOWLY
-  Press Esc, open Settings and set the picture to Medium or Low. Close your browser too.
+  Press Esc, open Settings and set the picture to Medium or Low.
+  If it stops for a moment now and then, close your browser and other big programs: the game needs the memory.
   If a black screen appears and nothing follows, update your graphics driver.
 
 CONTROLS

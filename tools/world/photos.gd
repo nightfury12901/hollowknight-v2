@@ -1,6 +1,6 @@
 extends "res://tools/far/far_lab.gd"
 ## Photographs of any region from chosen places. Needs a window.
-##   photos.tscn -- --land=<sanctuary|vareth|aetherion|ashen|drowned|frost|depths> --out=<dir> --views="x,y,z>x,y,z,lens;..."
+##   photos.tscn -- --land=<sanctuary|vareth|aetherion|ashen|drowned|frost|depths> --out=<dir> --views="x,y,z>x,y,z,lens;..." [--glide=<seconds>]
 ## From > at, in world metres for the first three lands and local metres for the others. y written !2 is 2 m above the ground.
 const START := {"sanctuary": Vector3(0, 0, -24), "vareth": Vector3(-160, 0, -12), "aetherion": Vector3(360, 84.2, -8)}
 
@@ -64,9 +64,32 @@ func _run() -> void:
 			RenderingServer.camera_set_perspective(rid, lens, 0.05, 1500.0)
 			RenderingServer.camera_set_transform(rid, xf)
 			await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_jpg(arg("out") + "/%02d.jpg" % i, 0.92)
+		if arg("glide") != "":
+			await _glide(from, at, lens, float(arg("glide")), i)
+		else:
+			get_viewport().get_texture().get_image().save_jpg(arg("out") + "/%02d.jpg" % i, 0.92)
 		i += 1
 	print("PHOTOS ", land, " ", i)
+
+## --glide=<seconds>: for a film, the camera goes slowly in from each place, and a little to one side.
+func _glide(from: Vector3, at: Vector3, lens: float, secs: float, i: int) -> void:
+	print("VIEW %d frame %d" % [i, Engine.get_frames_drawn()])
+	var rid: RID = game.camera.get_camera_rid()
+	var size := get_viewport().get_visible_rect().size
+	if size.y > size.x:
+		lens = clampf(rad_to_deg(2.0 * atan(tan(deg_to_rad(lens * 0.5)) * 1.3)), 40.0, 88.0)
+	var go := clampf(from.distance_to(at) * 0.16, 1.2, 9.0)
+	var side := (at - from).cross(Vector3.UP).normalized() * go * 0.22 * (1.0 if i % 2 == 0 else -1.0)
+	var t := 0.0
+	while t < secs:
+		t += get_process_delta_time()
+		var eye := from + (at - from).normalized() * Vector3(1, 0.5, 1) * go * t / secs + side * (t / secs - 0.5)
+		game.player.global_position = from - Vector3(0, 1.0, 0)
+		game.player.velocity = Vector3.ZERO
+		await RenderingServer.frame_pre_draw
+		RenderingServer.camera_set_perspective(rid, lens, 0.05, 1500.0)
+		RenderingServer.camera_set_transform(rid, Transform3D(Basis.IDENTITY, eye).looking_at(at))
+		await get_tree().process_frame
 
 func _huds() -> Array:
 	return game.find_children("*", "Control", true, false).filter(func(n): return n.get_script() != null and n.get_script().resource_path.ends_with("combat_hud.gd"))
