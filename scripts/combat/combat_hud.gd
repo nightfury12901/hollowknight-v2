@@ -6,14 +6,19 @@ extends Control
 const Hud := preload("res://scripts/ui/hud.gd")
 
 var g
+var press = preload("res://scripts/combat/press_mark.gd").new()
 
 func setup(game) -> void:
 	g = game
+	press.g = game
+	game.set_meta("press", press)
 	name = "CombatHUD"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if g != null and g.combat != null and is_instance_valid(g.player):
+		press.tick(delta)
 	queue_redraw()
 
 func _proj(world: Vector3) -> Vector2:
@@ -26,6 +31,13 @@ func _draw() -> void:
 		return
 	var c = g.combat
 	_focus(c)
+	if press.on():      # over his shoulder, where his foe is seen past him: always the same place
+		var over: Vector3 = g.player.global_position + Vector3.UP * (1.25 if c.stun_t <= 0.3 else 0.8)
+		if not g.camera.is_position_behind(over):
+			var vs_ := get_viewport().get_visible_rect().size
+			var u_ := maxf(1.0, vs_.y / 720.0)
+			var pp := _proj(over) + Vector2(0.0, -34.0 * u_)
+			press.draw(self, Hud.font(), pp.clamp(Vector2(80, 120) * u_, vs_ - Vector2(80, 110) * u_), u_)
 	var font: Font = Hud.font()
 	# Foes: bars once engaged; the locked target always.
 	if g.combat_dir != null:
@@ -108,13 +120,14 @@ func _draw() -> void:
 				_art(font, Vector2(x, base.y + 24.0 * ui), id, c, ui, al * (1.0 if c.guard else 0.55))
 			x += 128.0 * ui
 		# what the kingdoms gave him, on a line above
-		var px: float = base.x - (64.0 * ui if c.powers.has("undertow") else 0.0)
-		for id in ["ember", "undertow"]:
-			if c.powers.has(id) and (c.guard or id == "ember" and c.powers.lit()):
+		var given := ["ember", "undertow", "echo", "sever"].filter(func(q): return c.powers.has(q))
+		var px: float = base.x - 64.0 * ui * (given.size() - 1)
+		for id in given:
+			if c.powers.has(id) and (c.guard or id == "ember" and c.powers.lit() or id == "echo" and c.powers.near_memory() != null or id == "sever" and c.powers.near_line() != null):
 				var pd: Dictionary = c.powers.DEFS[id]
 				var cd := float(c.powers.cds[id]) / float(pd["cd"])
 				var hot: bool = id == "ember" and c.powers.lit()
-				var pc := Color(1.0, 0.72, 0.42, al) if hot else Color(0.93, 0.9, 0.84, al) if cd <= 0.0 and c.arts.umbra >= float(pd["cost"]) else Color(0.6, 0.57, 0.6, al)
+				var pc := Color(1.0, 0.72, 0.42, al) if hot else Color(0.93, 0.9, 0.84, al) if cd <= 0.0 and c.arts.umbra >= c.powers.cost(id) else Color(0.6, 0.57, 0.6, al)
 				var pa := Vector2(px, base.y - 40.0 * ui)
 				_text(font, pa, String(pd["name"]), int(13 * ui), pc, true)
 				if not hot:

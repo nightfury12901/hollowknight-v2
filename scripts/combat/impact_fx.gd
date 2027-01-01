@@ -337,7 +337,7 @@ func danger_disc(pos: Vector3, radius: float, dur: float, red: bool = true) -> N
 	fill.material_override = _glow_mat(Color(col, 0.1))
 	fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(fill)
-	_discs.append({"node": root, "fill": fill, "t": 0.0, "dur": dur, "r": radius})
+	_discs.append({"node": root, "fill": fill, "t": 0.0, "dur": dur, "r": radius, "red": red})
 	return root
 
 # ------------------------------------------------------------------------------------------------
