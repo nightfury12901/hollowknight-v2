@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bq2cy14hdxg30"
-path="res://.godot/imported/oathbound_captain_v3_t_cloak_mat_metallicRoughness.jpg-bfee5e62f0c3e1bd7f4e36de43df2fd7.ctex"
+path.s3tc="res://.godot/imported/oathbound_captain_v3_t_cloak_mat_metallicRoughness.jpg-bfee5e62f0c3e1bd7f4e36de43df2fd7.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "77f10db3c08bc4ba101bc7c1f3407b0d"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/oathbound_captain_v3_t_cloak_mat_metallicRoughness.jpg"
-dest_files=["res://.godot/imported/oathbound_captain_v3_t_cloak_mat_metallicRoughness.jpg-bfee5e62f0c3e1bd7f4e36de43df2fd7.ctex"]
+dest_files=["res://.godot/imported/oathbound_captain_v3_t_cloak_mat_metallicRoughness.jpg-bfee5e62f0c3e1bd7f4e36de43df2fd7.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

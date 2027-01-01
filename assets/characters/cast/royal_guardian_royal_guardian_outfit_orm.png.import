@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bt7s1gf78y6py"
-path="res://.godot/imported/royal_guardian_royal_guardian_outfit_orm.png-7a89a5fdc3b8e8c0020dcc6ddf062242.ctex"
+path.s3tc="res://.godot/imported/royal_guardian_royal_guardian_outfit_orm.png-7a89a5fdc3b8e8c0020dcc6ddf062242.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "58d23ad74a3f01e6b4948bf5b21e5b2b"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/royal_guardian_royal_guardian_outfit_orm.png"
-dest_files=["res://.godot/imported/royal_guardian_royal_guardian_outfit_orm.png-7a89a5fdc3b8e8c0020dcc6ddf062242.ctex"]
+dest_files=["res://.godot/imported/royal_guardian_royal_guardian_outfit_orm.png-7a89a5fdc3b8e8c0020dcc6ddf062242.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

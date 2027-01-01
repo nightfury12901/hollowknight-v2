@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bxc0f7mdkpv74"
-path="res://.godot/imported/abyssal_stalker_abyssal_stalker_emit.png-dc48c7453ec265381735a76046b5e9d8.ctex"
+path.s3tc="res://.godot/imported/abyssal_stalker_abyssal_stalker_emit.png-dc48c7453ec265381735a76046b5e9d8.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "696d4f2adb7d4393b7b24ec7f5135f3a"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/abyssal_stalker_abyssal_stalker_emit.png"
-dest_files=["res://.godot/imported/abyssal_stalker_abyssal_stalker_emit.png-dc48c7453ec265381735a76046b5e9d8.ctex"]
+dest_files=["res://.godot/imported/abyssal_stalker_abyssal_stalker_emit.png-dc48c7453ec265381735a76046b5e9d8.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

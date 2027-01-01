@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://br1xnjvd7sofy"
-path="res://.godot/imported/thornbound_v3_t_Material_3.jpg-6ef10827e11288244933de17ff19a4e0.ctex"
+path.s3tc="res://.godot/imported/thornbound_v3_t_Material_3.jpg-6ef10827e11288244933de17ff19a4e0.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "dd5d8e85fcedf8f170d4e26faee4ff1d"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/thornbound_v3_t_Material_3.jpg"
-dest_files=["res://.godot/imported/thornbound_v3_t_Material_3.jpg-6ef10827e11288244933de17ff19a4e0.ctex"]
+dest_files=["res://.godot/imported/thornbound_v3_t_Material_3.jpg-6ef10827e11288244933de17ff19a4e0.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

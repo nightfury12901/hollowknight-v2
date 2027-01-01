@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bynnr3i3wkds8"
-path="res://.godot/imported/hollow_diver_hollow_diver_outfit_color.png-ea931dcc1a560bf15d9026e40e54b89c.ctex"
+path.s3tc="res://.godot/imported/hollow_diver_hollow_diver_outfit_color.png-ea931dcc1a560bf15d9026e40e54b89c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f659ccfa5aada457d16c6450b51ff08c"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/hollow_diver_hollow_diver_outfit_color.png"
-dest_files=["res://.godot/imported/hollow_diver_hollow_diver_outfit_color.png-ea931dcc1a560bf15d9026e40e54b89c.ctex"]
+dest_files=["res://.godot/imported/hollow_diver_hollow_diver_outfit_color.png-ea931dcc1a560bf15d9026e40e54b89c.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

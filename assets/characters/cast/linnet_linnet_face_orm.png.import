@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bnthtmnrexvtd"
-path="res://.godot/imported/linnet_linnet_face_orm.png-d4d9498c3cc737c99a48558b37d7a8fa.ctex"
+path.s3tc="res://.godot/imported/linnet_linnet_face_orm.png-d4d9498c3cc737c99a48558b37d7a8fa.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "04be611b030b4dfd79980c52ada2ee6b"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/linnet_linnet_face_orm.png"
-dest_files=["res://.godot/imported/linnet_linnet_face_orm.png-d4d9498c3cc737c99a48558b37d7a8fa.ctex"]
+dest_files=["res://.godot/imported/linnet_linnet_face_orm.png-d4d9498c3cc737c99a48558b37d7a8fa.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

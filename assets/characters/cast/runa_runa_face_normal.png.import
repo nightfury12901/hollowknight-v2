@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b62gyccq7oyht"
-path="res://.godot/imported/runa_runa_face_normal.png-ce6b31991e22e11f9f054c8e7c219d59.ctex"
+path.s3tc="res://.godot/imported/runa_runa_face_normal.png-ce6b31991e22e11f9f054c8e7c219d59.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "95f2b5049dcc9e55ce5817dd014732fc"
@@ -14,18 +15,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/runa_runa_face_normal.png"
-dest_files=["res://.godot/imported/runa_runa_face_normal.png-ce6b31991e22e11f9f054c8e7c219d59.ctex"]
+dest_files=["res://.godot/imported/runa_runa_face_normal.png-ce6b31991e22e11f9f054c8e7c219d59.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

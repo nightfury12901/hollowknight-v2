@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dhq7dawetj2p3"
-path="res://.godot/imported/hollowed_knight_v3_hollowed_knight_v2_outfit_orm.jpg-49c37da912d9ad5ac4b112c739629fe4.ctex"
+path.s3tc="res://.godot/imported/hollowed_knight_v3_hollowed_knight_v2_outfit_orm.jpg-49c37da912d9ad5ac4b112c739629fe4.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1aff4f671f3a6a2a5b92e8a205e646cf"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/hollowed_knight_v3_hollowed_knight_v2_outfit_orm.jpg"
-dest_files=["res://.godot/imported/hollowed_knight_v3_hollowed_knight_v2_outfit_orm.jpg-49c37da912d9ad5ac4b112c739629fe4.ctex"]
+dest_files=["res://.godot/imported/hollowed_knight_v3_hollowed_knight_v2_outfit_orm.jpg-49c37da912d9ad5ac4b112c739629fe4.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

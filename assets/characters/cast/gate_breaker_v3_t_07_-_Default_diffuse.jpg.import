@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bi0v5uk6errkj"
-path="res://.godot/imported/gate_breaker_v3_t_07_-_Default_diffuse.jpg-1ae061ae60937003222aa4df0865f23a.ctex"
+path.s3tc="res://.godot/imported/gate_breaker_v3_t_07_-_Default_diffuse.jpg-1ae061ae60937003222aa4df0865f23a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a60be945a4f135dae3bfda1ef3a46fa2"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/gate_breaker_v3_t_07_-_Default_diffuse.jpg"
-dest_files=["res://.godot/imported/gate_breaker_v3_t_07_-_Default_diffuse.jpg-1ae061ae60937003222aa4df0865f23a.ctex"]
+dest_files=["res://.godot/imported/gate_breaker_v3_t_07_-_Default_diffuse.jpg-1ae061ae60937003222aa4df0865f23a.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

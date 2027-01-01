@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bnwtlt2jrnxf7"
-path="res://.godot/imported/bexa_bexa_brow.png-7bd87fc5f961734574744c7d7205dad8.ctex"
+path.s3tc="res://.godot/imported/bexa_bexa_brow.png-7bd87fc5f961734574744c7d7205dad8.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "59861dbe28f036f149b441ff7e500378"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/bexa_bexa_brow.png"
-dest_files=["res://.godot/imported/bexa_bexa_brow.png-7bd87fc5f961734574744c7d7205dad8.ctex"]
+dest_files=["res://.godot/imported/bexa_bexa_brow.png-7bd87fc5f961734574744c7d7205dad8.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

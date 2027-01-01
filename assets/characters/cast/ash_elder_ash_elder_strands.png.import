@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d3hjlma4l88d0"
-path="res://.godot/imported/ash_elder_ash_elder_strands.png-95651582fdd2ec18c27b297e4c6bca70.ctex"
+path.s3tc="res://.godot/imported/ash_elder_ash_elder_strands.png-95651582fdd2ec18c27b297e4c6bca70.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6929ad3578e3adbd167ab89068a7bc9e"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/ash_elder_ash_elder_strands.png"
-dest_files=["res://.godot/imported/ash_elder_ash_elder_strands.png-95651582fdd2ec18c27b297e4c6bca70.ctex"]
+dest_files=["res://.godot/imported/ash_elder_ash_elder_strands.png-95651582fdd2ec18c27b297e4c6bca70.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

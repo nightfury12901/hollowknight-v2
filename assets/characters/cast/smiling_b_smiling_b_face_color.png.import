@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b5qwj1eeou4kv"
-path="res://.godot/imported/smiling_b_smiling_b_face_color.png-a499073ddea17bafc30a1ceda64f90b2.ctex"
+path.s3tc="res://.godot/imported/smiling_b_smiling_b_face_color.png-a499073ddea17bafc30a1ceda64f90b2.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4a059b529cce6e19d047fb411ff26256"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/smiling_b_smiling_b_face_color.png"
-dest_files=["res://.godot/imported/smiling_b_smiling_b_face_color.png-a499073ddea17bafc30a1ceda64f90b2.ctex"]
+dest_files=["res://.godot/imported/smiling_b_smiling_b_face_color.png-a499073ddea17bafc30a1ceda64f90b2.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

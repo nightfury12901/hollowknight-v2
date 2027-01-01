@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cx3sk3q77pfch"
-path="res://.godot/imported/drowned_guard_drowned_guard_outfit_emit.png-79d48ef6d520b3f62d78d977e9030cd4.ctex"
+path.s3tc="res://.godot/imported/drowned_guard_drowned_guard_outfit_emit.png-79d48ef6d520b3f62d78d977e9030cd4.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "16964f0edd051d706f6ca30114aad06b"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/drowned_guard_drowned_guard_outfit_emit.png"
-dest_files=["res://.godot/imported/drowned_guard_drowned_guard_outfit_emit.png-79d48ef6d520b3f62d78d977e9030cd4.ctex"]
+dest_files=["res://.godot/imported/drowned_guard_drowned_guard_outfit_emit.png-79d48ef6d520b3f62d78d977e9030cd4.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

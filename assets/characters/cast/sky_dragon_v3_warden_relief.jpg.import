@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d4m85uegl3d31"
-path="res://.godot/imported/sky_dragon_v3_warden_relief.jpg-8ee773f96768659e54e9e9729e4f4de9.ctex"
+path.s3tc="res://.godot/imported/sky_dragon_v3_warden_relief.jpg-8ee773f96768659e54e9e9729e4f4de9.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d0f264ec5aefa4d1983de687d1b3ec7a"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/sky_dragon_v3_warden_relief.jpg"
-dest_files=["res://.godot/imported/sky_dragon_v3_warden_relief.jpg-8ee773f96768659e54e9e9729e4f4de9.ctex"]
+dest_files=["res://.godot/imported/sky_dragon_v3_warden_relief.jpg-8ee773f96768659e54e9e9729e4f4de9.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

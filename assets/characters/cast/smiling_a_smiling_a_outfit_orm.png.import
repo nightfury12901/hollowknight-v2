@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://tdamapdfe07r"
-path="res://.godot/imported/smiling_a_smiling_a_outfit_orm.png-c12454a4f9efec71ad77d3e3ea056b9a.ctex"
+path.s3tc="res://.godot/imported/smiling_a_smiling_a_outfit_orm.png-c12454a4f9efec71ad77d3e3ea056b9a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f1303cd0a88ec55eebde8a286f58deba"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/smiling_a_smiling_a_outfit_orm.png"
-dest_files=["res://.godot/imported/smiling_a_smiling_a_outfit_orm.png-c12454a4f9efec71ad77d3e3ea056b9a.ctex"]
+dest_files=["res://.godot/imported/smiling_a_smiling_a_outfit_orm.png-c12454a4f9efec71ad77d3e3ea056b9a.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

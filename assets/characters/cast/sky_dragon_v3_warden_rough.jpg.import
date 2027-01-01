@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://506y2celhmt2"
-path="res://.godot/imported/sky_dragon_v3_warden_rough.jpg-0f26e3b0412f179bcac4f5c37bcd92fa.ctex"
+path.s3tc="res://.godot/imported/sky_dragon_v3_warden_rough.jpg-0f26e3b0412f179bcac4f5c37bcd92fa.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4e3cc5a85db854f94fbd85b0c8228881"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/sky_dragon_v3_warden_rough.jpg"
-dest_files=["res://.godot/imported/sky_dragon_v3_warden_rough.jpg-0f26e3b0412f179bcac4f5c37bcd92fa.ctex"]
+dest_files=["res://.godot/imported/sky_dragon_v3_warden_rough.jpg-0f26e3b0412f179bcac4f5c37bcd92fa.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://eabtiinp7p8b"
-path="res://.godot/imported/hollow_acolyte_v3_hollow_acolyte_v2_color.jpg-9ebe2d3c567cdbbf1280b2ce655d6d4b.ctex"
+path.s3tc="res://.godot/imported/hollow_acolyte_v3_hollow_acolyte_v2_color.jpg-9ebe2d3c567cdbbf1280b2ce655d6d4b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4d760d573a76aba3cfd50f8f76bcf956"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/hollow_acolyte_v3_hollow_acolyte_v2_color.jpg"
-dest_files=["res://.godot/imported/hollow_acolyte_v3_hollow_acolyte_v2_color.jpg-9ebe2d3c567cdbbf1280b2ce655d6d4b.ctex"]
+dest_files=["res://.godot/imported/hollow_acolyte_v3_hollow_acolyte_v2_color.jpg-9ebe2d3c567cdbbf1280b2ce655d6d4b.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

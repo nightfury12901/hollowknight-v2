@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://33eornu3h60s"
-path="res://.godot/imported/ash_soldier_ash_soldier_outfit_color.png-de5b98427fefad0b1f5e022d726de34d.ctex"
+path.s3tc="res://.godot/imported/ash_soldier_ash_soldier_outfit_color.png-de5b98427fefad0b1f5e022d726de34d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b62be1d73715f5c6acaaa19a70eaf5df"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/ash_soldier_ash_soldier_outfit_color.png"
-dest_files=["res://.godot/imported/ash_soldier_ash_soldier_outfit_color.png-de5b98427fefad0b1f5e022d726de34d.ctex"]
+dest_files=["res://.godot/imported/ash_soldier_ash_soldier_outfit_color.png-de5b98427fefad0b1f5e022d726de34d.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

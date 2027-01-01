@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1d4fotxd50ov"
-path="res://.godot/imported/poacher_v3_t_Material_2.jpg-ad5f3b9b6a136f3a7e208d2ca2ffa7eb.ctex"
+path.s3tc="res://.godot/imported/poacher_v3_t_Material_2.jpg-ad5f3b9b6a136f3a7e208d2ca2ffa7eb.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "03818cb4a86313de7b7613f0579a1786"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/poacher_v3_t_Material_2.jpg"
-dest_files=["res://.godot/imported/poacher_v3_t_Material_2.jpg-ad5f3b9b6a136f3a7e208d2ca2ffa7eb.ctex"]
+dest_files=["res://.godot/imported/poacher_v3_t_Material_2.jpg-ad5f3b9b6a136f3a7e208d2ca2ffa7eb.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

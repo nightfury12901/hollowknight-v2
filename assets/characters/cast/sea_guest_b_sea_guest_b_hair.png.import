@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dvaj0a8m1lfox"
-path="res://.godot/imported/sea_guest_b_sea_guest_b_hair.png-9e87252a61637522953424f6d690a397.ctex"
+path.s3tc="res://.godot/imported/sea_guest_b_sea_guest_b_hair.png-9e87252a61637522953424f6d690a397.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "816dc71d9d3f0384a872b65c2d5a4621"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/sea_guest_b_sea_guest_b_hair.png"
-dest_files=["res://.godot/imported/sea_guest_b_sea_guest_b_hair.png-9e87252a61637522953424f6d690a397.ctex"]
+dest_files=["res://.godot/imported/sea_guest_b_sea_guest_b_hair.png-9e87252a61637522953424f6d690a397.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

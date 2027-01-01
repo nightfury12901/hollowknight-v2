@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c2la3twfgdbt1"
-path="res://.godot/imported/runa_runa_eye.png-09602f70586dd6c4bdc7f6809441bbd7.ctex"
+path.s3tc="res://.godot/imported/runa_runa_eye.png-09602f70586dd6c4bdc7f6809441bbd7.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9b314d1ac43c5b2fb9be0735c09cc8ce"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/runa_runa_eye.png"
-dest_files=["res://.godot/imported/runa_runa_eye.png-09602f70586dd6c4bdc7f6809441bbd7.ctex"]
+dest_files=["res://.godot/imported/runa_runa_eye.png-09602f70586dd6c4bdc7f6809441bbd7.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

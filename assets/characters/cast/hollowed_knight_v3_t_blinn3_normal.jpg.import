@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://demmdbxpbiy43"
-path="res://.godot/imported/hollowed_knight_v3_t_blinn3_normal.jpg-f95c2f38606b8dc2e6df8ab8095f1821.ctex"
+path.s3tc="res://.godot/imported/hollowed_knight_v3_t_blinn3_normal.jpg-f95c2f38606b8dc2e6df8ab8095f1821.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9b93586752abfcea2ee17cc2cb38e37d"
@@ -14,18 +15,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/hollowed_knight_v3_t_blinn3_normal.jpg"
-dest_files=["res://.godot/imported/hollowed_knight_v3_t_blinn3_normal.jpg-f95c2f38606b8dc2e6df8ab8095f1821.ctex"]
+dest_files=["res://.godot/imported/hollowed_knight_v3_t_blinn3_normal.jpg-f95c2f38606b8dc2e6df8ab8095f1821.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

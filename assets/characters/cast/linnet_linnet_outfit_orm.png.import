@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://brtkuoaqa0p7j"
-path="res://.godot/imported/linnet_linnet_outfit_orm.png-68b25a9899fafb7f9941f3ee4b4dfbb1.ctex"
+path.s3tc="res://.godot/imported/linnet_linnet_outfit_orm.png-68b25a9899fafb7f9941f3ee4b4dfbb1.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "53999849ee4d230131b2884f552f1ab0"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/linnet_linnet_outfit_orm.png"
-dest_files=["res://.godot/imported/linnet_linnet_outfit_orm.png-68b25a9899fafb7f9941f3ee4b4dfbb1.ctex"]
+dest_files=["res://.godot/imported/linnet_linnet_outfit_orm.png-68b25a9899fafb7f9941f3ee4b4dfbb1.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

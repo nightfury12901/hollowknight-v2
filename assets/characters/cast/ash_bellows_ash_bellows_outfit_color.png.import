@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bhub62iabtgpt"
-path="res://.godot/imported/ash_bellows_ash_bellows_outfit_color.png-53728e6065425c64bf7bcdbb6826a8a4.ctex"
+path.s3tc="res://.godot/imported/ash_bellows_ash_bellows_outfit_color.png-53728e6065425c64bf7bcdbb6826a8a4.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b5ba98b96ddff1ecc9dcb329c93f479d"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/ash_bellows_ash_bellows_outfit_color.png"
-dest_files=["res://.godot/imported/ash_bellows_ash_bellows_outfit_color.png-53728e6065425c64bf7bcdbb6826a8a4.ctex"]
+dest_files=["res://.godot/imported/ash_bellows_ash_bellows_outfit_color.png-53728e6065425c64bf7bcdbb6826a8a4.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

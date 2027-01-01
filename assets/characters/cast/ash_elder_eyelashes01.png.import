@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://by6c2haj1idmx"
-path="res://.godot/imported/ash_elder_eyelashes01.png-c744f8abe38555d8ea25ec19344590c8.ctex"
+path.s3tc="res://.godot/imported/ash_elder_eyelashes01.png-c744f8abe38555d8ea25ec19344590c8.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "050add4f6a49b84709d4e478963163c9"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/ash_elder_eyelashes01.png"
-dest_files=["res://.godot/imported/ash_elder_eyelashes01.png-c744f8abe38555d8ea25ec19344590c8.ctex"]
+dest_files=["res://.godot/imported/ash_elder_eyelashes01.png-c744f8abe38555d8ea25ec19344590c8.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

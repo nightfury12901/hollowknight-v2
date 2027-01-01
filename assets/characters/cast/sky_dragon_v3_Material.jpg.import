@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c7g6gajrfh3ji"
-path="res://.godot/imported/sky_dragon_v3_Material.jpg-5604822693d72d3ad3c738a3ddb3889d.ctex"
+path.s3tc="res://.godot/imported/sky_dragon_v3_Material.jpg-5604822693d72d3ad3c738a3ddb3889d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "98059589e4afdc74a512b12d54e7f346"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/sky_dragon_v3_Material.jpg"
-dest_files=["res://.godot/imported/sky_dragon_v3_Material.jpg-5604822693d72d3ad3c738a3ddb3889d.ctex"]
+dest_files=["res://.godot/imported/sky_dragon_v3_Material.jpg-5604822693d72d3ad3c738a3ddb3889d.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

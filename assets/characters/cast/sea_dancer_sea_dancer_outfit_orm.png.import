@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bx78ehhddgsfb"
-path="res://.godot/imported/sea_dancer_sea_dancer_outfit_orm.png-9934ebf6d1b8f7717efa63c47b34bca2.ctex"
+path.s3tc="res://.godot/imported/sea_dancer_sea_dancer_outfit_orm.png-9934ebf6d1b8f7717efa63c47b34bca2.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3dfb81547c969b1fc5eb6343e39c0475"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/sea_dancer_sea_dancer_outfit_orm.png"
-dest_files=["res://.godot/imported/sea_dancer_sea_dancer_outfit_orm.png-9934ebf6d1b8f7717efa63c47b34bca2.ctex"]
+dest_files=["res://.godot/imported/sea_dancer_sea_dancer_outfit_orm.png-9934ebf6d1b8f7717efa63c47b34bca2.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

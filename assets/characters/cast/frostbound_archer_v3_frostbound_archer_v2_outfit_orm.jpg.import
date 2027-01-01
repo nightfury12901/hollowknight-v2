@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bmlhdgwct22uy"
-path="res://.godot/imported/frostbound_archer_v3_frostbound_archer_v2_outfit_orm.jpg-0a0de2154ed25b8cb7cfc4c3ec3ac498.ctex"
+path.s3tc="res://.godot/imported/frostbound_archer_v3_frostbound_archer_v2_outfit_orm.jpg-0a0de2154ed25b8cb7cfc4c3ec3ac498.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "fa82172d5b272a074672a4a05df5f240"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/frostbound_archer_v3_frostbound_archer_v2_outfit_orm.jpg"
-dest_files=["res://.godot/imported/frostbound_archer_v3_frostbound_archer_v2_outfit_orm.jpg-0a0de2154ed25b8cb7cfc4c3ec3ac498.ctex"]
+dest_files=["res://.godot/imported/frostbound_archer_v3_frostbound_archer_v2_outfit_orm.jpg-0a0de2154ed25b8cb7cfc4c3ec3ac498.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

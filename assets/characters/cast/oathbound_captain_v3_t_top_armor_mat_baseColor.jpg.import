@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://24hpnx4n63i6"
-path="res://.godot/imported/oathbound_captain_v3_t_top_armor_mat_baseColor.jpg-fb5a613b4c82d3f12ab12652eac7ffce.ctex"
+path.s3tc="res://.godot/imported/oathbound_captain_v3_t_top_armor_mat_baseColor.jpg-fb5a613b4c82d3f12ab12652eac7ffce.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "48e30a127ee8b4fcad75ebba8724b64a"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/oathbound_captain_v3_t_top_armor_mat_baseColor.jpg"
-dest_files=["res://.godot/imported/oathbound_captain_v3_t_top_armor_mat_baseColor.jpg-fb5a613b4c82d3f12ab12652eac7ffce.ctex"]
+dest_files=["res://.godot/imported/oathbound_captain_v3_t_top_armor_mat_baseColor.jpg-fb5a613b4c82d3f12ab12652eac7ffce.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

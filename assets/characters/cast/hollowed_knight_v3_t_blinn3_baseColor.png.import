@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b0lo6l1tmdnsv"
-path="res://.godot/imported/hollowed_knight_v3_t_blinn3_baseColor.png-e71be3b51c0d7dff183b18180adf4fc2.ctex"
+path.s3tc="res://.godot/imported/hollowed_knight_v3_t_blinn3_baseColor.png-e71be3b51c0d7dff183b18180adf4fc2.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ae01e6b2c974030350f26dfd7c192b71"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/characters/cast/hollowed_knight_v3_t_blinn3_baseColor.png"
-dest_files=["res://.godot/imported/hollowed_knight_v3_t_blinn3_baseColor.png-e71be3b51c0d7dff183b18180adf4fc2.ctex"]
+dest_files=["res://.godot/imported/hollowed_knight_v3_t_blinn3_baseColor.png-e71be3b51c0d7dff183b18180adf4fc2.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
