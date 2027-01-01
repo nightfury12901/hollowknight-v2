@@ -697,7 +697,7 @@ func _check_hit() -> void:
 		return
 	hit_done = true
 	if res == "parried":
-		if not more:
+		if (not more or Feel.parry_breaks()) and state != "stagger":      # the parry itself may have brought it to its knees
 			_beaten()
 	elif res == "hit" and not g.player_dead:
 		g.combat.fx.burst("dust", k, dir, 1.4)
@@ -728,8 +728,8 @@ func _beaten() -> void:
 	chain.clear()
 	state = "beaten"
 	t = 0.0
-	hurt_cd = 1.0
-	_play("Hurt", 0.06, true, 0.62)
+	hurt_cd = maxf(1.0, Feel.parry_open())
+	_play("Hurt", 0.06, true, 0.62 if not Feel.parry_breaks() else 0.45)
 	fb.fling_v += 12.0
 	fb.turn("chest", Vector3(16, 14, 0), 16.0)
 	fb.turn("head", Vector3(14, 0, 8), 16.0)
@@ -790,7 +790,7 @@ func _ground(delta: float) -> void:
 			if t < 0.22:
 				e.velocity = -dir * 3.2 * (1.0 - t / 0.22)
 				e.move_and_slide()
-			if t > Feel.PARRY_OPEN:
+			if t > Feel.parry_open():
 				fb.slack(7.0)
 				_back_up(0.2)
 		else:

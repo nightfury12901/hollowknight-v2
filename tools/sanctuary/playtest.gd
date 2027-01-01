@@ -141,7 +141,7 @@ func _run() -> void:
 	ev.keycode = KEY_C
 	ev.pressed = true
 	game._input(ev)
-	check("C triggers Shadow Step", game.dodge_time > 0.0)
+	check("C triggers Shadow Step", game.dodge_time > 0.0 or game.combat.travel.on)
 	await _wait(0.8)
 	# Mantle over the fallen viaduct span.
 	await tp(Vector3(1.5, 0.0, -106.6), PI, true)

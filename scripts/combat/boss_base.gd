@@ -300,9 +300,12 @@ func knocked(k: float) -> void:
 func _beaten_off() -> void:
 	fb.log["beaten"] += 1
 	_flinch(-face, true)
-	flinch_len = Feel.PARRY_OPEN + 0.25
+	flinch_len = Feel.parry_open() + 0.25
+	if Feel.parry_breaks():
+		var c := flinch_clip("cut")
+		_play(c, true, clampf(_clip_len(c) / (flinch_len + 0.35), 0.6, 1.9), 0.06)
 	flinch_v = -face * 1.9
-	hurt_cd = Feel.PARRY_OPEN
+	hurt_cd = Feel.parry_open()
 	fb.fling_v += 12.0
 	g.combat.sfx(voice() + "_pain", fb.at("head"), 0.0, 1.1)
 	g.combat.sfx("hit_metal_heavy", fb.at("hand.R"), -2.0, 1.2)
@@ -896,7 +899,7 @@ func _check(i: int) -> void:
 	if res == "hit" and bool(s.get("heavy", false)):
 		if g.combat.clash.flight <= 0.0:
 			g.push_vel += dir * 6.0
-	if feel and res == "parried" and state == "attack" and i == (a["strikes"] as Array).size() - 1:
+	if feel and res == "parried" and state == "attack" and (i == (a["strikes"] as Array).size() - 1 or Feel.parry_breaks()):
 		_beaten_off()
 		return
 	if res in ["blocked", "parried"] and bool(s.get("heavy", false)) and state == "attack" and i == (a["strikes"] as Array).size() - 1 and _to_kael().length() < radius() + 3.2 and randf() < 0.6 and meets.has(String(a["clip"])) and g.combat.clash.can_lock(self):

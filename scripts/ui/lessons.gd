@@ -16,6 +16,7 @@ var gap := 3.0               # quiet between two cards
 var fight_t := 0.0
 var _down := {}
 var _tries := {}
+var _parries := 0
 var _poll := 0.0
 var list: Array = []
 
@@ -30,8 +31,8 @@ func setup(game) -> void:
 	var power := func(id: String): return c.call().powers.has(id) and float(c.call().arts.umbra) >= float(c.call().powers.cost(id))
 	list = [
 		["draught", ["H"], "Ember Draught", "Drink to get your health back.", [KEY_H], func(): return g.player_health < g.player_max_health * 0.45 and GameState.item_count("consumable.ember_draught") > 0],
-		["parry", ["Q"], "Parry", "Gold circle: press Q as the ring closes, and the blow is turned.", [KEY_Q], func(): return foe.call() and press.call(false)],
-		["dodge", ["C"], "Shadow Step", "Red circle: it cannot be blocked. Press C and a direction.", [KEY_C], func(): return foe.call() and press.call(true)],
+		["parry", ["Q"], "Parry", "Gold circle: press Q as the ring closes. Time it well and the foe is thrown open: strike.", [KEY_Q], func(): return foe.call() and press.call(false)],
+		["dodge", ["C"], "Shadow Step", "Red circle: it cannot be blocked. C takes you through the dark to your foe's back. With a direction, you run that way.", [KEY_C], func(): return foe.call() and press.call(true)],
 		["release", ["V"], "Hollow Release", "The fragment is awake. For a while every blow is stronger.", [KEY_V], func(): return foe.call() and c.call().severance >= 100.0 and c.call().has_tech("severance")],
 		["strike", ["LMB", "RMB"], "Strike", "Light blows chain. Heavy blows break a guard.", [-1, -2], foe],
 		["lock", ["MMB"], "Lock on", "Keep one foe in view. The wheel changes which.", [-3], func(): return fight_t > 4.0 and c.call().lock_target == null],
@@ -51,6 +52,7 @@ func setup(game) -> void:
 		["storm", ["E"], "Blade Storm", "Blades fall where you are looking.", [KEY_E], func(): return spell.call("storm", 6.0)],
 		["gravity", ["X"], "Gravity Crush", "Draws foes together and crushes them.", [KEY_X], func(): return spell.call("gravity", 6.0)],
 		["void", ["Z"], "Void Orb", "A slow orb that eats what it touches.", [KEY_Z], func(): return spell.call("void", 6.0)],
+		["taught", ["Esc"], "That is all of it", "Parry the gold, step from the red, strike when they stand open. Every key is listed under Esc, Controls. From here on, nobody slows down for you.", [KEY_ESCAPE], func(): return GameState.has_flag("boss.sentinel.defeated") and not GameState.has_flag("boss.gatebreaker.defeated") and not g.hud.in_fight()],
 		["skills", ["K"], "Skills", "You have a point to spend. Skills give Kael new moves.", [KEY_K], func(): return not g.hud.in_fight() and preload("res://scripts/combat/skills.gd").points(g.level) > 0],
 		["map", ["M"], "Map", "Where you are, and the waystones you can travel between.", [KEY_M], func(): return not g.hud.in_fight() and g.hud.hints_t <= 0.0 and not GameState.checkpoint.is_empty() and String(GameState.checkpoint.get("label", "")) != "The Broken Approach"],
 		["journal", ["J"], "Journal", "What you are doing, whom you have met, and clues.", [KEY_J], func(): return GameState.has_flag("lesson.map") and not g.hud.in_fight()],
@@ -68,6 +70,8 @@ func _held(k: int) -> bool:
 func _did(l: Array) -> bool:
 	if l[0] == "strike":
 		return _held(-1) or _held(-2)
+	if l[0] == "parry" and String(g.current_encounter) == "sentinel":      # here it has to be a parry, not only the key
+		return int(g.combat.stats["parries"]) > _parries
 	return (l[4] as Array).all(func(k): return _held(k))
 
 func quiet() -> bool:
@@ -99,6 +103,7 @@ func tick(delta: float) -> void:
 	for l in list:
 		if not GameState.has_flag("lesson." + String(l[0])) and (l[5] as Callable).call():
 			on = {"l": l}
+			_parries = int(g.combat.stats["parries"])
 			t = 0.0
 			done_t = -1.0
 			return

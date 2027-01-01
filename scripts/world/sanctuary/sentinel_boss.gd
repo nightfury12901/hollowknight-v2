@@ -1584,8 +1584,8 @@ var lane: Node3D
 const FLING := {"overhead": [4.0, 6.0, 0.0], "sweep": [6.0, 4.6, 1.3], "back": [3.4, 3.4, -1.0], "slash": [3.0, 2.8, 1.0], "thrust": [5.5, 3.8, 0.0], "kick": [5.0, 3.4, 0.0], "stomp": [4.6, 6.0, 0.0], "leap": [6.0, 6.0, 0.0], "reel": [5.5, 4.6, 1.0], "rush": [8.0, 5.4, 0.3], "spin": [6.0, 4.8, 1.2]}
 
 func _strike(a: String, dmg: float, unblockable: bool, more := false) -> String:
-	var res: String = g.boss_blow(_hit(dmg) * (1.12 if phase >= 2 else 1.0), strike_dir, {"heavy": a not in ["slash", "back", "kick"], "unblockable": unblockable, "more": more})
-	if feel and res == "parried" and not more and a not in ["leap", "stomp", "spin", "rush"]:
+	var res: String = g.boss_blow(_hit(dmg) * (1.12 if phase >= 2 else 1.0) * (FIRST if g.combat.eased() else 1.0), strike_dir, {"heavy": a not in ["slash", "back", "kick"], "unblockable": unblockable, "more": more})
+	if feel and res == "parried" and state != BROKEN and (not more or Feel.parry_breaks()) and a not in ["leap", "stomp", "spin", "rush"]:
 		_beaten_off()
 	if res != "hit" or g.player_dead or not FLING.has(a):
 		return res
@@ -1700,7 +1700,7 @@ func _spin(delta: float, dist: float, to_dir: Vector3) -> void:
 		hit_done = true
 		strike_dir = to_dir
 		var res := _strike("spin", 13.0, false)
-		if res == "parried":      # caught on the turn: all that weight stops at once
+		if res == "parried" and state != BROKEN:      # caught on the turn: all that weight stops at once
 			_open(2.6, "ITS OWN WEIGHT THROWS IT")
 			return
 	if t > TURN * turns:
@@ -2413,8 +2413,8 @@ func knocked(k: float) -> void:
 ## The last blow of it is turned: the halberd goes wide, his chest is open, he gives half a step.
 func _beaten_off() -> void:
 	feel_log["beaten"] += 1
-	_open(Feel.PARRY_OPEN, "")
-	_play("Reel", 3.0, 1.75, 0.04)
+	_open(Feel.parry_open() + (0.4 if Feel.parry_breaks() else 0.0), "")
+	_play("Reel", 3.0, clampf(1.4 / open_len, 0.8, 1.75), 0.04)
 	fb.fling_v += 11.0
 	fb.shove = -strike_dir * 0.7
 	fb.shove_t = 0.2
@@ -2519,7 +2519,21 @@ func _warn(n, a: String, ramp: float) -> void:
 ## Seconds of wind-up. The first blow of a string takes its time; those that follow do not.
 func _wind(a: String) -> float:
 	var w := float(ATTACKS[a]["windup"]) * _speed()
-	return maxf(w, 0.52 if a in ["slash", "back", "kick", "counter"] else 0.66) if feel and not chained_blow else w
+	w = maxf(w, 0.52 if a in ["slash", "back", "kick", "counter"] else 0.66) if feel and not chained_blow else w
+	return w * (LEARN if learning(a in RED) else 1.0)
+
+## The first boss is where parrying and the Shadow Step are learned: until one of his gold blows has been parried he takes
+## longer over them, and the same for the red ones until one has been left in time. Then he fights as he was built. Not on Hard.
+const LEARN := 1.35
+const FIRST := 0.75            # and what his blows cost is less than the later bosses' all through
+var learned := {"at": [-1, -1]}
+func learning(red: bool) -> bool:
+	if not g.combat.eased():
+		return false
+	var s: Dictionary = g.combat.stats
+	if int(learned["at"][0]) < 0:
+		learned["at"] = [int(s["parries"]), int(s["perfect_dodges"])]
+	return int(s["perfect_dodges" if red else "parries"]) <= int(learned["at"][1 if red else 0])
 
 ## Back, held, and through.
 func _cock(r: float) -> float: return Body.cock(r)

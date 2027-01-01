@@ -2283,7 +2283,7 @@ func knocked(_k: float) -> void:
 func _beaten_off() -> void:
 	super._beaten_off()
 	flinch_v = -face * 1.2
-	flinch_len = Feel.PARRY_OPEN + 0.45
+	flinch_len = Feel.parry_open() + 0.45
 	rig.jolt("nod", 12.0)
 	rig.jolt("yaw", 6.0 * (1.0 if randf() < 0.5 else -1.0))
 	chain.clear()

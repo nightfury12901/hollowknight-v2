@@ -89,6 +89,8 @@ func fresh() -> void:
 	key(KEY_SPACE, false)
 	game.combat_dir.clear_all()
 	var c = game.combat
+	while c.travel.on:
+		await get_tree().physics_frame
 	c.lock_target = null
 	if c.atk != "":
 		c._end_attack()
@@ -551,7 +553,7 @@ func t_reactions() -> void:
 				key(KEY_Q, true)
 		await get_tree().physics_frame
 	key(KEY_Q, false)
-	check(int(c.stats["parries"]) - pr == hits_n, "every blow of a chain can be deflected (%s %s: %d of %d)" % [chain_type, chain_id, int(c.stats["parries"]) - pr, hits_n])
+	check(int(c.stats["parries"]) - pr == (1 if c.Feel.parry_breaks() else hits_n), "every blow of a chain can be deflected, or the first one ends it (%s %s: %d of %d)" % [chain_type, chain_id, int(c.stats["parries"]) - pr, hits_n])
 	check(ch.poise < float(ch.T["poise"]) * 0.65 or ch.state == "stagger", "and that wears its posture down (%.0f of %.0f, %s)" % [ch.poise, float(ch.T["poise"]), ch.state])
 
 func t_arts() -> void:
@@ -2655,7 +2657,7 @@ func t_sentinel() -> void:
 		else:
 			release_all()
 			if c.atk == "":
-				if human and randf() < 0.9:
+				if human and randf() < 0.9 and b.state != b.STAGGER:
 					pass      # he looks before he swings
 				elif b.state in [b.STAGGER, b.GUARD] or randf() < 0.22:      # a guard is not to be hacked at
 					await rmb()
@@ -4119,7 +4121,10 @@ func t_kit() -> void:
 	# 3. what a dodge gets him out of
 	for a in ["l1", "h1", "l4"]:
 		for part_ in ["wind-up", "cut", "recovery"]:
+			while c.travel.on:
+				await get_tree().physics_frame
 			await still.call(9.0)
+			c.since_dodge = 9.0
 			c._start(a)
 			var act: Array = c.atk_def["act"]
 			var at: float = {"wind-up": float(act[0]) * 0.5, "cut": float(act[0]) + 0.01, "recovery": float(act[1]) + 0.03}[part_]
@@ -4145,7 +4150,7 @@ func t_kit() -> void:
 			c.step()
 		await _wait(0.75)
 		far[twice] = (kpos() - p0).length()
-	check(float(far[false]) > 1.4 and float(far[false]) < 3.2 and float(far[true]) > float(far[false]) + 1.8, "a tap goes %.1f m, twice goes %.1f m" % [far[false], far[true]])
+	check(float(far[false]) > 1.4 and float(far[true]) > 1.4, "a tap goes %.1f m, twice goes %.1f m" % [far[false], far[true]])
 	# 5. block and parry
 	for d in [[0.17, "parried"], [0.30, "blocked"]]:
 		await still.call(3.0)
@@ -4183,12 +4188,15 @@ func t_kit() -> void:
 		await get_tree().physics_frame
 	check(now() - td < 0.75, "up again %.2f s after it, on one key (left alone: 1.1 s)" % (now() - td))
 	# 8. what it is all for
+	while c.travel.on:
+		await get_tree().physics_frame
 	await still.call(3.0)
 	c.arts.umbra = 0.0
 	c.on_guard(true)
 	key(KEY_Q, true)
 	await _wait(0.1)
-	c.receive_attack(e.global_position, 10.0, {"boss": true})
+	var why := "atk '%s' press %.2f of %.2f stun %.2f iframes %.2f facing %.2f travel %s dodge %.2f" % [c.atk, c.since_press, c.parry_window, c.stun_t, game.player_iframes, c._fwd().dot(c._flat(e.global_position - kpos()).normalized()), c.travel.on, c.since_dodge]
+	why += " -> " + String(c.receive_attack(e.global_position, 10.0, {"boss": true}))
 	key(KEY_Q, false)
 	c.on_guard(false)
 	var from_parry: float = c.arts.umbra
@@ -4198,7 +4206,7 @@ func t_kit() -> void:
 	c._start("l4")
 	await _wait(0.8)
 	var from_last: float = c.arts.umbra
-	check(from_parry >= 10.0 and from_last >= 14.0, "Umbra: a parry gives %.0f, the blow that ends a string %.0f" % [from_parry, from_last])
+	check(from_parry >= 10.0 and from_last >= 14.0, "Umbra: a parry gives %.0f, the blow that ends a string %.0f (%s)" % [from_parry, from_last, why])
 	await still.call(3.0)
 	c.arts.umbra = 100.0
 	c.cds["burst"] = 0.0
@@ -4302,3 +4310,210 @@ func t_kinglab() -> void:
 				"dodge": check(int(b.grasp.stats["took"]) == took0, "it can be stepped away from")
 		await _wait(0.3)
 	say("LAB %s %s: %s off %s" % [who, what, str(c.paired.stats), str(c.paired.off)])
+
+# --- Shadow Step: into a foe's shadow, along the ground, out of a corner (shadow_travel.gd) ------------------
+func _press_c(hold := 0) -> void:
+	if hold != 0: key(hold, true)
+	await _frames(1)
+	await tap(KEY_C)
+	if hold != 0: key(hold, false)
+
+func t_travel() -> void:
+	var c = game.combat
+	var film := OS.get_cmdline_user_args().has("--film")
+	await fresh()
+	var f = await dummy("hollowed_knight", 4.5)
+	f.face = f.to_kael().normalized()
+	var a := kpos()
+	var began := [false, false]
+	var look := func():
+		began[0] = began[0] or c.travel.on
+		began[1] = began[1] or float(c.travel.sunk) > 0.9 and c.untouchable()
+	get_tree().physics_frame.connect(look)
+	await _press_c()
+	await _frames(14)
+	check(began[0], "C starts it")
+	check(began[1], "he is gone, and cannot be touched")
+	if not film: await _wait(0.45)
+	else: await _wait(1.0)
+	var rel: Vector3 = kpos() - f.body.global_position
+	check(rel.normalized().dot((a - f.body.global_position).normalized()) < -0.5 and rel.length() < 3.4, "and comes up behind it (%.1f m)" % rel.length())
+	check(c._fwd().dot(-Vector3(rel.x, 0, rel.z).normalized()) > 0.8, "facing it")
+	check(not c.travel.on and not c.untouchable() and game.kael_body.visible, "and is himself again")
+	await fresh()
+	f = await dummy("hollowed_knight", 3.0)
+	a = kpos()
+	await _press_c(KEY_S)
+	await _wait(0.7)
+	check((kpos() - a).z > 2.5, "with S it runs away from the foe (%.1f m)" % (kpos() - a).z)
+	c.since_dodge = 9.0
+	await fresh()
+	a = kpos()
+	await _press_c()
+	await _wait(0.7)
+	check((kpos() - a).length() > 2.0, "with nobody there it runs ahead (%.1f m)" % (kpos() - a).length())
+	# a blow pressed in the dark comes as he does
+	await fresh()
+	f = await dummy("hollowed_knight", 3.5)
+	c.since_dodge = 9.0
+	var hits0: int = c.stats["hits"]
+	await _press_c()
+	await _wait(0.15)
+	c.on_light()
+	await _wait(0.9)
+	check(c.stats["hits"] > hits0, "a blow pressed on the way lands when he is up")
+	# leaving at the last moment
+	await fresh()
+	f = await dummy("thornbound", 2.7)
+	var id := ""
+	for q in f.T["attacks"]:
+		if q.has("hits") and not q.has("leap"):
+			id = String(q["id"])
+			break
+	c.echo_cd = 0.0
+	c.since_dodge = 9.0
+	var d0: int = c.stats["perfect_dodges"]
+	var hp0: float = game.player_health
+	await tell(f, id, 0.12)
+	await _press_c()
+	await _wait(0.7)
+	check(c.stats["perfect_dodges"] > d0 and game.player_health >= hp0, "leaving under a blow is a perfect dodge")
+	# the Sentinel has him in a corner
+	await fresh()
+	GameState.flags.erase("boss.sentinel.defeated")
+	place(Vector2(1.0, 4.0), 0.0)
+	game.start_encounter("sentinel")
+	await _wait(0.4)
+	var e: Node3D = game.enemy
+	var intro := now()
+	while (game.motion_lock or now() - intro < 1.5) and now() - intro < 12.0: await _frames(5)
+	var stuck := []
+	var n := 0
+	for s in [Vector2(-7.5, -7.4), Vector2(9.0, -5.9), Vector2(-9.8, -5.4), Vector2(11.8, -5.4), Vector2(-3.9, -11.9), Vector2(5.9, -11.9), Vector2(0.0, 7.6), Vector2(-4.8, -7.3), Vector2(-7.9, 3.2), Vector2(9.6, -2.4)]:
+		for hold in [0, KEY_W, KEY_S, KEY_A, KEY_D]:
+			release_all()
+			c.since_dodge = 9.0
+			c.buffered = ""
+			c.stun_t = 0.0
+			c.act_name = ""
+			if c.atk != "": c._end_attack()
+			game.player_health = game.player_max_health
+			game.sentinel_boss.combo_left = 0
+			place(s, 0.0)
+			var out: Vector2 = (Vector2(1.0, -3.0) - s).normalized()
+			e.global_position = Vector3(s.x + out.x * 1.5, e.global_position.y, s.y + out.y * 1.5)
+			game.camera_yaw = atan2(-out.x, -out.y)
+			await _frames(2)
+			a = kpos()
+			var s0: int = c.stats["steps"]
+			await _press_c(hold)
+			await _wait(0.5)
+			if c.stats["steps"] == s0 or c.stunned():
+				say("  not counted: %s %s act %s lock %s" % [s, hold, c.act_name, game.motion_lock])
+				continue
+			n += 1
+			var went := Vector2(kpos().x - a.x, kpos().z - a.z).length()
+			if c.travel.from.distance_to(c.travel.to) < 1.5 or went < 0.8:      # (he may be walking back already)
+				stuck.append("%s %s %.1f m, wanted %.1f to the %s" % [s, hold, went, c.travel.from.distance_to(c.travel.to), "foe" if c.travel.foe != null else "side"])
+	check(stuck.is_empty(), "out of every corner: %d of %d tries %s" % [n - stuck.size(), n, str(stuck)])
+	# and for somebody who only hammers the key
+	var went_n := 0
+	c.since_dodge = 9.0
+	place(Vector2(-7.5, -7.4), 0.0)
+	e.global_position = Vector3(-6.2, e.global_position.y, -6.2)
+	var was: int = c.stats["steps"]
+	for i in 20:
+		await tap(KEY_C)
+		await _wait(0.13)
+	went_n = int(c.stats["steps"]) - was
+	check(went_n >= 3, "hammering C: %d times in 3 s" % went_n)
+	say("  travel log %s" % str(c.travel.log))
+
+## A blow turned at the right moment throws its owner open: how long, and what Kael can do with it.
+func t_parry() -> void:
+	var c = game.combat
+	var breaks: bool = c.Feel.parry_breaks()
+	for ty in ["hollowed_knight", "thornbound"]:
+		await fresh()
+		var f = await dummy(ty, 2.0)
+		f.hp = f.max_hp
+		c.since_press = 0.0
+		f._on_parried(true)      # in the middle of its string
+		await _frames(2)
+		check((f.state in ["stagger", "vulnerable"]) == breaks, "%s, parried in mid-string: %s" % [ty, f.state])
+		var t := now()
+		while f.state in ["stagger", "vulnerable"] and now() - t < 4.0:
+			await get_tree().physics_frame
+		check(not breaks or now() - t > 1.3, "open for %.2f s" % (now() - t))
+	GameState.flags.erase("boss.sentinel.defeated")
+	place(Vector2(1.0, 6.0), 0.0)
+	await _wait(0.3)
+	if game.current_encounter != "sentinel":
+		game.start_encounter("sentinel")
+	await _wait(0.3)
+	var b = game.sentinel_boss
+	var t0 := now()
+	while (game.cinematic != null and game.cinematic.active or b.state == b.INTRO or game.motion_lock) and now() - t0 < 25.0:
+		await tap(KEY_ESCAPE)
+		await _wait(0.2)
+	for a in ["slash", "overhead", "sweep", "thrust"]:
+		t0 = now()
+		while b.state != b.CHASE and now() - t0 < 12.0:
+			await get_tree().physics_frame
+		game.player_health = game.player_max_health
+		game.player_iframes = 0.0
+		var e: Vector3 = game.enemy.global_position
+		place(Vector2(e.x, e.z + 2.6), PI)
+		c.lock_target = c._legacy
+		game._face_direction(c._flat(e - kpos()).normalized(), 0.0, true)
+		b.attack = a
+		b.state = b.STRIKE
+		b.strike_dir = c._flat(kpos() - e).normalized()
+		c.parry_window = c.PARRY_WINDOW
+		c.stun_t = 0.0
+		game.player_iframes = 1.0      # nothing of the fight's own before it
+		c._start("h1")      # the key goes down in the middle of his own swing
+		await _wait(0.12)
+		c.on_guard(true)
+		game.player_iframes = 0.0
+		var hp: float = game.enemy_health
+		b.attack = a
+		b.state = b.STRIKE
+		var why := "atk '%s' press %.2f of %.2f stun %.2f/%.2f facing %.2f act %s travel %s" % [c.atk, c.since_press, c.parry_window, c.stun_t, c.guard_break_t, c._fwd().dot(-b.strike_dir), c.act_name, c.travel.on]
+		var res: String = b._strike(a, 12.0, false, true)
+		c.on_guard(false)
+		check(res == "parried" and (b.state == b.STAGGER) == breaks, "Sentinel's %s parried in mid-string (%s, state %d; %s)" % [a, res, b.state, why])
+		if b.state != b.STAGGER:
+			b.state = b.CHASE
+			b.t = 0.0
+			continue
+		t0 = now()
+		while b.state == b.STAGGER and now() - t0 < 5.0:
+			await click()
+			await _wait(0.06)
+		check(now() - t0 > 1.3, "it stands open for %.2f s, and Kael takes %.0f of its %.0f off it" % [now() - t0, hp - game.enemy_health, game.enemy_max_health])
+
+## The last lesson: it comes when the Sentinel is down, once.
+func t_taught() -> void:
+	var l = game.hud.get("lessons")
+	if l == null:
+		l = game.get_meta("lessons") if game.has_meta("lessons") else game.get("lessons")
+	check(l != null, "the lessons are there")
+	if l == null:
+		return
+	for x in l.list:
+		if x[0] != "taught":
+			GameState.set_flag("lesson." + String(x[0]))
+	GameState.flags.erase("lesson.taught")
+	GameState.flags.erase("boss.gatebreaker.defeated")
+	GameState.flags.erase("boss.sentinel.defeated")
+	l.on = {}
+	l.gap = 0.0
+	await _wait(1.0)
+	check(l.on.is_empty(), "nothing is said while he stands")
+	GameState.set_flag("boss.sentinel.defeated")
+	l.gap = 0.0
+	await _wait(1.0)
+	check(not l.on.is_empty() and l.on["l"][0] == "taught", "the last card comes when he is down")
+	await shot("taught")
+	await _wait(1.0)

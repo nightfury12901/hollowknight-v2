@@ -1409,7 +1409,8 @@ func _shadow_grasp(a: Dictionary) -> void:
 
 func _on_parried(more: bool = false) -> void:
 	read_n += 1
-	if more:
+	var breaks: bool = g.combat.eased()
+	if more and not breaks:
 		# Its chain goes on; so does the ringing in its arms.
 		poise -= float(T["poise"]) * 0.12
 		flinch_v += Vector2(2.6, rng.randf_range(-3.0, 3.0))
@@ -1426,11 +1427,11 @@ func _on_parried(more: bool = false) -> void:
 		_stagger(1.8)
 		g._show_message("POSTURE BROKEN")
 	elif float(T["mass"]) < 2.0:
-		_stagger(1.0, false)
+		_stagger(1.5 if breaks else 1.0, false)
 	else:
 		state = "vulnerable"
 		st = 0.0
-		set_meta("vuln_len", 1.2)
+		set_meta("vuln_len", 1.7 if breaks else 1.2)
 		_play("Hurt", true)
 		poise -= float(T["poise"]) * 0.2
 
