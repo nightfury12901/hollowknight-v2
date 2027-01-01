@@ -8,7 +8,7 @@ const Style := preload("res://scripts/ui/ui_style.gd")
 const Settings := preload("res://scripts/ui/user_settings.gd")
 const HudScript := preload("res://scripts/ui/hud.gd")
 const VOICE := "VOICE"
-const COLOURS := {"KAEL": Color("#c9d8f4"), "ILYRA": Color("#ffd27a"), "JORIC": Color("#e0b48a"), "SEFA": Color("#e69a84"), "IONE": Color("#a6bdf0"), "VOICE": Color("#c9c4d6")}
+const COLOURS := {"KAEL": Color("#c9d8f4"), "ILYRA": Color("#ffd27a"), "JORIC": Color("#e0b48a"), "SEFA": Color("#e69a84"), "IONE": Color("#a6bdf0"), "VOICE": Color("#c9c4d6"), "RAVENYTH": Color("#f0b070")}
 
 var game
 var _q: Array = []

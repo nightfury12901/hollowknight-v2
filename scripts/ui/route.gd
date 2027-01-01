@@ -6,12 +6,12 @@ const BEACONS := {
 	"sanctuary": ["route.sanctuary.beacon", "the shutters of the Northern Watchtower", Vector2(-14, -62)],
 	"vareth": ["vareth.watch.lit", "the watch beacon on the Verdant Approach", Vector2(-222, 10)],
 	"aetherion": ["route.aetherion.beacon", "the instrument Orin Pell is mending in Orison", Vector2(356, -61)]}
-const NAMES := {"sanctuary": "The Last Sanctuary", "vareth": "Vareth", "aetherion": "Aetherion", "ashen": "Ashen Reach", "drowned": "The Drowned Kingdom"}
+const NAMES := {"sanctuary": "The Last Sanctuary", "vareth": "Vareth", "aetherion": "Aetherion", "ashen": "Ashen Reach", "drowned": "The Drowned Kingdom", "frost": "The Frostbound Expanse", "depths": "The Hollow Depths"}
 const Far := preload("res://scripts/world/far/far_chart.gd")
 
 static func region_of(p: Vector3) -> String:
 	if p.z > 600.0:
-		return "ashen" if p.z < 1400.0 else "drowned"
+		return "ashen" if p.z < 1400.0 else "drowned" if p.z < 2200.0 else "frost" if p.z < 3000.0 else "depths"
 	if p.x < -131.0:
 		return "vareth"
 	if p.x > 131.0 or (p.x > 101.0 and p.y > 44.0):

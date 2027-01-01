@@ -2,7 +2,7 @@ extends RefCounted
 ## What the player chose: volume, mouse, reading. Saved in user://settings.cfg, apart from the save game.
 
 const CFG := "user://settings.cfg"
-const DEFAULTS := {"Master": 1.0, "mouse": 1.0, "invert_y": false, "reduced_shake": false, "lock_bosses": true, "boss_level": 1, "text_speed": 1.0, "text_size": 1.0, "hints": true, "blood": true, "damage_numbers": false}
+const DEFAULTS := {"Master": 1.0, "Score": 0.7, "mouse": 1.0, "invert_y": false, "reduced_shake": false, "lock_bosses": true, "boss_level": 1, "text_speed": 1.0, "text_size": 1.0, "hints": true, "blood": true, "damage_numbers": false, "press_marks": true, "lessons": true, "fullscreen": true}
 const Style := preload("res://scripts/ui/ui_style.gd")
 const GoldenLook := preload("res://scripts/visual/golden_look.gd")
 
@@ -25,6 +25,8 @@ static func ready_() -> void:
 		if c.load(CFG) == OK:
 			for k in DEFAULTS:
 				v[k] = c.get_value("settings", k, DEFAULTS[k])
+		if OS.has_feature("template") and bool(v["fullscreen"]):      # the finished game; from the editor it stays in its window
+			screen(true)
 	_levels()
 
 static func get_(k: String) -> Variant:
@@ -43,15 +45,26 @@ static func set_(k: String, x: Variant) -> void:
 static func _levels() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(float(v["Master"]), 0.0001)))
 	AudioServer.set_bus_mute(0, float(v["Master"]) <= 0.001)
+	var m := AudioServer.get_bus_index("Score")      # made by scripts/audio/score.gd
+	if m >= 0:
+		AudioServer.set_bus_volume_db(m, linear_to_db(maxf(float(v["Score"]) * 0.55, 0.0001)))
+		AudioServer.set_bus_mute(m, float(v["Score"]) <= 0.001)
+
+static func screen(full: bool) -> void:
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if full else DisplayServer.WINDOW_MODE_WINDOWED)
+
+static func levels() -> void: _levels()
 
 ## The settings page, used by the title screen and the pause menu.
 static func page(on_quality: Callable) -> Control:
 	ready_()
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 7)
-	for sect in [["SOUND", [["Volume", "Master", 0.0, 1.0]]],
+	for sect in [["SOUND", [["Volume", "Master", 0.0, 1.0], ["Music", "Score", 0.0, 1.0]]],
 			["CAMERA", [["Mouse speed", "mouse", 0.3, 2.5], ["Invert up and down", "invert_y"], ["Reduced shake and impact zoom", "reduced_shake"], ["Lock onto bosses by itself", "lock_bosses"]]],
-			["COMBAT", [["Blood", "blood"], ["Damage numbers", "damage_numbers"]]],
+			["SCREEN", [["Full screen", "fullscreen"]]],
+			["COMBAT", [["Show the key for each blow", "press_marks"], ["Teach abilities as they come", "lessons"], ["Blood", "blood"], ["Damage numbers", "damage_numbers"]]],
 			["READING", [["Text speed", "text_speed", 0.5, 4.0], ["Text size", "text_size", 0.9, 1.4], ["Offer puzzle hints in the journal", "hints"]]]]:
 		col.add_child(Style.label(sect[0], 14, Style.GOLD))
 		for e in sect[1]:
@@ -63,7 +76,10 @@ static func page(on_quality: Callable) -> Control:
 			if e.size() == 2:
 				var b := CheckButton.new()
 				b.button_pressed = bool(v[k])
-				b.toggled.connect(func(on): set_(k, on))
+				b.toggled.connect(func(on):
+					set_(k, on)
+					if k == "fullscreen":
+						screen(on))
 				row.add_child(b)
 			else:
 				var s := HSlider.new()

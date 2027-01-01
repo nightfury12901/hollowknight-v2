@@ -141,6 +141,7 @@ func _face(kind: String) -> void:
 	_pmodel = Node3D.new()
 	_pv.add_child(_pmodel)
 	var m := CharacterModel.spawn(_pmodel, kind)
+	for l in (m.find_children("Life", "", true, false) if m != null else []): l.portrait = true
 	var top := 1.62
 	for n in m.find_children("*", "Skeleton3D", true, false):
 		var sk := n as Skeleton3D

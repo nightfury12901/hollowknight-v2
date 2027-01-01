@@ -54,6 +54,8 @@ var _cues := {}
 var _lens: CameraAttributesPractical
 var _was_lens: CameraAttributes
 var _was_fov := 60.0
+var _film: VideoStreamPlayer      # a shot of somewhere else: {"film": path, "tint": Color, "light": where on the picture a light comes down}
+var _glow: TextureRect
 var _new := false               # a scene of the new kind: its own lens, breath and subtitles
 var _clock := 0.0
 var _key: OmniLight3D            # a soft light that comes up when the lens is close to him
@@ -159,11 +161,59 @@ func _next_shot() -> void:
 	_new = s.has("fov") or s.has("hand") or s.has("look") or s.has("lines") or s.has("cues") or s.has("fade") or s.has("blur")
 	if s.has("ink") and game.combat != null:
 		game.combat.ink.look(s["ink"])
+	_show_film(s)
 	var cb: Callable = s.get("start", Callable())
 	if cb.is_valid():
 		cb.call()
 
+func _show_film(s: Dictionary) -> void:
+	if is_instance_valid(_film):
+		_film.queue_free()
+		_film = null
+	if not s.has("film") or not ResourceLoader.exists(s["film"]):
+		return
+	_film = VideoStreamPlayer.new()
+	_film.stream = load(s["film"])
+	_film.expand = true
+	_film.volume_db = -80.0
+	_film.modulate = s.get("tint", Color.WHITE)
+	_film.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_film.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_film)
+	move_child(_film, 0)
+	_film.play()
+	if s.has("light"):      # [x, y of the picture, colour]
+		var gr := Gradient.new()
+		gr.set_color(0, Color(1, 1, 1, 1))
+		gr.set_color(1, Color(1, 1, 1, 0))
+		gr.add_point(0.12, Color(1, 1, 1, 0.55))
+		gr.add_point(0.4, Color(1, 1, 1, 0.12))
+		var gt := GradientTexture2D.new()
+		gt.gradient = gr
+		gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(0.5, 0.5)
+		gt.fill_to = Vector2(1.0, 0.5)
+		_glow = TextureRect.new()
+		_glow.texture = gt
+		_glow.modulate = Color(s["light"][2], 0.0)
+		var add_ := CanvasItemMaterial.new()
+		add_.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_glow.material = add_
+		_glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_film.add_child(_glow)
+
+func _light_home(s: Dictionary, u: float) -> void:      # it comes down out of the sky, and is let go of
+	if not is_instance_valid(_film) or not is_instance_valid(_glow) or not s.has("light"): return
+	var e: Array = s["light"]
+	var x := clampf(u / 0.55, 0.0, 1.0)
+	var y := lerpf(-0.15, float(e[1]), 1.0 - pow(1.0 - x, 2.2))
+	var r := size.y * (0.16 + 1.7 * smoothstep(0.55, 0.9, u))
+	_glow.size = Vector2(r, r)
+	_glow.position = Vector2(size.x * lerpf(0.5, float(e[0]), x), size.y * y) - _glow.size * 0.5
+	_glow.modulate = Color(e[2], 1.0 - smoothstep(0.6, 1.0, u))
+
 func _finish(skipped: bool) -> void:
+	_show_film({})
 	print("CINEMATIC ", cine_id, " ends at shot ", shot_i + 1, " of ", shots.size(), " skipped" if skipped else "")
 	active = false
 	visible = false
@@ -256,6 +306,7 @@ func _process(delta: float) -> void:
 				game.subs.say(q[1], q[2], float(q[3]) if q.size() > 3 else 0.0)
 	if not live and _new:      # the world stands still, but he does not
 		_keep_kael(delta)
+	_light_home(s, u)
 	if s.has("tick"):
 		(s["tick"] as Callable).call(shot_t, k, delta)
 	var pos := cam_xf.origin
@@ -361,6 +412,7 @@ func _focus(s: Dictionary) -> void:
 ## Words across the whole picture, once: title("THE HOLLOW CROWN", 3.5)
 func title(text: String, secs: float) -> void:
 	title_l.text = text
+	title_l.add_theme_font_size_override("font_size", 64 if text.length() < 24 else 50)
 	var tw := title_l.create_tween()
 	tw.tween_property(title_l, "modulate:a", 1.0, 1.2)
 	tw.tween_interval(maxf(0.1, secs - 2.2))

@@ -9,8 +9,8 @@ const Route := preload("res://scripts/ui/route.gd")
 const VarethTerrain := preload("res://scripts/world/vareth/vareth_terrain.gd")
 const VIEWS := [["THE KNOWN WORLD", "", Rect2(-480, -210, 1095, 420)], ["THE LAST SANCTUARY", "sanctuary", Rect2(-135, -140, 270, 232)],
 	["VARETH", "vareth", Rect2(-480, -190, 352, 400)], ["AETHERION", "aetherion", Rect2(92, -190, 520, 342)],
-	["ASHEN REACH", "ashen", Rect2(-186, 694, 372, 524)], ["THE DROWNED KINGDOM", "drowned", Rect2(-186, 1494, 372, 524)]]
-const COLORS := {"sanctuary": Color("#75849c"), "vareth": Color("#7d9560"), "aetherion": Color("#c2a466"), "ashen": Color("#a5604a"), "drowned": Color("#5a949a")}
+	["ASHEN REACH", "ashen", Rect2(-186, 694, 372, 524)], ["THE DROWNED KINGDOM", "drowned", Rect2(-186, 1494, 372, 524)], ["THE FROSTBOUND EXPANSE", "frost", Rect2(-186, 2294, 372, 524)], ["THE HOLLOW DEPTHS", "depths", Rect2(-186, 3094, 372, 524)]]
+const COLORS := {"sanctuary": Color("#75849c"), "vareth": Color("#7d9560"), "aetherion": Color("#c2a466"), "ashen": Color("#a5604a"), "drowned": Color("#5a949a"), "frost": Color("#8fb4d4"), "depths": Color("#8a7a62")}
 const Far := preload("res://scripts/world/far/far_chart.gd")
 const AETHERION_ROADS := [[Vector2(98, -4), Vector2(180, -4), Vector2(282, -4), Vector2(327, -8), Vector2(381, -8), Vector2(409, -10), Vector2(474, -10), Vector2(544, -10)],
 	[Vector2(374, -8), Vector2(374, -60), Vector2(374, -132)], [Vector2(296, -4), Vector2(294, -46), Vector2(290, -96)], [Vector2(250, 84), Vector2(293, 86), Vector2(300, 40), Vector2(296, -4)],

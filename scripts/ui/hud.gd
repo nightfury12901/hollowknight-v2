@@ -15,6 +15,7 @@ static var _serif: SystemFont
 var game
 var prompt := ""
 var hints_t := 0.0
+var lessons = preload("res://scripts/ui/lessons.gd").new()
 var _hp_lag := 1.0
 var _wake := 6.0           # vitals stay bright this long after something changed
 var _xp_t := 0.0
@@ -95,6 +96,9 @@ func _process(delta: float) -> void:
 	_rot_t = maxf(0.0, _rot_t - delta)
 	_quest_t = maxf(0.0, _quest_t - delta)
 	hints_t = maxf(0.0, hints_t - delta)
+	if lessons.g == null:
+		lessons.setup(game)
+	lessons.tick(delta)
 	for s in _side:
 		s[1] -= delta
 	_side = _side.filter(func(s) -> bool: return s[1] > 0.0 and Quests.active_quests().has(s[0]))
@@ -121,6 +125,7 @@ func _draw() -> void:
 	_draw_quest(vs, ui)
 	_draw_prompt(vs, ui)
 	_draw_hints(vs, ui)
+	lessons.draw(self, vs, ui)
 
 func text(pos: Vector2, s: String, px: float, col: Color, align: int = 0, spacing: float = 0.0) -> float:
 	var f := font()

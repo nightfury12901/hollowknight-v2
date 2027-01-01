@@ -30,6 +30,7 @@ var _confirm: PanelContainer
 func _ready() -> void:
 	Settings.ready_()
 	GameState.use_save_slot("main")
+	if preload("res://scripts/audio/score.gd").on(): preload("res://scripts/audio/score.gd").make(self, null, "virtutes_vocis")
 	var bg := ColorRect.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var m := ShaderMaterial.new()

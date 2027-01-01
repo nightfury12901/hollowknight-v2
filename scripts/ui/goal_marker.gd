@@ -30,10 +30,10 @@ func _process(delta: float) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
-	if k != null and k.pressed and not k.echo and k.keycode == KEY_G:
+	if k != null and k.pressed and not k.echo and k.keycode == KEY_N:
 		enabled = not enabled
 		if game != null and game.has_method("show_toast"):
-			game.show_toast("Destination marker " + ("on" if enabled else "off") + " (G)", Color("#ffd27a"), 2.0)
+			game.show_toast("Destination marker " + ("on" if enabled else "off") + " (N)", Color("#ffd27a"), 2.0)
 
 func _resolve() -> void:
 	_has = false

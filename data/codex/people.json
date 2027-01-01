@@ -16,6 +16,15 @@
    }
   ]
  },
+ "ravenyth": {
+  "title": "Ravenyth",
+  "group": "The Last Sanctuary",
+  "sub": "The woman at the fire",
+  "if": {
+   "flag": "cine.teller.seen"
+  },
+  "text": "She keeps a fire inside the first gate and tells whoever passes how things stand: a Crown, seven lights, and what people bar their doors against. She said I listen better than the last one."
+ },
  "joric": {
   "title": "Joric Fen",
   "group": "The Last Sanctuary",

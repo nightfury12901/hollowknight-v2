@@ -8,7 +8,7 @@ const Style := preload("res://scripts/ui/ui_style.gd")
 const Codex := preload("res://scripts/ui/codex.gd")
 const Settings := preload("res://scripts/ui/user_settings.gd")
 const TAB_NAMES := ["QUESTS", "CLUES", "PEOPLE", "PLACES", "CODEX", "RECORDS", "BELONGINGS", "THE LEDGER"]
-const REGIONS := {"zone.sanct": "The Last Sanctuary", "zone.vareth": "Vareth", "zone.aetherion": "Aetherion", "zone.ashen": "Ashen Reach", "zone.drowned": "The Drowned Kingdom"}
+const REGIONS := {"zone.sanct": "The Last Sanctuary", "zone.vareth": "Vareth", "zone.aetherion": "Aetherion", "zone.ashen": "Ashen Reach", "zone.drowned": "The Drowned Kingdom", "zone.frost": "The Frostbound Expanse", "zone.depths": "The Hollow Depths"}
 
 var tab := 0
 var active := false
@@ -158,6 +158,11 @@ func _ledger_text() -> String:
 		all.append(each[i % each.size()] if not each.is_empty() else "")
 	var out := ""
 	var rng := RandomNumberGenerator.new()
+	if GameState.has_flag("ledger.clear"):      # she has given it to him: it can be read now
+		var k0 := maxi(0, all.size() - 16)
+		for i in range(k0, all.size()):
+			out += "%d.  %s\n\n" % [i + 1, all[i]]
+		return out
 	for l in all.slice(-16):      # written down, and past reading: the letters are there in the wrong places
 		rng.seed = hash(l)
 		for w in String(l).split(" "):
@@ -207,7 +212,7 @@ func _refresh() -> void:
 			_smear.shader.code = SMEAR
 		_act.visible = false
 		_body.text = _ledger_text()
-		_body.material = _smear
+		_body.material = null if GameState.has_flag("ledger.clear") else _smear
 		_count.text = "%d lines" % (11 + deaths())
 		return
 	match tab:

@@ -122,11 +122,12 @@ var gate_yard = null         # the Gate-Breaker's gate and walls (gate_yard.gd)
 var boss_ctl = null          # the running boss_base.gd fight, if any
 ## Bosses built on scripts/combat/boss_base.gd: encounter kind -> script.
 ## How much harder each great foe hits than its own table says.
-const BITE := {"sentinel": 1.15, "gatebreaker": 1.4, "monarch": 1.3, "oathbroken": 1.2, "tyrant": 1.2, "sovereign": 1.2}
+const BITE := {"sentinel": 1.15, "gatebreaker": 1.4, "monarch": 1.3, "oathbroken": 1.2, "tyrant": 1.2, "sovereign": 1.2, "memory_warden": 1.2, "aera": 0.6, "hollow_king": 1.15, "first_kael": 1.5}
 const BOSSES := {"gatebreaker": preload("res://scripts/combat/gate_breaker.gd"), "warden": preload("res://scripts/combat/warden_unbound.gd"),
 	"oathbroken": preload("res://scripts/combat/oath_broken.gd"), "ilyra": preload("res://scripts/combat/guardian_ilyra.gd"),
 	"tyrant": preload("res://scripts/combat/ashen_tyrant.gd"),
-	"sovereign": preload("res://scripts/combat/drowned_sovereign.gd")}
+	"sovereign": preload("res://scripts/combat/drowned_sovereign.gd"), "memory_warden": preload("res://scripts/combat/memory_warden.gd"), "aera": preload("res://scripts/combat/aera_duel.gd"),
+	"hollow_king": preload("res://scripts/combat/last_king.gd"), "first_kael": preload("res://scripts/combat/first_kael.gd")}
 var prompt_label: Label
 var quest_label: RichTextLabel
 var goal_marker: Control
@@ -265,7 +266,7 @@ func _add_controls_list(column: VBoxContainer) -> void:
 	grid.add_theme_constant_override("h_separation", 18)
 	grid.add_theme_constant_override("v_separation", 3)
 	for h in [["WASD", "Move"], ["Space", "Jump"], ["C", "Shadow Step"], ["F", "Interact / execute"], ["LMB", "Light attack"], ["RMB", "Heavy (hold: charge)"],
-			["Q", "Guard / parry"], ["Q+LMB", "Severing Wave"], ["Q+RMB", "Shadow Burst"], ["Q+E", "Umbral Grasp"], ["V", "Hollow Release"], ["MMB", "Lock on"], ["K", "Skills"], ["H", "Ember draught"], ["T  E  R  X  Z", "Shadow arts"], ["Q+R", "Ember Edge"], ["Q+X", "Undertow"], ["Space / C", "In water: up / down"], ["G", "Goal marker"], ["J", "Journal"], ["M", "Map and travel"], ["F5", "Save"], ["Wheel", "Zoom"]]:
+			["Q", "Guard / parry"], ["Q+LMB", "Severing Wave"], ["Q+RMB", "Shadow Burst"], ["Q+E", "Umbral Grasp"], ["V", "Hollow Release"], ["MMB", "Lock on"], ["K", "Skills"], ["H", "Ember draught"], ["T", "Arcane Missiles"], ["G", "Sword Boomerang"], ["B", "Blink Strike"], ["Y", "Whirlwind"], ["E", "Blade Storm"], ["R", "Energy Wave"], ["X", "Gravity Crush"], ["Z", "Void Orb"], ["Q+R", "Ember Edge"], ["Q+X", "Undertow"], ["Space / C", "In water: up / down"], ["Q+Z", "Echo"], ["Q+V", "Sever"], ["N", "Goal marker"], ["J", "Journal"], ["M", "Map and travel"], ["F5", "Save"], ["Wheel", "Zoom"]]:
 		for i in 2:
 			var l := Label.new()
 			l.text = h[i]
@@ -276,6 +277,7 @@ func _add_controls_list(column: VBoxContainer) -> void:
 	column.add_child(grid)
 
 func _ready() -> void:
+	preload("res://scripts/character/life.gd").game = self
 	RenderingServer.global_shader_parameter_set("overhaul", 1.0 if GoldenLook.on() else 0.0)
 	super._ready()
 	if GoldenLook.on() and kael_model == null:
@@ -329,6 +331,8 @@ func _setup_combat() -> void:
 	combat_dir = CombatDirector.new()
 	combat_dir.setup(self)
 	add_child(combat_dir)
+	if far != null:      # a game continued in a far land opened it before there was anybody to tell
+		combat_dir.enter_far(far.squads())
 	combat_hud = CombatHUD.new()
 	combat_hud.setup(self)
 	add_child(combat_hud)
@@ -336,12 +340,29 @@ func _setup_combat() -> void:
 		story = Story.new()
 		add_child(story)
 		story.setup(self)
+	if Score.on() and (cinematics_enabled() or OS.get_cmdline_user_args().has("--music")):
+		score = Score.make(self, self)
+		if Ear.on():
+			ear = Ear.new()
+			ear.name = "Ear"
+			add_child(ear)
+			ear.setup(self)
 	if is_instance_valid(player):
 		player.collision_mask |= 4   # Kael collides with the squad foes (layer 4)
 
 var story: Node = null           # scripts/story/story.gd, where the story is told
 var subs = null                  # scripts/ui/subtitle.gd
 const Story := preload("res://scripts/story/story.gd")
+const Score := preload("res://scripts/audio/score.gd")
+var score: Node = null           # the music
+const Ear := preload("res://scripts/audio/ear.gd")
+var ear: Node = null             # the air of the place, and his feet
+## Which of the seven lands this is.
+func land_of(p: Vector3) -> String:
+	if far != null and p.z > 600.0:
+		return far_of(p)
+	var there := region_for(p)
+	return "vareth" if there != null and there == vareth else "aetherion" if there != null and there == aetherion else "sanctuary"
 
 func _play_opening() -> void:
 	await get_tree().create_timer(0.6).timeout
@@ -416,7 +437,7 @@ func _cam_sweep(space: PhysicsDirectSpaceState3D, pivot: Vector3, target: Vector
 	if space == null or full < 0.001:
 		return full
 	var params := PhysicsShapeQueryParameters3D.new()
-	params.shape = _cam_probe
+	params.shape = _cam_shape
 	params.transform = Transform3D(Basis.IDENTITY, pivot)
 	params.motion = target - pivot
 	params.collision_mask = 1 | 2 | 8
@@ -434,9 +455,29 @@ func _cam_overlaps(space: PhysicsDirectSpaceState3D, p: Vector3, exclude: Array[
 	params.exclude = exclude
 	return not space.intersect_shape(params, 1).is_empty()
 
-static func _make_cam_probe() -> SphereShape3D:
+## The lens itself, not the room it likes to have about it: inside this it would see through a wall.
+func _cam_inside(space: PhysicsDirectSpaceState3D, p: Vector3, exclude: Array[RID]) -> bool:
+	var params := PhysicsShapeQueryParameters3D.new()
+	params.shape = _cam_lens
+	params.transform = Transform3D(Basis.IDENTITY, p)
+	params.collision_mask = 1 | 2 | 8
+	params.exclude = exclude
+	return not space.intersect_shape(params, 1).is_empty()
+
+var _cam_lens := _make_cam_probe(0.14)
+var _cam_thread := _make_cam_probe(0.05)
+## A sweep takes no notice of what it touches where it begins. With his head against a shelf the lens went straight
+## through the shelf: so close to something it feels its way with a smaller ball.
+var _cam_shape: SphereShape3D = _cam_probe
+func _cam_fit(space: PhysicsDirectSpaceState3D, p: Vector3, exclude: Array[RID]) -> void:
+	_cam_shape = _cam_probe
+	if space == null or not _cam_overlaps(space, p, exclude):
+		return
+	_cam_shape = _cam_lens if not _cam_inside(space, p, exclude) else _cam_thread
+
+static func _make_cam_probe(r := 0.3) -> SphereShape3D:
 	var sp := SphereShape3D.new()
-	sp.radius = 0.3
+	sp.radius = r
 	return sp
 
 var snowfall: CPUParticles3D
@@ -491,7 +532,7 @@ func _update_snowfall() -> void:
 	if snowfall == null or not is_instance_valid(camera):
 		return
 	snowfall.global_position = camera.global_position + Vector3(0.0, 9.0, 0.0) - camera.global_transform.basis.z * 6.0
-	snowfall.emitting = underground_mix < 0.5 and vareth_mix < 0.5 and aeth_mix < 0.5 and (not GoldenLook.on() or camera.global_position.z < GoldenLook.SNOW_EDGE - 4.0)
+	snowfall.emitting = not GameState.has_flag("echo.hers") and underground_mix < 0.5 and vareth_mix < 0.5 and aeth_mix < 0.5 and (not GoldenLook.on() or camera.global_position.z < GoldenLook.SNOW_EDGE - 4.0)
 	snowfall.visible = vareth_mix < 0.9
 
 const SKY_FILL_ENERGY := 0.6
@@ -1121,6 +1162,14 @@ func show_toast(text: String, color: Color = Color("#e8dcc8"), seconds: float = 
 	tw.tween_property(l, "modulate:a", 0.0, 0.8)
 	tw.tween_callback(l.queue_free)
 
+## Takes a line off the screen early: a key that no longer does anything. (Its own timer still frees it.)
+func drop_toast(text: String) -> void:
+	if toast_box == null: return
+	for l in toast_box.get_children():
+		if l is Label and l.text == text:
+			l.text = ""
+			l.visible = false
+
 func show_title_card(text: String, secs: float = 4.2) -> void:
 	if title_card == null:
 		return
@@ -1277,6 +1326,8 @@ func _input(event: InputEvent) -> void:
 ## LMB light / RMB heavy (hold: charge) / Q guard + parry / MMB lock / wheel switch while locked /
 ## Q+LMB, Q+RMB, Q+E shadow arts / V Hollow Release / K skill tree / T arcane, G boomerang, B blink, Y whirlwind (moved off LMB, RMB, Q and Shift+LMB).
 func _combat_input(event: InputEvent) -> bool:
+	if has_meta("as_aera"):      # she has a sword of her own, and does not draw it (story/as_aera.gd)
+		return event is InputEventMouseButton or event is InputEventKey and event.keycode in [KEY_Q, KEY_E, KEY_R, KEY_X, KEY_Z, KEY_V, KEY_T, KEY_G, KEY_B, KEY_Y, KEY_K, KEY_C]
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
@@ -1316,6 +1367,10 @@ func _combat_input(event: InputEvent) -> bool:
 		if not k.pressed:
 			return false
 		var remap := {KEY_T: "_cast_arcane", KEY_G: "_cast_boomerang", KEY_B: "_cast_blink", KEY_Y: "_cast_whirlwind"}
+		if k.keycode == KEY_V and combat.guard and combat.powers.has("sever"):
+			if not motion_lock:
+				combat.powers.cast("sever")
+			return true
 		if k.keycode == KEY_V:
 			if not combat_locked and not motion_lock and not combat.try_severance():
 				show_toast("The fragment is quiet. Strike, parry and endure to wake it.")
@@ -1330,9 +1385,10 @@ func _combat_input(event: InputEvent) -> bool:
 			if not combat_locked and not motion_lock:
 				combat.arts.cast("grasp")
 			return true
-		if k.keycode in [KEY_R, KEY_X] and combat.guard and combat.powers.has("ember" if k.keycode == KEY_R else "undertow"):
-			if not combat_locked and not motion_lock:
-				combat.powers.cast("ember" if k.keycode == KEY_R else "undertow")
+		var given: String = {KEY_R: "ember", KEY_X: "undertow", KEY_Z: "echo"}.get(k.keycode, "")
+		if given != "" and combat.guard and combat.powers.has(given):
+			if (not combat_locked or given == "echo") and not motion_lock:
+				combat.powers.cast(given)
 			return true
 		if k.keycode == KEY_K:
 			open_skills()
@@ -1554,6 +1610,16 @@ func _update_interaction() -> void:
 # ------------------------------------------------------------------------------------------------
 # Movement: gravity, jump, safe ground and scripted traversal (ladders, lifts, mantles)
 # ------------------------------------------------------------------------------------------------
+var _fell_at := -99999
+var _firm_pos := Vector3.INF
+## Ground he can be put back on: something under him a step away on every side, so he does not land on a lip and slide off again.
+func _firm(p: Vector3) -> bool:
+	var space := player.get_world_3d().direct_space_state
+	for d in [Vector3(0.75, 0, 0), Vector3(-0.75, 0, 0), Vector3(0, 0, 0.75), Vector3(0, 0, -0.75)]:
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(p + d + Vector3.UP * 0.6, p + d + Vector3.DOWN * 2.2, 1, [player.get_rid()])).is_empty():
+			return false
+	return true
+
 ## Falling, already lower than any step, and no floor of any kind under him: he has gone through the world.
 ## Every real drop has something at the bottom of it.
 func _over_nothing() -> bool:
@@ -1666,10 +1732,20 @@ func _move_player(delta: float) -> void:
 		kael_visual.scale = Vector3(1.0 + landing_squash * 0.25, 1.0 - landing_squash * 0.3 + air * 0.04, 1.0 + landing_squash * 0.25)
 	if player.is_on_floor() and player.global_position.y > -60.0:
 		last_safe_pos = player.global_position
+		if (_firm_pos == Vector3.INF or last_safe_pos.distance_squared_to(_firm_pos) > 1.0) and _firm(last_safe_pos):
+			_firm_pos = last_safe_pos
 	# Safety: out of bounds or stuck under the terrain returns Kael to the last safe ground.
 	# (or 45 m below the last ground Kael stood on: no route drops that far).
 	if player.global_position.y < -70.0 or (not player.is_on_floor() and (player.global_position.y < last_safe_pos.y - 45.0 or _over_nothing())):
 		var ground := last_safe_pos
+		var now := Time.get_ticks_msec()
+		if now - _fell_at < 6000:      # that ground did not hold him: ground that will, or the middle of the fight
+			if current_encounter != "" and encounters.has(current_encounter):
+				var mid: Vector3 = encounters[current_encounter]["center"]
+				ground = Vector3(mid.x, _enc_ground(encounters[current_encounter]) + 1.0, mid.z)
+			elif _firm_pos != Vector3.INF and _firm_pos.distance_to(ground) < 60.0:
+				ground = _firm_pos
+		_fell_at = now
 		_place_player(ground + Vector3.UP * 0.5, player.rotation.y)
 		last_safe_pos = ground      # or every fall would put him back half a metre higher
 		show_toast("The fall would have ended you. You find your footing again.")
@@ -1865,8 +1941,17 @@ func _update_camera(delta: float) -> void:
 			if not _cam_overlaps(space, cand, exclude):
 				pivot = cand
 				break
+		if pivot == cam_focus and combat != null and combat.huge > 0.5 and is_instance_valid(enemy):      # all of him is against the wall: off it, toward his foe
+			var off_wall := ((enemy.global_position - player.global_position) * Vector3(1, 0, 1)).normalized()
+			for d: float in [0.35, 0.7, 1.05, 1.4]:
+				if not _cam_overlaps(space, body + off_wall * d, exclude):
+					pivot = body + off_wall * d
+					break
 	if rig != null:
 		pivot = rig.pivot(pivot, cam_focus, delta)
+		if not rig.old_look:
+			_cam_fit(space, pivot, exclude)
+	_dbg_pivot = pivot
 	# Desired camera for the player's chosen view, plus the current avoidance offset (eased).
 	var best_extra := Vector2.ZERO
 	var free_len := _cam_sweep(space, pivot, _cam_target(pivot, view_pitch, view_yaw), exclude)
@@ -1883,12 +1968,17 @@ func _update_camera(delta: float) -> void:
 				best_extra = cand
 			if l >= full * 0.85:
 				break
+		if rig != null and not rig.old_look and _avoid_to != Vector2.ZERO and best_extra != _avoid_to:      # it keeps to the way round it chose, while that is nearly as good
+			if _cam_sweep(space, pivot, _cam_target(pivot, view_pitch + deg_to_rad(_avoid_to.x), view_yaw + deg_to_rad(_avoid_to.y)), exclude) > best_len - 0.8:
+				best_extra = _avoid_to
+	_avoid_to = best_extra
 	# Ease the avoidance in quickly and out slowly, so the view never pops.
 	if delta >= 0.5:
 		cam_avoid = best_extra
 	else:
 		var rate := 6.0 if best_extra.length() > cam_avoid.length() else 1.6
-		cam_avoid = cam_avoid.lerp(best_extra, 1.0 - exp(-delta * rate))
+		var step := (best_extra - cam_avoid) * (1.0 - exp(-delta * rate))
+		cam_avoid += step if rig == null or rig.old_look else step.limit_length(130.0 * delta)      # degrees a second
 	var pitch_v := view_pitch + deg_to_rad(cam_avoid.x)
 	var yaw_v := view_yaw + deg_to_rad(cam_avoid.y)
 	var cam_basis := Basis.from_euler(Vector3(-pitch_v, yaw_v, 0.0))
@@ -1906,7 +1996,7 @@ func _update_camera(delta: float) -> void:
 		if rig != null:
 			rig.reset(cam_len)
 	else:
-		cam_len = move_toward(cam_len, allowed, delta * 3.5)
+		cam_len = move_toward(cam_len, allowed, delta * (9.0 if feels and cam_len < 2.2 else 3.5))
 	if full > 0.001:
 		desired = pivot + (desired - pivot) / full * minf(cam_len, allowed)
 	# Thrown against a wall in a boss fight there is no room behind him: the lens goes up the wall and looks down over him.
@@ -1940,13 +2030,24 @@ func _update_camera(delta: float) -> void:
 		desired = kept
 	if feels and delta < 0.5:
 		cam_basis = combat.giant.hold_both(delta, cam_basis, desired)
-	camera.global_transform = Transform3D(cam_basis, desired + shake_offset)
+	if combat != null and delta < 0.5 and combat._exec_view > 0.0:      # the man who gives the finishing blow is never off the side of it
+		var kb: Vector3 = (player.global_position - desired - shake_offset) * cam_basis
+		var vs: Vector2 = Vector2(render_viewport.size)
+		var ak := atan2(kb.x, -kb.z)
+		var lim := atan(tan(deg_to_rad(camera.fov) * 0.5) * vs.x / maxf(1.0, vs.y)) * 0.55
+		cam_basis = Basis(Vector3.UP, -(ak - clampf(ak, -lim, lim)) * smoothstep(0.0, 0.6, combat._exec_view)) * cam_basis
+	var view := Transform3D(cam_basis, desired)
+	if combat != null and delta < 0.5:
+		view = combat.giant.wall_view(delta, view, exclude)
+	camera.global_transform = Transform3D(view.basis, view.origin + shake_offset)
 	if combat != null and combat.giant.playing() and delta < 0.5:
 		combat.giant.apply(delta)
 	_talk_view(delta)
 
 ## While someone speaks the view is on their face, from beside Kael's shoulder, on whichever side has room.
 var _talk_w := 0.0
+var _avoid_to := Vector2.ZERO
+var _dbg_pivot := Vector3.ZERO
 var _talk_id := ""
 var _talk_eye := Vector3.ZERO
 var _talk_at := Vector3.ZERO
@@ -2274,8 +2375,11 @@ func _damage_enemy(amount: float, message: String) -> void:
 			_end_encounter(true)
 			return
 	if boss_ctl != null and enemy_health - roundf(amount * damage_mult) <= 0.0 and boss_ctl.last_stand(message):
-		enemy_health = 1.0         # it does not go down to an ordinary cut
-		_add_floater(enemy.global_position + Vector3.UP * 1.9, str(roundi(amount * damage_mult)), Color("#ffe08a"), 22)
+		var kept = boss_ctl.get("kept") if boss_ctl != null else null
+		enemy_health = maxf(1.0, kept) if kept is float else 1.0         # it does not go down to an ordinary cut
+		if kept is float: boss_ctl.kept = 0.0
+		if is_instance_valid(enemy):      # a sparring partner may have called it off there and then
+			_add_floater(enemy.global_position + Vector3.UP * 1.9, str(roundi(amount * damage_mult)), Color("#ffe08a"), 22)
 		return
 	if boss_ctl != null and enemy_health - roundf(amount * damage_mult) <= 0.0:
 		boss_ctl.leave_body()
@@ -2581,11 +2685,13 @@ func _build_vareth_enemy(def: Dictionary, kind: String) -> void:
 
 ## The basin the Monarch sleeps in: there while Kael is near and it is not settled, and for a while after.
 var grove_node: Node3D
-func monarch_grove() -> Node3D:
+func monarch_grove(whole := true) -> Node3D:
 	if not is_instance_valid(grove_node):
 		grove_node = load("res://scripts/world/vareth/monarch_grove.gd").new()
 		world_root.add_child(grove_node)
 		grove_node.setup(self)
+	if whole:
+		grove_node.whole()
 	return grove_node
 
 func _tick_grove() -> void:
@@ -2599,7 +2705,7 @@ func _tick_grove() -> void:
 			grove_node.queue_free()      # he fell or left: the basin goes back to sleep
 			grove_node = null
 	elif far < 48.0 and current_encounter == "" and not GameState.has_flag("boss.monarch.defeated"):
-		monarch_grove()
+		monarch_grove(false)
 
 func _free_vareth_foe() -> void:
 	if boss_ctl != null:
@@ -2857,12 +2963,14 @@ func travel_to(stone: Dictionary) -> void:
 # The far regions (scripts/world/far): built when somebody goes there, let go when they leave
 # ------------------------------------------------------------------------------------------------
 const FAR_Z := 600.0
-const FAR := {"ashen": "res://scripts/world/ashen/ashen_region.gd", "drowned": "res://scripts/world/drowned/drowned_region.gd"}
+const FAR := {"ashen": "res://scripts/world/ashen/ashen_region.gd", "drowned": "res://scripts/world/drowned/drowned_region.gd",
+	"frost": "res://scripts/world/frost/frost_region.gd", "depths": "res://scripts/world/depths/depths_region.gd"}
+const FAR_IN := {"ashen": 720.0, "drowned": 1520.0, "frost": 2320.0, "depths": 3120.0}
 var far                       # the one that is open, or null
 var _far_was := {}
 
 static func far_of(p: Vector3) -> String:
-	return "" if p.z < FAR_Z else ("ashen" if p.z < 1400.0 else "drowned")
+	return "" if p.z < FAR_Z else ("ashen" if p.z < 1400.0 else "drowned" if p.z < 2200.0 else "frost" if p.z < 3000.0 else "depths")
 
 static func far_wanted(id: String) -> bool:
 	return FAR.has(id) and not OS.get_cmdline_user_args().has("--no-" + id) and ResourceLoader.exists(FAR[id])
@@ -2911,6 +3019,7 @@ func open_far_at(p: Vector3) -> bool:
 		combat_dir.enter_far(far.squads())
 	far.refresh_from_state()
 	if _gold_sky != null:
+		_gold_sky.shader = load("res://assets/shaders/golden_sky.gdshader")      # the Depths have a sky of their own
 		far.sky(_gold_sky)
 	print("FAR_BUILD ", id, " ms=", Time.get_ticks_msec() - t0)
 	return true
@@ -2920,7 +3029,7 @@ func go_far(id: String, p := Vector3.ZERO, yaw := PI, after := Callable()) -> vo
 	motion_lock = true
 	fade_transition(func() -> void:
 		if id != "" and p == Vector3.ZERO:
-			open_far_at(Vector3(0, 0, 720.0 if id == "ashen" else 1520.0))
+			open_far_at(Vector3(0, 0, FAR_IN[id]))
 			_place_player(far.start, far.start_yaw)
 		else:
 			open_far_at(p)
