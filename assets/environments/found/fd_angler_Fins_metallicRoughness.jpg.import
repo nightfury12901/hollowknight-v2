@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dbfgq2eshq0q0"
-path="res://.godot/imported/fd_angler_Fins_metallicRoughness.jpg-690982638184e20517fd5b291c7b2f1e.ctex"
+path.s3tc="res://.godot/imported/fd_angler_Fins_metallicRoughness.jpg-690982638184e20517fd5b291c7b2f1e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0b582a693b5354dcd73db994d343fab7"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environments/found/fd_angler_Fins_metallicRoughness.jpg"
-dest_files=["res://.godot/imported/fd_angler_Fins_metallicRoughness.jpg-690982638184e20517fd5b291c7b2f1e.ctex"]
+dest_files=["res://.godot/imported/fd_angler_Fins_metallicRoughness.jpg-690982638184e20517fd5b291c7b2f1e.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

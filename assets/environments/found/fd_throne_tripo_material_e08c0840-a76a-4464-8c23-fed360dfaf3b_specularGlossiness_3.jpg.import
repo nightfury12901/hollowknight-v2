@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bl6vvn2qynbws"
-path="res://.godot/imported/fd_throne_tripo_material_e08c0840-a76a-4464-8c23-fed360dfaf3b_specularGlossiness_3.jpg-2ebdddeccf0bea1df640fc058f69b963.ctex"
+path.s3tc="res://.godot/imported/fd_throne_tripo_material_e08c0840-a76a-4464-8c23-fed360dfaf3b_specularGlossiness_3.jpg-2ebdddeccf0bea1df640fc058f69b963.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "da6b080d2af1f126e88eaa28485e8cf6"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environments/found/fd_throne_tripo_material_e08c0840-a76a-4464-8c23-fed360dfaf3b_specularGlossiness_3.jpg"
-dest_files=["res://.godot/imported/fd_throne_tripo_material_e08c0840-a76a-4464-8c23-fed360dfaf3b_specularGlossiness_3.jpg-2ebdddeccf0bea1df640fc058f69b963.ctex"]
+dest_files=["res://.godot/imported/fd_throne_tripo_material_e08c0840-a76a-4464-8c23-fed360dfaf3b_specularGlossiness_3.jpg-2ebdddeccf0bea1df640fc058f69b963.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

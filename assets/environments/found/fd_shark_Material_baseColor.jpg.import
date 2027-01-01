@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cw51vnnwtpu5s"
-path="res://.godot/imported/fd_shark_Material_baseColor.jpg-74b7f97b106415d065f04cb05fe1763a.ctex"
+path.s3tc="res://.godot/imported/fd_shark_Material_baseColor.jpg-74b7f97b106415d065f04cb05fe1763a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "50ffebef5445d717e01d6f9ab098c716"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environments/found/fd_shark_Material_baseColor.jpg"
-dest_files=["res://.godot/imported/fd_shark_Material_baseColor.jpg-74b7f97b106415d065f04cb05fe1763a.ctex"]
+dest_files=["res://.godot/imported/fd_shark_Material_baseColor.jpg-74b7f97b106415d065f04cb05fe1763a.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

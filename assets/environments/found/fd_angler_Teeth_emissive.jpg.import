@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dnu2ymileswta"
-path="res://.godot/imported/fd_angler_Teeth_emissive.jpg-ffc71a9bb06aa9a58b23dc34c3ac8c35.ctex"
+path.s3tc="res://.godot/imported/fd_angler_Teeth_emissive.jpg-ffc71a9bb06aa9a58b23dc34c3ac8c35.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d1dd210d6b1312cb342b56d02bd5e651"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environments/found/fd_angler_Teeth_emissive.jpg"
-dest_files=["res://.godot/imported/fd_angler_Teeth_emissive.jpg-ffc71a9bb06aa9a58b23dc34c3ac8c35.ctex"]
+dest_files=["res://.godot/imported/fd_angler_Teeth_emissive.jpg-ffc71a9bb06aa9a58b23dc34c3ac8c35.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

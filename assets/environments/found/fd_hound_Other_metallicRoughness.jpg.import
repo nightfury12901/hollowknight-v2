@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dd3yue14tdoxg"
-path="res://.godot/imported/fd_hound_Other_metallicRoughness.jpg-8931e16d69a67f7dd03c02f573322735.ctex"
+path.s3tc="res://.godot/imported/fd_hound_Other_metallicRoughness.jpg-8931e16d69a67f7dd03c02f573322735.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "48dce36cfff1de453a0f754789bc0f34"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environments/found/fd_hound_Other_metallicRoughness.jpg"
-dest_files=["res://.godot/imported/fd_hound_Other_metallicRoughness.jpg-8931e16d69a67f7dd03c02f573322735.ctex"]
+dest_files=["res://.godot/imported/fd_hound_Other_metallicRoughness.jpg-8931e16d69a67f7dd03c02f573322735.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

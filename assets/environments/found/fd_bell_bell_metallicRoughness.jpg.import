@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://hmh6e4olbu8c"
-path="res://.godot/imported/fd_bell_bell_metallicRoughness.jpg-f27c3fc8bff39ad15edc679275b404b5.ctex"
+path.s3tc="res://.godot/imported/fd_bell_bell_metallicRoughness.jpg-f27c3fc8bff39ad15edc679275b404b5.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "797e695db7e2440975f67d291c5680b4"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environments/found/fd_bell_bell_metallicRoughness.jpg"
-dest_files=["res://.godot/imported/fd_bell_bell_metallicRoughness.jpg-f27c3fc8bff39ad15edc679275b404b5.ctex"]
+dest_files=["res://.godot/imported/fd_bell_bell_metallicRoughness.jpg-f27c3fc8bff39ad15edc679275b404b5.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

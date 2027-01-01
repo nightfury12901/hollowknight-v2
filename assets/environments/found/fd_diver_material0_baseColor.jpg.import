@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://3movf1qsbiw3"
-path="res://.godot/imported/fd_diver_material0_baseColor.jpg-da1eef77d3baaf1353ba31bfc9212361.ctex"
+path.s3tc="res://.godot/imported/fd_diver_material0_baseColor.jpg-da1eef77d3baaf1353ba31bfc9212361.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1ae2250b34772bf2ab322b1607a17749"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environments/found/fd_diver_material0_baseColor.jpg"
-dest_files=["res://.godot/imported/fd_diver_material0_baseColor.jpg-da1eef77d3baaf1353ba31bfc9212361.ctex"]
+dest_files=["res://.godot/imported/fd_diver_material0_baseColor.jpg-da1eef77d3baaf1353ba31bfc9212361.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

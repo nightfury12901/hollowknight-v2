@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bk51wj7u2w387"
-path="res://.godot/imported/fd_lavarock_defaultMat_baseColor.jpg-6867a79e99d4dc5b7cbe73bceea53183.ctex"
+path.s3tc="res://.godot/imported/fd_lavarock_defaultMat_baseColor.jpg-6867a79e99d4dc5b7cbe73bceea53183.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "88ea8369b3712b8e2c5d5a4fae0ea7fa"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environments/found/fd_lavarock_defaultMat_baseColor.jpg"
-dest_files=["res://.godot/imported/fd_lavarock_defaultMat_baseColor.jpg-6867a79e99d4dc5b7cbe73bceea53183.ctex"]
+dest_files=["res://.godot/imported/fd_lavarock_defaultMat_baseColor.jpg-6867a79e99d4dc5b7cbe73bceea53183.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bymi35ghq0b3p"
-path="res://.godot/imported/fd_corals_M_coral_baseColor.jpg-6953d0325a6807b5ddbe22b1e5d498e8.ctex"
+path.s3tc="res://.godot/imported/fd_corals_M_coral_baseColor.jpg-6953d0325a6807b5ddbe22b1e5d498e8.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "35e22d5859bfeea554c13e6731d73c7a"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environments/found/fd_corals_M_coral_baseColor.jpg"
-dest_files=["res://.godot/imported/fd_corals_M_coral_baseColor.jpg-6953d0325a6807b5ddbe22b1e5d498e8.ctex"]
+dest_files=["res://.godot/imported/fd_corals_M_coral_baseColor.jpg-6953d0325a6807b5ddbe22b1e5d498e8.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

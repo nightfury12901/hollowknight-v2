@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://q178so3ky8e7"
-path="res://.godot/imported/fd_lavarock_defaultMat_metallicRoughness.jpg-56c635968a3fdf11d59da744f3c5bd1a.ctex"
+path.s3tc="res://.godot/imported/fd_lavarock_defaultMat_metallicRoughness.jpg-56c635968a3fdf11d59da744f3c5bd1a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "57cca64e16d02c91a04353bcc6b07d90"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environments/found/fd_lavarock_defaultMat_metallicRoughness.jpg"
-dest_files=["res://.godot/imported/fd_lavarock_defaultMat_metallicRoughness.jpg-56c635968a3fdf11d59da744f3c5bd1a.ctex"]
+dest_files=["res://.godot/imported/fd_lavarock_defaultMat_metallicRoughness.jpg-56c635968a3fdf11d59da744f3c5bd1a.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

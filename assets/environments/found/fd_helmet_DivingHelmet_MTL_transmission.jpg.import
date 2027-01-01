@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://uyiveqmdvhb5"
-path="res://.godot/imported/fd_helmet_DivingHelmet_MTL_transmission.jpg-e494fa6c5141f07a5c9d62be178df769.ctex"
+path.s3tc="res://.godot/imported/fd_helmet_DivingHelmet_MTL_transmission.jpg-e494fa6c5141f07a5c9d62be178df769.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a00768918680e9ed2a5470cfcad6b872"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environments/found/fd_helmet_DivingHelmet_MTL_transmission.jpg"
-dest_files=["res://.godot/imported/fd_helmet_DivingHelmet_MTL_transmission.jpg-e494fa6c5141f07a5c9d62be178df769.ctex"]
+dest_files=["res://.godot/imported/fd_helmet_DivingHelmet_MTL_transmission.jpg-e494fa6c5141f07a5c9d62be178df769.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

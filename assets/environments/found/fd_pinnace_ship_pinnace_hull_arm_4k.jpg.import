@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://diqtsotkgqvnc"
-path="res://.godot/imported/fd_pinnace_ship_pinnace_hull_arm_4k.jpg-898810287cfd2bee844c513b9a1216e9.ctex"
+path.s3tc="res://.godot/imported/fd_pinnace_ship_pinnace_hull_arm_4k.jpg-898810287cfd2bee844c513b9a1216e9.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ee29227fe23fd390186320134995af30"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environments/found/fd_pinnace_ship_pinnace_hull_arm_4k.jpg"
-dest_files=["res://.godot/imported/fd_pinnace_ship_pinnace_hull_arm_4k.jpg-898810287cfd2bee844c513b9a1216e9.ctex"]
+dest_files=["res://.godot/imported/fd_pinnace_ship_pinnace_hull_arm_4k.jpg-898810287cfd2bee844c513b9a1216e9.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

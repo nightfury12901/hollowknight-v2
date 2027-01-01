@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1weghwo2riwq"
-path="res://.godot/imported/fd_bell_bell_normal.jpg-2bcf99418e0deb9781614ac5ebade022.ctex"
+path.s3tc="res://.godot/imported/fd_bell_bell_normal.jpg-2bcf99418e0deb9781614ac5ebade022.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6ab00553822d5d427187dc240c2ed319"
@@ -14,18 +15,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environments/found/fd_bell_bell_normal.jpg"
-dest_files=["res://.godot/imported/fd_bell_bell_normal.jpg-2bcf99418e0deb9781614ac5ebade022.ctex"]
+dest_files=["res://.godot/imported/fd_bell_bell_normal.jpg-2bcf99418e0deb9781614ac5ebade022.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3hk0lji5ap86"
-path="res://.godot/imported/fd_shore_coast_land_rocks_02_arm_4k.jpg-9e74789fad1a233c746571e382ee6316.ctex"
+path.s3tc="res://.godot/imported/fd_shore_coast_land_rocks_02_arm_4k.jpg-9e74789fad1a233c746571e382ee6316.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d8d2d4339fbd2e0e34ad93a00ce78a7b"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environments/found/fd_shore_coast_land_rocks_02_arm_4k.jpg"
-dest_files=["res://.godot/imported/fd_shore_coast_land_rocks_02_arm_4k.jpg-9e74789fad1a233c746571e382ee6316.ctex"]
+dest_files=["res://.godot/imported/fd_shore_coast_land_rocks_02_arm_4k.jpg-9e74789fad1a233c746571e382ee6316.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

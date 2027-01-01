@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://g4preyprsbde"
-path="res://.godot/imported/fd_pinnace_ship_pinnace_details_diff_4k.jpg-8d6635894882c5ad2194755646f4e8cc.ctex"
+path.s3tc="res://.godot/imported/fd_pinnace_ship_pinnace_details_diff_4k.jpg-8d6635894882c5ad2194755646f4e8cc.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b536b4d1e82b46cf90bf8bf868059104"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environments/found/fd_pinnace_ship_pinnace_details_diff_4k.jpg"
-dest_files=["res://.godot/imported/fd_pinnace_ship_pinnace_details_diff_4k.jpg-8d6635894882c5ad2194755646f4e8cc.ctex"]
+dest_files=["res://.godot/imported/fd_pinnace_ship_pinnace_details_diff_4k.jpg-8d6635894882c5ad2194755646f4e8cc.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

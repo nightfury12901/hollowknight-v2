@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://begpehn2h5jys"
-path="res://.godot/imported/fd_tubes_lambert3_metallicRoughness.jpg-ed1014669378a9e57c2c3341fe9082f5.ctex"
+path.s3tc="res://.godot/imported/fd_tubes_lambert3_metallicRoughness.jpg-ed1014669378a9e57c2c3341fe9082f5.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "57bf5e3d94d57a805ccbcbebc18354d2"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environments/found/fd_tubes_lambert3_metallicRoughness.jpg"
-dest_files=["res://.godot/imported/fd_tubes_lambert3_metallicRoughness.jpg-ed1014669378a9e57c2c3341fe9082f5.ctex"]
+dest_files=["res://.godot/imported/fd_tubes_lambert3_metallicRoughness.jpg-ed1014669378a9e57c2c3341fe9082f5.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

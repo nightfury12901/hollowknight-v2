@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bmai83kh4mutj"
-path="res://.godot/imported/fd_throne_tripo_material_e08c0840-a76a-4464-8c23-fed360dfaf3b_normal.jpg-21d6eb2cc678594915dcfde3d8074578.ctex"
+path.s3tc="res://.godot/imported/fd_throne_tripo_material_e08c0840-a76a-4464-8c23-fed360dfaf3b_normal.jpg-21d6eb2cc678594915dcfde3d8074578.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a4a708369eec8c1409dd3b0581fa3e04"
@@ -14,18 +15,18 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environments/found/fd_throne_tripo_material_e08c0840-a76a-4464-8c23-fed360dfaf3b_normal.jpg"
-dest_files=["res://.godot/imported/fd_throne_tripo_material_e08c0840-a76a-4464-8c23-fed360dfaf3b_normal.jpg-21d6eb2cc678594915dcfde3d8074578.ctex"]
+dest_files=["res://.godot/imported/fd_throne_tripo_material_e08c0840-a76a-4464-8c23-fed360dfaf3b_normal.jpg-21d6eb2cc678594915dcfde3d8074578.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

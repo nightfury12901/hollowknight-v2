@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d342bv4kdgbv6"
-path="res://.godot/imported/fd_tubes_lambert3_baseColor.jpg-608ed241a9e7b231aa6c35428130e730.ctex"
+path.s3tc="res://.godot/imported/fd_tubes_lambert3_baseColor.jpg-608ed241a9e7b231aa6c35428130e730.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a920ac9791d24770aa6cdd4a52487016"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environments/found/fd_tubes_lambert3_baseColor.jpg"
-dest_files=["res://.godot/imported/fd_tubes_lambert3_baseColor.jpg-608ed241a9e7b231aa6c35428130e730.ctex"]
+dest_files=["res://.godot/imported/fd_tubes_lambert3_baseColor.jpg-608ed241a9e7b231aa6c35428130e730.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
